@@ -27,18 +27,26 @@ python3 -m venv .venv
 .venv/bin/python -m unittest -v
 ```
 
-Two replay tests skip without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
+Three replay tests skip without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
 
 ## Build the website
 
-Install the Node dependencies above, Python 3.11 or 3.12 and Pandoc. Run these commands from the repository root.
+Install the Node dependencies above, Python 3.11 or 3.12 and Pandoc. Start with a clean `_site` directory. The build downloads the 486 MB [installation pack](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) and verifies its SHA-256. To reuse a copy, set `SOUNDINGS_ARCHIVE` to the path of `installation.zip` before building.
+
+By default, recordings outside the mounted exhibits load on demand. For an offline museum, also set `SOUNDINGS_RADIO` to the dataset’s `radio/` directory containing `0000.bin` through `0136.bin`. This adds 2.72 GB to the build. The research film on the homepage still streams from GitHub.
+
+Run these commands from the repository root.
 
 ```sh
 npm run pages
-python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
+python3 -B site/serve.py
 ```
 
-Open the [local site](http://127.0.0.1:8080/) and follow **Enter the museum** to [Shadow](http://127.0.0.1:8080/museum/). Walk to the tape deck, listen, step back and return. The second visit should play a different excerpt. The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. Use a fresh output directory. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
+Open the [local site](http://127.0.0.1:8078/soundings/) and follow **Enter the museum** to [Shadow](http://127.0.0.1:8078/soundings/museum/). Walk through each doorway and back. Lift a print in The Photographs, turn back through Shadow and follow the two banks of receivers to Investigations. At the comparison table, check that the same print appears. Press **Escape**, open **Floor plan**, then return to the walk.
+
+For a repeatable check, install Python Playwright and Chrome, then run `python3 -B tests/walkthrough.py` after building. It drives the visitor through all four exits, checks that a selected tape and photograph arrive at their respective tables and walks back to the start.
+
+The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
 
 ## Review a change
 

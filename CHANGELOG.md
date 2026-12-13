@@ -1,8 +1,10 @@
 # Changelog
 
-## Main
+## 0.4.0 · The connected museum
 
-- [Enter Shadow](https://muratcankoylan.github.io/soundings/museum/) from the article, paper, film player or listening room. The opening room includes [two radio calls, two transcript pages, two photographs and a silent projection](museum/CREDITS.md). The remaining galleries require the local installation.
+- [Walk through all four exits from Shadow](https://muratcankoylan.github.io/soundings/museum/). The Pages build uses the connected museum client, including the six chapters, 16 receivers, Investigations and illustrated source notes.
+- [Build the museum locally](CONTRIBUTING.md#build-the-website) with the [installation pack and radio archive](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11). Additional recordings load by byte range as you walk.
+- Ask a question from the pause menu. Spoken questions require on-device English recognition in the browser.
 
 ## [0.3.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0) · Walking through an embedding space
 

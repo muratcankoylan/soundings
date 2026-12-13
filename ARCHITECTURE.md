@@ -12,13 +12,13 @@ The plan faces the passage after a half turn from the starting view. The three c
 
 | Part | Responsibility |
 | --- | --- |
-| [Opening room](museum/shadow.js) | Serve the [static build](CONTRIBUTING.md#build-the-website) to walk through Shadow. The browser loads a fixed room plan, baked lighting and seven [credited files](museum/CREDITS.md). |
-| [Public demo](demo/README.md) | Run `npm start` after installing dependencies. Walk closer to hold a generated sound and sideways to compare channels beside procedural prints. |
-| [Museum browser source](walk/walk.js) | Connects the galleries through Shadow and opens the relevant source figure from each exhibit. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
-| Installation build | Joins the prepared collection, feature tables, media digests and source ledger. Produces the room manifests, ranked comparisons and radio schedules. |
-| Local archive reader | Serves those manifests, original scans, film, audio and Three.js. It also handles the original rooms’ typed and spoken queries. |
+| [Museum](walk/walk.js) | One Three.js scene, camera, movement controller and Web Audio context serve Shadow, The Descent, The First Step, The Photographs and Investigations. |
+| [Collection](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) | The installation ZIP supplies the gallery order, comparison tables, lighting, film, radio schedules, exhibits and source records. Additional recordings live in 137 audio packs. |
+| [Site build](site/installation.py) | Checks the ZIP and the [walk source](tests/walk-hashes.json) against their SHA-256 digests. Restores the lighting corrections, film segment tables and recorded example path. Rewrites module and media paths for static hosting. |
+| [Archive reader](site/archive.js) | Resolves room manifests, recording IDs, source information and media files from the browser. |
+| [Listening demo](demo/README.md) | Runs separately with `npm start`. Uses generated prints and music so movement and proximity tests can run without the archive. |
 
-The last two rows describe the private installation. The exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The full installation also requires its own lighting corrections, film segment tables and recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
+The museum reads prepared rankings. Recomputing them with [replay.py](replay.py) requires the [research packet](DATA.md#optional-research-inputs).
 
 ## One step through a doorway
 
@@ -45,23 +45,25 @@ The original room uses reviewed subjects to [link photographs to radio](walk/con
 
 [The layout experiment](layout_experiment.py) makes two independent comparisons against the same image-only ranking. In the gallery it uses [mount centres in metres](geometry.py). In the film’s point cloud it uses Euclidean distances along three principal axes fitted to centred unit vectors. Projecting onto three axes changes which photographs appear close. We draw the links using the full vectors, then move the photographs from the cloud to their installed positions.
 
-The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall from those counts. [The figures](site/figures.js) read the two files when a reader changes a control. The website never fetches an embedding or a mission tape.
+The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall from those counts. [The figures](site/figures.js) read the two files when a reader changes a control. These figures need only the summary counts.
 
 ## Public website
 
 [The homepage](site/index.js) and the listening room import the same synthesizer. One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json). The build also checks the exact names and [SHA-256 digests](museum/checksums.json) of the opening room’s 19 assets before copying them.
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json).
 
-### Shadow in the browser
+### The connected museum
 
-The [entry point](museum/shadow.js) builds the [same room](walk/room.js) as the installation. The four passages now hold [framed views](museum/displays.js) of the photographs and research results. The two [light maps](museum/room/SOURCES.md) each expand to 4 MiB. Walking, collision checks and exhibit selection run locally.
+The [walk](walk/walk.js) loads into Shadow with all four passages open. [Six chapters](walk/script.js) follow 26 recordings from liftoff to recovery. The [player](walk/programme.js) keeps track of what the visitor has heard. After the last chapter it cycles through mission minutes and scores eligible cuts by length, channel history and a seeded variation. It skips repeated caption keys.
 
-The [proximity controller](walk/proximity.js) measures distance on the floor. A visitor must stay in range for 130 ms to start the deck. Stepping away for 320 ms ends the visit. [Playback](museum/sound.js) advances to the other clip after a complete excerpt. A visit counter prevents a slow audio decode from starting after the visitor leaves. The silent film loops on its own clock.
+The site serves 1,244 mounted cuts directly. For other cuts, the [reader](site/archive.js) looks up a pack, offset and length by recording ID. It requests those bytes from the dataset. If a server returns the whole pack, the reader slices out the requested interval. [The player](walk/shuttle.js) checks the recording’s SHA-256 before decoding it. A [local build](CONTRIBUTING.md#build-the-website) can serve every pack from the same origin.
+
+The [question resolver](site/questions.js) runs in the browser. Press **Escape** to type a question. In Shadow, The Descent, The First Step and The Photographs, hold **V** to ask aloud when [on-device English recognition](site/browser-address.js) is available. In Investigations, use **/** to type. The browser records the selected route in the visit history and discards the question text.
 
 ## Figures and source notes
 
-The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `/paper/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
+The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `./illustrations/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
 Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). The [article viewer](site/film.js) requests the film from GitHub Releases only when a reader opens it. Opening a chapter stops the synthesized preview. Closing the viewer stops the transfer and returns focus to the article. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
 

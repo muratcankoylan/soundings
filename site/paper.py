@@ -149,7 +149,7 @@ def render(source: str) -> str:
 <a class="skip" href="#opening">Skip to the paper</a>
 <header class="mast">
 <a class="wordmark" href="../">Soundings</a>
-<nav aria-label="Project"><a href="../">Research note</a><a class="door" href="../museum/">Shadow preview</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Project"><a href="../">Research note</a><a class="door" href="../museum/">Museum</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
 <header class="lead">
@@ -162,7 +162,7 @@ def render(source: str) -> str:
 <article aria-label="Research paper"><section id="opening">{body}</article>
 </div>
 </main>
-<footer><a href="../">Research note</a><a class="door" href="../museum/">Shadow preview</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
+<footer><a href="../">Research note</a><a class="door" href="../museum/">Museum</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
 <dialog aria-labelledby="view-title">
 <div class="tools">
 <h2 id="view-title">Diagram</h2>

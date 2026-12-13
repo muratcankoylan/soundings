@@ -1,12 +1,16 @@
 # Soundings
 
-[**Visit Shadow · opening room preview →**](https://muratcankoylan.github.io/soundings/museum/)
+[**Enter the museum →**](https://muratcankoylan.github.io/soundings/museum/)
 
-The web preview includes one room. The [one-minute film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) visits the other galleries. Walk up to the tape deck in *Shadow*. Listen for the word “shadow”. Step back and return to hear what the crew said 77 seconds later.
+Soundings is a virtual museum of Apollo 11. You start in *Shadow*. Listen for the word that gives the room its name. The crew say it twice, 77 seconds apart in the transcript.
 
-The full Apollo 11 installation holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
+The doorway between the film screen and the astronaut’s portrait leads to *The Descent*. Facing that doorway, *The First Step* is on your left and *The Photographs* is on your right. Turn around and follow the brass marks between the receivers into *Investigations*.
 
-[Try the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Explore the figures](https://muratcankoylan.github.io/soundings/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Architecture](#architecture) · [Run locally](#run-the-listening-room)
+Walk with **W A S D** and drag to look around. Exhibits respond as you approach. Hold **C** to crouch or **Space** to look closer. Press **Escape** for the floor plan and infographics. On touchscreens, drag on the left to walk and on the right to turn. Hold the top left corner to pause.
+
+The gallery holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
+
+[Try the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Explore the figures](https://muratcankoylan.github.io/soundings/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Architecture](#architecture) · [Run locally](CONTRIBUTING.md#build-the-website)
 
 https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
@@ -28,7 +32,9 @@ The [museum client](walk/walk.js) shares one Three.js scene, camera and Web Audi
 | At the doorway | [thread.js](walk/thread.js) carries the print’s archive ID. The [table](walk/lab/shelves.js) looks up the next frame, closest image, closest image with text or a verified overlap. |
 | While you listen | [The time wall](walk/lab/seconds.js) holds one second while you move across four desks and 52 recording paths. The [scheduler](walk/lab/audio.js) ignores clips that finish loading after you leave. |
 
-[Shadow](museum/shadow.js) runs in the browser with [seven credited archive files](museum/CREDITS.md). The [listening demo](demo/README.md) uses the same [movement](walk/body.js) and [proximity](walk/proximity.js) code with generated prints and music. The other galleries in the film need the [full installation](ARCHITECTURE.md) and a separate archive reader.
+The six chapters follow 26 recordings from liftoff to recovery. When the last one finishes, the player can choose from a pool of 41,853 cuts, favouring channels you haven’t heard recently. [How the audio loads](ARCHITECTURE.md#the-connected-museum) · [Collection and credits](museum/CREDITS.md)
+
+To run the museum locally, [build the website](CONTRIBUTING.md#build-the-website). It uses the 486 MB installation pack from the [Apollo 11 dataset](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11). The [listening room](demo/README.md) below runs without the archive.
 
 ## Which neighbours stayed together?
 

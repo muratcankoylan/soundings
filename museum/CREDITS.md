@@ -1,8 +1,19 @@
-# Shadow · Apollo 11
+# Soundings · Apollo 11 collection
+
+In [the museum](https://muratcankoylan.github.io/soundings/museum/), press **I** near a record for its source. The [installation pack](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) includes the same ledgers as the walk.
+
+- [Photographs and documents](https://muratcankoylan.github.io/soundings/museum/credits.json). Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center. Additional credits appear with individual records.
+- [Film shots and reels](https://muratcankoylan.github.io/soundings/museum/films.json). The index credits all 96 shots individually. Sources include NASA Kennedy Space Center, the firing room camera credited to Bosmeny, James Bilbrey’s transfer at Marshall Space Flight Center and the Goddard Space Flight Center footage partially restored by Lowry Digital.
+- [Mission Control recordings](https://muratcankoylan.github.io/soundings/museum/radio/sources.json). NASA Johnson Space Center, digitized by the University of Texas at Dallas. The [Investigations ledger](https://muratcankoylan.github.io/soundings/museum/lab/sources.json) identifies the source of each comparison.
+- [Room lighting and Poly Haven materials](room/SOURCES.md) · [Film credits](../docs/film.md) · [Data and reproduction](../DATA.md)
+
+The two splashdown photographs, [water contact](https://www.nasa.gov/wp-content/uploads/2019/07/apollo_11_splashdown_us_navy_photo.jpg) and [S69-41567](https://www.nasa.gov/wp-content/uploads/2019/07/apollo_11_stable_2_after_splash_jul_24_1969_s69-41567.jpg), are credited to Mitch Bucklew, U.S. Navy, via NASA Johnson Space Center. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.
+
+## Shadow
 
 The crew mention a shadow twice during the descent, 77 seconds apart in the printed transcript. The photographs and film show the surface later. Their timing is independent of the voices.
 
-## At the listening desk
+### At the listening desk
 
 NASA’s [Apollo 11 Technical Air-to-Ground Voice Transcription](https://www.nasa.gov/history/mission-transcripts-mercury-gemini-and-apollo/) gives times since launch. The two lines below follow the July 1969 transcript. The opening of the first recording is difficult to hear.
 
@@ -13,12 +24,10 @@ NASA’s [Apollo 11 Technical Air-to-Ground Voice Transcription](https://www.nas
 
 Both excerpts come from [NASA Johnson Space Center, tape T884, HR1.15 CAPCOM R](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav), digitized by the University of Texas at Dallas. Tape timing is uncertain by ±2.5 seconds.
 
-## On the wall
+### On the wall
 
 The [portrait](media/portrait.jpg) and [shadow](media/shadow.jpg) are full-frame reductions of [AS11-40-5903](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5903) and [AS11-40-5906](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5906). Images courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
 
 The [silent projection](media/surface.mp4) runs for 25.7 seconds. It starts at 25:09.333 in NASA Kennedy Space Center’s [Apollo 11 historical footage, DVC 1560](https://images-assets.nasa.gov/video/KSC-19690716-MH-NAS01-0001-Apollo_11_Historical_Footage_and_Broll-DVC_1560/metadata.json). Individual frames have no verified mission time.
-
-[Room geometry, lighting and surface credits](room/SOURCES.md) · [Exhibition stills](../docs/film.md)
 
 The project’s MIT license covers its original software. For the archival material, see [NASA’s media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).

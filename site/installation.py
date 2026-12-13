@@ -1,0 +1,165 @@
+"""Build the complete walk from its pinned source and the published installation pack."""
+from hashlib import sha256
+from pathlib import Path
+from urllib.request import urlopen
+from tempfile import TemporaryFile
+from zipfile import ZipFile
+import json
+import os
+import re
+
+SITE = Path(__file__).resolve().parent
+ROOT = SITE.parent
+CHECKSUMS = {key: sha for sha, key in (line.split() for line in (SITE/'SHA256SUMS').read_text().splitlines())}
+SHA = CHECKSUMS['installation.zip']
+ARCHIVE_BYTES = 485_778_125
+URL = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/24258a69ae873321d53519ac78b3b43add3fc1ee/installation.zip'
+
+
+def records():
+    path = os.environ.get('SOUNDINGS_ARCHIVE')
+    with (open(path, 'rb') if path else TemporaryFile()) as stream:
+        if not path:
+            print('Downloading the 486 MB museum archive. Set SOUNDINGS_ARCHIVE to reuse a local copy.', flush=True)
+            with urlopen(URL, timeout=180) as response:
+                for block in iter(lambda: response.read(1 << 20), b''):
+                    if stream.tell() + len(block) > ARCHIVE_BYTES:
+                        raise ValueError('Installation download exceeds its verified size')
+                    stream.write(block)
+            stream.seek(0)
+        sha = sha256()
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            sha.update(block)
+        if sha.hexdigest() != SHA:
+            raise ValueError('Wrong installation archive. Check the SHA-256 in site/SHA256SUMS.')
+        with ZipFile(stream) as z:
+            data = {}
+            for key in z.namelist():
+                if key in data or key.startswith('/') or '..' in key or not re.fullmatch('[A-Za-z0-9_./-]+', key):
+                    raise ValueError('Unexpected museum path')
+                data[key] = z.read(key)
+            return data
+
+
+def change(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError('Review the installed client near ' + before[:55])
+    return source.replace(before, after)
+
+
+def entry(source):
+    # The static site uses explicit module URLs. All navigation stays under
+    # the same project prefix, including illustrated notes in the pause menu.
+    source = re.sub('<script type="importmap">.*?</script>', '<link rel="icon" href="../mark.svg">', source)
+    source = source.replace('/paper/#', './illustrations/#')
+    source = change(source, 'id="pause-title" tabindex="-1" autofocus>Soundings',
+                    'id="pause-title" tabindex="-1" autofocus>Paused')
+    source = change(source, '<p class="figures">Infographics', '<p class="figures"><a href="../">Research note</a> · '
+                    '<a href="https://github.com/muratcankoylan/soundings/blob/main/museum/CREDITS.md" '
+                    'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Infographics')
+    source = source.replace(' Hold V to speak in the original rooms.', '')
+    source = change(source, 'Speech stays on this computer. V records only while held, for up to seven seconds.',
+                    'Outside Investigations, hold V to speak for up to seven seconds if your browser supports on-device English recognition. '
+                    'Questions stay on this device.')
+    return change(source, '<script type="module" src="./walk.js"></script>', '''<script type="module">
+const status = document.getElementById('status')
+function failed() {
+  status.hidden = false
+  status.innerHTML = '<span>Could not open the museum. <a href="./">Retry</a> · <a href="../#tour">Watch the film</a></span>'
+}
+if (!window.WebGL2RenderingContext) failed()
+else import('./walk.js').catch(failed)
+</script>''')
+
+
+def module(name, source, parts):
+    parent = '../../' if name.startswith('lab/') else '../'
+    source = source.replace("from 'three'", f"from '{parent}vendor/three.module.js'")
+    source = source.replace("from 'three/addons/geometries/", f"from '{parent}vendor/")
+    if name == 'address.js':
+        return (SITE/'browser-address.js').read_text(encoding='utf-8')
+    if 'fetch(' in source:
+        local = '../' if name.startswith('lab/') else './'
+        source = f"import {{archiveFetch as fetch}} from '{local}archive.js'\n" + source
+    # A photograph has both a catalogue ID and a display index. Resolve the
+    # index for the wall texture and the source link to the same file.
+    if name == 'lab/stage.js':
+        source = change(source, "checked('/walk/lab'+path,hashes[path])",
+                        "checked(path.startsWith('/scan/') ? scanPath(parseInt(path.slice(6),10)) : '/walk/lab'+path,hashes[path])")
+        source += '\nconst scans=' + json.dumps(parts['scans']) + '\n'
+        source += "export const scanPath = ix => './media/' + scans[ix]\n"
+    if name == 'museum.js':
+        source = change(source, "link.href='/paper/#'", "link.href='./illustrations/#'")
+        source = change(source, "'./lab/scan/'+ix+'.jpg'", "scanPath(ix)")
+        source = "import {scanPath} from './lab/stage.js'\n" + source
+    if name == 'walk.js':
+        source = change(source, "entry.textContent='Archive unavailable. Reload to retry.'",
+                        """entry.innerHTML='<span>Archive unavailable. <a href="./">Retry</a> · <a href="../#tour">Watch the film</a></span>'""")
+    if name == 'repeat.js':
+        source = change(source, 'const index={} // Use the standard video fallback without the private MP4 index.',
+                        'const index=' + json.dumps(parts['table'], separators=(',', ':')))
+    if name == 'example.js':
+        source = 'export const example=' + json.dumps(parts['example']) + '\n'
+    if name == 'finish.js':
+        direct, bounce = parts['curves']
+        code = '''  const apply=(texture,width,s)=>{
+    const a=texture.image.data
+    const values=atob(s)
+    for(let k=0;k<values.length;k++)a[4*(k%width+Math.floor(k/width)*1024)+3]=values.charCodeAt(k)
+    texture.needsUpdate=true
+  }
+'''
+        code += f'  apply(media.direct,65,{json.dumps(direct)})\n  apply(media.bounce,97,{json.dumps(bounce)})\n'
+        source = change(source, '  const recipes=', code+'  const recipes=')
+    return source
+
+
+def install(result, vendor):
+    data = records()
+    parts = json.loads(data.pop('calibration.json'))
+    parts['scans'] = json.loads(data.pop('scans.json'))
+    rows = json.loads(data['plates.json'])['rows']
+    if len(rows) != 1361 or parts['scans'] != [row['src'] for row in rows]:
+        raise ValueError('The gallery and the comparison table disagree on photograph order')
+    for row in rows:
+        if sha256(data['media/'+row['src']]).hexdigest() != row['sha']:
+            raise ValueError('Changed photograph ' + row['id'])
+    hashes = json.loads((ROOT/'tests/walk-hashes.json').read_bytes())
+    for key, expected in hashes.items():
+        body = (ROOT/'walk'/key).read_bytes()
+        if sha256(body).hexdigest() != expected or key in data:
+            raise ValueError('Unreviewed museum module ' + key)
+        source = body.decode()
+        if key == 'index.html':
+            source = entry(source)
+        elif key.endswith('.js'):
+            source = module(key, source, parts)
+        elif key == 'dark.css':
+            source += '\n#status a{color:inherit} #pause-title{font-size:26px}\n'
+        data[key] = source.encode()
+    for name in ('archive.js', 'questions.js'):
+        data[name] = (SITE/name).read_bytes()
+    if os.environ.get('SOUNDINGS_RADIO'):
+        data['archive.js'] = re.sub(rb"^const packs = '[^']+'", b"const packs = './packs/'",
+                                    data['archive.js'], count=1, flags=re.M)
+        if b"const packs = './packs/'" not in data['archive.js']:
+            raise ValueError('Missing local radio path')
+    result.update({'museum/'+name: body for name,body in data.items()})
+    addon = 'RoundedBoxGeometry.js'
+    result['vendor/'+addon] = (vendor/'examples/jsm/geometries'/addon).read_bytes().replace(
+        b"from 'three'", b"from './three.module.js'")
+
+
+def local_packs():
+    """Optional offline build. Only the named packs can enter the site."""
+    directory = os.environ.get('SOUNDINGS_RADIO')
+    if not directory:
+        return {}
+    files = {}
+    for i in range(137):
+        name = f'{i:04d}.bin'
+        path = Path(directory)/name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 21_000_000:
+            raise ValueError('Check the radio pack ' + name)
+        files['museum/packs/'+name] = (path, CHECKSUMS['radio/'+name])
+    return files

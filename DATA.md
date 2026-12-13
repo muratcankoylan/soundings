@@ -1,8 +1,15 @@
 # Data and reproduction
 
-[Shadow](https://muratcankoylan.github.io/soundings/museum/) includes two photographs, two transcript pages, two radio excerpts and a silent film clip. See the [source credits](museum/CREDITS.md), [room materials](museum/room/SOURCES.md) and [file hashes](museum/checksums.json).
+The [museum](https://muratcankoylan.github.io/soundings/museum/) uses two parts of the [Apollo 11 dataset](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11). The [site build](CONTRIBUTING.md#build-the-website) checks the installation pack against its SHA-256 before opening it. The [archive reader](site/archive.js) retrieves additional audio as you explore.
 
-The [listening room](demo/README.md) generates three prints and a score in the browser. The [full museum client](walk/) retains source identifiers, editorial cues, desk names and integrity hashes. The remaining archive, its reader and the full research tables stay local.
+| Download | Contents |
+| --- | --- |
+| `installation.zip` · 486 MB | The room plans, 1,361 photographs, 96 film shots, documents, lighting, comparison tables, story cues, source records and 1,244 individual radio cuts mounted in the exhibits. |
+| `radio.json.gz` and `radio/*.bin` · 2.73 GB | The full listening index and 137 packs of MP3 excerpts. The index gives each recording’s source, clock uncertainty, pack number, offset, byte length and SHA-256. The [dataset card](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) shows how to extract a single cut. |
+
+The packs include the mounted cuts. Across 52 channels and 260 selected mission minutes, the index contains **167,300 playable excerpts** and **1,298 intervals marking silence or timing signals**. Several channels can carry the same exchange. The six scripted chapters use 26 cuts. Once they finish, 41,853 intervals qualify for the [open archive](walk/programme.js).
+
+[Collection credits](museum/CREDITS.md) include the sources for the seven opening-room exhibits also retained in Git with their [file hashes](museum/checksums.json). The separate [listening room](demo/README.md) generates three prints and a score in the browser.
 
 The [research film](docs/film.md) and the credited screening package are separate downloads on the [0.3.0 release](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0). They show edited excerpts from the installation.
 
@@ -47,7 +54,7 @@ With NumPy installed, `python3 -B -m unittest -v test_layout` checks the calcula
 
 ## Optional research inputs
 
-The following paths describe a separate research packet. They are absent from a clean checkout. If you have that packet, place its `data/`, `walk/` and `tests/` entries at the corresponding paths in a disposable copy of this version. Keep them outside commits. They are sufficient to replay the analyses below. Running the full museum also requires the archive and its reader.
+The following paths describe a separate research packet. They are absent from a clean checkout. If you have that packet, place its `data/`, `walk/` and `tests/` entries at the corresponding paths in a disposable copy of this version. Keep them outside commits. They are sufficient to replay the analyses below. You can [build the museum](CONTRIBUTING.md#build-the-website) without this research packet. The installation ZIP supplies the prepared comparison and programme tables for the walk.
 
 | Inputs relative to the checkout | What they support |
 | --- | --- |
@@ -74,7 +81,7 @@ The 36 landmarks, document overrides and eleven radio themes are editorial choic
 
 ### Recording and film limits
 
-The listening index spans 260 mission minutes. Each tuple contains a recorder index, an onset offset from the minute in milliseconds, a duration in milliseconds and an opaque caption key. Tape alignment carries ±2.5 seconds of uncertainty. Printed times use mission elapsed seconds. Page references count PDF pages.
+The open archive selector reads `programme.json`. Each tuple within a minute contains a recorder index, an onset offset from the minute in milliseconds, a duration in milliseconds and an opaque caption key. Tape alignment carries ±2.5 seconds of uncertainty. Printed times use mission elapsed seconds. Page references count PDF pages.
 
 For the Earth call, the audio score takes the lower of the fit and held-out band correlations. Only 96 of 98 cuts were long enough to test. The caption score for HR2.28 ties with other cuts, so its displayed position depends on ID order. We set the threshold 0.02 above the largest score in 98 displaced recordings (minimum threshold 0.45). The resulting cutoff was 0.453733. We tested five other clips per candidate, matched by channel and approximate duration, excluding 20 seconds on either side of the printed time. Of 480 controls, 15 passed. Of the 200 longest remaining cuts (15.840–19.968 seconds), 26 passed. These controls lack independent human labels and several contain copies of the same exchange. Generalization to other calls is unmeasured.
 

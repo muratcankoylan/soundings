@@ -1,4 +1,4 @@
-"""Build the static, site for a GitHub Pages project subdirectory."""
+"""Build the static site for a GitHub Pages project subdirectory."""
 from hashlib import sha256
 from pathlib import Path
 from html.parser import HTMLParser
@@ -7,6 +7,7 @@ import json
 import re
 
 from paper import render
+from installation import install, local_packs
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -54,41 +55,6 @@ def wall_map(report):
     </div>'''
 
 
-def opening_room(result, vendor):
-    """Copy only the installation modules and exhibits used by Shadow."""
-    modules = ('room', 'finish', 'practical', 'light', 'reading', 'interval', 'dial', 'drum',
-               'objects', 'sleeves', 'projector', 'changer', 'shade-clearance', 'acoustics')
-    for name in modules:
-        key = 'walk/' + name + '.js'
-        result[key] = (ROOT/key).read_bytes()
-    for name in ['index.html', 'room.css', 'shadow.js', 'sound.js', 'displays.js']:
-        result['museum/' + name] = (ROOT/'museum'/name).read_bytes()
-
-    # The room and the listening study share one pinned Three.js build.
-    addon = 'RoundedBoxGeometry.js'
-    result['vendor/' + addon] = (vendor/'examples/jsm/geometries'/addon).read_bytes()
-    for key, data in result.items():
-        if key.endswith('.js') and (key.startswith(('walk/', 'museum/')) or key == 'vendor/' + addon):
-            result[key] = data.replace(b"from 'three'", b"from '../vendor/three.module.js'").replace(
-                b"from 'three/addons/geometries/", b"from '../vendor/")
-
-    # Unrelated files placed in either asset directory must never be published.
-    exhibits = ['media/' + name for name in (
-        'portrait.jpg', 'shadow.jpg', '317.jpg', '318.jpg', '1.mp3', '2.mp3', 'surface.mp4')]
-    surfaces = ['room/' + kind + '/' + channel + '_1k.jpg'
-                for kind in ('dark_wooden_planks', 'metal_plate_02', 'sandstone_blocks_04')
-                for channel in ('diff', 'arm', 'nor_gl')]
-    room = ['room/room.json', 'room/light-DIRECT.bin.gz', 'room/light-INDIRECT.bin.gz']
-    digests = json.loads((ROOT/'museum/checksums.json').read_bytes())
-    if set(digests) != set(exhibits + surfaces + room):
-        raise ValueError('Unexpected Shadow inventory')
-    for key, expected in digests.items():
-        data = (ROOT/'museum'/key).read_bytes()
-        if sha256(data).hexdigest() != expected:
-            raise ValueError('Exhibit checksum mismatch: ' + key)
-        result['museum/' + key] = data
-
-
 def files():
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js',
@@ -109,10 +75,10 @@ def files():
         result['vendor/' + name] = (vendor/'build'/name).read_bytes()
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
-    opening_room(result, vendor)
+    install(result, vendor)
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
-        b'<a class="museum" href="../museum/">Shadow preview \xe2\x86\x92</a>')
+        b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
     validate(result)
     return result
 
@@ -146,28 +112,32 @@ def validate(assets):
         if name in pages:
             links = pages[name].links
         elif name.endswith('.js') and not name.startswith('vendor/'):
-            links = re.findall(r"""(?:^\s*import\s+[^\n]*?from\s*|new URL\()['"]([^'"]+)['"]""",data.decode(),re.M)
+            links = re.findall(r"""(?:^\s*import\s+[^\n]*?from\s*|new URL\()['"]([^'"]+)['"](?!\s*\+)""",data.decode(),re.M)
         else:
             continue
         for link in links:
-            if link.startswith(('https://','data:,')):
+            if link in ('', '.') or link.startswith(('https://','data:,')):
+                continue
+            if name == 'museum/illustrations/index.html' and link.startswith(('data:image/', 'data:audio/')):
                 continue
             target = urljoin(base + name, link)
             path = urlsplit(target).path.removeprefix('/soundings/')
             if path.endswith('/') or not path:
                 path += 'index.html'
             if not target.startswith(base) or path not in assets:
-                raise ValueError(f'Check {link} in {name}')
+                raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')
 
 
 def build(output,write):
+    packs = local_packs()
     assets = files()
     # A dirty output folder must never leak files into a Pages artifact.
+    allowed = assets.keys() | packs.keys()
     if output.is_symlink() or any(
-        p.is_symlink() or (not p.is_dir() and p.relative_to(output).as_posix() not in assets)
+        p.is_symlink() or (not p.is_dir() and p.relative_to(output).as_posix() not in allowed)
         for p in output.rglob('*')
     ):
         raise ValueError('Use a clean build directory')
@@ -175,7 +145,15 @@ def build(output,write):
         path = output/name
         path.parent.mkdir(parents=True, exist_ok=True)
         write(path, data)
-    print('Built', len(assets), 'files including Shadow, the paper and the listening room')
+    # Bound peak memory to one pack beyond the Pages build.
+    for name, (source, expected) in packs.items():
+        data = source.read_bytes()
+        if sha256(data).hexdigest() != expected:
+            raise ValueError('Wrong digest for ' + name)
+        path = output/name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write(path, data)
+    print('Built', len(allowed), 'files including the connected museum, the paper and the listening room')
 
 
 if __name__ == '__main__':
