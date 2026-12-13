@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="240" viewBox="0 0 1080 240" role="img" aria-labelledby="t d">
+<title id="t">Which of 516 known pairs could a visitor find?</title>
+<desc id="d">The case exposed 192. Next frame number added 102 more. First by image and first by mixed score added 4 after that. The remaining 218 are outside these choices.</desc>
+<rect width="1080" height="240" rx="6" fill="#122a2d"/>
+<g font-family="Arial, sans-serif">
+<text x="42" y="44" font-size="17" font-weight="bold" fill="#bfdcd1" letter-spacing="2.3">DISTINCT PAIRS REACHED FROM EITHER PRINT</text>
+<text x="1038" y="44" text-anchor="end" font-size="19" fill="#f8ead2">516 total</text>
+<path fill="#83beb1" d="M42 75h370.6v47H42z"/>
+<path fill="#edb273" d="M412.6 75h196.9v47H412.6z"/>
+<path fill="#fdf7e7" d="M609.5 75h7.7v47h-7.7z"/>
+<path fill="#526465" d="M617.2 75H1038v47H617.2z"/>
+<path fill="none" stroke="#fdf7e7" stroke-width="1.4" d="M613 122v12l24 14"/>
+<g font-size="37" font-weight="bold">
+<text fill="#83beb1" x="42" y="176">192</text>
+<text fill="#edb273" x="413" y="176">+102</text>
+<text fill="#fdf7e7" x="640" y="176">+4</text>
+<text fill="#cccfc8" x="851" y="176">218</text>
+</g>
+<g font-size="19.5" fill="#fdf7e7">
+<text x="42" y="210">Original case</text>
+<text x="413" y="210">Next frame number</text>
+<text x="640" y="210">Two top ranks</text>
+<text x="851" y="210">Beyond these rules</text>
+</g></g></svg>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soundings · Apollo 11</title><link href="./dark.css" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<canvas id="room" tabindex="0" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag to turn, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
+<p id="status" role="status">Opening the archive…</p>
+<dialog id="pause" aria-labelledby="pause-title">
+<h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
+<p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use W A S D to walk. Drag to look, or press L for free look. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
+<p class="touch">Drag on the left to walk and on the right to turn. Hold still to look closer. Hold the top left corner to pause.</p>
+<p>Between the two banks of receivers in Shadow, follow the 1202 exchange into Investigations. Approach a wall to listen or compare prints. Press I for sources, / to ask about a record or R to trace a walk there.</p>
+<pre id="evidence" hidden></pre>
+<form id="ask"><label for="question">Ask the archive, then press Return</label>
+<input id="question" name="question" type="text" enterkeyhint="send" maxlength="200" required placeholder="What can I hear here?"></form>
+<p>Speech stays on this computer. V records only while held, for up to seven seconds.</p>
+<label><input type="checkbox" id="unmarked">Hide chapter notes</label>
+<label><input type="checkbox" id="notes">Show captions</label>
+<label><input type="checkbox" id="motion">Reduce motion</label>
+<label><input type="checkbox" id="single">Listen to exhibits only</label>
+<label><input type="checkbox" id="still">Play related radio only beside a photograph</label>
+<label><input type="checkbox" id="quiet">Silence generated footsteps and machinery</label>
+<label><input type="checkbox" id="dry">Listen to the original channel without room effects</label>
+<p id="reason" role="status"></p>
+<p>Escape or a tap outside this page resumes the walk.</p>
+</dialog>
+<aside id="dispatch" hidden><div><b id="chapter"></b> <span id="source"></span></div><p id="line"></p></aside>
+<div id="caption" hidden></div>
+<aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
+<script type="module" src="./walk.js"></script>
+</body></html>

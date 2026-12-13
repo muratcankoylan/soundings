@@ -1,0 +1,1094 @@
+import {review} from './review.js'
+// Installed on the two steel comparator cabinets. Share one front texture
+// between both ends of the passage. Only confirmed playback advances it.
+function nameplate(T,archive,order,printed){
+  const sheet=document.createElement('canvas')
+  sheet.width=1024;sheet.height=246
+  const c=sheet.getContext('2d',{alpha:false})
+  const map=texture(T,sheet)
+  function mark(id){
+    const i=order.findIndex(row=>row.id===id)
+    const j=printed.findIndex(row=>row.id===id)
+    const slot=n=>String(n+1).padStart(2,'0')
+    if(id!==null&&(i<0||j<0))throw Error('Unknown sleeve')
+    const detail=id===null?'—     SLOTS   SOUND ––   LINE ––':
+      order[i].channel.split(' ')[0]+'  SLOTS  SOUND '+slot(i)+'   LINE '+slot(j)
+    c.fillStyle='#1c211f';c.fillRect(0,0,1024,246)
+    c.strokeStyle='#a4906f';c.lineWidth=3;c.strokeRect(9,9,1006,228)
+    c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#f8e7c6';c.font='bold 38px Menlo, monospace'
+    c.fillText('EARTH   /   34 OF 98 SHARE SOUND',512,47,955)
+    c.font='30px Menlo,monospace';c.fillStyle='#e8cba3'
+    c.fillText('15 + 19   ·   1.34–1.38 s apart   ·   clocks ±2.5 s',512,98,960)
+    c.fillStyle='#0d1112';c.fillRect(26,139,972,79)
+    c.font='bold 37px Menlo, monospace';c.fillStyle='#ffb65e'
+    c.fillText('LAST SLEEVE '+detail,512,180,945)
+    map.needsUpdate=true
+  }
+  mark(null)
+  return {mark,map}
+}
+
+function transportClock(T,rows,sequence,panel){
+  const clock=review(rows,542)
+  const value=new Float32Array(4*rows.length)
+  const motion=new T.InstancedBufferAttribute(new Float32Array(value.length),4)
+  panel.setAttribute('transport',motion)
+  let prior=null,quiet=null,changed=true,marked=null
+  function expose(dt,reduced,stats,desk){
+    const move=clock.advance(dt)
+    const next=stats.playing
+    if(next&&next!==stats.alarm&&next!==marked){
+      marked=next
+      clock.mark(next)
+      desk.mark(next)
+      changed=true
+    }
+    if(changed||quiet!==reduced||prior!==sequence.version||(!reduced&&move)){
+      const before=stats.tapeMs
+      stats.tapeMs=clock.sample(value,reduced)
+      if(!reduced&&before>stats.tapeMs)stats.passes++
+      let n=0,slot=0
+      for(let i=0;i<rows.length;i++){
+        const j=4*sequence.getX(i)
+        motion.setXYZW(i,value[j],value[j+1],value[j+2],value[j+3])
+        if(value[j+2])n++
+        if(value[j+3])slot=i+1
+      }
+      stats.lit=n
+      stats.marked=marked
+      stats.slot=slot
+      motion.needsUpdate=true
+      changed=false
+      prior=sequence.version
+      quiet=reduced
+    }
+  }
+  return {expose}
+}
+// The Descent. A physical archive of channels surrounding one printed line.
+// All geometry uses metres. Place the root at the northern exit of Shadow.
+const PACK='f5e4bcfc8f3038190484d78d3a70a170944e36f65662a8f6e700adfc7d1310be'
+const pitch=.399, start=3.22, tau=2*Math.PI
+const sleeveZ=i=>-start-Math.floor(i/2)*pitch
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
+// Positions share the hall's local coordinates in metres. Both directories
+// are mounted at chest height. The visitor can compare either order from
+// either end and the central path remains clear between the tape banks.
+const directories=[
+  [-1.296,-1.774,.434,'descent-directory'],
+  [1.42,-23.39,-.855,'descent-return']
+]
+const monitorZ=-24.705
+const easel=[-1.12,-24.74,.355]
+const railX=1.736
+const shoulder=.54, release=.40
+
+function nearest(x,z,previous,order,alarm,shifting){
+  if(!Number.isFinite(x)||!Number.isFinite(z)||z>0||z< -24.1||Math.abs(x)>1.23)return null
+  let best=null,limit=Infinity
+  function offer(kind,id,dx,dz,radius,index){
+    const retained=previous?.descent&&previous.id===id
+    const distance=Math.hypot(dx,dz)
+    if(distance>radius+(retained?.125:0))return
+    const score=distance-(retained?.085:0)
+    if(score>=limit)return
+    best={descent:true,id,kind,distance}
+    if(kind==='tape'){
+      best.index=index
+      best.label=order[index].channel
+    }
+    limit=score
+  }
+  for(const [cx,cz,yaw,id] of directories){
+    // Match the front face of each case, not the rear pedestal.
+    const dx=x-cx-.18*Math.sin(yaw),dz=z-cz-.18*Math.cos(yaw)
+    offer('order',id,dx,dz,1.012)
+  }
+  offer('alarm',alarm,x,z-monitorZ-.20,1.12)
+  offer('paper','descent-transcript',x-easel[0]-.18*Math.sin(easel[2]),z-easel[1]-.18*Math.cos(easel[2]),1.12)
+  // At 399 mm pitch, a single adjacent comparison avoids scanning 98
+  // records per frame. Keep a 40 mm margin around a sounding sleeve.
+  const side=x>0?1:0
+  const old=previous?.descent&&previous.kind==='tape'&&previous.index%2===side&&order[previous.index]?.id===previous.id
+  if(!shifting&&Math.abs(x)>=(old?release:shoulder)){
+    let index=2*clamp(Math.round((-z-start)/pitch),0,order.length/2-1)+side
+    if(old&&Math.abs(z-sleeveZ(previous.index))<pitch/2+.04)index=previous.index
+    const dz=z-sleeveZ(index)
+    if(Math.abs(dz)<=.31+(old?.10:0))offer('tape',order[index].id,Math.abs(x)-railX,dz,1.31,index)
+  }
+  return best
+}
+
+function clock(seconds){
+  const ms=Math.round(seconds*1000)
+  const digits=(v,n=2)=>String(Math.floor(v)).padStart(n,'0')
+  return digits(ms/3600000,3)+':'+digits(ms/60000%60)+':'+digits(ms/1000%60)+'.'+digits(ms%1000,3)
+}
+const sorted=(a,key)=>[...a].sort((x,y)=>y[key]-x[key]||(x.id<y.id?-1:x.id>y.id?1:0))
+async function read(url,expected,signal){
+  const res=await fetch(url,{signal})
+  if(!res.ok)throw Error('Missing archive record '+url)
+  const data=await res.arrayBuffer()
+  const id=await crypto.subtle.digest('SHA-256',data)
+  if(Array.from(new Uint8Array(id),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
+    throw Error('Archive verification failed '+url)
+  return data
+}
+async function image(file,hash,w,h){
+  const data=await read('/media/'+file,hash)
+  const img=new Image()
+  img.src=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
+  try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
+  if(img.width!==w||img.height!==h)throw Error('Invalid print '+file)
+  return img
+}
+function texture(T,image){
+  const map=new T.Texture(image)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  map.needsUpdate=true
+  return map
+}
+function label(T,lines,w,h,ink='#f5e6bf',stock='#211e1a'){
+  const sheet=document.createElement('canvas')
+  sheet.width=1024
+  sheet.height=Math.ceil(1024*h/w)
+  const c=sheet.getContext('2d')
+  c.fillStyle=stock
+  c.fillRect(0,0,sheet.width,sheet.height)
+  c.strokeStyle=ink;c.lineWidth=3;c.strokeRect(9,9,sheet.width-18,sheet.height-18)
+  const unit=sheet.height/(lines.length+.72)
+  c.textAlign='center';c.textBaseline='middle'
+  c.fillStyle=ink
+  lines.forEach((s,i)=>{
+    c.font=(i?'500 ':'bold ')+unit*(i?.595:.715)+'px Menlo,monospace'
+    c.fillText(s,512,(i+.86)*unit,964)
+  })
+  return texture(T,sheet)
+}
+function flat(T,parent,map,x,y,z,w,h,rotation=[0,0,0]){
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}))
+  mesh.position.set(x,y,z)
+  mesh.rotation.set(...rotation)
+  parent.add(mesh)
+  return mesh
+}
+
+// Indexed subassemblies. Bevelled seams get a bevel in geometry so that
+// the area strip can crawl across the leading edge as the eye moves.
+function batch(T){
+  const p=[],n=[],colour=[],flags=[],ix=[]
+  const paint=new Map()
+  const q=new T.Quaternion(),zero=new T.Vector3(),scale=new T.Vector3(1,1,1)
+  function part(g,k,x,y,z,rot,finish=0){
+    if(!paint.has(k))paint.set(k,new T.Color(k))
+    const {r,g:v,b}=paint.get(k)
+    if(rot?.isQuaternion)q.copy(rot)
+    else if(rot)q.setFromEuler(new T.Euler(...rot))
+    else q.identity()
+    g.applyMatrix4(new T.Matrix4().compose(zero.set(x,y,z),q,scale))
+    const pos=g.attributes.position,normal=g.attributes.normal,offset=p.length/3
+    for(let i=0;i<pos.count;i++){
+      p.push(pos.getX(i),pos.getY(i),pos.getZ(i))
+      n.push(normal.getX(i),normal.getY(i),normal.getZ(i))
+      colour.push(r,v,b);flags.push(finish)
+    }
+    if(g.index)for(const i of g.index.array)ix.push(i+offset)
+    else for(let i=0;i<pos.count;i++)ix.push(i+offset)
+    g.dispose()
+  }
+  function box(k,x,y,z,w,h,d,edge=0,rot,finish=0){
+    if(!edge)return part(new T.BoxGeometry(w,h,d),k,x,y,z,rot,finish)
+    const g=new T.BoxGeometry(2,2,2,3,3,3)
+    const {position:P,normal:N}=g.attributes
+    const e=Math.min(edge,.45*Math.min(w,h,d))
+    const V=new T.Vector3()
+    for(let i=0;i<P.count;i++){
+      const a=P.getX(i),b=P.getY(i),c=P.getZ(i)
+      V.set(Math.abs(a)>.8?Math.sign(a):0,Math.abs(b)>.8?Math.sign(b):0,Math.abs(c)>.8?Math.sign(c):0).normalize()
+      N.setXYZ(i,V.x,V.y,V.z)
+      P.setXYZ(i,Math.sign(a)*(w/2-e)+e*V.x,Math.sign(b)*(h/2-e)+e*V.y,Math.sign(c)*(d/2-e)+e*V.z)
+    }
+    part(g,k,x,y,z,rot,finish)
+  }
+  function round(k,x,y,z,r,d,axis='z',steps=20,finish=0){
+    part(new T.CylinderGeometry(r,r,d,steps),k,x,y,z,axis==='z'?[Math.PI/2,0,0]:axis==='x'?[0,0,Math.PI/2]:null,finish)
+  }
+  function rod(k,a,b,r,steps=8){
+    const v=new T.Vector3(...a),w=new T.Vector3(...b)
+    const axis=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),w.clone().sub(v).normalize())
+    const mid=v.clone().lerp(w,.5)
+    part(new T.CylinderGeometry(r,r,v.distanceTo(w),steps),k,mid.x,mid.y,mid.z,axis)
+  }
+  function finish(parent,material,name,instances){
+    const g=new T.BufferGeometry()
+    for(const [tag,a] of [['position',p],['normal',n],['pigment',colour],['coating',flags]])
+      g.setAttribute(tag,new T.Float32BufferAttribute(a,tag==='coating'?1:3))
+    g.setIndex(ix)
+    const mesh=instances?new T.InstancedMesh(g,material,instances.length):new T.Mesh(g,material)
+    if(instances)instances.forEach((m,i)=>mesh.setMatrixAt(i,m))
+    mesh.name=name
+    parent.add(mesh)
+    return mesh
+  }
+  return {part,box,round,rod,finish}
+}
+const brass=0xa07b4b,steel=0x686c6c,black=0x111519,iron=0x304047,slate=0x222c32,
+      apron=0x445556,mint=0x91d6cb,ivory=0xefe3c7,gold=0xffb265,red=0xc63824
+function material(T,metal,uniforms){
+  const maps=!!(metal?.diff&&metal?.arm&&metal?.nor_gl)
+  return new T.ShaderMaterial({
+    defines:maps?{SCANNED:1}:{},
+    uniforms:{...uniforms,diff:{value:metal?.diff},arm:{value:metal?.arm},bump:{value:metal?.nor_gl}},
+    vertexShader:`
+      attribute vec3 pigment;
+      attribute float coating;
+      varying vec3 stain,N,P;
+      varying float finish;
+      uniform mat4 inverseHall;
+      void main(){
+        stain=pigment;finish=coating;
+        mat4 local=modelMatrix;
+        #ifdef USE_INSTANCING
+          local*=instanceMatrix;
+        #endif
+        vec4 wp=local*vec4(position,1.);
+        P=(inverseHall*wp).xyz;
+        N=mat3(inverseHall*local)*normal;
+        gl_Position=projectionMatrix*viewMatrix*wp;
+      }`,
+    fragmentShader:`
+      uniform mat4 inverseHall;
+      uniform sampler2D diff,arm,bump;
+      uniform float alarm,voice,pilotZ,shift,adaptation;
+      uniform vec3 receiver;
+      varying vec3 stain,N,P;
+      varying float finish;
+      float hash(vec3 p){
+        p=fract(p*.1031);
+        p+=dot(p,p.zyx+31.32);
+        return fract((p.x+p.y)*p.z);
+      }
+      void main(){
+        vec3 n=normalize(N);
+        vec3 v=normalize((inverseHall*vec4(cameraPosition,1.)).xyz-P);
+        vec3 w=abs(n);
+        vec2 st=(w.x>w.y&&w.x>w.z?P.zy:w.y>w.z?P.xz:P.xy)*.46;
+        float seed=hash(floor(P*62.));
+        float rough=.36;
+        vec3 tint=stain*(.96+seed*.08);
+        #ifdef SCANNED
+          vec3 tex=texture2D(diff,st).rgb;
+          vec3 surface=texture2D(arm,st).rgb;
+          float gain=finish==2.?1.:.55;
+          tint*=mix(vec3(1.),.6+tex*2.7,gain);
+          rough=mix(.38,surface.g,.52);
+          vec3 micro=texture2D(bump,st).xyz*2.-1.;
+          vec3 slope=w.x>w.y&&w.x>w.z?vec3(0.,micro.y,micro.x):
+            w.y>w.z?vec3(micro.x,0.,micro.y):vec3(micro.xy,0.);
+          n=normalize(n+.28*slope);
+        #endif
+        vec3 R=reflect(-v,n);
+        float distanceToRib=abs(fract((-P.z+.03)/3.35+.5)-.5)*3.35;
+        float nearBar=abs(abs(P.x)-1.93);
+        float end=smoothstep(1.,23.,-P.z);
+        float bank=exp(-abs(P.y-1.1)*1.4-nearBar*1.5);
+        float skylight=.42+.58*exp(-distanceToRib*1.22);
+        float ray=pow(max(0.,dot(R,normalize(vec3(.16,.8,.44)))),16.);
+        float horizon=exp(-abs(R.y-.22)*11.);
+        float rim=pow(1.-clamp(dot(v,n),0.,1.),3.);
+        vec3 fill=vec3(.29,.38,.44)*(.36+.69*max(n.y,0.));
+        float contact=1.-.68*exp(-abs(abs(P.x)-1.61)*4.)*exp(-max(0.,P.y)*3.);
+        vec3 fromBar=normalize(vec3(-P.x*.25,3.5-P.y,.41));
+        float b=max(0.,dot(n,fromBar));
+        vec3 area=mix(vec3(.77,.91,.99),vec3(1.,.64,.33),end);
+        vec3 lamps=area*(.40+1.5*skylight)*(.17+.9*b);
+        lamps+=vec3(1.,.72,.43)*(1.3*bank+.31*horizon);
+        vec3 c=tint*(fill+lamps)*contact;
+        // Each cassette sits between two milled ribs. The lower apron and
+        // service chase catch little direct light from the overhead strips.
+        float positionInBank=abs(fract((-P.z-3.22)/.399+.5)-.5)*.399;
+        float inBank=step(-22.76,P.z)*step(P.z,-2.88)*step(1.38,abs(P.x))*step(abs(P.x),2.52);
+        float lip=exp(-abs(P.y-.846)*18.);
+        float recess=smoothstep(.104,.194,positionInBank)*.46;
+        c*=1.-inBank*clamp(.39*lip+recess+.28*(1.-smoothstep(.48,.99,P.y)),0.,.76);
+        float shadow=1.-.43*smoothstep(1.64,4.57,P.y);
+        c*=shadow*(.74+.26*skylight);
+        float sheen=.018+.35*dot(tint,vec3(.33));
+        c+=vec3(.92,.96,1.)*sheen*(.23*horizon+.55*ray+.5*rim);
+        float glint=pow(max(0.,dot(R,fromBar)),mix(128.,18.,rough));
+        c+=area*(.01+.53*sheen)*glint;
+        if(finish==2.){
+          vec3 reflected=P+R*(max(0.,3.7-P.y)/max(.001,R.y));
+          float rail=abs(abs(reflected.x)-1.77);
+          float stripe=abs(fract((-reflected.z+.03)/3.35+.5)-.5)*3.35;
+          float zones=.5+.5*exp(-stripe);
+          c+=area*exp(-rail*2.7)*zones*(.042+.13*rough);
+          c+=vec3(.4,.57,.72)*exp(-abs(reflected.x)*.71-abs(reflected.z+26.)*.55)*.23;
+          vec2 p=abs(P.xz-vec2(-1.296,-1.774));
+          float cabinet=length(max(vec2(0.),p-vec2(.343,.22)));
+          p=abs(P.xz-vec2(1.42,-23.39));
+          cabinet=min(cabinet,length(max(vec2(0.),p-vec2(.305,.274))));
+          p=abs(P.xz-vec2(0.,-24.705));
+          cabinet=min(cabinet,length(max(vec2(0.),p-vec2(.48,.228))));
+          c*=(.54+.46*skylight)*(.74+.26*contact)*(1.-.86*exp(-cabinet*10.));
+        }
+        c+=voice*vec3(.19,.09,.042)*exp(-length(receiver-P)*4.);
+        float heat=exp(-length(P-vec3(0.,1.26,-24.65))*.79);
+        c+=vec3(1.,.135,.04)*heat*(.012+.093*alarm);
+        if(P.z< -23.45 && P.z> -25.83 && P.y<2.32 && abs(P.x)<2.26){
+          vec3 unlit=c;
+          float edge=(1.-smoothstep(1.73,2.26,abs(P.x)))*(1.-smoothstep(2.18,2.32,P.y))
+                    *(1.-smoothstep(.67,1.19,abs(P.z+24.64)));
+          // Inverse of the stand yaw. Both socket positions and the moving
+          // light catch on the guide rail use the actual turned frame.
+          vec2 page=mat2(cos(.355),sin(.355),-sin(.355),cos(.355))*(P.xz-vec2(-1.12,-24.74));
+          float peg=min(length(vec2(abs(page.x)-.39,page.y)),
+                        length(vec2(abs(P.x-1.163)-.372,P.z+24.928)));
+          float deck=P.y-.051*step(1.12,abs(P.x));
+          float support=max(0.,peg-.105);
+          float cover=1.-smoothstep(.0,.39,deck);
+          float toe=exp(-13.*support-6.*max(0.,deck));
+          float across=min(length(vec2(max(0.,abs(page.x)-.43),page.y+.06)),
+                           length(vec2(max(0.,abs(P.x-1.163)-.38),P.z+25.)));
+          // Short, soft pool cast behind the reading surfaces and deep ring
+          // at the lip of the gaskets. The outer sill catches the same field.
+          float contactShade=(1.-.73*toe)*(1.-.39*cover*exp(-across*4.7));
+          if(P.y<.064&&n.y>.78){
+            c*=contactShade;
+            c+=vec3(1.,.73,.46)*.061*exp(-abs(page.x)*1.9-abs(page.y-.32)*2.4)*contactShade;
+          }
+          if(finish<.5 && (deck>.005 || n.y<.7)){
+            // Extend the strip to the bright end of the lamp rather than
+            // approximating the guide rods with a frontal point light.
+            vec3 l=vec3(clamp(page.x,-.47,.47)-page.x,2.071-P.y,.216-page.y);
+            l.xz=mat2(cos(.355),-sin(.355),sin(.355),cos(.355))*l.xz;
+            float d=max(.029,dot(l,l));
+            float incidence=max(0.,dot(n,normalize(l)));
+            vec3 task=vec3(1.,.83,.61)*(.16+.84*incidence)*(.21/(d+.14));
+            c+=task*tint*(1.-.65*smoothstep(.54,.78,abs(page.x)));
+            float shiny=smoothstep(.015,.25,max(tint.g,tint.r));
+            float brassEdge=pow(max(0.,dot(R,normalize(vec3(.29,1.,.65)))),mix(74.,31.,rough));
+            float sideEdge=pow(max(0.,dot(R,normalize(vec3(-.79,.22,.38)))),38.);
+            float glancing=exp(-abs(R.y-.33)*27.);
+            vec3 lateral=vec3(1.,.71,.42)*brassEdge+.71*vec3(.65,.83,1.)*sideEdge;
+            c+=(.31+shiny*.34)*(lateral+vec3(.15,.21,.26)*glancing);
+            c*=.49+.51*smoothstep(.008,.26,deck);
+            // Broad strip reflections wrap around the curved tubes even
+            // when the seated visitor looks down past the raised platform.
+            if(peg<.122 && P.y<1.22){
+              float pipe=(1.-smoothstep(.077,.122,peg))*(1.-smoothstep(.1,.7,abs(n.y)));
+              float lobe=dot(R.xz,normalize(vec2(-.41,.94)));
+              float second=dot(R.xz,normalize(vec2(.71,-.68)));
+              float streak=pow(max(0.,lobe/max(.001,length(R.xz))),24.);
+              float reverse=pow(max(0.,second/max(.001,length(R.xz))),13.);
+              vec3 source=vec3(.36,.25,.12)*streak+vec3(.087,.146,.2)*reverse;
+              c=mix(c,c*.64+source*(.21+1.5*shiny)*(.37+.63*smoothstep(.01,.23,deck)),pipe);
+            }
+            // The louvres cast narrow shadows onto the recessed speaker.
+            if(abs(P.x)<.54 && P.z> -24.566){
+              vec2 q=P.xy-vec2(0.,1.198);
+              float rimGap=length(q)-.153;
+              float grille=1.-smoothstep(.09,.11,abs(abs(q.x)-.311));
+              grille*=1.-smoothstep(.085,.109,abs(q.y-.009));
+              float below=1.-smoothstep(.04,.073,abs(q.y+.386));
+              float apron=1.-smoothstep(.04,.14,abs(q.y+.352));
+              c*=1.-.49*exp(-abs(rimGap)*72.)-.38*grille*(1.-smoothstep(.181,.191,P.z+24.705));
+              c*=1.-.39*apron-.17*below;
+              float reflection=exp(-abs(P.z+24.53)*19.-abs(rimGap)*15.);
+              c+=vec3(.18,.024,.004)*alarm*reflection;
+            }
+          }
+          c=mix(unlit,c,edge);
+        }
+        // The order changes under cover at mid-stroke. No second lamp
+        // on the return rail can be confused with a playback request.
+        if(P.x>1.32 && P.x<2.65 && P.y>1.03 && P.y<1.97){
+          float drive=1.-shift;
+          if(finish==4.){
+            float onRail=1.-step(.06,abs(P.z-pilotZ));
+            float lens=.33+.67*abs(dot(n,v));
+            c=stain*(.045+onRail*drive*(.53+1.2*lens*lens));
+            c+=.075*vec3(.47,.83,.86)*(horizon+rim);
+          }else{
+            vec3 beam=vec3(2.245,1.7945,pilotZ)-P;
+            float falloff=max(.002,dot(beam,beam));
+            float reach=1.-smoothstep(.07,.16,falloff);
+            float glow=max(dot(n,beam)*inversesqrt(falloff),0.)*.027/(falloff+.004);
+            c+=vec3(.09,.81,.63)*tint*reach*glow*drive;
+          }
+        }
+        if(finish==1.)c=stain*(1.2+.17*skylight);
+        if(finish==3.){
+          float pupil=length(P.xy-vec2(0.,1.198));
+          c=stain*(.34+.86*alarm)*(.44+.56*abs(n.z));
+          c+=vec3(.41,.082,.018)*exp(-pupil*22.);
+          c+=vec3(.54,.33,.16)*exp(-length((P.xy-vec2(-.023,1.248))*vec2(19.,66.))*3.);
+        }
+        gl_FragColor=vec4(c*adaptation,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  })
+}
+
+function ribs(T,parent,mat,archive,images){
+  const hall=batch(T),{box:B,round:C,rod:R}=hall
+  const truss=batch(T),{box:beam,round:bolt,rod:tube}=truss
+  const crown=a=>[6.94*Math.sin(a),.74+6.94*Math.cos(a)]
+  for(let j=-9;j<9;j++){
+    const a=(j+.5)*Math.PI/18
+    const [x,y]=crown(a),c=Math.cos(a),s=Math.sin(a)
+    const rot=[0,0,-a]
+    B(j%2?0x1b2428:0x1b1f22,x+s*.13,y+c*.13,-13.5,1.252,.2,26.98,.008,rot)
+    beam(slate,x-s*.045,y-c*.045,0,1.231,.19,.235,0,rot)
+    for(const d of [-1,1]){
+      beam(steel,x-s*.09,y-c*.09,d*.117,1.243,.26,.035,0,rot)
+      for(const u of [-1,1])
+        bolt(brass,x-s*.114+c*.49*u,y-c*.114-s*.49*u,d*.14,.025,.024,'z',8)
+    }
+    if(Math.abs(j)%3===1)B(iron,x-s*.055,y-c*.055,-13.5,.055,.18,26.97,.006,rot)
+  }
+  for(const sign of [-1,1]){
+    B(slate,sign*7,.33,-13.5,.3,.875,26.97)
+    B(iron,sign*4.56,3.8,-.077,6.22,7.6,.125)
+    B(steel,sign*1.47,1.75,-.18,.074,3.5,.195,.01)
+    B(brass,sign*1.54,1.75,-.205,.022,3.5,.19,.004)
+    B(iron,sign*3.91,.017,-13.5,5.58,.068,26.95)
+    B(black,sign*2.185,.415,-12.81,1.27,.805,20.18,.018)
+    B(iron,sign*2.053,.425,-12.815,.96,.62,20.11,.012)
+    B(steel,sign*1.52,.701,-12.81,.111,.12,20.16,.012)
+    B(black,sign*1.505,.786,-12.81,.125,.105,20.2,.016)
+    B(black,sign*2.076,1.017,-12.81,.698,.392,20.15,.011,[0,0,sign*.641])
+    B(slate,sign*2.32,1.406,-12.81,.38,.39,20.16,.025)
+    B(steel,sign*2.166,1.494,-12.81,.1,.104,20.18,.019)
+    B(brass,sign*2.172,1.556,-12.81,.08,.023,20.2,.006)
+    B(slate,sign*1.43,.079,-12.86,.144,.12,20.45,.011)
+    B(gold,sign*1.43,.151,-12.86,.013,.013,20.13,0,null,1)
+    // Stagger the service rails so their depth is legible on approach.
+    for(let i=0;i<4;i++){
+      const x=sign*(2.83+i*.159)
+      const h=4.96-i*.097
+      C([brass,iron,steel,black][i],x,h,-13.51,.054,26.8,'z',12)
+      bolt(brass,x,h,0,.074,.138,'z',12)
+      tube(iron,[x,h,0],[x,6.15,0],.022)
+    }
+    const x=sign*1.868
+    B(iron,x,3.752,-13.52,.246,.173,26.82,.023)
+    B(black,x,3.674,-13.56,.22,.034,26.79)
+    for(let j=0;j<8;j++){
+      const z=-1.68-j*3.35
+      B(j<3?mint:j<5?ivory:gold,x,3.65,z,.146,.02,2.93,0,null,1)
+      for(const k of [-1,1])B(brass,x,3.69,z+k*1.48,.241,.075,.036,.003)
+    }
+    for(const s of [-1,1])tube(steel,[x+s*.074,3.76,0],[x+s*.12,7.30,0],.016)
+    tube(iron,[x,3.78,0],[sign*3.59,5.62,0],.039)
+    beam(black,x,3.71,0,.289,.197,.29,.022)
+    beam(brass,x,3.664,0,.298,.027,.263,.004)
+    beam(iron,sign*4.91,2.97,0,.137,5.83,.121,.016)
+    beam(steel,sign*4.86,.63,0,.107,.257,.214,.022)
+    for(let j=0;j<5;j++){
+      const h=.26+j*.096
+      B(j===4?brass:iron,sign*3.38,h,-13.41,.082,.047,26.3,.006)
+    }
+    B(slate,sign*3.57,.718,-13.43,.765,.137,26.2,.024)
+    for(let j=0;j<6;j++){
+      const i=j+(sign<0?1:7)
+      const info=archive.plates[i]
+      const wall=new T.Group()
+      wall.position.set(4.73*sign,3.385,-5.032-3.35*j)
+      wall.rotation.y=-sign*Math.PI/2
+      parent.add(wall)
+      const w=2.81,h=w*info.height/info.width
+      const back=batch(T)
+      back.box(black,0,0,-.073,w+.2,h+.212,.124,.022)
+      for(const t of [-1,1]){
+        back.box(steel,t*(w/2+.039),0,.01,.045,h+.124,.08,.008)
+        back.box(brass,0,t*(h/2+.032),.012,w+.121,.044,.09,.012)
+        back.box(iron,0,t*(h/2+.086),-.02,w+.16,.056,.111,.013)
+      }
+      back.box(black,0,-h/2-.278,-.015,2.61,.39,.078,.016)
+      for(const x of [-1.07,1.07])back.box(steel,x,-h/2-.097,-.077,.089,.254,.064)
+      back.finish(wall,mat,'Suspended print mount')
+      flat(T,wall,texture(T,images[i]),0,0,0,w,h)
+      flat(T,wall,label(T,[info.frame+'   /   '+info.credit.split(',')[0].replace('Image courtesy of the Earth Science and Remote Sensing Unit','NASA JSC'),
+        info.note,info.when],2.54,.326),0,-h/2-.278,.027,2.54,.326)
+    }
+  }
+  B(iron,0,5.71,-.1,3.1,4.42,.171)
+  B(brass,0,3.53,-.207,2.92,.06,.158,.012)
+  B(0x10171c,0,3.91,-26.924,14.86,7.82,.141)
+  const w=6.476,h=w*archive.plates[0].height/archive.plates[0].width
+  const center=3.362
+  B(black,0,center,-26.764,w+.5,h+.39,.157,.033)
+  for(const s of [-1,1]){
+    B(brass,s*(w/2+.047),center,-26.658,.071,h+.194,.12,.012)
+    B(steel,0,center+s*(h/2+.05),-26.675,w+.2,.08,.126,.015)
+    for(let j=0;j<9;j++){
+      B(iron,s*(3.63+j*.219),2.69,-26.55,.093,5.36,.347,.016)
+    }
+  }
+  flat(T,parent,texture(T,images[0]),0,center,-26.65,w,h)
+  B(black,0,-.093,-13.5,3.1,.147,26.99)
+  for(let j=0;j<30;j++){
+    const z=-.45-j*.9
+    B(j%2?0x485157:0x424a50,0,-.038,z,2.85,.075,.894,.007,null,2)
+    for(const s of [-1,1]){
+      for(const e of [-1,1])C(steel,s*1.30,.0001,z+e*.36,.014,.003,'y',8)
+      B(brass,s*1.387,.001,z,.014,.003,.882)
+    }
+  }
+  // These fixed lamps share the service rail and stay put while the cards move.
+  for(const key of ['sound','line']){
+    const index=sorted(archive.voices,key).findIndex(row=>row.id===archive.find)
+    if(index%2!==1)throw Error('Sleeve is on the opposite rail')
+    const z=sleeveZ(index)
+    let foot=1.406+.39/2
+    function turn(k,r,h,coating=0){
+      C(k,2.245,foot+h/2,z,r,h,'y',20,coating)
+      foot+=h
+    }
+    turn(black,.033,.009)
+    turn(brass,.035,.017)
+    turn(steel,.021,.064)
+    turn(iron,.045,.023)
+    turn(brass,.049,.009)
+    turn(0x49d8af,.041,.063,4)
+    turn(black,.045,.017)
+    turn(0x49d8af,.041,.063,4)
+    turn(brass,.049,.009)
+    turn(iron,.045,.018)
+    turn(black,.025,.007)
+    turn(brass,.011,.005)
+  }
+  hall.finish(parent,mat,'Vault and steel aisle')
+  truss.finish(parent,mat,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
+}
+
+function cassettes(T,parent,mat,archive,rows,uniforms){
+  const W=224,H=320,cols=14,canvas=document.createElement('canvas')
+  canvas.width=W*cols;canvas.height=H*7
+  const c=canvas.getContext('2d',{alpha:false})
+  const positions=[],address=new Map(),centres=[]
+  rows.forEach((row,i)=>{
+    const strip=atob(row.envelope)
+    if(strip.length!==96)throw Error('Invalid envelope')
+    const [id,...title]=row.channel.split(' ')
+    address.set(row.id,i)
+    c.save();c.translate(i%cols*W,Math.floor(i/cols)*H)
+    const hot=row.match
+    c.fillStyle='#0f171b';c.fillRect(0,0,W,H)
+    c.fillStyle=hot?'#eca465':'#8aabae';c.fillRect(2,4,W-4,5)
+    c.textBaseline='middle';c.textAlign='center'
+    function line(text,font,y,ink){
+      c.fillStyle=ink;c.font=font+'px Menlo,monospace'
+      c.fillText(text,W/2,y,W-15)
+    }
+    const example=row.id===archive.find
+    if(example){
+      c.fillStyle='#99ebcf'
+      c.fillRect(4,10,W-8,44)
+      for(const x of [9,W-19]){
+        c.fillStyle='#112e29'
+        for(const y of [20,34])c.fillRect(x,y,10,10)
+      }
+    }
+    line(id,'bold 36',35,example?'#112e29':'#fff6dd')
+    line(title.join(' '),'18',64,'#dedbd4')
+    c.fillStyle=hot?'#4c2d19':'#1c3136';c.fillRect(5,86,W-10,86)
+    for(let j=0;j<96;j++){
+      const extent=Math.max(1,76*Math.sqrt(strip.charCodeAt(j)/255))
+      c.fillStyle=hot?'#ffbd6f':'#97c8cc'
+      c.fillRect(9+j*(W-18)/96,129-extent*.5,1.6,extent)
+    }
+    line(hot?'SHARED SOUND':row.sound<0?'TOO SHORT':'NO MATCH','bold 21',196,hot?'#ffc385':'#adcad2')
+    line((row.end-row.begin).toFixed(2)+' s  ±'+row.tolerance+' s clock','14',219,'#c0bbb0')
+    line(row.captioned?'Machine caption':'No caption','16',246,'#ecd3aa')
+    c.fillStyle=example?'#99ebcf':row.id===archive.reference?'#f2dcb4':'#acb6b3'
+    c.fillRect(8,268,W-16,42)
+    line(row.id===archive.find?'8 SOUND · LINE TIE':row.id===archive.reference?'REFERENCE':clock(row.begin),'bold 18',290,'#17120c')
+    c.restore()
+    const s=i%2?1:-1,z=sleeveZ(i)
+    const pos=new T.Vector3(railX*s,1.135,z)
+    const q=new T.Quaternion().setFromEuler(new T.Euler(-.707,-s*Math.PI/2,0,'YXZ'))
+    positions.push(new T.Matrix4().compose(pos,q,new T.Vector3(1,1,1)))
+    centres.push(pos)
+  })
+  const socket=batch(T)
+  const {box:B,round:C}=socket
+  B(iron,0,0,-.112,.393,.746,.189,0)
+  B(black,0,0,-.029,.37,.658,.044,0)
+  B(steel,0,-.011,-.007,.35,.595,.019,0)
+  B(black,0,-.012,.003,.335,.571,.012,0)
+  for(const t of [-1,1]){
+    B(brass,t*.174,0,-.006,.011,.651,.044,0)
+    for(const y of [-.341,.341]){
+      C(steel,t*.164,y,-.013,.014,.015,'z',8)
+      B(black,t*.164,y,-.004,.018,.003,.001,0,[0,0,.45])
+    }
+    C(black,t*.096,-.306,.011,.027,.012,'z',10)
+    C(steel,t*.096,-.306,.019,.021,.018,'z',10)
+    C(brass,t*.096,-.306,.03,.011,.006,'z',8)
+  }
+  B(iron,0,.278,.003,.3,.054,.026,0)
+  for(let j=0;j<9;j++)B(black,-.102+j*.025,.28,.017,.014,.028,.005)
+  socket.finish(parent,mat,'Cassette sleeves and retainers',positions)
+  const panel=new T.PlaneGeometry(.315,.478).translate(0,-.01,.0102)
+  const atlas=texture(T,canvas)
+  const printed=new T.ShaderMaterial({
+    uniforms:{...uniforms,atlas:{value:atlas}},
+    vertexShader:`
+      attribute vec4 transport;
+      varying vec4 head;
+      attribute float record;
+      uniform float shift;
+      varying vec2 st;
+      varying float item;
+      void main(){
+        st=uv;item=record;head=transport;
+        vec3 p=position;
+        p.y-=shift*.015;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec4 head;
+      uniform sampler2D atlas;
+      uniform float focus,engaged,progress,shift,failure;
+      varying vec2 st;
+      varying float item;
+      void main(){
+        float n=floor(item+.5);
+        vec2 t=(vec2(mod(n,14.),6.-floor(n/14.))+.007+.986*st)/vec2(14.,7.);
+        vec3 c=texture2D(atlas,t).rgb;
+        c*=.77+.14*st.y;
+        if(abs(n-focus)<.25)c=c*1.36+vec3(.043,.025,.008);
+        if(abs(n-engaged)<.25){
+          float track=1.-smoothstep(.004,.011,abs(st.x-(.035+progress*.93)));
+          c+=vec3(.78,.58,.31)*track*step(.45,st.y)*step(st.y,.75);
+          c+=vec3(.04,.039,.018);
+        }
+        if(abs(n-failure)<.25)c+=vec3(.5,.003,.002);
+        // Real-time tape sweep. The playback head takes priority over this
+        // common clock when a single archive recording is being heard.
+        vec3 amber=vec3(1.,.447,.109);
+        float cell=smoothstep(.45,.472,st.y)*(1.-smoothstep(.709,.735,st.y));
+        float flank=abs(st.x-.5);
+        float inside=1.-smoothstep(.454,.471,flank);
+        float matchGlow=head.z*(.76+.24*sqrt(head.y));
+        if(abs(n-engaged)>.25 && head.x>=0.){
+          float dx=abs(st.x-(.035+.93*head.x));
+          float footprint=max(.005,fwidth(st.x));
+          float edge=1.-smoothstep(.003,.005+footprint,dx);
+          float cursor=.17+.19*sqrt(head.y);
+          c+=mix(vec3(.59,.85,1.),amber,matchGlow)*edge*cell*cursor;
+        }
+        c+=amber*matchGlow*(.54*cell*inside+.098);
+        float lid=smoothstep(.93,.98,st.y);
+        c+=amber*lid*matchGlow*1.35;
+        // The retained brass catch stays on the sleeve as the bank goes dark.
+        float stop=1.-smoothstep(.059,.068,abs(st.y-.889));
+        stop*=smoothstep(.445,.464,flank)*head.w;
+        float rail=exp(-abs(st.y-.888)*26.)*head.w;
+        c=c*(1.-.97*shift)+amber*(stop*1.48+rail*.102);
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`})
+  const sequence=new T.InstancedBufferAttribute(new Float32Array(98),1)
+  panel.setAttribute('record',sequence)
+  const strips=new T.InstancedMesh(panel,printed,98)
+  positions.forEach((p,i)=>strips.setMatrixAt(i,p))
+  strips.name='Ninety-eight recorded envelopes'
+  parent.add(strips)
+  function order(list){
+    list.forEach((row,i)=>sequence.setX(i,address.get(row.id)))
+    sequence.needsUpdate=true
+  }
+  order(rows)
+  return {order,atlas,address,centres,strips,...transportClock(T,rows,sequence,panel)}
+}
+
+function readingRoom(T,parent,mat,paper,indicator){
+  function consoleBody(x,z,yaw,w){
+    const group=new T.Group()
+    group.position.set(x,1.16,z);group.rotation.y=yaw
+    parent.add(group)
+    const kit=batch(T)
+    const {box:B,round:C}=kit
+    B(black,0,-.728,-.048,w*.852,.852,.328,.032)
+    B(iron,0,-.697,.111,w*.789,.696,.047,.027)
+    B(brass,0,-.996,.136,w*.716,.016,.028,.004)
+    B(steel,0,-1.113,0,w*.924,.08,.48,.015)
+    for(let j=0;j<6;j++)B(black,0,-.871+j*.046,.136,w*.552,.022,.012,0)
+    B(apron,0,0,0,w,.638,.317,.043)
+    B(steel,0,0,.158,w-.029,.606,.025,.009)
+    B(black,0,0,.173,w-.075,.565,.012,.004)
+    for(const a of [-1,1])for(const b of [-1,1]){
+      C(brass,a*(w/2-.033),b*.275,.179,.013,.012)
+      B(black,a*(w/2-.033),b*.275,.187,.014,.003,.003,0,[0,0,.22])
+    }
+    return {group,kit}
+  }
+  // The order is a single illuminated inscription. It has no moving parts.
+  const ribbon=label(T,[''],.735,.129)
+  function display(mode){
+    const sheet=ribbon.image
+    const ink=sheet.getContext('2d')
+    ink.fillStyle='#151917';ink.fillRect(0,0,sheet.width,sheet.height)
+    ink.textAlign='center';ink.textBaseline='middle'
+    ink.fillStyle='#e9cda0';ink.font='bold 38px Menlo,monospace'
+    ink.fillText('THE 98 TAPES ARE ORDERED BY',512,41,972)
+    ink.fillStyle='#ffc26b';ink.font='bold 81px Menlo,monospace'
+    ink.fillText(mode==='sound'?'SHARED SOUND':'PRINTED LINE',512,117,959)
+    ribbon.needsUpdate=true
+  }
+  display('sound')
+  for(const [x,z,yaw] of directories){
+    const {group,kit}=consoleBody(x,z,yaw,.841)
+    const {box:B,round:C}=kit
+    for(const s of [-1,1]){
+      B(steel,s*.327,.346,.052,.036,.133,.079,.006)
+      B(brass,0,.151+s*.071,.183,.744,.006,.009)
+    }
+    B(iron,0,.457,.061,.842,.238,.16,.016)
+    B(brass,0,.457,.144,.804,.207,.009,.004)
+    B(black,0,.457,.15,.783,.196,.004)
+    for(const s of [-1,1])for(const t of [-1,1])
+      C(steel,s*.407,.457+t*.099,.143,.008,.009,'z',12)
+    flat(T,group,indicator.map,0,.457,.153,.775,.186)
+    kit.finish(group,mat,'Tape order directory')
+    flat(T,group,ribbon,0,.151,.183,.735,.129)
+    flat(T,group,label(T,['TWIN LIGHTS   /   HR2.28','No machine caption   ·   8th by sound',
+      'Tied 48–80 by line   ·   slot 80','34 share sound   ·   2 too short to test'],.735,.293,
+      '#112e29','#99ebcf'),0,-.095,.181,.735,.293)
+  }
+  const {group:alarm,kit}=consoleBody(0,monitorZ,0,1.049)
+  // One continuous louvred grille, with a recessed red pilot along its top.
+  kit.box(iron,0,.044,.188,.873,.27,.018,.006)
+  kit.box(black,0,.044,.198,.843,.246,.012,.004)
+  for(let i=0;i<11;i++){
+    const y=.148-i*.021
+    kit.box(steel,0,y,.21,.827,.011,.015,.002,[-.35,0,0])
+  }
+  for(const s of [-1,1])kit.box(iron,s*.245,.044,.22,.009,.238,.011,.002)
+  kit.box(red,0,.212,.186,.828,.012,.009,0,null,3)
+  for(const s of [-1,1]){
+    kit.box(brass,s*.465,-.001,.181,.008,.508,.009,.002)
+    kit.box(steel,s*.395,-.696,.123,.017,.645,.024,.003)
+    kit.box(black,s*.322,-.752,.14,.006,.281,.008)
+    for(const j of [-1,1]){
+      kit.round(black,s*.347,-.697+j*.277,.14,.018,.011,'z',14)
+      kit.round(steel,s*.347,-.697+j*.277,.147,.014,.008,'z',12)
+      kit.box(black,s*.347,-.697+j*.277,.152,.015,.003,.003,0,[0,0,s*j*.63])
+    }
+  }
+  kit.box(black,0,-1.075,.01,.91,.034,.372,.008)
+  kit.box(brass,0,-1.101,.241,.872,.006,.008)
+  const monitor=kit.finish(alarm,mat,'Alarm channel monitor')
+  flat(T,alarm,label(T,['102∶38∶26    /    PROGRAM ALARM.','HR1.15   ·   CAPCOM   ·   PRINTED +6 s'],.851,.129),0,-.19,.186,.851,.129)
+  const stand=new T.Group()
+  stand.position.set(easel[0],1.342,easel[1]);stand.rotation.y=easel[2]
+  parent.add(stand)
+  const mount=batch(T)
+  mount.box(iron,0,0,0,1.061,1.401,.118,.029)
+  mount.box(black,0,0,.058,.997,1.337,.025,.014)
+  for(const side of [-1,1])mount.round(brass,side*.39,-.903,0,.04,.885,'y')
+  // The outer joint lands on a deck 51 mm higher than the steel aisle.
+  // Work in each support's own basis, including the turned manuscript.
+  function socket(b,x,y,z,side,h,r){
+    const px=x+side*r,py=y+((x===0?side<0:side>0)?.051:0)
+    b.round(black,px,py+.008,z,.123,.02,'y',24)
+    b.round(steel,px,py+.022,z,.12,.016,'y',24)
+    b.round(iron,px,py+.04,z,.084,.024,'y',22)
+    b.round(brass,px,py+.055,z,.079,.012,'y',22)
+    b.round(slate,px,py+.11,z,.069,.099,'y',22)
+    b.round(steel,px,py+.165,z,.073,.016,'y',22)
+    b.round(black,px,py+.179,z,.051,.014,'y',22)
+    b.round(steel,px,y+h-.023,z,.062,.075,'y',20)
+    b.round(black,px,y+h-.064,z,.056,.015,'y',20)
+    b.round(brass,px,y+h-.076,z,.055,.008,'y',20)
+    for(const t of [-1,1]){
+      b.round(black,px+t*.069,py+.031,z+.069,.013,.004,'y',10)
+      b.round(brass,px+t*.069,py+.037,z+.069,.009,.01,'y',6)
+    }
+  }
+  for(const s of [-1,1]){
+    socket(mount,0,-1.342,0,s,.641,.39)
+    // Vertical guides extend outside the carriage and behind the clamps.
+    mount.round(steel,s*.512,0,.084,.008,1.2,'y',10)
+    for(const k of [-1,1]){
+      mount.box(brass,s*.512,k*.597,.067,.033,.043,.063,.004)
+      mount.round(black,s*.512,k*.597,.102,.009,.009,'z',8)
+    }
+    // Two bars on the end frame carry the reading lamp in front of the easel.
+    mount.rod(steel,[s*.402,.673,0],[s*.402,.775,.193],.016)
+    mount.round(black,s*.402,.72,.084,.025,.024,'x',12)
+  }
+  mount.box(iron,0,.773,.216,1.031,.077,.158,.012)
+  mount.box(black,0,.738,.216,1.015,.023,.145,.006)
+  mount.box(ivory,0,.728,.216,.953,.016,.09,.004,null,1)
+  mount.box(brass,0,.756,.291,1.017,.016,.017,.003)
+  mount.finish(stand,mat,'Transcript reading stand')
+  // The thin original backing won the depth test at the far door.
+  // The 18 mm recess separates all the details even at that distance.
+  const leaf=flat(T,stand,texture(T,paper),0,.008,.089,.943,1.173)
+  leaf.material.color.setHex(0xd8c7a8)
+  const tab=batch(T)
+  // Two unretouched enlargements from the bottom of printed page 311.
+  const carriage=new T.Group()
+  stand.add(carriage)
+  const i=paper.width,j=paper.height
+  const sheet=new T.Group()
+  carriage.add(sheet)
+  tab.box(brass,0,0,0,.927,.464,.031,.01)
+  tab.box(iron,0,0,.015,.914,.45,.018,.007)
+  for(const side of [-1,1]){
+    tab.box(brass,side*.483,0,-.043,.034,.165,.163,.006)
+    tab.box(black,side*.483,0,.033,.029,.091,.034,.003)
+    tab.round(steel,side*.483,0,.061,.013,.036,'z')
+  }
+  tab.finish(sheet,mat,'Sliding magnifier')
+  for(const [y,srcY] of [[.085,1017],[-.092,1179]]){
+    const map=texture(T,paper)
+    const width=515,height=77
+    map.offset.set(380/i,1-(srcY+height*.5)/j)
+    map.repeat.set(width/i,height/j)
+    const reading=flat(T,sheet,map,0,y,.038,.868,.868*height/width)
+    reading.material.color.setHex(0xeadbbf)
+  }
+  {
+    const tag=label(T,['EARTH   /   + 6 SECONDS   /   ALARM'],.858,.052)
+    flat(T,sheet,tag,0,.192,.039,.858,.052)
+  }
+  carriage.position.set(0,.337,.177)
+  flat(T,stand,label(T,['NASA   /   AIR TO GROUND   ·   PDF 313   /   PRINT 311'],.934,.079),0,-.637,.093,.934,.079)
+  const plaques=batch(T)
+  plaques.box(iron,1.163,1.525,-24.928,1.135,.617,.116,.028)
+  for(const s of [-1,1])plaques.round(brass,1.163+s*.372,.63,-24.928,.034,1.29,'y')
+  for(const s of [-1,1]){
+    socket(plaques,1.163,0,-24.928,s,1.2165,.372)
+    for(const t of [-1,1]){
+      plaques.round(brass,1.163+s*.548,1.525+t*.278,-24.866,.011,.014,'z',12)
+      plaques.box(black,1.163+s*.548,1.525+t*.278,-24.858,.013,.003,.003,0,[0,0,.23*s*t])
+    }
+  }
+  plaques.finish(parent,mat,'Print identification')
+  flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,1.525,-24.865,1.047,.538)
+  return {display,carriage,monitor}
+}
+
+function transport(notify,state,stats){
+  let generation=0,current=null
+  function release(voice){
+    if(!voice||voice!==current)return
+    current=null;stats.playing=null;stats.pending=null
+    state.engaged.value=-1;state.voice.value=0
+    notify({type:'stop',descent:true,id:voice.id})
+  }
+  function stop(){
+    generation++
+    const v=current
+    if(!v)return
+    v.abort.abort()
+    if(v.src){
+      const t=v.context.currentTime
+      v.gain.gain.cancelScheduledValues(t)
+      v.gain.gain.setTargetAtTime(0,t,.008)
+      v.src.stop(t+.036)
+    }
+    release(v)
+  }
+  async function play(row,point,slot){
+    if(row.id===current?.id){stop();return false}
+    stop()
+    const token=generation
+    const voice={id:row.id,abort:new AbortController()}
+    current=voice
+    stats.pending=row.id
+    state.engaged.value=slot
+    state.failure.value=-1
+    state.progress.value=0
+    try{
+      const {context,destination}=notify({type:'play',id:row.id,descent:true,point})||{}
+      if(!context||!destination)throw Error('Audio unavailable')
+      const bytes=await read('/loops/media/'+row.id,row.hash,voice.abort.signal)
+      if(token!==generation)return false
+      const buffer=await context.decodeAudioData(bytes)
+      if(token!==generation)return false
+      const src=context.createBufferSource(),gain=context.createGain()
+      src.buffer=buffer
+      src.connect(gain);gain.connect(destination)
+      const now=context.currentTime
+      Object.assign(voice,{src,gain,context,now,duration:buffer.duration})
+      gain.gain.setValueAtTime(0,now)
+      gain.gain.linearRampToValueAtTime(1,now+.012)
+      src.onended=()=>{src.disconnect();gain.disconnect();release(voice)}
+      src.start()
+      notify({type:'sounding',id:row.id})
+      stats.playing=row.id;stats.pending=null;stats.plays++
+      return true
+    }catch(e){
+      if(token!==generation)return false
+      stats.errors++;stats.lastError=String(e)
+      state.failure.value=slot
+      release(voice)
+      throw e
+    }
+  }
+  function update(){
+    const v=current
+    if(!v?.src)return
+    state.progress.value=clamp((v.context.currentTime-v.now)/v.duration,0,1)
+    state.voice.value=1
+  }
+  return {play,stop,update}
+}
+
+export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation={value:1}}={}){
+  const data=await read('./front.json',PACK)
+  const archive=JSON.parse(new TextDecoder().decode(data))
+  const [images,paper]=await Promise.all([
+    Promise.all(archive.plates.map(p=>image(p.file,p.hash,p.width,p.height))),
+    image('record-page-313.jpg',archive.paper.sha256,archive.paper.w,archive.paper.h)])
+  const rows=sorted(archive.voices,'sound'),printed=sorted(archive.voices,'line')
+  const root=new T.Group()
+  root.name='The Descent'
+  const state={pilotZ:{value:sleeveZ(rows.findIndex(row=>row.id===archive.find))},inverseHall:{value:new T.Matrix4()},receiver:{value:new T.Vector3()}}
+  for(const key of ['shift','voice','alarm','progress','engaged','focus','failure'])
+    state[key]={value:['engaged','focus','failure'].includes(key)?-1:0}
+  state.adaptation=adaptation
+  const mat=material(T,metal,state)
+  ribs(T,root,mat,archive,images)
+  const bank=cassettes(T,root,mat,archive,rows,state)
+  const indicator=nameplate(T,archive,rows,printed)
+  const desk=readingRoom(T,root,mat,paper,indicator)
+  const stats={mode:'sound',passes:0,count:rows.length,matches:archive.hitCount,find:archive.find,rank:8,
+    reference:archive.reference,alarm:archive.alarm.id,changes:0,playing:null,pending:null,plays:0,errors:0}
+  const player=transport(notify,state,stats)
+  let lowered=false,order=rows,dead=false,phase=0,committed=false,focused=null
+  const sample=new T.Vector3(),prior=new T.Vector3()
+  function constrain(next,previous){
+    if(dead)return next
+    prior.copy(previous).applyMatrix4(state.inverseHall.value)
+    sample.copy(next).applyMatrix4(state.inverseHall.value)
+    const z=sample.z=Math.max(-24.054,sample.z)
+    const max=z>-.46?1.154:z>-2.75?1.22:z>-22.88?1.122:1.22
+    let x=clamp(sample.x,-max,max)
+    if(z<-1.008&&z>-2.47&&x<-.54){
+      const before=prior.z
+      if(before>=-1.008)sample.z=-1.008
+      else if(before<=-2.47)sample.z=-2.47
+      else x=-.54
+    }
+    if(z<-22.91&&x>.506){
+      if(prior.z>=-22.91)sample.z=-22.91
+      else x=.506
+    }
+    sample.x=x
+    return next.copy(sample).applyMatrix4(root.matrixWorld)
+  }
+  // A nearby question rechecks sight lines against the rendered sleeves and
+  // speaker. Query results cannot actuate anything, even if passed to use().
+  const records=[bank.strips,desk.monitor]
+  function pick(raycaster){
+    if(dead||!raycaster)return null
+    const hit=raycaster.intersectObjects(records,false)[0]
+    if(!hit||hit.distance>3.15)return null
+    const sleeve=hit.object===bank.strips
+    if(sleeve&&phase>0)return null
+    return {descent:true,kind:'query',distance:hit.distance,
+      id:sleeve?order[hit.instanceId].id:archive.alarm.id}
+  }
+  function approach(camera,previous){
+    if(dead)return null
+    sample.copy(camera.position).applyMatrix4(state.inverseHall.value)
+    return nearest(sample.x,sample.z,previous,order,archive.alarm.id,phase>0)
+  }
+  function leave(){
+    lowered=false
+    player.stop()
+  }
+  function focus(hit){
+    focused=hit?.descent?hit:null
+    state.focus.value=focused?.kind==='tape'?bank.address.get(focused.id):-1
+  }
+  function commit(){
+    committed=true
+    order=order===rows?printed:rows
+    stats.mode=order===rows?'sound':'line'
+    stats.rank=order.findIndex(r=>r.id===archive.find)+1
+    state.pilotZ.value=sleeveZ(stats.rank-1)
+    stats.changes++
+    bank.order(order)
+    desk.display(stats.mode)
+  }
+  function use(hit){
+    if(!hit?.descent||dead)return false
+    if(hit.kind==='paper'){
+      lowered=true
+      return true
+    }
+    if(hit.kind==='order'){
+      if(phase>0)return false
+      player.stop()
+      committed=false
+      state.focus.value=state.failure.value=-1
+      if(reduced){commit();update(0)}
+      else phase=.0001
+      return true
+    }
+    if(hit.kind!=='alarm'&&(phase>0||hit.kind!=='tape'))return false
+    const row=hit.kind==='alarm'?archive.alarm:order[hit.index]
+    if(!row||row.id!==hit.id)return false
+    const source=state.receiver.value
+    if(hit.kind==='alarm')source.set(0,1.21,-24.42)
+    else source.copy(bank.centres[hit.index])
+    return player.play(row,source.clone().applyMatrix4(root.matrixWorld).toArray(),
+      hit.kind==='alarm'?98:bank.address.get(row.id))
+  }
+  function update(dt){
+    if(dead)return
+    root.updateWorldMatrix(true,false)
+    state.inverseHall.value.copy(root.matrixWorld).invert()
+    if(phase>0){
+      phase=reduced?1:Math.min(phase+dt/.48,1)
+      if(phase>=.5&&!committed)commit()
+      state.shift.value=Math.sin(phase*Math.PI)
+      if(phase>=1){phase=0;state.shift.value=0}
+    }
+    const y=lowered?-.187:.337
+    desk.carriage.position.y+=(y-desk.carriage.position.y)*(reduced?1:1-Math.exp(-dt*9))
+    desk.carriage.position.z=focused?.kind==='paper'?.194:.177
+    player.update()
+    if(!stats.pending&&!stats.playing){
+      state.engaged.value=stats.listenID?bank.address.get(stats.listenID):-1
+      state.progress.value=stats.listenID?stats.listenPhase:0
+      state.voice.value=stats.listenID?1:0
+    }
+    bank.expose(dt,reduced,stats,indicator)
+    state.alarm.value=stats.playing===archive.alarm.id?.94:focused?.kind==='alarm'?.45:0
+  }
+  function dispose(){
+    if(dead)return
+    dead=true
+    player.stop()
+    root.removeFromParent()
+    const geometries=new Set(),materials=new Set()
+    root.traverse(o=>{
+      if(o.isInstancedMesh)o.dispose()
+      if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}
+    })
+    for(const g of geometries)g.dispose()
+    for(const m of materials){m.map?.dispose();m.dispose()}
+    bank.atlas.dispose()
+    root.clear()
+  }
+  update(0)
+  return {root,update,constrain,pick,approach,focus,use,stop:leave,
+    localBank(){
+      const rows=order.map((r,i)=>({r,p:bank.centres[i].clone().applyMatrix4(root.matrixWorld).toArray()}))
+      rows.push({r:archive.alarm,p:new T.Vector3(0,1.21,-24.42).applyMatrix4(root.matrixWorld).toArray(),alarm:true})
+      return rows
+    },
+    setReduced(value){reduced=!!value;if(reduced)update(0)},dispose,stats}
+}

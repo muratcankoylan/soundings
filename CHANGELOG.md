@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.2.0 · Release candidate
+
+- The [listening room](demo/README.md) now lets you hold a second of generated sound, walk sideways to hear that same interval on a different channel and step back to resume.
+- The [museum client](ARCHITECTURE.md) now includes the passage from Shadow into Investigations. A print and a heard tape retain their identities across rooms. The three comparisons share the visitor’s camera and audio clock.
+- The [paper](PAPER.md) now traces a print through the museum and measures how many geometric links become reachable when the next frame number joins the comparison methods.
+- [A four-print example](examples/pairs.json) and [counting script](coverage_pairs.py) reproduce the distinction between starting prints, directed choices and distinct pairs without the research collection.
+- The demo server now serves only the files it needs over loopback. The browser source uses the installed Three.js dependency.
+
+### Moving from 0.1
+
+The numerical packet is now separate. A clean checkout runs the generated demo and fixture tests. For the full placement replay or historical evidence tests, see [the input table](DATA.md#optional-research-inputs). The public demo server does not serve the installation.
+
+## 0.1.0 · Earlier research candidate
+
+The original candidate paired a procedural room with a numerical replay of the photograph gallery and a study of how photographs acquire radio companions.

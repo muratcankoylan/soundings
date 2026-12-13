@@ -1,0 +1,814 @@
+// The silver vault. All geometry is in local metres. The host owns the camera.
+const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
+const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
+const pi=Math.PI,TWO=pi*2,BAYS=17,LENGTH=2.6,LEAD=1.1
+const half=[2.15,3.72,3.92,2.21,2.68,4.22,3.76,3.03,2.02,3.33,4.14,2.94,2.13,3.06,4.23,3.56,2.26,3.48]
+const depth=j=>-LEAD-j*LENGTH
+const bank=(s,j)=>s*(half[j]+(s===1?.43*Math.sin(j*1.75):0))
+const smooth=t=>t*t*(3-2*t)
+
+async function bytes(name,hash,signal){
+  const r=await fetch(new URL(name,import.meta.url),{signal})
+  if(!r.ok)throw Error('Unreadable print '+name)
+  const raw=await r.arrayBuffer()
+  const data=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
+  if(Array.from(data,b=>b.toString(16).padStart(2,'0')).join('')!==hash)
+    throw Error('Plate checksum '+name)
+  return raw
+}
+async function jpeg(T,name,hash,w,h,signal){
+  const raw=await bytes(name,hash,signal)
+  const url=URL.createObjectURL(new Blob([raw],{type:'image/jpeg'}))
+  const image=new Image()
+  try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
+  if(image.naturalWidth!==w||image.naturalHeight!==h)throw Error('Image bounds '+name)
+  const t=new T.Texture(image)
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
+  return t
+}
+
+const vertex=`
+varying vec3 p,n,ink,v;
+uniform mat4 inverseRoot;
+void main(){
+  mat4 local=inverseRoot*modelMatrix;
+  #ifdef USE_INSTANCING
+    local*=instanceMatrix;
+    ink=instanceColor;
+  #else
+    ink=vec3(1.);
+  #endif
+  p=(local*vec4(position,1.)).xyz;
+  v=(inverseRoot*vec4(cameraPosition,1.)).xyz-p;
+  n=normalize(mat3(local)*normal);
+  gl_Position=projectionMatrix*modelViewMatrix*
+  #ifdef USE_INSTANCING
+    instanceMatrix*
+  #endif
+  vec4(position,1.);
+}`
+const stone=`
+varying vec3 p,n,ink,v;
+uniform sampler2D ore;
+float hash(vec2 p) {
+  vec3 a=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+  a+=dot(a,a.yzx+19.19);
+  return fract((a.x+a.y)*a.z);
+}
+float noise(vec2 x) {
+  vec2 b=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),
+             mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);
+}
+float band(float x,float width){
+  float d=max(.00001,fwidth(x));
+  return (1.-smoothstep(width,width+d,abs(x)))*min(1.,width/d);
+}
+void main(){
+  vec3 N=normalize(n),V=normalize(v);
+  float farFog=1.-exp(-length(v)*.0245);
+  float shaft=max(0.,cos((p.z+1.1)*1.2083+p.x*.86-p.y*.15));
+  #ifdef DECK
+    vec2 tile=p.xz/vec2(.855,1.71);
+    tile.y+=.5*mod(floor(tile.x),2.);
+    vec2 edge=(fract(tile+.5)-.5)*vec2(.855,1.71);
+    float seam=max(band(edge.x,.003),band(edge.y,.003));
+    vec2 uv=p.xz*vec2(1.8,1.);
+    float grain=noise(uv*2.)*.32+noise(uv*18.)*.22+hash(floor(uv*770.))*.09;
+    #ifdef SCAN
+      grain+=.44*texture2D(ore,uv*.37).r;
+    #endif
+    vec3 c=mix(vec3(.024,.025,.025),vec3(.137,.124,.098),grain);
+    float shade=clamp(1.06-abs(p.x)*.244,.09,1.);
+    float gloss=pow(1.-abs(V.y),2.);
+    float window=pow(shaft,5.)*(.46+.3*noise(uv*6.));
+    float copper=band(abs(p.x)-.963,.012)+band(abs(p.x)-1.022,.003);
+    c*=shade*(.47+3.28*window)*(.9+.26*hash(floor(tile)));
+    c*=1.-.79*seam;
+    c+=vec3(.47,.23,.054)*copper*(.35+gloss);
+    c+=vec3(.112,.137,.145)*gloss*shade*pow(max(0.,cos(4.2*p.x+grain*.7)),12.);
+    float spill=pow(max(0.,1.0-abs(p.x*.38+cos(p.z*.63)*.46)),7.);
+    c+=vec3(.124,.088,.063)*gloss*spill;
+    gl_FragColor=vec4(c,.965-.32*gloss-.055*grain);
+  #else
+    vec2 uv=p.xy*abs(N.z)+p.yz*abs(N.x)+p.xz*abs(N.y);
+    float grain=.68+.23*noise(uv*13.)+.085*hash(floor(uv*720.));
+    #ifdef SCAN
+      grain*=.91+texture2D(ore,uv*.55).r;
+    #endif
+    float h=abs(dot(V,N));
+    vec3 l=normalize(vec3(-p.x,5.4-p.y,mod(-p.z+1.5,5.2)-2.6));
+    float g=max(0.,dot(l,N));
+    float spec=pow(max(0.,dot(reflect(-l,N),V)),26.);
+    vec3 c=ink*grain*(.049+.53*g*g+.243*shaft*shaft);
+    c+=vec3(.55,.33,.14)*(spec*.71+pow(1.-h,5.)*.09)*(g+.2);
+    c+=ink*max(0.,N.y)*.28;
+    float bounce=pow(max(0.,cos(p.z*1.18+.4*p.x+.5*p.y)),10.);
+    c+=vec3(.05,.032,.01)*bounce*max(0.,.8-N.y);
+    c*=.95+.11*noise(uv*vec2(27.,64.));
+    c*=.56+.44*smoothstep(.0,.28,p.y);
+    if(ink.r>1.)c=ink;
+    gl_FragColor=vec4(mix(c,vec3(.031,.047,.055),farFog),1.);
+  #endif
+  #include <colorspace_fragment>
+}`
+
+// Two indexed triangles per print keep the ray result tied to its source.
+function batch(T){
+  const xyz=[],uv=[],indices=[],tones=[],corners=[]
+  function quad(origin,u,v,[x,y,w,h],W,H,level=1){
+    const o=xyz.length/3
+    for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+      xyz.push(...origin.clone().addScaledVector(u,a-.5).addScaledVector(v,b-.5).toArray())
+      uv.push((x+.5+(w-1)*a)/W,1-(y+.5+(h-1)*(1-b))/H)
+      tones.push(level,level,level);corners.push(a,b)
+    }
+    indices.push(o,o+1,o+2,o,o+2,o+3)
+  }
+  function mesh(map,side=T.FrontSide){
+    const shape=new T.BufferGeometry()
+    for(const [k,a,w] of [['position',xyz,3],['uv',uv,2],['color',tones,3],['corner',corners,2]])
+      shape.setAttribute(k,new T.Float32BufferAttribute(a,w))
+    shape.setIndex(indices)
+    return new T.Mesh(shape,new T.ShaderMaterial({
+      side,vertexColors:true,uniforms:{map:{value:map}},
+      vertexShader:`
+        attribute vec2 corner;
+        varying vec2 c,at;
+        varying vec3 p,d;
+        varying float level;
+        void main(){
+          c=corner;at=uv;level=color.r;
+          p=position;
+          d=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform sampler2D map;
+        varying vec2 c,at;
+        varying vec3 p,d;
+        varying float level;
+        void main(){
+          vec3 normal=normalize(cross(dFdx(d),dFdy(d)));
+          float rim=pow(1.-abs(dot(normal,normalize(d))),3.);
+          float edge=min(min(c.x,1.-c.x),min(c.y,1.-c.y));
+          float distance=length(d);
+          float veil=1.-exp(-max(0.,distance-4.)*.026);
+          float pool=pow(max(0.,cos(1.39*p.z+.035*p.x+1.20*p.y)),6.);
+          vec3 film=texture2D(map,at).rgb;
+          float matte=mix(.68,1.,smoothstep(0.,.067,edge));
+          float falloff=.92-.19*pow(clamp((3.8-p.y)/3.6,0.,1.),2.);
+          vec3 plate=film*matte*level*(falloff+.23*pool);
+          float strip=smoothstep(.945,1.,sin(1.15*p.z+.52*p.x+.29*p.y+normalize(d).x));
+          plate+=vec3(.69,.74,.83)*rim*(.028+.145*strip);
+          plate+=vec3(.013,.009,.003)*strip*pool;
+          gl_FragColor=vec4(mix(plate,vec3(.048,.069,.08),veil),1.);
+          #include <colorspace_fragment>
+        }`
+    }))
+  }
+  return {quad,mesh}
+}
+function paper(T,w,h){
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d')
+  const texture=new T.CanvasTexture(canvas)
+  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4
+  return {texture,ctx}
+}
+
+export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
+  const book=JSON.parse(new TextDecoder().decode(await bytes('./plates.json',MANIFEST)))
+  const {side,rows,groups}=book
+  const large=rows[1360]
+  const [atlas,enlargement]=await Promise.all([
+    jpeg(T,'./contact.jpg',book.atlas,side,side),
+    jpeg(T,'/media/'+large.src,large.sha,large.w,large.h)
+  ])
+  const root=new T.Group()
+  root.name='Silver vault'
+  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+  const X=V(1),Y=V(0,1),Z=V(0,0,1)
+  const mirror=new T.Matrix4(),scratch=new T.Object3D()
+  const stats={printed:0,groups:groups.length,pressed:0,paired:0,failures:0,active:null,detail:0}
+  const contacts=batch(T),ribbon=batch(T),inscriptions=batch(T),places=[],cast=[],barriers=[]
+  const paint=paper(T,1024,34*64)
+  const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.26,1.55,1.61)
+  const bronze=0xb38251,gun=0x465451,brown=0x4a3224,black=0x18191b,brass=0xf1ba73
+  const drawing=(deck=false)=>new T.ShaderMaterial({
+    vertexShader:vertex,fragmentShader:stone,transparent:deck,depthWrite:!deck,
+    defines:{...(metal?{SCAN:1}:{}),...(deck?{DECK:1}:{})},
+    uniforms:{inverseRoot:{value:mirror},ore:{value:metal}}
+  })
+  function block(p,u,w,h,d,colour,target=cast){
+    scratch.position.copy(p)
+    scratch.rotation.set(0,Math.atan2(-u.z,u.x),0)
+    scratch.scale.set(w,h,d);scratch.updateMatrix()
+    target.push([scratch.matrix.clone(),colour])
+  }
+  function span(a,b,h,d,colour){
+    const dir=b.clone().sub(a)
+    scratch.position.copy(a).lerp(b,.5)
+    scratch.quaternion.setFromUnitVectors(X,dir.clone().normalize())
+    scratch.scale.set(dir.length(),h,d);scratch.updateMatrix()
+    cast.push([scratch.matrix.clone(),colour])
+  }
+  function frame(list=cast){
+    const m=new T.InstancedMesh(new T.BoxGeometry(1,1,1),drawing(),list.length)
+    const c=new T.Color()
+    for(let i=0;i<list.length;i++){
+      const [matrix,colour]=list[i]
+      m.setMatrixAt(i,matrix);m.setColorAt(i,c.set(colour))
+    }
+    return m
+  }
+  function plate(b,i,p,u,size,level=1){
+    const r=rows[i],a=r.w/r.h
+    b.quad(p,u.clone().multiplyScalar(size*Math.min(1,a)),V(0,size/Math.max(1,a),0),r.crop,side,side,level)
+  }
+  function hang(i,p,u,n,width,slot,base,offset){
+    places.push({p,u,n,width,slot,base,offset})
+    plate(contacts,i,p,u,width)
+  }
+  const fittings=[],tabs=[]
+  function wall(s,j){
+    const rail=[],posts=[]
+    fittings.push({rail,posts})
+    const a=V(bank(s,j),0,depth(j)),b=V(bank(s,j+1),0,depth(j+1))
+    const mid=a.clone().lerp(b,.5),w=a.distanceTo(b)
+    const u=b.clone().sub(a).normalize().multiplyScalar(-s),n=u.clone().cross(Y)
+    const pt=(x,y,h=0)=>mid.clone().addScaledVector(u,x).addScaledVector(n,h).setY(y)
+    const bar=(x,y,z,dx,dy,dz,c)=>block(pt(x,y,z),u,dx,dy,dz,c)
+    const k=places.length
+    bar(0,2.215,-.095,w,4.39,.19,black)
+    block(pt(0,2.215,-.095),u,w,4.39,.19,black,barriers)
+    bar(0,.123,.033,w,.246,.095,gun)
+    bar(0,.111,.087,w,.022,.029,lamp)
+    rail.push(cast.length-1)
+    bar(0,4.323,-.041,w,.132,.332,bronze)
+    bar(0,4.24,.067,w,.027,.068,lamp)
+    rail.push(cast.length-1)
+    bar(0,4.035,.01,w,.292,.047,brown)
+    for(let c=-1;c<=1;c+=2){
+      bar(c*(w/2-.032),2.28,.046,.076,4.29,.146,gun)
+      block(pt(c*(w/2-.047),2.28,.046),u,.092,4.29,.15,gun,barriers)
+      bar(c*(w/2-.069),2.28,.122,.021,4.25,.034,bronze)
+      posts.push(cast.length-1)
+      for(let step=0;step<5;step++){
+        const h=.272+.90*step
+        bar(c*(w/2-.048),h,.119,.087,.093,.018,bronze)
+        bar(c*(w/2-.048),h,.136,.039,.041,.017,brass)
+        bar(c*(w/2-.048),h,.145,.004,.034,.004,brown)
+      }
+    }
+    const pitch=(w-.175)/5
+    for(let r=0;r<=8;r++){
+      const y=.275+.45*r
+      bar(0,y,.045,w-.1,.031,.102,r%4?gun:bronze)
+      block(pt(0,y,.055),u,w-.1,.032,.11,gun,barriers)
+      bar(0,y+.012,.102,w-.123,.009,.018,r%4?bronze:brass)
+    }
+    for(let c=0;c<5;c++){
+      const x=(c-2)*pitch*(-s)
+      if(c<4)bar(x-pitch*.5*s,2.075,.026,.016,3.59,.042,bronze)
+      // Traverse back down each neighbouring column.
+      for(let r=0;r<8;r++){
+        const y=.50+.45*((c+j)%2?7-r:r)
+        bar(x,y,.009,pitch-.034,.407,.036,0x514433)
+        bar(x,y,.028,pitch-.046,.397,.012,0x151618)
+        bar(x-.066,y-.207,.118,.127,.014,.024,brass)
+        tabs.push(cast.length-1)
+        hang(places.length,pt(x,y,.036),u,n,.383,w,mid,x)
+      }
+    }
+    const ctx=paint.ctx,row=k/40,labels=[...new Set(rows.slice(k,k+40).map(r=>groups[r.group]))]
+    const line=labels.join('   ·   ').toUpperCase()
+    ctx.fillStyle='#291c15';ctx.fillRect(0,row*64,1024,64)
+    ctx.fillStyle='#ffd690';ctx.font='bold 45px monospace'
+    ctx.fillText(String(row+1).padStart(2,'0'),27,row*64+48)
+    ctx.font='37px Georgia';ctx.fillStyle='#fff1cc';ctx.fillText(line,124,row*64+46,735)
+    ctx.font='30px monospace';ctx.fillText(String(k+1).padStart(4,'0'),898,row*64+44)
+    inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[0,row*64,1024,64],1024,2176)
+    const x=bank(s,j),z=depth(j)
+    span(V(x,4.29,z),V(5.2*s,6.04,z),.12,.16,gun)
+    block(V(x,4.51,z),X,.17,.56,.184,gun)
+    block(V(x,4.72,z),X,.19,.043,.206,brass)
+    block(V(x,4.39,z),X,.198,.068,.211,bronze)
+    block(V(s*4.995,6.29,z),X,.189,.79,.2,bronze)
+    span(V(x,4.44,z),V(5.2*s,6.50,z),.042,.055,bronze)
+    span(V(x,4.49,z),V(5.2*s,6.55,z),.018,.027,lamp)
+    block(V(s*5.51,4.1,z-1.3),X,.28,8.2,2.606,0x202a31)
+    for(let h=0;h<9;h++)block(V(s*5.34,5.29+h*.277,z-1.3),X,.14,.085,2.61,0x66645e)
+  }
+  for(const s of [-1,1])for(let j=0;j<BAYS;j++)wall(s,j)
+  fittings.push({rail:[],posts:[]})
+  hang(1360,V(0,4.24,-47.43),X,Z,7.89,8.28,V(0,0,-47.43),0)
+  stats.printed=places.length
+  block(V(0,5.5,-47.67),X,12,11,.29,black)
+  for(const s of [-1,1]){
+    block(V(3.85*s,5.5,-.16),X,4.5,11,.153,gun)
+    block(V(3.85*s,5.5,-.16),X,4.5,11,.153,gun,barriers)
+    block(V(s*1.665,1.65,-.243),X,.125,3.3,.12,bronze)
+    block(V(s*1.665,1.555,-.307),X,.017,2.93,.027,tube)
+    block(V(4.01*s,4.24,-47.423),X,.086,8.08,.088,bronze)
+    block(V(3.986*s,4.24,-47.378),X,.023,8.08,.008,tube)
+    fittings[34].posts.push(cast.length-1)
+  }
+  block(V(0,7.1,-.16),X,3.2,7.8,.153,0x4a4542)
+  block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)
+  for(const s of [-1,1])block(V(5.36*s,10.15,-23.85),X,.12,3.65,47.7,0x1d2528)
+  block(V(0,11.55,-23.85),X,11.7,.27,47.7,0x191b22)
+  // Raking ribs follow a changing aperture above the casework.
+  for(let j=0;j<=BAYS;j++){
+    const z=depth(j),radius=4.45+.67*Math.cos(j*.81)
+    for(const s of [-1,1])span(V(s*radius,5.87,z),V(s*5.22,5.87,z),.16,.19,gun)
+    const ring=(k,off)=>V(radius*Math.cos(k*pi/22),5.87+(radius+off)*Math.sin(k*pi/22),z)
+    for(let k=0;k<22;k++){
+      span(ring(k,0),ring(k+1,0),.17,.19,j%4?gun:bronze)
+      span(ring(k,-.154),ring(k+1,-.154),.032,.041,j%4?bronze:lamp)
+    }
+    for(const s of [-1,1]){
+      block(V(s*5.07,7.56,z-1.22),X,.094,4.11,2.6,0x304953)
+      block(V(s*5.02,7.56,z-1.22),X,.073,.046,2.6,tube)
+    }
+  }
+  // A suspended corona samples each stack at a second scale. Its images
+  // remain copies. Only the bank originals and end enlargement are actionable.
+  let repeated=0
+  for(const [z,r,y,tilt,turns,start] of [[-8,2.65,4.81,.79,2,0],[-18.8,3.38,5.07,1,3,120],
+      [-30.5,2.47,4.5,-.72,2,766],[-40.6,3.02,4.54,.56,3,984]]){
+    const N=24
+    const rise=Math.max(0,4.5-y+Math.abs(tilt))*.5
+    const slope=tilt-Math.sign(tilt)*rise
+    const path=(i,k)=>V(r*Math.sin(i*TWO/N),y+rise+slope*Math.sin(i*TWO/N)+.83*k,z+r*Math.cos(i*TWO/N))
+    for(let k=0;k<turns;k++)for(let i=0;i<N;i++){
+      const a=path(i,k),b=path(i+1,k),u=b.clone().sub(a).normalize()
+      const p=a.clone().lerp(b,.5),w=a.distanceTo(b)
+      const n=u.clone().cross(Y).normalize(),v=n.clone().cross(u)
+      // Support and emulsion share the true tangent of the suspended reel.
+      const m=new T.Matrix4().makeBasis(u,v,n).scale(V(w+.013,.821,.083)).setPosition(p)
+      cast.push([m,black])
+      const iCopy=(start+i+k*N)%1360,rec=rows[iCopy],aspect=rec.w/rec.h
+      const size=Math.min(.709,w-.067)
+      for(const s of [-1,1]){
+        ribbon.quad(p.clone().addScaledVector(n,.043*s),
+          u.clone().multiplyScalar(s*size*Math.min(1,aspect)),
+          v.clone().multiplyScalar(size/Math.max(1,aspect)),rec.crop,side,side,1.08)
+        span(a.clone().addScaledVector(v,.394*s),b.clone().addScaledVector(v,.394*s),.055,.106,bronze)
+      }
+      repeated+=2
+      span(a.clone().addScaledVector(v,-.427),b.clone().addScaledVector(v,-.427),.019,.085,k?bronze:lamp)
+      span(a.clone().addScaledVector(v,-.396),a.clone().addScaledVector(v,.396),.029,.089,gun)
+      if(!k&&i%4===0)span(a,a.clone().setY(11.49),.027,.026,bronze)
+    }
+  }
+  stats.overheadCopies=repeated
+  // The opaque cover spans the entire footprint swept by the relief,
+  // including the grip. The deck below the slot can remain reflective.
+  const throat=.354,lip=.052
+  function cassette(mid,u,n,w,rise){
+    const part=(z,y,d,h,c)=>block(mid.clone().addScaledVector(n,z).setY(y+rise),u,w,h,d,c)
+    part(.365,.018,.352,.048,gun)
+    part(.365,.043,.335,.008,black)
+    part(.216,.048,.018,.008,bronze)
+    part(.492,.048,.02,.008,brass)
+    part(.522,.044,.014,.016,bronze)
+    part(.575,.022,.132,.052,gun)
+  }
+  for(let i=0;i<places.length;i+=40){
+    const q=places[i]
+    cassette(q.base,q.u,q.n,i===1360?2.29:q.slot-.012,Math.floor(i/40)%2*.003)
+  }
+  const skeleton=frame(),prints=contacts.mesh(atlas)
+  // Use the existing lamp channels and metal edges. Only update the
+  // instances on a detent. The last relation survives closing the hood.
+  const ember=new T.Color(1.7,.203,.044), relay=new T.Color()
+  const trim=new T.Color(bronze), tab=new T.Color(brass)
+  let lastTab=-1
+  function conduct(left,right){
+    const a=Math.floor(left/40),b=Math.floor(right/40)
+    const start=a===34?BAYS:a%BAYS,end=b===34?BAYS:b%BAYS
+    const side=Math.floor((b===34?a:b)/BAYS)
+    for(const [k,{rail,posts}] of fittings.entries()){
+      const j=k%BAYS
+      const along=Math.floor(k/BAYS)===side&&(j-start)*(j-end)<=0
+      const t=Math.abs(start-j)/Math.max(1,Math.abs(end-start))
+      if(along)relay.setRGB(1.44,.72-.37*t,.285-.18*t)
+      for(const i of rail)skeleton.setColorAt(i,k===b?ember:along?relay:lamp)
+      for(const i of posts)skeleton.setColorAt(i,k===b?ember:k===34?tube:trim)
+    }
+    if(lastTab!==-1)skeleton.setColorAt(lastTab,tab)
+    lastTab=tabs[right]??-1
+    if(lastTab!==-1)skeleton.setColorAt(lastTab,ember)
+    skeleton.instanceColor.needsUpdate=true
+  }
+  const solids=frame(barriers)
+  solids.visible=false
+  const glass=new T.Mesh(prints.geometry,new T.MeshBasicMaterial({
+    map:atlas,side:T.DoubleSide,color:0x858888,toneMapped:false}))
+  glass.scale.y=-1
+  const end=batch(T)
+  end.quad(V(0,4.24,-47.426),V(7.89*large.w/large.h),V(0,7.89),
+    [0,0,large.w,large.h],large.w,large.h)
+  root.add(end.mesh(enlargement))
+  const deck=new T.Mesh(new T.PlaneGeometry(11,47.6),drawing(true))
+  deck.rotation.x=-pi/2;deck.position.z=-23.8
+  root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(paint.texture),solids,glass,deck)
+  // The original sheet never leaves its slide. Two facsimiles rise from
+  // an attached, sliding hood. The open instrument stays fixed in the room.
+  const easel=new T.Group(),follower=new T.Group()
+  root.add(easel,follower)
+  const pieces=[],seam=[]
+  block(V(0,0,-.054),X,2.12,1.332,.104,0x241f19,pieces)
+  block(V(0,.613,.008),X,2.139,.065,.132,bronze,pieces)
+  block(V(0,.578,.077),X,2.037,.012,.018,ember,pieces)
+  block(V(0,-.662,.007),X,2.14,.079,.139,bronze,pieces)
+  block(V(0,-.631,.077),X,2.09,.008,.014,brass,pieces)
+  block(V(0,0,.013),X,.018,1.255,.043,brass,pieces)
+  for(const s of [-1,1]){
+    block(V(1.035*s,-.031,.009),X,.047,1.23,.069,bronze,pieces)
+    block(V(.512*s,-.026,-.003),X,.99,1.20,.017,0xffe8be,pieces)
+    block(V(.155*s,-.201,.01),X,.088,.016,.023,lamp,seam)
+    block(V(.195*s,-.156,.01),X,.011,.084,.023,brass,seam)
+    block(V(.195*s,0,.009),X,.009,.365,.023,bronze,seam)
+    block(V(.175*s,.191,.011),X,.045,.011,.027,lamp,seam)
+    block(V(.087*s,-.195,.027),X,.011,.039,.041,brass,seam)
+  }
+  block(V(0,-.19,.047),X,.179,.017,.012,brass,seam)
+  block(V(0,-.19,.054),X,.102,.007,.009,lamp,seam)
+  // Telescoping steel insets stay behind the reading face. Their common
+  // lower end rests in the slot through the entire lift.
+  const shafts=[]
+  for(const s of [-1,1]){
+    block(V(.836*s,.5,0),X,.082,1,.075,gun,shafts)
+    block(V(.836*s,.5,.038),X,.051,1,.008,bronze,shafts)
+    block(V(.836*s,.5,.043),X,.012,1,.006,brass,shafts)
+    block(V(.836*s,.5,-.041),X,.042,1,.009,black,shafts)
+    block(V(.836*s,-.604,-.05),X,.127,.141,.102,gun,pieces)
+    block(V(.836*s,-.675,-.048),X,.138,.038,.12,bronze,pieces)
+    block(V(.836*s,-.698,-.049),X,.118,.012,.1,brass,pieces)
+  }
+  const lift=frame(shafts)
+  lift.name='Print carriage rails'
+  lift.visible=false
+  root.add(lift)
+  let stopY=0,queued=null
+  easel.add(frame(pieces));follower.add(frame(seam))
+  easel.visible=follower.visible=false
+  const names=paper(T,2048,288)
+  function face(map,w,h,x,y,z){
+    const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}))
+    m.position.set(x,y,z);easel.add(m);return m
+  }
+  face(names.texture,1.99,.28,0,-.471,.018)
+  const pages=[-1,1].map(s=>face(atlas,1,1,.514*s,.119,.017))
+  const back=new T.Mesh(new T.BoxGeometry(2.13,1.347,.1),new T.MeshBasicMaterial())
+  back.position.z=-.005;back.visible=false;easel.add(back)
+  const observer=V(),p=V(),last=V(),origin=V()
+
+  const mechanism=carriage({T,rows,places,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember,
+    table:JSON.parse(new TextDecoder().decode(await bytes('./comparison.json','25c6e0301a35a0d7dda28c4e0770c11017ffc742f3f3412b913c1658f37e7768')))})
+  let reach=0,show=false,active=-1,disposed=false,loading=null,right=null
+  function compare(index){
+    right?.abort()
+    right=new AbortController()
+    stats.active[1]=rows[index].id
+    stats.stop=mechanism.slot
+    stats.locator=index
+    conduct(active,index)
+    stats.detail=Number(pages[0].material.map!==atlas)
+    enlarge(pages[1],1,rows[index],right)
+  }
+  function adopt(m,map,crop=[0,0,side,side]){
+    if(m.material.map!==atlas)m.material.map.dispose()
+    m.material.map=map
+    const uv=m.geometry.attributes.uv
+    const [x,y,w,h]=crop
+    for(let i=0;i<4;i++)uv.setXY(i,(x+(i%2)*w)/side,1-(y+Math.floor(i/2)*h)/side)
+    uv.needsUpdate=true
+  }
+  function label(i,r){
+    const c=names.ctx,x=36+i*1024
+    c.fillStyle='#e6d4ab';c.fillRect(i*1024,0,1024,288)
+    c.fillStyle='#3a261b';c.font='bold 55px monospace';c.fillText(r.frame,x,63,643)
+    c.font='bold 28px monospace';c.fillText(groups[r.group].toUpperCase(),x+660,56,276)
+    c.font='39px Georgia'
+    let acc='',y=119
+    for(const word of r.label.split(' ')){
+      if(c.measureText(acc+word).width>943&&y<191){c.fillText(acc,x,y,942);acc='';y+=41}
+      acc+=word+' '
+    }
+    c.fillText(acc,x,y,942)
+    c.fillStyle='#643d24';c.font='25px monospace'
+    c.fillText(r.note,x,243,940)
+    c.font='19px monospace';c.fillText(r.credit||credits[r.id],x,271,935)
+    names.texture.needsUpdate=true
+  }
+  async function enlarge(m,i,r,session){
+    const a=r.w/r.h
+    m.scale.set(.878*Math.min(1,a),.878/Math.max(1,a),1)
+    label(i,r);adopt(m,atlas,r.crop)
+    try {
+      const tex=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,session.signal)
+      if(session.signal.aborted){tex.dispose();return}
+      adopt(m,tex)
+      if(++stats.detail===2)stats.paired++
+    }catch(err){
+      if(!session.signal.aborted){
+        stats.failures++
+        stats.lastError=String(err)
+      }
+    }
+  }
+  function release(){
+    mechanism.rest()
+    right?.abort();right=null
+    loading?.abort()
+    loading=null
+    for(const m of pages)adopt(m,atlas)
+    stats.active=null;stats.detail=0
+    active=-1;easel.visible=lift.visible=false
+  }
+  // Camera and plate positions are compared in the vault's own metre grid.
+  // Register a bank by distance alone. Its 8 rows share a footprint, so use
+  // the direction of view only to resolve prints within reach of that bank.
+  let dwell=0
+  const look=V()
+  function approach(camera,held){
+    if(disposed||!root.visible||observer.z>-.84)return null
+    const prior=held?.photo?held.index:-1
+    const end=1360,step=40
+    const hit=(index,distance)=>({id:rows[index].id,index,distance,photo:true,drawer:false,entryX:observer.x,entryZ:observer.z})
+    const terminal=observer.z-places[end].p.z
+    if(terminal<=(prior===end?3.35:2.68)&&Math.abs(observer.x)<1.07)
+      return hit(end,terminal)
+    // Leave a clear through-route, including where the two walls fold inward.
+    const side=observer.x<0?-1:1
+    if(Math.abs(observer.x)<.46)return null
+    let fallback=null,nearest=Infinity,target=Infinity,first=-1,horizontal=0,vertical=0
+    look.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    const start=side<0?0:end/2
+    for(let k=start;k<start+end/2;k+=step){
+      const q=places[k]
+      const dx=observer.x-q.base.x,dz=observer.z-q.base.z
+      const d=dx*q.n.x+dz*q.n.z-.036
+      const x=dx*q.u.x+dz*q.u.z
+      if(d<.24||d>2.42||Math.abs(x)>q.slot/2+.62)continue
+      if(prior>=k&&prior<k+step&&Math.abs(places[prior].offset-x)<.82){
+        fallback=hit(prior,d)
+        if(Math.hypot(observer.x-held.entryX,observer.z-held.entryZ)<.16)return fallback
+      }
+      if(d>1.96)continue
+      const excess=Math.max(0,Math.abs(x)-q.slot/2)
+      const distance=d*d+excess*excess
+      if(distance>1.96**2)continue
+      // A pair of folded racks may both be close. Resolve the front face
+      // when looking straight at a print near their shared corner.
+      const facing=-look.dot(q.n)
+      const eye=facing>.25?d/facing:0
+      const u=x+eye*look.dot(q.u)
+      const aim=eye&&Math.abs(u)<q.slot/2-.05&&Math.abs(u-x)<.78?eye:Infinity
+      if(aim<target||aim===target&&distance<nearest){
+        nearest=distance;target=aim;first=k
+        horizontal=Number.isFinite(aim)?u:x
+        vertical=observer.y+eye*look.y
+      }
+    }
+    if(fallback&&(!Number.isFinite(target)||Math.floor(first/step)===Math.floor(prior/step)))return fallback
+    if(first<0)return null
+    let index=first,score=Infinity
+    for(let k=first;k<first+step;k++){
+      const r=places[k]
+      const distance=(r.offset-horizontal)**2+(r.p.y-vertical)**2
+      if(distance<score){index=k;score=distance}
+    }
+    return hit(index,Math.sqrt(nearest))
+  }
+  function withdraw(){
+    queued=null
+    show=false
+    follower.visible=false
+  }
+
+  function use(hit){
+    if(disposed||!hit?.photo||!rows[hit.index]||rows[hit.index].id!==hit.id)return false
+    if(active!==-1){
+      // A quick return resumes the same lift without repeating the fetch.
+      if(active===hit.index){
+        queued=null
+        if(!show)origin.copy(observer)
+        show=true
+      }else{
+        queued=hit
+        origin.copy(observer)
+        show=false
+        focus(hit)
+      }
+      return true
+    }
+    release()
+    const i=hit.index,r=rows[i],q=places[i]
+    dwell=0;reach=0;show=true;active=i;origin.copy(observer)
+    easel.position.copy(q.base).addScaledVector(q.u,clamp(q.offset,1.105-q.slot*.5,q.slot*.5-1.105))
+    stopY=i===1360?2.03:clamp(q.p.y,1.02,3.22)
+    easel.position.addScaledVector(q.n,throat)
+    easel.position.y=stopY
+    easel.rotation.y=Math.atan2(q.n.x,q.n.z)
+    if(i!==1360){
+      follower.position.copy(q.p).addScaledVector(q.n,.074)
+      follower.rotation.y=easel.rotation.y
+      follower.visible=true
+    }else follower.visible=false
+    loading=new AbortController()
+    stats.pressed++;stats.active=[r.id,rows[r.partner].id]
+    enlarge(pages[0],0,r,loading)
+    compare(mechanism.open(i))
+    return true
+  }
+  function focus(hit){
+    if(show&&reach<.82)return
+    const q=hit?.photo&&places[hit.index]
+    follower.visible=!!q&&hit.index!==1360&&!hit.drawer&&!show
+    if(!follower.visible)return
+    follower.position.copy(q.p).addScaledVector(q.n,.072)
+    follower.rotation.y=Math.atan2(q.n.x,q.n.z)
+  }
+  function update(dt,camera){
+    if(disposed)return
+    root.updateWorldMatrix(true,false)
+    mirror.copy(root.matrixWorld).invert()
+    observer.copy(camera.position).applyMatrix4(mirror)
+    if(show&&(observer.distanceTo(origin)>3.2||observer.distanceTo(easel.position)>5.6||observer.z>.1))show=false
+    if(active===-1)return
+    const q=places[active]
+    // Fifth-order rest-to-rest profile. Longer travel allows more
+    // braking distance. An interrupted lift reverses along its own track.
+    const home=lip-.66,span=stopY-home
+    const seconds=.76+span*.177
+    reach=reduced?Number(show):clamp(reach+(show?dt:-dt*1.08)/seconds,0,1)
+    if(!reach&&!show){
+      release()
+      const next=queued
+      queued=null
+      if(next&&observer.z<=.1&&observer.distanceTo(origin)<3.2)use(next)
+      return
+    }
+    const t=reach*reach*reach*(10+reach*(-15+6*reach))
+    easel.position.y=home+span*t
+    easel.visible=true
+    lift.position.copy(easel.position).addScaledVector(q.n,-.05).setY(.039)
+    lift.rotation.y=easel.rotation.y
+    lift.scale.y=Math.max(.001,easel.position.y-.68-lift.position.y)
+    lift.visible=lift.scale.y>.004
+    if(show&&reach>.82)follower.visible=false
+    if(show){
+      // Each of the two alternative comparisons advances once. The static
+      // contact sheet remains readable even if a larger print fails to load.
+      if(reach===1&&mechanism.slot<2){
+        dwell+=dt
+        if(dwell>=6){dwell=0;mechanism.turn()}
+      }
+      mechanism.move(dt,reduced,compare)
+    }
+    easel.updateWorldMatrix(false,true)
+  }
+  function pick(ray){
+    if(disposed||!root.visible)return null
+    const hits=ray.intersectObjects(easel.visible?[prints,solids,back]:[prints,solids],false)
+    if(!hits.length||hits[0].point.y<lip)return null
+    const h=hits[0],drawer=h.object===back
+    const i=drawer?active:h.object===prints?Math.floor(h.faceIndex/2):-1
+    return {id:rows[i]?.id??null,distance:h.distance,photo:true,index:i,drawer}
+  }
+  function constrain(next,previous){
+    p.copy(next).applyMatrix4(mirror)
+    last.copy(previous).applyMatrix4(mirror)
+    if(p.z>0&&(last.z>0||(Math.abs(last.x)<=1.304&&Math.abs(p.x)<=1.304)))return
+    p.z=clamp(p.z,-46.43,0)
+    const f=clamp((-p.z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
+    const edge=s=>{
+      const width=bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
+      return width-s*(.83+clamp(-p.z-.76,0,.48)*.5)
+    }
+    if(p.z>-.72){
+      if(Math.abs(last.x)>1.304&&last.z<=-.72)p.z=-.72
+      else p.x=clamp(p.x,-1.304,1.304)
+    }
+    p.x=clamp(p.x,edge(-1),edge(1))
+    next.copy(p).applyMatrix4(root.matrixWorld)
+  }
+  function dispose(){
+    if(disposed)return
+    disposed=true
+    release()
+    const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture])
+    root.traverse(o=>{if(o.isMesh){data.add(o.geometry);data.add(o.material);if(o.isInstancedMesh)data.add(o)}})
+    for(const d of data)d.dispose()
+    root.removeFromParent()
+  }
+  function point(index){
+    const q=places[index]
+    return q?{id:rows[index].id,point:q.p.clone().applyMatrix4(root.matrixWorld),
+      normal:q.n.clone().transformDirection(root.matrixWorld)}:null
+  }
+  return {root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value}}
+}
+
+// A light-tight roller covers the second mount during a change of print.
+// Travel is symmetric. Even a slow frame presents a closed shade once.
+export function advance(drive,dt,reduced,swap){
+  if(!drive.direction)return
+  const x=drive.cover+drive.direction*Math.min(.06,dt)/.275
+  if(reduced||x>=1){
+    if(drive.direction>0)swap()
+    drive.cover=reduced?0:1
+    drive.direction=reduced?0:-1
+  }else if(x<=0){
+    drive.cover=0;drive.direction=0
+  }else drive.cover=x
+}
+
+export function carriage({T,rows,places,table,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember}){
+  if(table.length!==rows.length)throw Error('Wrong set of plates')
+  function sequence(i){return [rows[i].partner,...table[i]]}
+  for(const [i,r] of rows.entries()){
+    const [second,third]=table[i]
+    if(table[i].length!==2||new Set([i,...sequence(i)]).size!==4||
+       !table[i].every(k=>Number.isInteger(k)&&rows[k]&&rows[k].label!==r.label)||
+       rows[third].group===r.group||second===third)throw Error('Unknown comparison')
+  }
+
+  const drive={direction:0,cover:0}
+  const cloth=[],slider=[],casework=[],springs=[]
+  // Tongue and guide channels are proud of the emulsion, under the hood.
+  for(const s of [-1,1]){
+    const x=.514+.495*s
+    block(V(x,-.03,.036),X,.016,1.206,.056,0x35271e,casework)
+    block(V(x,-.03,.067),X,.019,1.206,.007,bronze,casework)
+    block(V(x,-.03,.072),X,.006,1.196,.003,brass,casework)
+    for(let i=0;i<=5;i++)block(V(x,.53-i*.221,.076),X,.009,.009,.005,0x59412c,casework)
+  }
+  // A pleated light trap runs in the guides. A rigid leading edge stays square.
+  block(V(.514,-.5,.041),X,.985,1,.012,0x252927,cloth)
+  for(let i=1;i<22;i++){
+    block(V(.514,-i/22,.051),X,.984,.004,.004,0x685945,cloth)
+    block(V(.514,-i/22-.006,.052),X,.984,.005,.005,0x130f0e,cloth)
+  }
+  block(V(.514,0,.056),X,.996,.027,.027,bronze,slider)
+  block(V(.514,.008,.071),X,.956,.004,.004,brass,slider)
+  // Tighten an illuminated spring clip around the corresponding wall print.
+  for(const s of [-1,1]){
+    block(V(.154*s,.185,.078),X,.086,.033,.059,bronze,springs)
+    block(V(.157*s,.185,.11),X,.063,.019,.01,ember,springs)
+    block(V(.186*s,.148,.095),X,.015,.072,.027,brass,springs)
+    block(V(.186*s,.149,.111),X,.009,.075,.006,ember,springs)
+  }
+  const shade=frame(cloth),bar=frame(slider),target=frame(springs)
+  target.visible=false
+  root.add(target)
+  easel.add(frame(casework),shade,bar)
+  const band=paper(T,2048,72)
+  face(band.texture,2.016,.063,0,.614,.076)
+  const suffix=['NEAR IN GROUP','IMAGE MATCH','OTHER GROUP']
+  const number=['I','II','III']
+  let current=-1,slot=0
+
+  function select(){
+    const index=sequence(current)[slot],q=places[index]
+    const bank=i=>Math.floor(i/680)
+    const label=current===1360?(bank(index)?'RIGHT ':'LEFT '):bank(current)===bank(index)?'BAY ':'ACROSS '
+    const bay=index===1360?'END WALL':label+String(1+Math.floor(index/40)).padStart(2,'0')
+    const c=band.ctx
+    c.fillStyle='#281e18';c.fillRect(0,0,2048,72)
+    c.fillStyle='#e7bd7f';c.font='bold 44px monospace'
+    c.fillText('SELECTED FRAME',36,51,555)
+    c.fillStyle='#fff1d6'
+    c.textAlign='center'
+    c.fillText(number[slot]+'   '+suffix[slot]+'   /   '+bay,1024,51,810)
+    c.textAlign='right';c.fillStyle='#ffda9a'
+    c.fillText('LIGHT MARKS ITS BAY',2014,51,555)
+    c.textAlign='left'
+    band.texture.needsUpdate=true
+    target.position.copy(q.p)
+    target.rotation.y=Math.atan2(q.n.x,q.n.z)
+    target.visible=true
+    return index
+  }
+  function draw(){
+    const t=drive.cover,travel=t*t*(3-2*t)
+    bar.position.y=.555-1.17*travel
+    shade.position.y=.555
+    shade.scale.y=Math.max(.001,1.17*travel)
+    shade.visible=t>0
+  }
+  function rest(){drive.cover=drive.direction=0;draw()}
+  function open(i){rest();current=i;slot=0;return select()}
+  function turn(){if(!drive.direction)drive.direction=1}
+  function move(dt,reduced,swap){
+    if(!drive.direction)return
+    advance(drive,dt,reduced,()=>{slot=(slot+1)%3;swap(select())})
+    draw()
+  }
+  return {open,turn,move,rest,texture:band.texture,get target(){return target},get slot(){return slot}}
+}

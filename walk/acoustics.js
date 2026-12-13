@@ -1,0 +1,405 @@
+// Acoustic model of the built installation. No asset loading and no ownership
+// of the visitor's AudioContext, decoded buffers or recording clocks.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+const C=343
+const modes={
+  wood:[131,248,.11],stone:[403,807,.065],metal:null,fabric:[88,127,.051]
+}
+function vector(p){
+  const a=[p?.x??p?.[0],p?.y??p?.[1],p?.z??p?.[2]]
+  if(!a.every(Number.isFinite))throw RangeError('Expected a finite point in metres')
+  return a
+}
+function gate(axis,plane,lo,hi){
+  const end=v=>axis===0?[plane,0,v]:[v,0,plane]
+  return {axis,plane,lo,hi,ends:[end(lo),end(hi)]}
+}
+// Cut faces of the two-stage aperture and the two side openings. All paths
+// follow this connected room plan. A jamb can bend a ray, a wall cannot.
+const rear=gate(2,-8,-1.46,1.46),front=gate(2,-6.65,-1.46,1.46)
+const west=gate(0,-8,2,5.2),east=gate(0,8,2,5.2)
+function apertures([x,,z]){
+  if(z< -8)return [rear,front]
+  if(z< -6.65)return [front]
+  if(x< -8)return [west]
+  if(x>8)return [east]
+  return []
+}
+function visible(a,b,gates,lo,hi){
+  let prev=0
+  for(let i=lo;i<hi;i++){
+    const {axis,plane,lo:min,hi:max}=gates[i],across=2-axis
+    const denom=b[axis]-a[axis]
+    if(!denom)return false
+    const t=(plane-a[axis])/denom
+    const x=a[across]+t*(b[across]-a[across])
+    if(t<prev-1e-9||t>1+1e-9||x<min-1e-9||x>max+1e-9)return false
+    prev=t
+  }
+  return true
+}
+const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
+function path(ear,point){
+  const a=apertures(ear),b=apertures(point)
+  while(a.length&&a.at(-1)===b.at(-1)){a.pop();b.pop()}
+  const gates=a.concat(b.reverse())
+  if(!gates.length||visible(ear,point,gates,0,gates.length))return [flat(ear,point),point,0]
+  // A taut string through ordered slits only bends at their endpoints.
+  // Relax eight or fewer vertices. No separate graph or ray field is stored.
+  const reached=[{at:ear,cost:0,gate:-1,bends:0}]
+  for(let i=0;i<=gates.length;i++){
+    for(const v of i<gates.length?gates[i].ends:[point]){
+      let best=Infinity,prior
+      for(const p of reached){
+        if(p.gate===i||!visible(p.at,v,gates,p.gate+1,i))continue
+        const k=p.cost+flat(p.at,v)
+        if(k<best){best=k;prior=p}
+      }
+      if(i===gates.length)return [best,prior.first||v,prior.bends]
+      reached.push({at:v,cost:best,first:prior.first||v,gate:i,bends:prior.bends+1})
+    }
+  }
+}
+const projector=[-4.35,1.36,.15]
+const cabinets=[
+  [[-4.68,0,-.35],[-4.02,1.74,.65]],
+  [[1.58,0,.805],[3.14,.924,1.915]],
+  [[3.625,0,-2.42],[6.315,.924,-1.26]],
+  [[-5.59,0,-4.27],[-3.15,.924,-3.17]]
+]
+function obstruction(a,b,box){
+  let lo=0,hi=1
+  for(let i=0;i<3;i++){
+    const d=b[i]-a[i]
+    if(!d){if(a[i]<=box[0][i]||a[i]>=box[1][i])return 0;continue}
+    const l=(box[0][i]-a[i])/d,h=(box[1][i]-a[i])/d
+    lo=Math.max(lo,Math.min(l,h));hi=Math.min(hi,Math.max(l,h))
+    if(lo>=hi)return 0
+  }
+  // The apparatus must not absorb a motor mounted inside itself.
+  if(!lo||hi===1)return 0
+  const mid=(lo+hi)*.5
+  let inside=Infinity
+  for(let i=0;i<3;i++){
+    const v=a[i]+mid*(b[i]-a[i])
+    inside=Math.min(inside,v-box[0][i],box[1][i]-v)
+  }
+  return clamp(inside/.12,0,1)
+}
+function route(ear,point,right,forward,boxes){
+  const [length,first,bends]=path(ear,point),dy=point[1]-ear[1]
+  const distance=Math.hypot(length,dy),straight=Math.hypot(flat(ear,point),dy)
+  const excess=Math.max(0,distance-straight)
+  const blocked=boxes.reduce((max,b)=>Math.max(max,obstruction(ear,point,b)),0)
+  // The path is geometric. Spectral loss is a tunable surrogate for
+  // diffraction, with no claim of phase or wave-field reconstruction.
+  const transmission=(1-.64*blocked)/(1+1.3*excess)
+  const d=flat(ear,first),k=bends?clamp(d/1.2,0,1):1
+  function projection(axis){
+    const head=(first[0]-ear[0])*axis[0]+ (first[2]-ear[2])*axis[2]
+    const direct=(point[0]-ear[0])*axis[0]+ (point[2]-ear[2])*axis[2]
+    return clamp(k*head/Math.max(.25,d)+(1-k)*direct/Math.max(.25,flat(ear,point)),-1,1)
+  }
+  const aim=(projection(forward)+1)*.5
+  const pan=.9*projection(right)*Math.min(1,length/.65)
+  const gain=(.23+.77*transmission)*(.7+.3*aim)/(1+.154*Math.max(0,distance-1))
+  const cutoff=880+15400*transmission*(.42+.58*aim)/(1+.038*distance)
+  // The room sends change inside the passage. The opening edge itself
+  // never selects an abrupt new impulse or a new delay.
+  const entry=clamp((-6.35-ear[2])/1.95,0,1)
+  const side=clamp((Math.abs(ear[0])-7)/2,0,1)*(ear[0]<0?.42:-.2)
+  const room=(1-entry)*(1+side)+entry*.52
+  const ceiling=6.2+(room-1)*3
+  return {distance,straight,excess,bends,blocked,transmission,pan,aim,gain,cutoff,
+    delay:distance/C,floor:Math.hypot(length,ear[1]+point[1])/C,
+    roof:Math.hypot(length,2*ceiling-ear[1]-point[1])/C,
+    wet:room*(.07+.14*distance/(distance+5)),room}
+}
+export function trace(ear,point,yaw=0,boxes=cabinets){
+  if(!Number.isFinite(yaw))throw RangeError('Expected yaw in radians')
+  return route(vector(ear),vector(point),[Math.cos(yaw),0,-Math.sin(yaw)],
+    [-Math.sin(yaw),0,-Math.cos(yaw)],boxes)
+}
+function rank(voices){
+  let peak=0,drySum=0
+  for(const v of voices){
+    v.score=v.on?v.level*v.path.gain*2**v.priority:0
+    drySum+=v.on?v.dryLevel:0
+  }
+  for(const v of voices){
+    let other=0
+    for(const b of voices)if(b!==v)other+=b.score*(1-.28*Math.abs(b.path.pan-v.path.pan))
+    v.focus=.16+.84*v.score/(v.score+.8*other+1e-8)
+    v.amplitude=v.on?v.level*v.path.gain*v.focus:0
+    peak+=v.amplitude
+  }
+  for(const v of voices){
+    v.amplitude/=(Math.max(1,peak/.82))
+    v.clean=v.on?v.dryLevel/Math.max(1,drySum):0
+  }
+}
+function noise(key){
+  let x=key
+  return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/2147483648-1}
+}
+function generated(ctx,seconds,channels,fn){
+  const b=ctx.createBuffer(channels,Math.round(ctx.sampleRate*seconds),ctx.sampleRate)
+  for(let c=0;c<channels;c++){
+    const out=b.getChannelData(c)
+    for(let i=0;i<out.length;i++)out[i]=fn(i/ctx.sampleRate,c)
+  }
+  return b
+}
+function impulse(ctx){
+  const random=noise(3417)
+  // Fixed stereo response after the explicitly modelled first two returns.
+  // Normalize the L2 energy per ear so level survives a sample rate change.
+  const ir=generated(ctx,.91,2,t=>t<.036?0:random()*Math.exp(-7.2*(t-.036)/.83))
+  for(let c=0;c<2;c++){
+    const v=ir.getChannelData(c)
+    const norm=Math.sqrt(v.reduce((n,x)=>n+x*x,0))
+    for(let j=0;j<v.length;j++)v[j]/=norm
+  }
+  return ir
+}
+const sin=(hz,t)=>Math.sin(2*Math.PI*hz*t)
+// Synthetic heel loading a metal plate, followed by weight on the forefoot.
+// Cache one pair. Decay factors and filter poles follow the device rate.
+function metal(ctx,side){
+  const random=noise(28913+side),rate=ctx.sampleRate
+  const pole=hz=>1-Math.exp(-2*Math.PI*hz/rate)
+  const edge=pole(810),mid=pole(300),low=pole(75)
+  const a=Math.exp(-41/rate),b=Math.exp(-32/rate),c=Math.exp(-88/rate)
+  const pulse=u=>Math.abs(u)>5?0:(1-u*u)*Math.exp(-.5*u*u)
+  const roll=.091+.004*side
+  const clip=ctx.createBuffer(1,Math.round(rate*.31),rate),out=clip.getChannelData(0)
+  let grit=0,sole=0,load=0,heelDecay=1,toeDecay=1,ring=.073
+  for(let i=0;i<out.length;i++){
+    const t=i/rate
+    grit+=edge*(random()-grit)
+    sole+=mid*(grit-sole)
+    load+=low*(sole-load)
+    const friction=.30*(grit-sole)+1.55*(sole-load)
+    const heel=.46*pulse((t-.009)/.00245)
+    const plate=ring*sin(317+side*8,t)
+    const press=friction*Math.min(1,t/.007)*heelDecay
+    const toe=.27*pulse((t-roll-.013)/.0032)+.65*friction*clamp((t-roll)/.012,0,1)*toeDecay
+    out[i]=(heel+plate+press+toe)*Math.min(1,t/.003)
+    ring*=c;heelDecay*=a
+    if(t>=roll)toeDecay*=b
+  }
+  return clip
+}
+function contact(ctx,material,side){
+  if(material==='metal')return metal(ctx,side)
+  const [low,high,decay]=modes[material],random=noise(75031+low+side)
+  const step=side<0?.976:1.019
+  return generated(ctx,.31,1,t=>{
+    const toe=Math.max(0,t-.071)
+    const n=random()
+    const strike=(.48*sin(low*step,t)+.12*sin(high*step,t)+.21*n)*Math.exp(-t*4/decay)
+    const scrape=.19*n*toe*85*Math.exp(-toe*61)
+    return (strike+scrape)*Math.min(1,t/.002)
+  })
+}
+function mechanism(ctx){
+  const random=noise(2011)
+  // An exhibit motor with a 24 fps shuttle and quiet broadband friction.
+  return generated(ctx,1,1,t=>{
+    const pulse=Math.exp(-22*((t*24)%1))
+    const noiseFade=Math.min(1,t*30,(1-t)*30)
+    return .23*sin(96,t)+.11*sin(192,t)+.15*sin(48,t)+random()*noiseFade*(.055+.18*pulse)
+  })
+}
+function gain(ctx,value=0){
+  const n=ctx.createGain();n.gain.value=value;return n
+}
+function controlled(ctx){
+  const last=new WeakMap()
+  return function set(param,value,tau=.022,instant=false){
+    if(!Number.isFinite(value))throw RangeError('Unsafe audio parameter')
+    if(instant){param.setValueAtTime(value,ctx.currentTime)}
+    else if(Math.abs(value-(last.get(param)??Infinity))>1e-6)param.setTargetAtTime(value,ctx.currentTime,tau)
+    last.set(param,value)
+  }
+}
+function channel(ctx,dry,bus,late,set,separateOriginal=false){
+  const input=gain(ctx,1),clean=gain(ctx),filter=ctx.createBiquadFilter()
+  filter.type='lowpass';filter.Q.value=-3
+  if(!separateOriginal)input.connect(clean)
+  clean.connect(dry);input.connect(filter)
+  const send=gain(ctx)
+  const taps=Array.from({length:3},()=>{
+    const wait=ctx.createDelay(.5),pan=ctx.createStereoPanner(),level=gain(ctx)
+    filter.connect(wait);wait.connect(pan);pan.connect(level);level.connect(bus)
+    return {wait,pan,level}
+  })
+  taps[0].level.connect(send);send.connect(late)
+  function apply(p,amount,direct,initial){
+    set(clean.gain,direct,.014)
+    set(filter.frequency,Math.min(p.cutoff,ctx.sampleRate*.46),.032,initial)
+    set(send.gain,p.wet,.05,initial)
+    const delays=[p.delay,p.floor,p.roof]
+    const power=[amount,amount*.115,amount*.071*p.room]
+    const pans=[p.pan,p.pan*.76,p.pan*.44]
+    for(let i=0;i<3;i++){
+      const {wait,pan,level}=taps[i]
+      set(wait.delayTime,Math.min(.49,delays[i]),.05,initial)
+      set(pan.pan,pans[i],.025,initial)
+      set(level.gain,power[i],.017)
+    }
+  }
+  function dispose(){
+    for(const n of [input,clean,filter,send])n.disconnect()
+    for(const {wait,pan,level} of taps)for(const n of [wait,pan,level])n.disconnect()
+  }
+  return {input,original:separateOriginal?clean:null,apply,dispose}
+}
+export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorPoint=projector}={}){
+  const set=controlled(ctx)
+  const voices=[],steps=new Set(),contacts=new Map()
+  const stage=gain(ctx,1),dry=gain(ctx),ambient=gain(ctx,1)
+  // Attenuate active footfalls too. The projector and source channels
+  // keep their own levels while the receiver carries an answer.
+  const feet=gain(ctx,1),stride=noise(33804)
+  feet.connect(ambient)
+  const echo=ctx.createConvolver()
+  echo.normalize=false;echo.buffer=impulse(ctx)
+  const damp=ctx.createBiquadFilter()
+  damp.type='lowpass';damp.frequency.value=4300
+  echo.connect(damp);damp.connect(stage)
+  ambient.connect(stage);stage.connect(destination);dry.connect(destination)
+  const shaft=channel(ctx,dry,ambient,ambient,set)
+  // Synthetic exhibit sound. This branch feeds only the machinery
+  // bus, never the historical source, questions, or original-only mix.
+  const pinch=channel(ctx,dry,ambient,ambient,set)
+  const transportPoint=[2.36,1.25,1.62]
+  let rolling=false,roller=null
+  function capstan(on){
+    if(dead||rolling===on)return
+    if(on&&!roller){
+      const rng=noise(1969)
+      roller=ctx.createBufferSource()
+      roller.buffer=generated(ctx,1,1,t=>{
+        const flutter=1+.13*sin(3,t)
+        const friction=rng()*Math.min(1,t*50,(1-t)*50)
+        return flutter*(.19*sin(60,t)+.12*sin(120,t)+.06*sin(241,t)+.07*friction)
+      })
+      roller.loop=true;roller.connect(pinch.input);roller.start()
+    }
+    rolling=on
+    updateAll(true)
+  }
+  const motorPosition=vector(motorPoint)
+  let running=false,env=true,clean=false,dead=false,spinner=null
+  let ear=[0,1.64,5],right=[1,0,0],forward=[0,0,-1]
+  let last=-Infinity
+  function updateAll(force=false){
+    if(dead||(!force&&ctx.currentTime-last<1/60))return
+    last=ctx.currentTime
+    for(const v of voices)if(v.on||!v.path)v.path=route(ear,v.point,right,forward,boxes)
+    rank(voices)
+    const replying=voices.some(v=>v.on&&v.priority===2)
+    set(feet.gain,replying?.035/.115:1,replying?.009:.14)
+    for(const v of voices)if(v.on||v.changed){
+      v.node.apply(v.path,v.amplitude,v.clean,v.initial)
+      v.changed=false;v.initial=false
+    }
+    if(roller){
+      const p=route(ear,transportPoint,right,forward,boxes)
+      pinch.apply({...p,wet:0},rolling?.042*p.gain:0,0,false)
+    }
+    if(spinner){
+      const p=route(ear,motorPosition,right,forward,boxes)
+      shaft.apply({...p,wet:0},running?.041*p.gain:0,0,spinner.initial)
+      spinner.initial=false
+    }
+  }
+  function update(camera){
+    if(dead)return
+    if(camera.parent&&camera.updateWorldMatrix){
+      camera.updateWorldMatrix(true,false)
+      const m=camera.matrixWorld.elements
+      ear=[m[12],m[13],m[14]];right=[m[0],m[1],m[2]];forward=[-m[8],-m[9],-m[10]]
+    }else{
+      const {x,y,z,w}=camera.quaternion
+      ear=vector(camera.position)
+      right=[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)]
+      forward=[-2*(x*z+w*y),-2*(y*z-w*x),2*(x*x+y*y)-1]
+    }
+    updateAll()
+  }
+  // A separate original feeds the dry mix at unity before any room-only gain.
+  function source({id,point,level=.75,priority=1,separateOriginal=false}){
+    if(dead||voices.length>=8||typeof id!=='string'||!id.length||voices.some(v=>v.id===id))
+      throw Error('Cannot allocate voice')
+    if(!(Number.isFinite(level)&&level>=0&&level<=1&&Number.isFinite(priority)&&priority>=0&&priority<=2))
+      throw RangeError('Bad source level or priority')
+    const v={id,point:vector(point),level,dryLevel:separateOriginal?1:level,priority,on:false,
+      node:channel(ctx,dry,stage,echo,set,separateOriginal),initial:true}
+    voices.push(v);updateAll(true)
+    let released=false
+    return {input:v.node.input,original:v.node.original,
+      active(flag){
+        if(dead||released||v.on===!!flag)return
+        v.on=!!flag;v.changed=true;v.initial=v.on;updateAll(true)
+      },
+      move(p){
+        if(dead||released)return
+        v.point=vector(p)
+        if(!v.on)v.path=null
+        updateAll(true)
+      },
+      dispose(){
+        if(released||dead)return
+        released=true
+        voices.splice(voices.indexOf(v),1)
+        v.node.dispose()
+        updateAll(true)
+      }}
+  }
+  function motor(on){
+    if(dead||running===!!on)return
+    running=!!on
+    if(running&&!spinner){
+      const src=ctx.createBufferSource()
+      src.buffer=mechanism(ctx);src.loop=true;src.connect(shaft.input)
+      spinner={src,initial:true};src.start()
+    }
+    updateAll(true)
+  }
+  function step(position,speed,side,material='wood'){
+    if(dead||!env||clean||steps.size>=4)return
+    vector(position)
+    if(!Object.hasOwn(modes,material)||!Number.isFinite(speed)||![-1,1].includes(side))throw Error('Foot contact')
+    const key=material+side
+    if(!contacts.has(key))contacts.set(key,contact(ctx,material,side))
+    const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.115*clamp(speed/1.55,.18,1.35))
+    pan.pan.value=.23*side
+    src.buffer=contacts.get(key)
+    if(material==='metal')src.playbackRate.value=1+.062*stride()
+    src.connect(pan);pan.connect(level);level.connect(feet)
+    src.onended=()=>{steps.delete(src);src.disconnect();pan.disconnect();level.disconnect()}
+    steps.add(src);src.start()
+  }
+  function snapshot(){
+    return {dry:clean,generated:env&&!clean,motor:running&&env&&!clean,capstan:rolling&&env&&!clean,steps:steps.size,
+      ear:[...ear],voices:voices.map(v=>({id:v.id,point:[...v.point],on:v.on,
+        gain:clean?v.clean:v.amplitude,focus:v.focus,path:{...v.path}}))}
+  }
+  function dispose(){
+    if(dead)return
+    dead=true
+    if(spinner){spinner.src.stop();spinner.src.disconnect()}
+    for(const src of steps)src.stop()
+    for(const v of voices)v.node.dispose()
+    if(roller){roller.stop();roller.disconnect()}
+    pinch.dispose()
+    shaft.dispose()
+    for(const n of [feet,ambient,dry,stage,echo,damp])n.disconnect()
+    voices.length=0;steps.clear();contacts.clear()
+  }
+  return {source,update,motor,capstan,step,snapshot,dispose,
+    dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean?1:0,.014,ctx.currentTime===0)}},
+    environment(flag){if(!dead){env=!!flag;set(ambient.gain,env?1:0,.014,ctx.currentTime===0)}}}
+}

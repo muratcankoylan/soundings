@@ -1,0 +1,296 @@
+// Metres, seconds, radians. Camera must be unparented (or under an identity root).
+// Input changes aim or intent. Only update() writes the pose during a walk.
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
+const limit = Math.PI / 2 - .016
+const keys = new Set(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyL','KeyC','Space',
+  'ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
+
+function stick(x, y, dead) {
+  const length = Math.hypot(x, y)
+  if (!Number.isFinite(length) || length <= dead) return [0, 0]
+  const scale = ((Math.min(length, 1) - dead) / (1 - dead)) ** 1.35 / length
+  return [x * scale,y * scale]
+}
+
+export function body(T, camera, canvas, options = {}) {
+  const {
+    eye=1.64, speed=1.68, sensitivity=.0026, magnify=2.05,
+    constrain, onAddress, onPause, onStep
+  } = options
+  if (![eye,speed,sensitivity,magnify].every(v => Number.isFinite(v) && v>0) ||
+      magnify < 1 || magnify > 8 || !camera.isPerspectiveCamera) throw Error('Invalid walking camera')
+  const doc=canvas.ownerDocument, win=doc.defaultView
+  const motion=win.matchMedia('(prefers-reduced-motion: reduce)')
+  const oldTouch=canvas.style.touchAction
+  canvas.style.touchAction='none'
+  const cleanup=[], held=new Set(), grips=new Map()
+  const velocity=new T.Vector3(), proposed=new T.Vector3()
+  const baseZoom=camera.zoom
+  let destroyed=false, enabled=true, reduced=options.reduced ?? motion.matches
+  let yaw, pitch, rotationY, rotationX, lens=0, inspecting=false
+  let speaking=false, padVoice=false, padZoom=false, padMenu=false, armPad=true
+  let elapsed=0, stride=0, travel=0, low=0, side=-1, right=false
+  let lookX=0, lookY=0, touchX=0, touchY=0, pace=false
+  const down = key => Number(held.has(key))
+  const locked = () => doc.pointerLockElement===canvas
+  const active = () => enabled && !destroyed && !doc.hidden
+  function listen(target,name,handler) {
+    target.addEventListener(name,handler)
+    cleanup.push(()=>target.removeEventListener(name,handler))
+  }
+  function address(next) {
+    if (speaking!==next) {
+      speaking=next
+      onAddress?.(next)
+    }
+  }
+  function applyZoom(value) {
+    // Ease log magnification so perceived scale changes symmetrically.
+    const next=baseZoom*magnify**(value*value*(3-2*value))
+    if (next===camera.zoom) return
+    camera.zoom=next
+    camera.updateProjectionMatrix()
+  }
+  function clear() {
+    held.clear()
+    for(const id of grips.keys()) {
+      if(canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+    }
+    grips.clear()
+    right=padVoice=padZoom=padMenu=false
+    armPad=true
+    touchX=touchY=lookX=lookY=stride=low=0
+    camera.position.y=eye
+    camera.rotation.z=0
+    pace=inspecting=false
+    velocity.set(0,0,0)
+    yaw=rotationY
+    pitch=rotationX
+    lens=0
+    applyZoom(0)
+    address(false)
+  }
+  function reset() {
+    camera.rotation.reorder('YXZ')
+    rotationY=camera.rotation.y
+    rotationX=clamp(camera.rotation.x,-limit,limit)
+    camera.rotation.set(rotationX,rotationY,0,'YXZ')
+    camera.position.y=eye
+    clear()
+  }
+  reset()
+  function unlock() {
+    if (locked()) doc.exitPointerLock()
+  }
+  function lock() {
+    if (locked()) return unlock()
+    try {
+      const task=canvas.requestPointerLock?.()
+      task?.catch(()=>{}) // pointerlockerror retains drag control
+    } catch {clear()}
+  }
+  function turn(dx,dy) {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+    const gain=sensitivity*baseZoom/camera.zoom
+    yaw-=dx*gain
+    pitch=clamp(pitch-dy*gain,-limit,limit)
+  }
+  listen(win,'keydown',e=>{
+    if (!active() || !keys.has(e.code) || e.ctrlKey || e.metaKey || e.altKey ||
+        e.defaultPrevented || e.target?.isContentEditable ||
+        e.target?.closest?.('input,textarea,select,button,a,[role=dialog],dialog')) return
+    e.preventDefault()
+    if (e.repeat || held.has(e.code)) return
+    held.add(e.code)
+    if (e.code==='KeyV') address(true)
+    if (e.code==='KeyL') lock()
+    if (e.code==='Escape') {
+      clear()
+      unlock()
+      onPause?.()
+    }
+  })
+  listen(win,'keyup',e=>{
+    if (held.delete(e.code) && e.code==='KeyV') address(padVoice)
+  })
+  listen(win,'blur',clear)
+  listen(doc,'visibilitychange',clear)
+  listen(doc,'pointerlockchange',clear)
+  listen(doc,'pointerlockerror',clear)
+  listen(doc,'mousemove',e=>{if(active()&&locked())turn(e.movementX,e.movementY)})
+  listen(canvas,'contextmenu',e=>{if(active())e.preventDefault()})
+  listen(canvas,'pointerdown',e=>{
+    if (!active()) return
+    const touch=e.pointerType==='touch'
+    if (e.button===2) {right=true;return}
+    if (e.button!==0) return
+    if (locked()) return
+    const r=canvas.getBoundingClientRect()
+    // A corner hold is single-contact only. A second thumb, even one
+    // rejected below because its side is occupied, permanently disarms it.
+    for (const g of grips.values()) g.solo=false
+    const corner=touch && !!onPause && e.clientX-r.left<88 && e.clientY-r.top<88
+    // Suppress a compatibility mousedown on the newly opened dialog.
+    if (corner && e.isPrimary) e.preventDefault()
+    const move=touch && e.clientX < r.left + r.width*.44
+    if ([...grips.values()].some(g=>g.move===move)) return
+    grips.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,
+      corner,solo:e.isPrimary && !grips.size,start:e.timeStamp,
+      touch,move,drag:false,age:elapsed,inspect:false})
+    canvas.setPointerCapture(e.pointerId)
+  })
+  listen(canvas,'pointermove',e=>{
+    const g=grips.get(e.pointerId)
+    if (!g || !active() || locked()) return
+    const dx=e.clientX-g.x, dy=e.clientY-g.y
+    if (!g.drag && Math.hypot(dx,dy)<(g.touch?9:4)) return
+    g.drag=true
+    if (g.move && !g.inspect) {
+      ;[touchX,touchY]=stick(dx/62,dy/62,.12)
+    } else {
+      const scale=g.touch?-1.55:1
+      turn((dx-g.dx)*scale,(dy-g.dy)*scale)
+    }
+    g.dx=dx;g.dy=dy
+  })
+  function release(e) {
+    const g=grips.get(e.pointerId)
+    if (!g) return
+    grips.delete(e.pointerId)
+    if (g.move) touchX=touchY=0
+    if (g.drag || g.inspect || e.type!=='pointerup' || !active()) return
+    if (g.corner) {
+      const ms=e.timeStamp-g.start
+      if (!g.solo || Math.hypot(e.clientX-g.x,e.clientY-g.y)>=9) return
+      if (ms>=500) {
+        clear()
+        onPause()
+        return
+      }
+    }
+  }
+  listen(win,'pointerup',e=>{
+    if(e.button===2) right=false
+    else release(e)
+  })
+  listen(canvas,'pointercancel',e=>{right=false;release(e)})
+  listen(canvas,'lostpointercapture',release)
+  listen(win,'mouseup',e=>{if(e.button===2)right=false})
+  if (options.reduced===undefined) listen(motion,'change',e=>setReduced(e.matches))
+
+  let poll=options.gamepad===false ? null : ()=>win.navigator.getGamepads?.()
+  function gamepad() {
+    let pad
+    if (poll && doc.hasFocus()) {
+      try {pad=Array.from(poll()||[]).find(p=>p?.connected && p.mapping==='standard')}
+      catch {poll=null} // embedding policy may deny gamepad access
+    }
+    const pressed = i=>!!pad?.buttons[i]?.pressed
+    const voice=pressed(5), menu=pressed(9), inspect=pressed(6)
+    if (armPad) {
+      if (pad && !voice && !menu && !inspect) armPad=false
+      else pad=null
+    }
+    lookX=lookY=0
+    pace=!!pad && pressed(10)
+    padZoom=!!pad && inspect
+    padVoice=!!pad && voice
+    address(padVoice || held.has('KeyV'))
+    if (!pad) {
+      padMenu=false
+      armPad=true
+      return [0,0]
+    }
+    ;[lookX,lookY]=stick(pad.axes[2],pad.axes[3],.16)
+    const pause=menu&&!padMenu
+    padMenu=menu
+    if (pause) {clear();onPause?.();return [0,0]}
+    return stick(pad.axes[0],pad.axes[1],.16)
+  }
+  function move(dx,dz,dt) {
+    // Exact integral of exponential velocity response over each free substep.
+    const tau=(dx || dz) ? .112 : .065
+    const decay=reduced?0:Math.exp(-dt/tau)
+    const integral=reduced?0:tau*(1-decay)
+    const actual=camera.position
+    proposed.copy(actual)
+    proposed.x+=dx*dt+(velocity.x-dx)*integral
+    proposed.z+=dz*dt+(velocity.z-dz)*integral
+    velocity.x=dx+(velocity.x-dx)*decay
+    velocity.z=dz+(velocity.z-dz)*decay
+    const x=proposed.x,z=proposed.z
+    constrain?.(proposed,actual)
+    if (![proposed.x,proposed.y,proposed.z].every(Number.isFinite)) throw Error('Invalid floor position')
+    if (Math.abs(proposed.x-x)>1e-8) velocity.x=0
+    if (Math.abs(proposed.z-z)>1e-8) velocity.z=0
+    const delta=Math.hypot(proposed.x-actual.x,proposed.z-actual.z)
+    actual.copy(proposed)
+    // Count only collision-resolved movement. Extend the step at a run.
+    travel+=delta
+    stride+=delta*(.73/clamp(.73+.216*(delta/dt-1.68),.73,1.05))
+    if (stride>=.73) {
+      stride%=.73
+      onStep?.(actual,delta/dt,side)
+      side=-side
+    }
+  }
+  function update(seconds) {
+    if (!active()) return
+    if (!Number.isFinite(seconds) || seconds<0) throw Error('Expected elapsed seconds')
+    const dt=Math.min(1/15,seconds)
+    elapsed+=dt
+    const [padX,padY]=gamepad()
+    if(!active())return
+    inspecting=right || held.has('Space') || padZoom
+    for(const grip of grips.values()) {
+      if(grip.touch&&!grip.corner&&!grip.drag&&elapsed-grip.age>.36)grip.inspect=true
+      if(grip.inspect)inspecting=true
+    }
+    const target=inspecting?1:0
+    // Reverse the same path immediately on release, including short taps.
+    lens=reduced?target:clamp(lens+(inspecting?dt:-dt)/.32,0,1)
+    applyZoom(lens)
+    const amount=dt*baseZoom/camera.zoom
+    yaw+=(down('ArrowLeft')-down('ArrowRight')-lookX)*amount*1.85
+    pitch=clamp(pitch+(down('PageUp')-down('PageDown')-lookY)*amount*1.55,-limit,limit)
+    const lag=reduced?0:Math.exp(-dt/.013)
+    rotationX=pitch+(rotationX-pitch)*lag
+    rotationY=yaw+(rotationY-yaw)*lag
+    camera.rotation.set(rotationX,rotationY,0,'YXZ')
+    const across=down('KeyD')-down('KeyA')+padX+touchX
+    const forward=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-padY-touchY
+    const hurry=pace || held.has('ShiftLeft') || held.has('ShiftRight')
+    const crouch=down('KeyC')
+    low=reduced?crouch:clamp(low+(crouch?dt:-dt)/.46,0,1)
+    const bend=low*low*(3-2*low)
+    const rate=speed*(inspecting ? .29 : crouch ? .54 : hurry ? 1.72 : 1)/Math.max(1,Math.hypot(across,forward))
+    const c=Math.cos(rotationY), s=Math.sin(rotationY)
+    const dx=(across*c-forward*s)*rate, dz=(-across*s-forward*c)*rate
+    travel=0
+    camera.position.y=eye
+    if(dx || dz || velocity.lengthSq()>1e-9) {
+      const n=Math.ceil(dt*90)
+      for(let i=0;i<n;i++)move(dx,dz,dt/n)
+    }
+    // One heel phase for height and alternating weight. Leave navigation untouched.
+    const phase=Math.PI*stride/.73
+    const gain=reduced||inspecting||!dt?0:Math.min(1.2,travel/dt/speed)*(1-lens)*(1-.5*bend)
+    camera.position.y=eye-Math.min(.46,eye*.3)*bend-.006*gain*Math.cos(2*phase)
+    if(gain)camera.rotation.z=.0027*gain*side*Math.cos(phase)
+  }
+  function setEnabled(value) {
+    enabled=!!value
+    clear()
+    if(!enabled)unlock()
+  }
+  function setReduced(value) { reduced=!!value }
+  function dispose() {
+    if(destroyed)return
+    destroyed=true
+    setEnabled(false)
+    cleanup.forEach(remove=>remove())
+    canvas.style.touchAction=oldTouch
+  }
+  return {update,reset,setEnabled,setReduced,dispose,
+    get inspecting(){return inspecting}}
+}

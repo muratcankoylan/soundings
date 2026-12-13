@@ -1,0 +1,58 @@
+# Data and reproduction
+
+The [listening room](demo/README.md) generates three prints and a score in the browser. It needs no archive, model weights or credentials. The [museum client](walk/) retains source identifiers, editorial cues, desk names and integrity hashes. The public package excludes the Apollo media, transcript scans, archive service and full research tables.
+
+The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
+
+## What you can count from a clean checkout
+
+Run `python3 coverage_pairs.py` with Python 3.11. The [four-print example](examples/pairs.json) is invented. To check a different collection, pass a JSON file as the first argument. Each row represents a starting print. All fields are arrays of zero-based row numbers.
+
+| Field | Meaning |
+| --- | --- |
+| `mixed`, `image` | First companion under each ranking, at most one per method |
+| `next` | Next frame number on the same magazine, empty if absent |
+| `case` | Companions offered by the original display case |
+| `links` | Accepted geometric neighbours, listed in both directions |
+
+The example's mixed ranking reaches **three directed links from three starts, covering two distinct pairs**. From print 0 it reaches print 1, and from print 1 it reaches print 0. Those two choices count as one pair. Print 2 reaches print 0 in only one direction under this ranking.
+
+[coverage_pairs.py](coverage_pairs.py) compares choices with a fixed set of accepted links. It cannot discover a previously missed overlap or estimate how often a visitor notices one.
+
+## Optional research inputs
+
+The following paths describe a separate research packet. They are absent from a clean checkout. If you have that packet, place its `data/`, `walk/` and `tests/` entries at the corresponding paths in a disposable copy of this version. Keep them outside commits. They are sufficient to replay the analyses below. Running the full museum also requires the archive and its reader.
+
+| Inputs relative to the checkout | What they support |
+| --- | --- |
+| `data/pairs.json` | Run `python3 coverage_pairs.py data/pairs.json` to count access to 516 accepted pairs among 1,361 prints. |
+| `data/catalogue.json`, `data/features.npz` | Run `python3 replay.py --frame AS11-44-6674` with the pinned NumPy dependency to reconstruct placement and all 4,083 companion choices. |
+| `walk/comparison.json` | Holds the second and third choices per print for the museum client. The numerical replay independently derives them. |
+| `walk/programme.json`, `tests/archive.test.js` | Exercise the radio selector on the full candidate index using surrogate recording IDs. |
+| `data/evidence.json`, `tests/evidence.test.js` | Recheck the Earth call and film comparison from saved measurements. Run `npm test` for both additional test files when the packet is present. |
+
+### Feature provenance
+
+[replay.py](replay.py) verifies the feature file's SHA-256 against the catalogue and loads the arrays with pickling disabled. Record order and print order differ. The catalogue maps each print to a record row.
+
+| Array | Shape | Construction |
+| --- | --- | --- |
+| `joint` | 1,436 records × 512 | Unit caption and available image projections from [CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268), added and normalized again |
+| `lexical` | 1,436 records × 3,073 | Character TF–IDF within word boundaries, 2–4 characters per term, up to 3,072 terms plus an empty-input coordinate |
+| `image` | 1,361 prints × 512 | CLIP applied to photograph pixels alone |
+
+The original fit used 76,410 records. The gallery analysis omits its 32 audio coordinates. Rebuilding the embeddings requires the original inputs and fitted vocabulary. The replay starts at the saved vectors.
+
+The 36 landmarks, document overrides and eleven radio themes are editorial choices. Numeric keys preserve equality across 422 titles. The export checked 716 print-to-theme memberships. Theme agreement depends on title wording, which also affects the mixed ranking. The 256 seeded permutations shuffle theme sets globally and within groups. Neither control tests whether the voice describes the event in a picture.
+
+### Recording and film limits
+
+The listening index spans 260 mission minutes. Each tuple contains a recorder index, an onset offset from the minute in milliseconds, a duration in milliseconds and an opaque caption key. Tape alignment carries ±2.5 seconds of uncertainty. Printed times use mission elapsed seconds. Page references count PDF pages.
+
+For the Earth call, the audio score takes the lower of the fit and held-out band correlations. Only 96 of 98 cuts were long enough to test. The caption score for HR2.28 ties with other cuts, so its displayed position depends on ID order. The threshold was calibrated with 98 displaced recordings. Generalization to other calls is unmeasured.
+
+One reviewer labelled people count, brightness and hue on a single still per shot. The fitted comparison and next-on-reel baseline used the same 51 supported starting shots. A separate retrieval check on 50 transcript lines and 32,169 candidates used a ±10 second window. It tests temporal proximity only.
+
+## Source records
+
+The Earth exchange appears on printed page 311 of the [NASA air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). The [recording on HR1.15](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav) comes from NASA Johnson Space Center audio digitized by UT Dallas. Photographs come from the [Earth Science and Remote Sensing Unit at NASA Johnson Space Center](https://eol.jsc.nasa.gov/). Soundings is independent of those organizations.

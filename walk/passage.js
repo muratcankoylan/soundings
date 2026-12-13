@@ -1,0 +1,130 @@
+import * as T from 'three'
+import {bank,plane,screen,fade,ink,label,paper,amber,mint} from './lab/stage.js'
+
+// World coordinates. The ruler is a scale of printed mission time. Its
+// spacing has no bearing on the rate at which a visitor crosses the hall.
+const entry=7.8,exit=13.37,mid=(entry+exit)/2,span=exit-entry
+const second=.182
+const zOf=i=>mid+(i-11.5)*second
+// Air-to-ground transcript, page 314. The reading request is condensed.
+const events=[
+  [0,'1202','CDR'],
+  [2,'1202','LMP'],
+  [18,'Reading requested','CDR'],
+  [23,'GO','CC']
+]
+
+function inscription(group,z,rotation,name,places){
+  const face=screen(group,4.04,.63,0,4.34,z,2020,315,(c,w,h)=>{
+    const enamel=c.createLinearGradient(0,0,0,h)
+    enamel.addColorStop(0,'#202e2b')
+    enamel.addColorStop(.76,'#0f1919')
+    enamel.addColorStop(1,'#182320')
+    c.fillStyle=enamel;c.fillRect(0,0,w,h)
+    c.lineWidth=3;c.strokeStyle='#a17d47';c.strokeRect(14,13,w-28,h-26)
+    label(c,name,w/2,109,139,paper,'center',1820,'Georgia,serif')
+    label(c,places,w/2,237,53,amber,'center',1835)
+  })
+  face.mesh.rotation.y=rotation
+}
+
+function ruler(group,side){
+  const width=4.96,px=3000
+  const x=i=>px*(.5+side*(zOf(i)-mid)/width)
+  const face=screen(group,width,.67,side*1.527,1.465,mid,px,405,(c,w,h)=>{
+    c.fillStyle='#111c1d';c.fillRect(0,0,w,h)
+    label(c,'APOLLO 11     /     AIR TO GROUND     /     PRINTED TIME     /     102:38',w/2,65,53,mint,'center',w-140)
+    c.fillStyle='#a78653';c.fillRect(30,119,w-60,2)
+    for(let i=0;i<=23;i++){
+      const key=events.find(e=>e[0]===i)
+      if(key){
+        const align=i===18?'center':x(i)<w/2?'left':'right'
+        const [,text,role]=key
+        label(c,text,x(i),207,64,paper,align,i===18?535:460,'Georgia,serif')
+        label(c,role,x(i),272,31,mint,align)
+      }
+      label(c,':'+(30+i),x(i),356,key?54:36,key?amber:'#9daea5','center')
+    }
+  })
+  face.mesh.rotation.y=-side*Math.PI/2
+}
+
+export function passage(scene,kit){
+  const group=new T.Group()
+  group.name='Air to ground · 102:38:30–53'
+  scene.add(group)
+  const stone=[],brass=[],iron=[],light=[],dim=[]
+  // Carry the gallery boards through both thresholds with the same grain
+  // scale. A shallow sill covers the two underlying floor seams.
+  const floor=plane(group,3.12,span,0,.005,mid,kit.oak)
+  floor.rotation.x=-Math.PI/2
+  const uv=floor.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3.12/41,uv.getY(i)*span/14)
+  iron.push([3.32,.17,span,0,4.035,mid])
+  for(const z of [entry+.055,exit-.055]){
+    brass.push([3.12,.013,.108,0,.004,z])
+    iron.push([3.12,.006,.009,0,.009,z])
+  }
+  for(const side of [-1,1]){
+    stone.push([.18,3.95,span,side*1.65,1.975,mid])
+    iron.push([.058,.39,span,side*1.535,.20,mid],
+              [.047,.83,5.06,side*1.552,1.465,mid],
+              [.062,.34,span,side*1.531,3.73,mid])
+    for(const y of [.39,1.098,1.832,3.555]){
+      brass.push([.052,.029,span,side*1.523,y,mid])
+    }
+    light.push([.017,.023,span-.12,side*1.501,.129,mid],
+               [.032,.025,span-.18,side*1.49,3.61,mid])
+    ruler(group,side)
+    for(let i=0;i<=23;i++){
+      const z=zOf(i),marked=events.some(e=>e[0]===i)
+      const length=marked ? .39 : i%5===0 ? .21 : .103
+      const mark=marked?light:dim
+      mark.push([length,.004,marked ? .019 : .011,side*(1.444-length/2),.011,z],
+                [.016,marked ? .528 : .137,.013,side*1.517,marked ? .820 : .996,z])
+      if(marked){
+        // The crossbeams stand over the code, repeat, request and reply.
+        brass.push([.045,1.67,.046,side*1.535,2.696,z])
+        light.push([.021,1.66,.012,side*1.506,2.696,z])
+      }
+    }
+    for(let i=0;i<31;i++){
+      const z=mid+(i-15)*.164
+      iron.push([.022,1.692,.029,side*1.551,2.697,z])
+    }
+  }
+  for(let i=0;i<17;i++){
+    iron.push([.06,.041,span-.02,(i-8)*.16,3.932,mid])
+  }
+  for(const [i] of events){
+    const z=zOf(i)
+    iron.push([3.107,.129,.195,0,3.85,z])
+    brass.push([3.086,.028,.14,0,3.774,z])
+    light.push([2.91,.019,.063,0,3.752,z])
+    const pool=fade(group,3.5,2.74,0,.016,z,0xffc271,.27)
+    pool.rotation.x=-Math.PI/2
+    for(const sign of [-1,1]){
+      const glow=fade(group,3.6,.65,0,3.736,z+sign*.09,0xffbf67,.19)
+      if(sign<0)glow.rotation.y=Math.PI
+    }
+  }
+  for(const [z,sign] of [[7.58,-1],[13.55,1]]){
+    // Shallow bronze shoulders carry the projecting sign back to the wall.
+    brass.push([4.114,.698,.068,0,4.34,z-sign*.049])
+    iron.push([4.06,.654,.027,0,4.34,z-sign*.015])
+    for(const s of [-1,1]){
+      iron.push([.198,3.96,.265,s*1.66,1.98,z-sign*.176])
+      brass.push([.036,3.92,.052,s*1.59,1.96,z-sign*.041],
+                 [.105,.263,.45,s*1.714,4.34,z-sign*.3])
+      light.push([.009,3.80,.026,s*1.567,1.99,z-sign*.03])
+    }
+  }
+  inscription(group,7.58,Math.PI,'Investigations','←  MISSING VOICE     /     1202     /     PHOTOGRAPH  →')
+  inscription(group,13.55,0,'Shadow','←  FIRST STEP     /     DESCENT     /     PHOTOGRAPHS  →')
+  bank(group,kit.stone,stone)
+  bank(group,kit.black,iron)
+  bank(group,kit.brass,brass)
+  bank(group,kit.strip,light)
+  bank(group,ink('#aa9162'),dim)
+  return group
+}

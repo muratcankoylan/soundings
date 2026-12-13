@@ -1,0 +1,39 @@
+# Contributing to Soundings
+
+Start with a walk you can describe. Where did the visitor stand, what changed when they moved, and what should have stayed fixed? A short sequence of steps and a record ID, if relevant, usually make a useful issue.
+
+## Run the public example
+
+Use Node.js 22 or newer and a browser with WebGL 2 and Web Audio. From the repository root, run
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm start
+```
+
+Open [the listening room](http://127.0.0.1:8077/demo/). Walk forward through both brass lines, then sideways between prints. Check that the highlighted interval stays fixed. Step back once to resume, withdraw until the title clears and return for another variation. Restart the server after editing an asset because it reads the files at startup.
+
+The [demo](demo/README.md) shares movement, proximity and level logic with the [museum](ARCHITECTURE.md). Keep fixtures generated locally. If a change needs a new browser asset, add its path to the explicit list in [serve.js](serve.js) and test the route alongside a refused request.
+
+## Check a numerical change
+
+[The pair counter](coverage_pairs.py) uses only the Python standard library. For all public Python tests, use Python 3.11 and the pinned NumPy version.
+
+```sh
+python3 coverage_pairs.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest -v
+```
+
+One placement test skips without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
+
+## Review a change
+
+- Add a small failing example before fixing a regression. For movement changes, include the reverse path and a pause near a boundary. For playback changes, check a late load after the visitor has moved away.
+- The manifest in [tests/walk-hashes.json](tests/walk-hashes.json) pins the reviewed museum source. If a change deliberately updates that snapshot, explain the behaviour change, test it and update only the affected SHA-256 entries.
+- Keep recordings, scans, model files, credentials, research overlays and personal paths out of the diff. Describe archive-dependent cases using IDs and timings. Check the staged file list before submitting.
+- In the change description, list the tests you ran, browser and device where relevant, and anything still unverified. Distinguish a scheduled sound from one you actually heard.
+
+The [MIT license](LICENSE) applies to original software contributions. See [data provenance and scope](DATA.md) before proposing new material.

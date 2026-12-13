@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#070609;color:#fff7e9;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#room{outline:none;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+[hidden]{display:none!important}
+h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing:-.05em;margin:0}
+#status{position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#080709;color:#e4cfaa;font:italic 23px Georgia,serif;pointer-events:none}
+dialog{width:min(88vw,510px);max-height:86dvh;overflow:auto;padding:26px;background:#191715;color:#f9efe3;border:1px solid #72644f}
+dialog::backdrop{background:#080708b8}
+label{display:flex;gap:10px;padding:7px 0}
+input{width:18px;height:18px;accent-color:#e4a466}
+#caption{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(760px,90%);background:#0a0808d1;padding:9px 17px;text-align:center;pointer-events:none}
+
+#ask{display:grid;grid-template-columns:1fr;gap:4px}
+#ask label{grid-column:1/-1}
+#question{width:100%;height:46px;min-width:0;background:#27221f;color:#fff3df;border:1px solid #9b876f;font:inherit;padding:7px}
+#question::placeholder{color:#d6c4ae;font-size:13px}
+
+.touch{display:none}
+@media(any-pointer:coarse){
+  .touch{display:block}
+  #pause label{min-height:44px}
+  #pause p{margin:10px 0}
+  #pause #ask label{min-height:0}
+  #pause{max-height:82dvh;font-size:14px;padding:20px}
+}
+#pause-title:focus{outline:none}
+
+/* Keep the picture unobstructed during silent intervals. */
+#dispatch{position:fixed;bottom:max(4.7vh,env(safe-area-inset-bottom));left:4vw;color:#fffbf3;max-width:min(610px,91vw);padding:12px 19px 14px 16px;background:linear-gradient(104deg,#0c0a08e8,#100e0cea);border-left:2px solid #f2b55e;pointer-events:none;text-shadow:0 1px 3px #000}
+#dispatch div{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap}
+#chapter{font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-transform:uppercase;letter-spacing:.095em;color:#ffcf8e}
+#source{font:11px/1.4 Menlo,monospace;letter-spacing:.015em;color:#e0d9cf}
+#line{font:clamp(17px,1.42vw,22px)/1.31 Georgia,serif;margin:6px 0 0}
+#dispatch:not([hidden])+#caption{top:3.5%;bottom:auto;font-size:14px}
+@media(max-width:570px){#dispatch{bottom:3vh;padding:9px 13px}#source{font-size:10px}#chapter{font-size:11px}}
+
+#guide{position:fixed;bottom:max(3.1vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:10px 20px;color:#fff4df;background:linear-gradient(104deg,#0e1111eb,#0b0f10e8);border-left:2px solid #d7a765;pointer-events:none}
+#detail{font:clamp(16px,1.34vw,21px)/1.33 Georgia,serif}
+#trail{margin-top:4px;font:clamp(10px,.95vw,13px)/1.46 Menlo,monospace;color:#ffce89;white-space:normal;text-wrap:balance}
+#guide.way{bottom:auto;text-align:center;text-wrap:balance;top:max(3.2vh,env(safe-area-inset-top));background:#0e0e0bd9}
+#guide.way #trail{display:none}
+#evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
+#evidence a{color:#acdcca}
+#pause:has(#evidence:not([hidden])){width:min(92vw,760px)}
+#pause:has(#evidence:not([hidden]))>p:not(:last-child){display:none}
+@media(max-width:570px){#guide{padding:8px 12px}#detail{font-size:15px}}

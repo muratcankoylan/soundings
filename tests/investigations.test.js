@@ -1,0 +1,197 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group, MeshBasicMaterial, PerspectiveCamera} from 'three'
+import {boundary} from '../walk/museum.js'
+import {thread} from '../walk/thread.js'
+import {seconds, pathAt} from '../walk/lab/seconds.js'
+import {shelves, slot, rankAt, linkAt} from '../walk/lab/shelves.js'
+import {pathRecord} from '../walk/lab/trail.js'
+
+// Labels are painted on a stub canvas. No browser, network or WebGL context.
+function withLabels(build) {
+  const ctx = {fillText() {}, fillRect() {}, createRadialGradient: () => ({addColorStop() {}})}
+  globalThis.document = {createElement: () => ({getContext: () => ctx})}
+  try {
+    return build()
+  } finally {
+    delete globalThis.document
+  }
+}
+
+test('the passage opens at both ends and blocks entry through either jamb', () => {
+  // Shadow's original back wall stops the walker at 7.26 m.
+  const constrain = boundary(p => { p.z = Math.min(7.26, p.z) })
+  function travel(x, z, dx, dz) {
+    let p = {x, z}
+    for (let i = 0; i < 400; i++) {
+      const next = {x: p.x + dx, z: p.z + dz}
+      constrain(next, p)
+      assert.ok(Math.hypot(next.x - p.x, next.z - p.z) <= .021)
+      p = next
+    }
+    return p
+  }
+  for (const sign of [-1, 1]) {
+    assert.ok(travel(sign * 1.25, 6.5, 0, .02).z > 14)
+    assert.ok(travel(sign * 1.25, 14.5, 0, -.02).z < 7)
+    assert.equal(travel(sign * 1.27, 6.5, 0, .02).z, 7.26)
+    assert.ok(travel(sign * 1.27, 14.5, 0, -.02).z >= 13.52)
+    assert.equal(travel(0, 10, sign * .02, 0).x, sign * 1.26)
+  }
+})
+
+test('a held second follows the listener across desks, respecting gaps and cut boundaries', () => {
+  const start = 100
+  const channels = Array.from({length: 52}, (_, i) => ({code: 'CH' + i, clips: []}))
+  const clip = (id, at, duration) => ({id, start: start + at, duration})
+  channels[0].clips.push(clip('before', 1, 1.25), clip('left', 2, .5),
+                         clip('right', 2.75, 1.25), clip('after', 3.25, 1))
+  channels[1].clips.push(clip('other', 2, 4))
+  const lines = [{id: 'line', start, role: 'test', text: 'sample', page: 1}]
+  const focus = channels.slice(0, 4).map(c => c.code)
+  const cues = []
+  const runs = []
+  const audio = {
+    ready: true, time: start + 2.25, stop() {}, mix() {},
+    run(desks, at) { runs.push(at) },
+    cue(key, cuts) { cues.push(cuts.map(v => [v.c.id, v.offset, v.at, v.duration])) }
+  }
+  const material = new MeshBasicMaterial()
+  const wall = withLabels(() => seconds(new Group(), {brass: material, black: material},
+    {start, channels, focus, lines, matches: []}, audio, false))
+  const step = (x, z, muted = false) => wall.update(x, z, .05, true, undefined, 1.4, muted)
+  step(-4, 6)
+  step(-4, 3)
+  audio.time += 4
+  for (let i = 0; i < 3; i++) step(-4, 3)
+  assert.deepEqual(cues, [[['left', .25, 0, .25], ['right', 0, .5, .5]]])
+  assert.deepEqual(wall.status.ids, ['line', 'left', 'right'])
+  for (let i = 0; i < 4; i++) step(-1, 3)
+  assert.deepEqual(cues[1], [['other', .25, 0, 1]])
+  assert.equal(wall.status.t, 2.25)
+  for (let i = 0; i < 4; i++) step(1, 2)
+  assert.equal(wall.status.mode, 'paths')
+  assert.equal(wall.status.t, 2.25)
+  assert.deepEqual(wall.status.ids, ['line'])
+  for (let i = 0; i < 4; i++) step(-1, 3, true)
+  assert.equal(cues.length, 2)
+  assert.deepEqual(wall.status.ids, ['line'])
+  step(-1, 6)
+  assert.deepEqual(runs, [start, start + 2.25])
+})
+
+test('all path centres and both halves of the contact sheet can be addressed', () => {
+  for (let i = 0; i < 52; i++) assert.equal(pathAt((i - 25.5) * .21), i)
+  for (let rank = 0; rank < 1361; rank++) assert.equal(rankAt(...slot(rank)), rank)
+  assert.equal(rankAt(0, 2), -1)
+  assert.equal(linkAt(2.75, 11), 0)
+  assert.equal(linkAt(.76, 11), 10)
+})
+
+test('moving across the table changes the companion even if the scans are unavailable', async t => {
+  globalThis.Image = class {}
+  t.after(() => { delete globalThis.Image })
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({ok: false}))
+  const rows = Array.from({length: 5}, (_, i) => ({id: 'print' + i, links: [], label: 'sample'}))
+  Object.assign(rows[0], {
+    mixed: [1, 0, 4, 1], image: [2, 0, 1, 3], next: [3, 0, 3, 2], links: [[4, 12, 2, 4]]
+  })
+  const atlas = {shelves: rows, cells: rows.map(p => [p.id]), ranks: rows.map((_, i) => [i, i])}
+  const desk = withLabels(() => shelves(new Group(), {brass: new MeshBasicMaterial()}, atlas))
+  const step = (x, z, picked) => {
+    const state = {}
+    desk.update(x, z, .05, {eye: 1.64, x: 0, y: 0}, state, picked)
+    return state
+  }
+  for (const [x, method, peer] of [[5, 'MIXED', 1], [4, 'IMAGE', 2], [3, 'NEXT NUMBER', 3], [0, 'GEOMETRY', 4]]) {
+    const s = step(x, 5, peer === 1 ? 0 : undefined)
+    assert.equal(s.comparison, method)
+    assert.deepEqual(s.ids, ['print0', 'print' + peer])
+  }
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(fetch.mock.callCount(), 8)
+  const blank = step(0, 5)
+  assert.deepEqual(blank.loaded, [false, false])
+  assert.match(blank.line, /unavailable/)
+  step(0, 8)
+  assert.equal(step(4, 5).comparison, undefined)
+})
+
+test('carry identifies the original print and follows a heard tape across four orderings', () => {
+  const print = {id: 'original', links: [], image: [1], label: 'A'}
+  const tape = {id: 'cut', channel: 'CH1', rank: {text: 2, clock: 1, sound: 2, collapsed: 1},
+                sound: .8, match: true}
+  const index = {
+    atlas: {shelves: [print, {id: 'companion'}], cells: [['A'], ['B']]},
+    voice: {source: 'ref', text: 'sample', rows: [tape, {id: 'ref'}]},
+    time: {start: 10, lines: [{start: 6, id: 'prior'}],
+           channels: [{clips: [{id: 'alarm', start: 7, duration: 2.76}]}]}
+  }
+  const vault = {stats: {printed: 2, active: ['original', 'companion']}}
+  const bank = {stats: {alarm: 'alarm', count: 2, pending: 'cut'}}
+  const group = new Group()
+  const link = thread(index, group, {vault, bank})
+  assert.deepEqual(link.observe('The Photographs').ids, ['original'])
+  link.observe('Shadow')
+  assert.equal(link.take(), 0)
+  assert.equal(link.take(), null)
+  link.observe('The Descent')
+  assert.equal(link.tape, undefined)
+  bank.stats.playing = 'cut'
+  link.observe('The Descent')
+  link.observe('Shadow')
+  const locator = group.children[0]
+  const positions = []
+  for (const [transition, mode] of ['text', 'clock', 'sound', 'collapsed'].entries()) {
+    const status = {name: 'voice', transition, mode, ids: ['ref'], evidence: ''}
+    link.mark(status, false)
+    assert.deepEqual(status.ids, ['ref', 'cut'])
+    assert.ok(locator.visible)
+    positions.push(locator.position.x)
+  }
+  assert.ok(positions[0] > positions[1])
+  assert.equal(positions[0], positions[2])
+  assert.ok(positions[3] > 0)
+  const muted = {name: 'voice', ids: []}
+  link.mark(muted, true)
+  assert.equal(locator.visible, false)
+  assert.deepEqual(muted.ids, [])
+  bank.stats.playing = 'alarm'
+  link.observe('The Descent')
+  const time = {name: 'time', ids: ['now'], evidence: ''}
+  link.mark(time, false)
+  assert.deepEqual(time.ids, ['now', 'alarm', 'prior'])
+  assert.match(time.evidence, /0\.24 s/)
+  bank.stats.count++
+  assert.throws(() => thread(index, new Group(), {vault, bank}), /identifiers changed/)
+})
+
+test('replay interpolates position and yaw without interpolating mute or plate IDs', () => {
+  const camera = new PerspectiveCamera()
+  const trail = pathRecord('')
+  trail.begin()
+  camera.position.set(-2, 1.64, 8)
+  camera.rotation.y = 3.1
+  trail.record(0, camera, 2.125, true)
+  camera.position.set(2, 1.64, 6)
+  camera.rotation.y = -3.1
+  camera.zoom = 2
+  trail.record(.1, camera, 0, false, 0)
+  trail.record(.1, camera, 0, true, 1360)
+  const hash = trail.finish()
+  const replay = pathRecord(hash)
+  assert.ok(replay.playing)
+  assert.deepEqual(replay.advance(.05, camera), {t: 2.125, picked: null, muted: true})
+  assert.deepEqual(camera.position.toArray(), [0, 1.64, 7])
+  assert.equal(camera.zoom, 1.5)
+  assert.ok(Math.abs(Math.abs(camera.rotation.y) - Math.PI) < 1e-6)
+  assert.deepEqual(replay.advance(.1, camera), {t: 0, picked: 0, muted: false})
+  assert.deepEqual(replay.advance(.06, camera), {t: 0, picked: 1360, muted: true})
+  assert.equal(replay.playing, false)
+  assert.equal(pathRecord(hash.slice(0, -1)).playing, false)
+  camera.position.x = 19
+  trail.begin()
+  trail.record(0, camera)
+  trail.record(.1, camera)
+  assert.equal(pathRecord(trail.finish()).playing, false)
+})

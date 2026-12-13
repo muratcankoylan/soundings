@@ -1,0 +1,101 @@
+// The edited sequence and the wider survey use one history and one voice.
+// All clocks are mission elapsed seconds, except the integer offsets on disk.
+// HR1.15 and HR2.17 both carry the orbiting-base joke at 102:58:48.704.
+// Different routing and machine spelling, same exchange.
+const identity=id=>id==='radio-1-15-370200-8459264'?'radio-2-17-370200-8459264':id
+
+// Constant gain for one excerpt, preserving dynamics and the original file.
+// Target about -23 dBFS RMS. Bound gain to +12 dB and mono peak to -3 dBFS.
+export function balance(samples){
+  let power=0,peak=0
+  for(let i=0;i<samples.length;i++){
+    const x=samples[i]
+    power+=x*x
+    peak=Math.max(peak,Math.abs(x))
+  }
+  if(!Number.isFinite(power)||!power)return 0
+  return Math.min(4,.7/peak,.071/Math.sqrt(power/samples.length))
+}
+
+export function history(storage,key){
+  let saved
+  try{saved=JSON.parse(storage?.getItem(key))}catch{}
+  const ids=new Set(),phrases=new Set(),recent=[]
+  for(const id of Array.isArray(saved?.ids)?saved.ids:[])if(typeof id==='string')ids.add(identity(id))
+  for(const id of [...ids].slice(-6))recent.push(id.split('-').slice(1,3).join('-'))
+  for(const k of Array.isArray(saved?.phrases)?saved.phrases:[])if(Number.isInteger(k))phrases.add(k)
+  const state={cursor:Number.isInteger(saved?.cursor)?saved.cursor:0,minute:Number.isInteger(saved?.minute)?saved.minute:0}
+  function save(){
+    if(!storage)return
+    try{storage.setItem(key,JSON.stringify({...state,ids:[...ids].slice(-320),phrases:[...phrases].slice(-320)}))}
+    catch{storage=null}
+  }
+  function note(id){
+    if(!id?.startsWith('radio-')||ids.has(identity(id)))return
+    ids.add(identity(id))
+    recent.push(id.split('-').slice(1,3).join('-'))
+    if(recent.length>6)recent.shift()
+  }
+  return {save,state,has:id=>ids.has(identity(id)),note,phrases,recent}
+}
+
+export function itinerary(script,memory,desks,seed){
+  const {state}=memory
+  if(state.cursor<0||state.cursor>script.length)state.cursor=0
+  let survey=null,previous=-Infinity
+  const failed=new Set()
+  function load(data){
+    if(!data.minutes?.length||data.minutes.reduce((n,[,r])=>n+r.length,0)!==data.count)throw Error('Invalid listening index')
+    survey=data.minutes
+    if(state.minute<0||state.minute>=survey.length)state.minute=0
+  }
+  function choose(minute,low,high){
+    const [t,rows]=survey[minute]
+    if(t+60<=low||t>=high)return null
+    let best=-Infinity,result
+    for(const [desk,ms,len,phrase] of rows){
+      const start=(t*1000+ms)/1000
+      if(start<low||start+len/1000>high||memory.phrases.has(phrase)||failed.has(phrase))continue
+      const channel=desks[desk],code=channel.slice(2,6).replace('.','-')
+      const distance=Math.abs(start-previous)
+      if(distance<8)continue
+      // Rotate desks and favour a complete sentence over an isolated syllable.
+      const mix=(Math.imul(phrase+seed,2654435761)>>>0)/4294967296
+      const score=mix+Math.min(1,len/3500)-(memory.recent.includes(code)?3:0)
+      if(score>best){
+        best=score
+        result={channel,start,duration:len/1000,phrase,minute}
+      }
+    }
+    return result
+  }
+  function next(){
+    while(state.cursor<script.length&&memory.has(script[state.cursor].id))state.cursor++
+    const i=state.cursor,r=script[i]
+    if(r)return {...r,index:i}
+    if(!survey)return null
+    // Visit each indexed minute before coming back for a different exchange.
+    for(let offset=0;offset<survey.length;offset++){
+      const k=(state.minute+offset)%survey.length
+      const other=choose(k,-Infinity,Infinity)
+      if(other){
+        const t=other.start
+        const phase=t<600?'Launch':t<369960?'Approach and descent':t<392760?'After landing':
+          t<404220?'The moonwalk':t<438060?'Back inside Eagle':t<702600?'Before lunar ascent':'Recovery'
+        return {...other,chapter:'Open archive',line:phase+' · '+other.channel.slice(7)}
+      }
+    }
+    return null
+  }
+  function commit(r,good){
+    if(r.index!=null)state.cursor=r.index+1
+    else state.minute=(r.minute+1)%survey.length
+    if(good){
+      memory.note(r.id)
+      if(r.phrase!=null)memory.phrases.add(r.phrase)
+      previous=r.start
+      memory.save()
+    }else if(r.phrase!=null)failed.add(r.phrase)
+  }
+  return {next,commit,load}
+}

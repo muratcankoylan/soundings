@@ -1,0 +1,472 @@
+import {museum,boundary} from './museum.js'
+import {proximity,shadowAt} from './proximity.js'
+import {loadFilm} from './repeat.js'
+import {contactPrinter} from './strip.js'
+import {broadcast} from './radio.js'
+import {history} from './programme.js'
+import {mountView,pointAnswer} from './point.js'
+import {filmBench} from './print.js'
+import {register} from './transport.js'
+import {contacts} from './contact.js'
+import * as T from 'three'
+import {photograph,atlas} from './finish.js'
+import {darkroom} from './room.js'
+import {join} from './crossing.js'
+import {address} from './address.js'
+import {relay} from './relay.js'
+import {body} from './body.js'
+import {acoustics} from './acoustics.js'
+
+const el=id=>document.getElementById(id)
+const canvas=el('room'),entry=el('status'),pause=el('pause')
+const mark=performance.now()
+let received=0
+
+async function read(url,expected,signal){
+  const r=await fetch(url,{signal})
+  if(!r.ok)throw Error('Missing record '+url)
+  const bytes=await r.arrayBuffer()
+  const hash=await crypto.subtle.digest('SHA-256',bytes)
+  if(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')!==expected)
+    throw Error('Record changed '+url)
+  received+=bytes.byteLength
+  return bytes
+}
+async function photo(buffer,repeat=false,linear=false){
+  const img=new Image()
+  img.src=URL.createObjectURL(new Blob([await buffer],{type:'image/jpeg'}))
+  try {await img.decode();return photograph(img,repeat,linear)}
+  finally {URL.revokeObjectURL(img.src)}
+}
+async function emulsion(bytes,sha){
+  const v=await loadFilm(await bytes,sha,.72)
+  const texture=new T.VideoTexture(v)
+  texture.needsUpdate=true
+  texture.colorSpace=T.SRGBColorSpace
+  texture.generateMipmaps=true
+  texture.minFilter=T.LinearMipmapLinearFilter
+  return texture
+}
+async function load(description){
+  const local=file=>read('./'+file,description.files[file])
+  const original=file=>read('/media/'+file,description.media[file])
+  const surfaces={}
+  const scans=Object.entries({wood:'dark_wooden_planks',metal:'metal_plate_02',stone:'sandstone_blocks_04'})
+  async function surface([name,asset]){
+    const skin=surfaces[name]={}
+    await Promise.all(['diff','arm','nor_gl'].map(async map=>{
+      skin[map]=await photo(local(asset+'/'+map+'_1k.jpg'),true,map!=='diff')
+    }))
+  }
+  const [video,portrait,shadow,a,b,direct,bounce,tapes,register]=await Promise.all([
+    emulsion(original(description.film.src),description.media[description.film.src]),
+    photo(original('record-as11-40-5903.jpg')),photo(original('record-as11-40-5906.jpg')),
+    photo(original('record-page-317.jpg')),photo(original('record-page-318.jpg')),
+    local('light-DIRECT.bin'),local('light-INDIRECT.bin'),
+    Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))),
+    Promise.all(['page-314','page-316','as11-40-5867','as11-40-5878','as11-40-5943'].map(key=>photo(original('record-'+key+'.jpg')))),
+    ...scans.map(surface)])
+  return {video,filmCredit:description.film.plate,portrait,shadow,register,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
+}
+
+async function main(){
+  const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  const camera=new T.PerspectiveCamera(60,1,.035,105)
+  const scene=new T.Scene()
+  scene.background=new T.Color(0x080609)
+  camera.position.set(1.40,1.64,4.69)
+  camera.lookAt(-1.47,1.998,-6.30)
+  // On a narrow frame the hand-sized replay deck introduces the same
+  // record as the floor-to-ceiling print beyond it.
+  if(innerWidth<innerHeight){
+    camera.position.set(.5,1.64,5.10)
+    camera.lookAt(4.88,1.825,-6.32)
+  }
+  function resize(){
+    const {clientWidth:w,clientHeight:h}=canvas
+    if(w<1||h<1)return
+    camera.aspect=w/h
+    // Preserve the horizontal angle of the 16:10 composition where possible.
+    const span=Math.tan(Math.PI/6)*1.6
+    const framed=2*Math.atan(span/Math.max(1,camera.aspect))*180/Math.PI
+    // Approach the near-square projection without snapping during a resize.
+    const ratio=Math.max(0,Math.min(1,(camera.aspect-.85)/.15))
+    camera.fov=74+(Math.max(60,framed)-74)*ratio
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h))))
+    renderer.setSize(w,h,false)
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  const films=read('./films.json','1269bd615f48fd8dc1c22c7fdc93f0f5897e8ad44d113c8aaef8d9cb56815a00')
+  const loading=Promise.all([load(description),films])
+  // A movement gesture while the assets are arriving can also grant audio.
+  let standby
+  function context(){
+    try{return standby??=new AudioContext({latencyHint:'interactive'})}
+    catch{return null}
+  }
+  function wake(){
+    if(document.hidden||pause.open)return
+    const bus=context()
+    if(bus?.state==='suspended')bus.resume().catch(()=>{})
+  }
+  for(const name of ['keydown','pointerdown','pointerup','touchend']){
+    window.addEventListener(name,wake,{capture:true,passive:true})
+  }
+  const [media,book]=await loading
+  const registry=JSON.parse(new TextDecoder().decode(book))
+  let film=media.video.image
+  media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
+  const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
+  el('motion').checked=state.reduced
+  let audio,ctx,channel,tape,stock,running=false,started=false,drawn=0
+  let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
+  let storage
+  try{storage=window.sessionStorage}catch{}
+  const memory=history(storage,'soundings.446')
+  const events=[]
+  function record(type,id){
+    const cut=type==='association'||type==='audition'?id.id:type==='relay'?id.audio:type==='sounding'?id:null
+    if(cut){memory.note(cut);memory.save()}
+    if(events.length>=200)events.shift()
+    events.push({type,id,t:performance.now()-mark,position:camera.position.toArray()})
+  }
+  function captions(){
+    el('caption').textContent=spoken||caption
+    el('caption').hidden=!spoken&&!(el('notes').checked&&caption)
+  }
+  function interrupted(message){record('unavailable',message);el('reason').textContent=message}
+  function play(i,source){
+    if(!stock)return
+    if(source==='tape')i=nextTape
+    const ticket=++selection
+    stock.then(buffers=>{
+      if(ticket!==selection||!running)return
+      const r=description.recordings[i]
+      if(current)current.stop()
+      tape.move(source==='paper'?[-4.37+(i?.501:-.501),1.24,-3.57]:[2.36,1.25,1.62])
+      tape.active(true)
+      const node=ctx.createBufferSource()
+      node.buffer=buffers[i]
+      const fade=ctx.createGain()
+      level=fade.gain
+      level.setValueAtTime(0,ctx.currentTime)
+      level.linearRampToValueAtTime(1,ctx.currentTime+.012)
+      node.connect(fade);fade.connect(tape.input)
+      current=node
+      state.turn=i;state.deck=source==='tape';state.playing=true
+      caption='Printed at '+(i?'102:45:21':'102:44:04')+' · '+r.text+' / '+r.channel+' · '+(r.note||'Possible match.')
+      captions()
+      if(source==='tape')state.revealed=false
+      node.onended=()=>{
+        node.disconnect();fade.disconnect()
+        if(node!==current||ticket!==selection)return
+        memory.note(r.id);memory.save()
+        audio.capstan(false)
+        // Exiting mid-word keeps the same excerpt ready. A listener who
+        // stays to the end can follow the second line by returning.
+        nextTape=1-i
+        if(source==='tape'&&i===0){
+          state.revealed=true
+          record('heard',r.id)
+        }
+        tape.active(false);state.playing=false;current=null
+        caption='';captions()
+      }
+      node.start()
+      if(source==='tape'){
+        audio.capstan(true)
+        state.signal={clock:ctx,start:ctx.currentTime,rate:node.buffer.sampleRate,
+          pcm:node.buffer.getChannelData(0)}
+      }
+      record('play',r.id)
+    }).catch(()=>interrupted('A tape could not be decoded.'))
+  }
+  function projector(){
+    if(!running){film.pause();audio?.motor(false);return}
+    const active=film
+    active.play().then(()=>{if(active===film)audio?.motor(running)}).catch(()=>{
+      if(active!==film)return
+      if(running)interrupted('The film could not start.')
+    })
+  }
+  function settings(){
+    if(el('unmarked').checked)el('dispatch').hidden=true
+    if(el('single').checked||el('dry').checked)continuation.stop()
+    state.reduced=el('motion').checked
+    walker.setReduced(state.reduced)
+    wings.motion(state.reduced)
+    wings.clock.setDry(el('dry').checked)
+    audio?.environment(!el('quiet').checked)
+    audio?.dry(el('dry').checked)
+    captions()
+  }
+  const listening=await relay(scene,{read,media,levels:description.levels,record,issue:interrupted,describe(text){caption=text;captions()}})
+  function stopTape(){
+    ++selection
+    if(!current)return
+    level.setTargetAtTime(0,ctx.currentTime,.009)
+    current.stop(ctx.currentTime+.05)
+    audio.capstan(false)
+    current=null;state.playing=false;tape.active(false);caption='';captions()
+  }
+  const questions=address({
+    show(text){spoken=text;captions()},
+    interrupt(){
+      continuation.stop()
+      stopTape();listening.stop();links.stop();wings.bank.stop();wings.clock.stop();transport.close()
+    },
+    local:()=>nearby,play:listening.start,record
+  })
+  const room=darkroom(scene,description.layout,media,{state:()=>state,play,listening,recordings:description.recordings})
+  const bench=filmBench(T,registry,room,renderer,media,{read,record,
+    thread(video){film=video;projector()}})
+  const printer=contactPrinter(T,scene,registry,bench,read)
+  window.addEventListener('pagehide',event=>{
+    if(!event.persisted){printer.close();bench.close()}
+  })
+  let activeChannel=null
+  function notify(event){
+    if(!ctx)return null
+    record(event.type,event.id)
+    if(event.descent){
+      if(event.type==='play'){
+        activeChannel=event.id
+        channel.move(event.point)
+        channel.active(true)
+      }else if(event.id===activeChannel){activeChannel=null;channel.active(false)}
+      return {context:ctx,destination:channel.input}
+    }
+    return {context:ctx,destination:ctx.destination}
+  }
+  const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})
+  const links=contacts(wings.vault,description.panel.voices,{read,record,issue:interrupted,memory,
+    narration:()=>!!(continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
+    describe(text){caption=text;captions()}})
+  const transport=register(wings.clock,{read,issue:interrupted,record,describe(text){caption=text;captions()}})
+  const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,
+    reset:()=>walker.reset(),
+    interrupt(){
+      questions.stop();continuation.stop();stopTape();listening.stop();links.stop()
+      wings.bank.stop();wings.clock.stop();transport.close();repeat=null
+      caption='';captions()
+    }})
+  wings.prime()
+  let location=wings.name()
+  const walker=body(T,camera,canvas,{
+    reduced:state.reduced,constrain:boundary(wings.constrain),
+    onStep(p,v,side){audio?.step(p,v,side,wings.floor())},
+    onAddress:value=>{if(!annex.active||!value)questions.held(value)},
+    onPause:rest
+  })
+  const nearby=pointAnswer({read,record,
+    describe(text){caption=text;captions()},
+    view:mountView(T,wings,camera,listening,[{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"tape","p":[2.36,1.25,1.62],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"paper0","p":[-4.871,1.24,-3.57],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369922.976,"id":"radio-1-15-369600-5138432","mount":"paper1","p":[-3.869,1.24,-3.57],"sha":"411012d0a8b1d3059b683dbd7d95806a893439788521e4a53eff7d5f06424ecb","start":369921.152,"uncertainty":2.5}],description.panel.voices.voices)})
+  // The room alone owns its geometry. The visitor has one foreground exhibit
+  // and an explicit question always keeps priority over automatic listening.
+  let inbound=false,opening,repeat=null
+  function fixedID(hit){
+    if(hit.relay)return listening.localReceivers.find(v=>v.key===hit.id)?.s.audio
+    if(hit.descent)return hit.id
+    const i=hit.id==='tape'?nextTape:hit.id==='paper0'?0:hit.id==='paper1'?1:-1
+    return description.recordings[i]?.id
+  }
+  const visits=proximity({
+    nearest(name,held){
+      if(annex.active)return null
+      switch(name){
+        case 'The Photographs':return wings.vault.approach(camera,held)
+        case 'The First Step':return transport.approach(camera,held)??wings.clock.approach(camera,held)
+        case 'The Descent':
+        case 'Shadow':{
+          const {x,z}=camera.position,bank=wings.bank,s=bank.stats
+          const inside=name==='The Descent'
+          if(inside)inbound=false
+          else if(z> -4.4)inbound=true
+          const hit=inside?bank.approach(camera,held):shadowAt(camera.position,held,listening.localReceivers,printer.mounts)
+          if(el('single').checked||el('dry').checked)return hit
+          if(held?.passage){
+            if(s.pending&&ctx.currentTime>held.until)return null
+            // Keep one transport across the seam. The directory may reorder
+            // only once the original cut has actually finished sounding.
+            if(z< -4.85&&Math.abs(x)<1.30){
+              if((s.pending||s.playing)&&z>held.limit-3)return held
+              if(!hit&&z>held.limit)return held
+            }
+            return hit
+          }
+          if(hit||held||!inbound||memory.has(s.reference)||z> -5.35||Math.abs(x)>1.16||ctx?.state!=='running'||
+            current||activeChannel||links.busy||continuation.stats.playing||continuation.stats.pending)return hit
+          if(opening?.mode!==s.mode){
+            const mounts=bank.localBank(),index=mounts.findIndex(m=>m.r.id===s.reference)
+            if(index<0)return null
+            opening={passage:['Shadow','The Descent'],descent:true,kind:'tape',
+              id:s.reference,index,mode:s.mode,limit:mounts[index].p[2]-.46}
+          }
+          return opening
+        }
+      }
+    },
+    arrive(hit){
+      repeat=null
+      if(hit.passage){inbound=false;hit.until=ctx.currentTime+1.5}
+      record('approach',hit.id)
+      printer.focus(hit)
+      wings.focus(hit.tapeKey||hit.printer||hit.projector?null:hit)
+      if(hit.printer||hit.projector){
+        bench.approach(hit)
+        return
+      }
+      if(!hit.photo)links.stop()
+      const uid=fixedID(hit)
+      if(uid&&memory.has(uid)&&!walker.inspecting){
+        repeat=hit
+        if(hit.id==='tape'||hit.id.startsWith('paper'))room.objects.use(hit.id,true)
+        record('already-heard',uid)
+        return
+      }
+      if(uid||hit.step||hit.tapeKey)continuation.stop()
+      const result=hit.tapeKey?transport.use(hit):wings.use(hit)
+      if(hit.photo&&result)links.touch(hit)
+      Promise.resolve(result).catch(()=>interrupted('The selected record is unavailable.'))
+    },
+    depart(hit){
+      repeat=null
+      record('withdraw',hit.id)
+      printer.focus(null);wings.focus(null)
+      if(hit.printer||hit.projector)bench.withdraw()
+      else if(hit.photo){wings.vault.withdraw();links.stop()}
+      else if(hit.tapeKey)transport.close()
+      else if(hit.step)wings.clock.stop()
+      else if(hit.descent)wings.bank.stop()
+      else if(hit.relay)listening.stop()
+      else{
+        room.objects.withdraw()
+        stopTape()
+      }
+    }
+  })
+  const continuation=broadcast({read,record,memory,links,listening,wings,
+    describe(text){caption=text;captions()},
+    enabled:()=>!el('single').checked&&!el('dry').checked&&
+      (wings.name()!=='The Photographs'||!el('still').checked),
+    allow:()=>running&&!annex.active&&!current&&!spoken&&!questions.busy&&!nearby.busy&&
+      !transport.stats.open&&!activeChannel,
+    show(cue){
+      el('dispatch').hidden=!cue||el('unmarked').checked
+      if(!cue)return
+      el('chapter').textContent=cue.title
+      el('source').textContent=cue.clock+'  ±2.5 s    /    '+cue.channel
+      el('line').textContent=cue.line
+    }})
+  links.complete=listening.complete=id=>{memory.note(id);memory.save()}
+  links.interrupt=continuation.stop
+  walker.setEnabled(false)
+  function rest(){
+    if(!running)return
+    running=false;questions.stop();walker.setEnabled(false);projector()
+    ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
+    annex.pause();pause.showModal()
+  }
+  function enter(){
+    if(running)return
+    if(!started){
+      started=true
+      try{
+        ctx=context()
+        if(!ctx)throw Error('No audio context')
+        audio=acoustics(ctx)
+        audio.update(camera)
+        listening.init(ctx,audio)
+        links.init(ctx,audio)
+        nearby.init(ctx,audio)
+        continuation.init(ctx,audio);annex.init(ctx)
+        transport.init(ctx,audio)
+        tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
+        channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
+        stock=Promise.all(media.tapes.map(bytes=>ctx.decodeAudioData(bytes.slice(0))))
+        stock.then(([first])=>{
+          // The idle deck shows the waveform of its real cut, with no playhead.
+          state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
+        }).catch(()=>interrupted('This browser cannot decode the tape.'))
+      }catch{interrupted('Audio unavailable. You can continue walking.')}
+      entry.hidden=true
+    }
+    annex.resume();if(pause.open)pause.close()
+    canvas.tabIndex=0
+    canvas.focus({preventScroll:true})
+    settings()
+    running=true;previous=performance.now()
+    walker.setEnabled(true)
+    if(ctx?.state==='suspended'&&navigator.userActivation?.hasBeenActive)wake()
+    projector()
+    record('enter',location)
+  }
+  pause.addEventListener('click',event=>{
+    if(event.target!==pause)return
+    const r=pause.getBoundingClientRect()
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)enter()
+  })
+  pause.oncancel=e=>{e.preventDefault();enter()}
+  pause.onchange=settings
+  el('ask').onsubmit=e=>{
+    e.preventDefault()
+    const text=el('question').value
+    el('question').value=''
+    const handled=annex.ask(text)
+    enter()
+    if(!handled)questions.type(text)
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
+  function paint(now){
+    const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
+    previous=now
+    if(running||!started){
+      if(!annex.replay)walker.update(dt)
+      annex.update(dt)
+      audio?.update(camera)
+      wings.update(dt,now*.001)
+      transport.update(dt,camera)
+      printer.update()
+      listening.update(state.reduced)
+      const here=annex.name||wings.name()
+      const p=camera.position
+      // A guided answer can itself own the receiver wall. Do not cancel
+      // it on the next frame of walking through a neighbouring bay.
+      const guided=questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      if(running&&!guided)visits.update(dt,here)
+      if(running&&!guided&&repeat&&visits.active===repeat&&walker.inspecting){
+        const exact=repeat
+        repeat=null
+        continuation.stop()
+        Promise.resolve(wings.use(exact)).catch(()=>interrupted('The recording is unavailable.'))
+      }
+      if(running)bench.update(dt)
+      if(running)links.update(camera,here==='The Photographs'&&!guided&&!visits.active&&!visits.pending&&
+        !wings.vault.lifting&&!el('still').checked&&!el('dry').checked)
+      if(here!==location){location=here;record('threshold',here)}
+      if(running)continuation.update()
+      renderer.render(scene,camera)
+      drawn++
+      if(!first){
+        first=performance.now()-mark
+        if(!document.hidden)enter()
+      }
+    }
+    requestAnimationFrame(paint)
+  }
+  const snapshot=()=>({running,first,received,drawn,events:events.slice(),pose:camera.position.toArray(),
+    location,museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,clock:wings.clock.stats,
+    contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
+    adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
+    render:{...renderer.info.render},memory:{...renderer.info.memory}})
+  window.house=Object.freeze({snapshot})
+  requestAnimationFrame(paint)
+}
+main().catch(e=>{
+  entry.hidden=false
+  entry.textContent='Archive unavailable. Reload to retry.'
+  console.error(e)
+})

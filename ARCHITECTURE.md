@@ -1,0 +1,51 @@
+# How the rooms stay connected
+
+A visitor lifts **AS11-37-5491** in The Photographs. The print goes back into its rack as the visitor leaves. Across Shadow, the comparison table opens to that same exposure. The visitor can now change how the second print is chosen without losing the first.
+
+Similarity chooses a companion. The record ID preserves the original.
+
+![Plan of the four exits from Shadow and the steps that transfer a visit into Investigations](docs/museum.svg)
+
+The plan faces the passage after a half turn from the starting view. The three comparisons share one open gallery. The 16 receivers in Shadow flank its entrance.
+
+## What runs where
+
+| Part | Responsibility |
+| --- | --- |
+| [Public demo](demo/README.md) | Run `npm start` after installing dependencies. Walk closer to hold a generated sound and sideways to compare channels beside procedural prints. |
+| [Museum browser source](walk/walk.js) | Shows the integrated installation, edition 449. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
+| Installation build | Joins the prepared collection, feature tables, media digests and source ledger. Produces the room manifests, ranked comparisons and radio schedules. |
+| Local archive reader | Serves those manifests, original scans, film, audio and Three.js. It also handles the original rooms’ typed and spoken queries. |
+
+The last two rows describe the private installation. The 57 exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The export also omits lighting corrections, film segment tables and the recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
+
+## One step through a doorway
+
+1. [body.js](walk/body.js) proposes a step in metres. [crossing.js](walk/crossing.js) chooses a collision rule from the previous position. [museum.js](walk/museum.js) opens the rear boundary of Shadow only between the jambs. This lets the walker slide along a wall.
+2. At the passage, the museum interrupts foreground playback and blocks the documentary from starting another chapter. On return, the documentary becomes eligible again. [programme.js](walk/programme.js) keeps the chapter cursor and recent listening history in session storage when available.
+3. Gallery `(x, z)` maps to world `(−x, 24.6 − z)`. The passage runs from world z 7.26 to 13.52 m, with a 1.26 m walking allowance on either side of centre. Close-up sightlines use the current eye height, including when crouching.
+4. [thread.js](walk/thread.js) resolves the primary lifted print or the tape that actually started playing. The print moves to the table once. The tape keeps its outline across changes of order. When related cuts stack together, the outline marks the family.
+
+## What movement computes
+
+| Exhibit | Stays fixed | Changes as the visitor moves |
+| --- | --- | --- |
+| [Missing voice](walk/lab/missing.js) | A cut from the 98 tapes in The Descent | Its position under caption, clock and sound rankings, then a grouping of possible relays. A close view isolates one trace. |
+| [Twenty-three seconds](walk/lab/seconds.js) | A second of mission time once the visitor steps close | Sideways travel selects a desk, then individual paths at closer range. The four desks give way to a bank of 52 paths. The 23-second printed exchange has a three-second tape tail. |
+| [Photograph table](walk/lab/shelves.js) | A selected exposure | The companion changes with local feature matches, next frame number, image rank or mixed rank. Crossing the brass line on the way back releases the print. |
+
+The installation computes photograph rankings before the walk. Its mixed score adds 0.77 times the cosine similarity of joint image and caption vectors to 0.23 times the cosine similarity of lexical vectors. Image-only ranking uses a separate projection of the pixels. A projected overlap in [panorama.js](walk/lab/panorama.js) depends on matched points. A high cosine score alone cannot establish overlap.
+
+The original room uses reviewed subjects to [link photographs to radio](walk/contact.js). The projector can change shots while a call continues. Neither event establishes that a photograph, film frame and voice share a timestamp.
+
+[Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
+
+## Integrity, interruption and replay
+
+The installation checks all 1,361 print IDs and SHA-256 digests **in order** because table positions refer to row numbers. For the 98 tapes, which change order, it checks the **set** of ID and digest pairs. The three investigations reference 533 distinct clips within the larger radio catalogue.
+
+[Audio scheduling](walk/lab/audio.js) fetches the running comparison in batches of four. Each change of exhibit invalidates pending work. A late decode cannot start the previous cue. A missing cut leaves a gap. The table also discards textures that arrive after the visitor changes selection. The source view reads a separate ledger keyed by ID.
+
+In the running museum, inspect `window.house.snapshot()` to trace a crossing. Compare `location`, `continuation.playing`, `museum.pinned`, `museum.ids` and `museum.failed`. A scheduled cue establishes what the browser requested. Confirming audible output requires a separate measurement.
+
+[A recorded walk](walk/lab/trail.js) stores up to 1,800 samples at 10 Hz in the URL fragment. Each sample packs position, viewing angles, zoom, mute and either a held time or a print index into 12 bytes. Leaving the gallery ends recording. A replay needs the same collection order. It contains no audio, question text or complete history of the visit.
