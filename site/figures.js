@@ -96,17 +96,17 @@ function plotLayouts(report) {
       line.append(label, element('strong', percent(fraction)))
       bars.append(line)
     }
-    bars.append(element('p', 'Of ' + format(row.links) + ' directed links, '
-      + format(row.installed) + ' survive on the walls and '
-      + format(projected(row.k)) + ' in the projection.'))
+    bars.append(element('p', 'Across all prints, CLIP lists ' + format(row.links) +
+      ' neighbours in total. The walls keep ' + format(row.installed) +
+      ' of them and the projection keeps ' + format(projected(row.k)) + '.'))
     const range = data => format(data.low) + '–' + format(data.high)
     const tie = row.ties
     byId('ties').textContent = 'At the cutoff, ' + format(tie.mounts) +
-      ' prints have a tie. We favour the lower mount index. Choosing uniformly within each tie gives ' +
+      ' prints have a tie. The gallery count favours the lower mount number. Choosing at random among tied prints gives ' +
       format(tie.expected) + ' expected matches (' + percent(tie.expected / row.links) +
       '). Resolving every tie against or in favour of a match gives bounds of ' + range(tie) + '.'
     byId('ranges').textContent = 'At k = ' + row.k + ', the shuffles kept ' +
-      range(row.within) + ' links within subjects and ' + range(row.free) +
+      range(row.within) + ' matches within subjects and ' + range(row.free) +
       ' across subjects. These are the observed extremes. Shuffling also moves the examples.'
   }
   update()
@@ -182,9 +182,9 @@ function plotBands(data) {
       }
     }
     status.textContent = [
-      'HR1.15 and HR2.28  ·  1.568 seconds',
+      'HR1.15 above, HR2.28 below · 1.568 seconds',
       'Six bands set the delay. Correlation at that delay was ' + data.fit.toFixed(3) + '.',
-      'Six unused bands gave ' + data.held.toFixed(3) + ' at the same delay.',
+      'The other six bands gave a correlation of ' + data.held.toFixed(3) + ' at the same delay.',
     ][choice]
   }
   selectOne(plot.querySelector('.band-controls'),paint)
@@ -207,6 +207,7 @@ async function show(path, render, id) {
 const frames = document.querySelectorAll('#alignment img')
 selectOne(document.querySelector('.frame-controls'), i => {
   frames.forEach((img,j) => { img.hidden = i !== j })
+  byId('full-frame').href = frames[i].src
 })
 show('./layout.json', report => {
   highlightWall(report.wall)
