@@ -1,8 +1,10 @@
 # Data and reproduction
 
-The [listening room](demo/README.md) generates three prints and a score in the browser. It needs no archive, model weights or credentials. The [museum client](walk/) retains source identifiers, editorial cues, desk names and integrity hashes. The public package excludes the Apollo media, transcript scans, archive service and full research tables.
+[Shadow](https://muratcankoylan.github.io/soundings/museum/) includes two photographs, two transcript pages, two radio excerpts and a silent film clip. See the [source credits](museum/CREDITS.md), [room materials](museum/room/SOURCES.md) and [file hashes](museum/checksums.json).
 
-The [research film](docs/film.md) and the credited screening package are separate downloads on the [0.3.0 release](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0). They show edited excerpts from the installation. The underlying recordings and scans stay out of the checkout.
+The [listening room](demo/README.md) generates three prints and a score in the browser. The [full museum client](walk/) retains source identifiers, editorial cues, desk names and integrity hashes. The remaining archive, its reader and the full research tables stay local.
+
+The [research film](docs/film.md) and the credited screening package are separate downloads on the [0.3.0 release](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0). They show edited excerpts from the installation.
 
 The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
 

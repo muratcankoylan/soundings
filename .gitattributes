@@ -1,1 +1,4 @@
 * text=auto eol=lf
+museum/media/* binary
+museum/room/*.bin.gz binary
+museum/room/*/*.jpg binary

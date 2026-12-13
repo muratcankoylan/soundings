@@ -76,3 +76,5 @@
   #film-viewer .film-credits { gap:.35rem .75rem }
   #film-viewer .film-credits span { width:100% }
 }
+#film-viewer .film-entry {background:var(--film-sand);color:var(--film-ink);font-weight:600;text-decoration:none;padding:.65em .9em;border-radius:2px}
+#film-viewer .film-entry:hover {background:white}

@@ -38,13 +38,13 @@ npm run pages
 python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
 ```
 
-Open the [local site](http://127.0.0.1:8080/). The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. Use a fresh output directory. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
+Open the [local site](http://127.0.0.1:8080/) and follow **Enter the museum** to [Shadow](http://127.0.0.1:8080/museum/). Walk to the tape deck, listen, step back and return. The second visit should play a different excerpt. The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. Use a fresh output directory. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
 
 ## Review a change
 
 - Add a small failing example before fixing a regression. For movement changes, include the reverse path and a pause near a boundary. For playback changes, check a late load after the visitor has moved away.
 - The manifest in [tests/walk-hashes.json](tests/walk-hashes.json) pins the reviewed museum source. If a change deliberately updates that snapshot, explain the behaviour change, test it and update only the affected SHA-256 entries.
-- Keep recordings, scans, model files, credentials, research overlays and personal paths out of the diff. Describe archive-dependent cases using IDs and timings. Check the staged file list before submitting.
+- Keep additional recordings and scans, model files, credentials, research overlays and personal paths out of the diff. Describe archive-dependent cases using IDs and timings. Check the staged file list before submitting.
 - In the change description, list the tests you ran, browser and device where relevant, and anything still unverified. Distinguish a scheduled sound from one you actually heard.
 
 The [MIT license](LICENSE) applies to original software contributions. See [data provenance and scope](DATA.md) before proposing new material.

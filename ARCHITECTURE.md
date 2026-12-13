@@ -12,12 +12,13 @@ The plan faces the passage after a half turn from the starting view. The three c
 
 | Part | Responsibility |
 | --- | --- |
+| [Opening room](museum/shadow.js) | Serve the [static build](CONTRIBUTING.md#build-the-website) to walk through Shadow. The browser loads a fixed room plan, baked lighting and seven [credited files](museum/CREDITS.md). |
 | [Public demo](demo/README.md) | Run `npm start` after installing dependencies. Walk closer to hold a generated sound and sideways to compare channels beside procedural prints. |
 | [Museum browser source](walk/walk.js) | Connects the galleries through Shadow and opens the relevant source figure from each exhibit. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
 | Installation build | Joins the prepared collection, feature tables, media digests and source ledger. Produces the room manifests, ranked comparisons and radio schedules. |
 | Local archive reader | Serves those manifests, original scans, film, audio and Three.js. It also handles the original rooms’ typed and spoken queries. |
 
-The last two rows describe the private installation. The exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The export also omits lighting corrections, film segment tables and the recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
+The last two rows describe the private installation. The exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The full installation also requires its own lighting corrections, film segment tables and recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
 
 ## One step through a doorway
 
@@ -50,7 +51,13 @@ The layout script writes aggregate results for five neighbourhood sizes and one 
 
 [The homepage](site/index.js) and the listening room import the same synthesizer. One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves the two required Three.js modules from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json). The underlying tapes and scans stay in the installation.
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json). The build also checks the exact names and [SHA-256 digests](museum/checksums.json) of the opening room’s 19 assets before copying them.
+
+### Shadow in the browser
+
+The [entry point](museum/shadow.js) builds the [same room](walk/room.js) as the installation. The four passages now hold [framed views](museum/displays.js) of the photographs and research results. The two [light maps](museum/room/SOURCES.md) each expand to 4 MiB. Walking, collision checks and exhibit selection run locally.
+
+The [proximity controller](walk/proximity.js) measures distance on the floor. A visitor must stay in range for 130 ms to start the deck. Stepping away for 320 ms ends the visit. [Playback](museum/sound.js) advances to the other clip after a complete excerpt. A visit counter prevents a slow audio decode from starting after the visitor leaves. The silent film loops on its own clock.
 
 ## Figures and source notes
 

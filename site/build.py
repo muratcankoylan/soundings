@@ -1,4 +1,5 @@
-"""Build the static, archive-free site for a GitHub Pages project subdirectory."""
+"""Build the static, site for a GitHub Pages project subdirectory."""
+from hashlib import sha256
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
@@ -53,6 +54,41 @@ def wall_map(report):
     </div>'''
 
 
+def opening_room(result, vendor):
+    """Copy only the installation modules and exhibits used by Shadow."""
+    modules = ('room', 'finish', 'practical', 'light', 'reading', 'interval', 'dial', 'drum',
+               'objects', 'sleeves', 'projector', 'changer', 'shade-clearance', 'acoustics')
+    for name in modules:
+        key = 'walk/' + name + '.js'
+        result[key] = (ROOT/key).read_bytes()
+    for name in ['index.html', 'room.css', 'shadow.js', 'sound.js', 'displays.js']:
+        result['museum/' + name] = (ROOT/'museum'/name).read_bytes()
+
+    # The room and the listening study share one pinned Three.js build.
+    addon = 'RoundedBoxGeometry.js'
+    result['vendor/' + addon] = (vendor/'examples/jsm/geometries'/addon).read_bytes()
+    for key, data in result.items():
+        if key.endswith('.js') and (key.startswith(('walk/', 'museum/')) or key == 'vendor/' + addon):
+            result[key] = data.replace(b"from 'three'", b"from '../vendor/three.module.js'").replace(
+                b"from 'three/addons/geometries/", b"from '../vendor/")
+
+    # Unrelated files placed in either asset directory must never be published.
+    exhibits = ['media/' + name for name in (
+        'portrait.jpg', 'shadow.jpg', '317.jpg', '318.jpg', '1.mp3', '2.mp3', 'surface.mp4')]
+    surfaces = ['room/' + kind + '/' + channel + '_1k.jpg'
+                for kind in ('dark_wooden_planks', 'metal_plate_02', 'sandstone_blocks_04')
+                for channel in ('diff', 'arm', 'nor_gl')]
+    room = ['room/room.json', 'room/light-DIRECT.bin.gz', 'room/light-INDIRECT.bin.gz']
+    digests = json.loads((ROOT/'museum/checksums.json').read_bytes())
+    if set(digests) != set(exhibits + surfaces + room):
+        raise ValueError('Unexpected Shadow inventory')
+    for key, expected in digests.items():
+        data = (ROOT/'museum'/key).read_bytes()
+        if sha256(data).hexdigest() != expected:
+            raise ValueError('Exhibit checksum mismatch: ' + key)
+        result['museum/' + key] = data
+
+
 def files():
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js',
@@ -73,6 +109,10 @@ def files():
         result['vendor/' + name] = (vendor/'build'/name).read_bytes()
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
+    opening_room(result, vendor)
+    result['demo/index.html'] = result['demo/index.html'].replace(
+        b'<small>Listening study \xc2\xb7 generated sound</small>',
+        b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
     validate(result)
     return result
 
@@ -135,7 +175,7 @@ def build(output,write):
         path = output/name
         path.parent.mkdir(parents=True, exist_ok=True)
         write(path, data)
-    print('Built', len(assets), 'files including the public paper and listening room')
+    print('Built', len(assets), 'files including Shadow, the paper and the listening room')
 
 
 if __name__ == '__main__':

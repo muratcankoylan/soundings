@@ -216,7 +216,7 @@ show('./layout.json', report => {
 show('./access.json', plotPairs, 'coverage')
 show('./bands.json', plotBands, 'signal')
 
-const links = [...document.querySelectorAll('.guide a')]
+const links = [...document.querySelectorAll('.guide a[href^="#"]')]
 const sections = links.map(a => document.querySelector(a.hash))
 function markSection() {
   const index = sections.findLastIndex(section => section.getBoundingClientRect().top < innerHeight * .32)

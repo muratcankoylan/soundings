@@ -189,3 +189,10 @@ button:hover{background:#e8e6dd}
   .split{print-color-adjust:exact}
   a{color:inherit}
 }
+
+a.door,.mast a.door,footer a.door{display:inline-flex;align-items:center;justify-content:space-between;gap:1.1em;color:var(--paper);background:var(--teal);border-radius:3px;font:600 15px/1.3 var(--sans);text-decoration:none;min-height:44px;padding:11px 15px}
+a.door span{color:inherit;font-size:1.2em}
+#opening a.door{min-height:64px;padding:17px 25px;font-size:19px;min-width:min(100%,295px)}
+a.door:hover,.mast a.door:hover,footer a.door:hover{color:white;background:var(--rust);text-decoration:none}
+@media(max-width:42rem){.mast a.door,footer a.door{padding:8px 10px;gap:.5em;font-size:13px}.mast nav a:last-child{display:none}}
+@media print{a.door{display:none}}

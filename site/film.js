@@ -41,6 +41,7 @@ function screen(link, start) {
     <div class="film-credits">
       <span>NASA audio digitized by UT Dallas · Music by Soundings</span>
       <a href="https://github.com/muratcankoylan/soundings/blob/main/docs/film.md#credits">Credits</a>
+      <a class="film-entry" href="./museum/">Enter the museum →</a>
       <a class="film-download" download>Download MP4</a>
       <a href="https://github.com/muratcankoylan/soundings#readme">Watch on GitHub</a>
     </div>`

@@ -127,7 +127,7 @@ def render(source: str) -> str:
     links = [('opening', 'Opening'), *sections, ('sources', 'Sources')]
     nav = '\n'.join(f'<li><a href="#{key}"><span aria-hidden="true">{i:02d}</span>{name}</a></li>'
                     for i, (key, name) in enumerate(links))
-    body = body.replace('<section ', '</section>\n<section ', 1)
+    body = body.replace('<section ', '<a class="door" href="../museum/">Enter the museum <span aria-hidden="true">→</span></a></section>\n<section ', 1)
     for i, (key, name) in enumerate(sections, 1):
         body = body.replace(f'<h2>{name}</h2>',f'<h2><span aria-hidden="true">{i:02d}</span>{name}</h2>')
     display = title.replace('Earth?', '<em>Earth?</em>')
@@ -149,7 +149,7 @@ def render(source: str) -> str:
 <a class="skip" href="#opening">Skip to the paper</a>
 <header class="mast">
 <a class="wordmark" href="../"><img src="../mark.svg" width="40" height="40" alt="">Soundings</a>
-<nav aria-label="Project"><a href="../">Research note</a><a href="../demo/">Listening room</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Project"><a href="../">Research note</a><a class="door" href="../museum/">Enter museum <span aria-hidden="true">→</span></a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
 <header class="lead">
@@ -162,7 +162,7 @@ def render(source: str) -> str:
 <article aria-label="Research paper"><section id="opening">{body}</article>
 </div>
 </main>
-<footer><a href="../">Soundings</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
+<footer><a href="../">Soundings</a><a class="door" href="../museum/">Enter museum <span aria-hidden="true">→</span></a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
 <dialog aria-labelledby="view-title">
 <div class="tools">
 <h2 id="view-title">Diagram</h2>

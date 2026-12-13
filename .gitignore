@@ -23,3 +23,13 @@ walk/*.json
 !docs/frames.jpg
 !docs/alignment.jpg
 /_site/
+
+# Files listed in museum/checksums.json
+!museum/room/*/*_1k.jpg
+!museum/media/portrait.jpg
+!museum/media/shadow.jpg
+!museum/media/317.jpg
+!museum/media/318.jpg
+!museum/media/1.mp3
+!museum/media/2.mp3
+!museum/media/surface.mp4

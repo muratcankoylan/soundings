@@ -1,6 +1,10 @@
 # Soundings
 
-Soundings is a walkable museum of Apollo 11. We used CLIP and catalogue text to arrange 1,361 photographs. Two consecutive frames show the same patch of lunar ground. They hang on opposite walls, **7.87 metres apart**.
+[**Enter the museum →**](https://muratcankoylan.github.io/soundings/museum/)
+
+Walk up to the tape deck in *Shadow*, the opening room of Soundings. Listen for the word “shadow”. Step back and return to hear what the crew said 77 seconds later.
+
+The full Apollo 11 installation holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
 
 [Try the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Explore the figures](https://muratcankoylan.github.io/soundings/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Architecture](#architecture) · [Run locally](#run-the-listening-room)
 
@@ -24,7 +28,7 @@ The [museum client](walk/walk.js) shares one Three.js scene, camera and Web Audi
 | At the doorway | [thread.js](walk/thread.js) carries the print’s archive ID. The [table](walk/lab/shelves.js) looks up the next frame, closest image, closest image with text or a verified overlap. |
 | While you listen | [The time wall](walk/lab/seconds.js) holds one second while you move across four desks and 52 recording paths. The [scheduler](walk/lab/audio.js) ignores clips that finish loading after you leave. |
 
-The [public demo](demo/README.md) uses the same [movement](walk/body.js) and [proximity](walk/proximity.js) code with generated prints and music. The [full museum](ARCHITECTURE.md) requires a separate archive reader and collection.
+[Shadow](museum/shadow.js) runs in the browser with [seven credited archive files](museum/CREDITS.md). The [listening demo](demo/README.md) uses the same [movement](walk/body.js) and [proximity](walk/proximity.js) code with generated prints and music. The other galleries in the film need the [full installation](ARCHITECTURE.md) and a separate archive reader.
 
 ## Which neighbours stayed together?
 

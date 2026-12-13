@@ -1,5 +1,9 @@
 # Changelog
 
+## Main
+
+- [Enter Shadow](https://muratcankoylan.github.io/soundings/museum/) from the article, paper, film player or listening room. The opening room includes [two radio calls, two transcript pages, two photographs and a silent projection](museum/CREDITS.md). The remaining galleries require the local installation.
+
 ## [0.3.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0) · Walking through an embedding space
 
 - The [one-minute film](docs/film.md) follows a radio call across two recordings, moves the image vectors to their mounts and aligns two overlapping frames. The 1080p MP4, English subtitles and credited 720p screening ZIP are release assets.
