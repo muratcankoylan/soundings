@@ -15,6 +15,12 @@ The [research film](docs/film.md) and the credited screening package are separat
 
 The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
 
+## Current installation
+
+Use [REPRODUCE.md](REPRODUCE.md) to build the DINOv2 and SigLIP 2 matrices. The source [plan](site/gallery.json) and the [archive](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) are enough to build the site. [gallery.py](gallery.py) records each array digest, original row order, ranks, case companions, the transcript preferences and reachability totals. The [four-print example](examples/pairs.json) and optional research packet below describe the earlier experiment.
+
+Running `npm run pages` also checks the installed scans, cases and [radio choices](tests/gallery.mjs). With a fresh listener at each first pair, 632 prints have a recording. Of those, 372 recordings fall within the broad event bounds, 135 precede them and 125 follow them. None of the 1,361 exposures has a precise timestamp. Repeating the choices without SigLIP 2 preferences changes 13, and separately disabling the timing preference changes seven. Neither count measures accuracy.
+
 ## Two one-minute trials
 
 The [first experiment](https://muratcankoylan.github.io/soundings/paper/#the-first-experiment) asked whether a search could recover relationships in time. The touchdown sample covers mission elapsed time 102:45:30 to 102:46:30 (51 records). The second sample comes from earlier in the approach, 102:31:00 to 102:32:00 (14 transmissions, 11 stretches of noise, four printed lines and one document).
@@ -72,9 +78,11 @@ The film shows a second arrangement. We normalized the 512 coordinates of each i
 
 The ordering and the evaluation both depend on image features. This is a test of how well the physical layout preserves image similarity. It does not isolate one step in placement or measure visitor behaviour.
 
-[Figure 5](https://muratcankoylan.github.io/soundings/paper/#coverage) uses [access.json](site/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second count uses those 270 as its denominator.
+[Figure 5](https://muratcankoylan.github.io/soundings/paper/#coverage) uses [the deployed counts](https://muratcankoylan.github.io/soundings/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second count uses those 270 as its denominator.
 
 With NumPy installed, `python3 -B -m unittest -v test_layout` checks the calculation on four invented prints, including a permutation that gives a different answer when reversed. The full replay test compares every value in the figure data with a new run when the packet below is present.
+
+The repository file [site/access.json](site/access.json) preserves the counts for the CLIP gallery in the film. Its first case reached 192 pairs. The current cases reach 246.
 
 ## Optional research inputs
 

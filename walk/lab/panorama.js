@@ -2,6 +2,7 @@ import * as T from 'three'
 import {smooth,clamp,label,box,ink,amber,mint,paper,plane,texture,screen} from './stage.js'
 
 import {shelves,slot} from './shelves.js'
+import {nearest} from './investigate.js'
 
 export const modeAt=x=>x< -2?'mixed':x< -.55?'image':x<.37?'anchor':'geometry'
 const scale=3.05
@@ -91,8 +92,17 @@ function racks(g,atlas,map){
   }
 }
 export async function panorama(g,kit,data,baseline){
-  const p=data.photo
-  const [a,b,first,second,atlas]=await Promise.all(['/a.jpg','/b.jpg','/AS11-40-5906.jpg','/AS11-40-5941.jpg','/atlas.jpg'].map(k=>texture(k,data.hashes)))
+  const {photo:p,atlas:catalogue}=data
+  const {ties,metres,imageRank,mixedRank}=p.stats
+  const siglip=nearest(data,0),dino=nearest(data,1)
+  if(!siglip||!dino||catalogue.cells[catalogue.b]?.[0]!==p.b.frame||
+     catalogue.ranks[catalogue.b][0]!==mixedRank||catalogue.ranks[catalogue.b][1]!==imageRank)
+    throw Error('Photo rankings disagree with the comparison table')
+  const scans=new Map()
+  const [a,b,first,second,atlas]=await Promise.all(['/a.jpg','/b.jpg','/'+siglip.frame+'.jpg','/'+dino.frame+'.jpg','/atlas.jpg'].map(k=>{
+    if(!scans.has(k))scans.set(k,texture(k,data.hashes))
+    return scans.get(k)
+  }))
   const library=shelves(g,kit,data.atlas)
   const rank=racks(g,data.atlas,atlas)
   const field=new T.Group();g.add(field)
@@ -107,10 +117,15 @@ export async function panorama(g,kit,data,baseline){
   const cursor=box(g,.003,3.6,.003,0,2.5,.418,ink('#ffd69d'))
   const status={name:'photo'}
   let prev=''
-  const hints={mixed:'Titles and pixels find 5906 first. Frame 5931 ranks 565th.',
-    image:'Without titles, 5941 rises to first. Frame 5931 ranks 259th.',
-    anchor:'A sliver of gold at the right edge of 5930. Approach with W, then step right.',
-    geometry:baseline?'Two consecutive exposures, unregistered.':'41 shared points constrain this join. The terrain’s depth is unknown.'}
+  const query=catalogue.captionQuery?'title':'image'
+  const hints={mixed:`SigLIP 2 searches with the ${query} of 5930. First comes ${siglip.frame}. Frame 5931 ranks ${mixedRank}.`,
+    image:`DINOv2 compares whole photographs. First comes ${dino.frame}. Frame 5931 ranks ${imageRank}.`,
+    anchor:'Look for a sliver of gold at the right edge of 5930. Step right to follow it into 5931.',
+    geometry:baseline?'Two consecutive exposures, unregistered.':ties+' shared points constrain this join. The terrain’s depth is unknown.'}
+  const evidence=[p.a.frame+'    '+p.a.label,p.b.frame+'    '+p.b.label,'',
+    'These consecutive frames hang '+metres.toFixed(2)+' m apart in The Photographs. '+ties+' matched points line up in the overlap.',
+    p.limitation,'',hints.image,hints.mixed,
+    'Read the two contact sheets from their inner top corners, alternating left and right. Walk across to see the order change.'].join('\n')
   function update(x,z,dt,active,replay,span,muted,look,picked){
     const mode=modeAt(x),f=smooth((x-.14)/2.05)
     const scanning=Math.abs(x)>3.03&&z<3.62
@@ -121,32 +136,33 @@ export async function panorama(g,kit,data,baseline){
     cursor.visible=f>0&&f<1
     cursor.position.x=point(.29+f*1.26,0)[0]
     candidate.visible=x<-.55&&!scanning
-    const mixed=mode==='mixed',other=mixed?'5906':'5941'
+    const mixed=mode==='mixed'&&!scanning,other=mixed?siglip:dino
+    const aspect=catalogue.shelves[other.index].aspect
     companion.material.map=mixed?first:second
+    companion.scale.set(Math.min(1,2.49*aspect/2.38),Math.min(1,2.38/(2.49*aspect)),1)
     rail.mesh.position.x=clamp(x,-3,3)
-    if(mode!==prev){
+    const display=scanning?'scanning':mode
+    if(display!==prev){
       board.paint((c,w,h)=>{
         c.fillStyle='#152120';c.fillRect(0,0,w,h)
-        label(c,'1,361 PRINTS    /    '+(mixed?'IMAGE + TITLE':'IMAGE ONLY')+'    /    5930 FIXED     /    '+(baseline?'UNREGISTERED':'41 LOCAL TIES'),w/2,h/2,40,mint,'center',1820)
+        label(c,'1,361 PRINTS    /    '+(mixed?'SigLIP 2 · '+query.toUpperCase():'DINOv2 · IMAGE')+'    /    5930 FIXED     /    '+(baseline?'UNREGISTERED':ties+' MATCHED POINTS'),w/2,h/2,40,mint,'center',1820)
       })
       rail.paint((c,w,h)=>{
         c.fillStyle='#111d1d';c.fillRect(0,0,w,h)
-        label(c,mode==='geometry'?'5930    /    5931      •      '+(baseline?'SEQUENCE ONLY':'LOCAL FIT    •    41 TIES'):'AS11-40-5930      •      THE PHOTOGRAPHER’S SHADOW',750,42,39,amber,'center',1420)
+        label(c,mode==='geometry'?'5930    /    5931      •      '+(baseline?'SEQUENCE ONLY':'LOCAL FIT    •    '+ties+' POINTS'):'AS11-40-5930      •      THE PHOTOGRAPHER’S SHADOW',750,42,39,amber,'center',1420)
         label(c,'NASA   /   JOHNSON SPACE CENTER      •      NO INFILL',750,94,29,paper,'center',1430)
       })
       l.paint((c,w,h)=>{
         c.fillStyle='#121e1e';c.fillRect(0,0,w,h)
-        label(c,'AS11-40-'+other+'    /    '+(mixed?'MIXED':'IMAGE')+'   01',w/2,46,36,amber,'center')
+        label(c,other.frame+'    /    '+(mixed?'SigLIP 2':'DINOv2')+'   01',w/2,46,36,amber,'center',695)
       })
-      prev=mode
+      prev=display
     }
-    status.ids=[p.a.id,...(f>0?[p.b.id]:candidate.visible?['record-photo-as11-40-'+other]:[])]
+    status.ids=[p.a.id,...(f>0?[p.b.id]:candidate.visible?[other.id]:[])]
     status.mode=mode;status.f=f;status.metric=u
     status.line=mode==='geometry'&&x<1.7&&!baseline?'Rings mark matched features. Step right for the rest of 5931. S steps back.':hints[mode]
-    status.hint='A  ←  TITLES    /    PIXELS    /    5930    /    OVERLAP  →  D'
-    status.evidence=p.a.frame+'    '+p.a.label+'\n'+p.b.frame+'    '+p.b.label+
-      '\nConsecutive exposures • 7.87 m apart in the gallery. 41 original ties. Independent detector • 164 of 191 matches within 3 px, versus 40 by translation.\n'+p.limitation+
-      '\nThe two flanking contact sheets alternate rank left and right from the inner top corners. Moving between mixed and image scoring reorders them. Original scans below.'
+    status.hint='A  ←  SigLIP 2    /    DINOv2    /    5930    /    OVERLAP  →  D'
+    status.evidence=evidence
     status.picked=null;status.cell=null;status.comparison=null;status.loaded=null
     if(Math.abs(x)>2.8&&z>=3.62)status.hint='W   approach a contact sheet to choose any print     /     A D   change method'
     if(active)library?.update(x,z,dt,look,status,picked)

@@ -283,11 +283,23 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       }
     }
     const ctx=paint.ctx,row=k/40,labels=[...new Set(rows.slice(k,k+40).map(r=>groups[r.group]))]
-    const line=labels.join('   ·   ').toUpperCase()
+    const line=names=>names.join(' · ').toUpperCase()
     ctx.fillStyle='#291c15';ctx.fillRect(0,row*64,1024,64)
     ctx.fillStyle='#ffd690';ctx.font='bold 45px monospace'
     ctx.fillText(String(row+1).padStart(2,'0'),27,row*64+48)
-    ctx.font='37px Georgia';ctx.fillStyle='#fff1cc';ctx.fillText(line,124,row*64+46,735)
+    ctx.font='37px Georgia';ctx.fillStyle='#fff1cc'
+    // A few bays span as many as six mission phases. Keep the labels
+    // legible by splitting at the most even break between phase names.
+    if(labels.length>1&&ctx.measureText(line(labels)).width>865){
+      ctx.font='25px Georgia'
+      let split=1,width=Infinity
+      for(let j=1;j<labels.length;j++){
+        const size=Math.max(ctx.measureText(line(labels.slice(0,j))).width,ctx.measureText(line(labels.slice(j))).width)
+        if(size<width){split=j;width=size}
+      }
+      ctx.fillText(line(labels.slice(0,split)),124,row*64+27,735)
+      ctx.fillText(line(labels.slice(split)),124,row*64+54,735)
+    }else ctx.fillText(line(labels),124,row*64+46,735)
     ctx.font='30px monospace';ctx.fillText(String(k+1).padStart(4,'0'),898,row*64+44)
     inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[0,row*64,1024,64],1024,2176)
     const x=bank(s,j),z=depth(j)
@@ -467,7 +479,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   back.position.z=-.005;back.visible=false;easel.add(back)
   const observer=V(),p=V(),last=V(),origin=V()
 
-  const mechanism=carriage({T,rows,places,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember,
+  const mechanism=carriage({T,rows,captionQuery:book.captionQuery,places,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember,
     table:JSON.parse(new TextDecoder().decode(await bytes('./comparison.json','25c6e0301a35a0d7dda28c4e0770c11017ffc742f3f3412b913c1658f37e7768')))})
   let reach=0,show=false,active=-1,disposed=false,loading=null,right=null
   function compare(index){
@@ -527,7 +539,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     loading?.abort()
     loading=null
     for(const m of pages)adopt(m,atlas)
-    stats.active=null;stats.detail=0
+    stats.active=null;stats.companions=null;stats.detail=0
     active=-1;easel.visible=lift.visible=false
   }
   // Camera and plate positions are compared in the vault's own metre grid.
@@ -624,6 +636,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     stats.pressed++;stats.active=[r.id,rows[r.partner].id]
     enlarge(pages[0],0,r,loading)
     compare(mechanism.open(i))
+    stats.companions={reason:r.reason,support:r.support,ids:mechanism.peers.map(k=>rows[k].id)}
     return true
   }
   function focus(hit){
@@ -729,16 +742,23 @@ export function advance(drive,dt,reduced,swap){
   }else drive.cover=x
 }
 
-export function carriage({T,rows,places,table,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember}){
-  if(table.length!==rows.length)throw Error('Wrong set of plates')
-  function sequence(i){return [rows[i].partner,...table[i]]}
-  for(const [i,r] of rows.entries()){
-    const [second,third]=table[i]
-    if(table[i].length!==2||new Set([i,...sequence(i)]).size!==4||
-       !table[i].every(k=>Number.isInteger(k)&&rows[k]&&rows[k].label!==r.label)||
-       rows[third].group===r.group||second===third)throw Error('Unknown comparison')
-  }
+// The first comparison follows local geometry, magazine order, then
+// appearance. Each subsequent search skips prints already in the case.
+export function comparisons(rows,table){
+  if(!Array.isArray(table)||table.length!==rows.length)throw Error('Wrong set of plates')
+  return rows.map(({partner,reason,support},i)=>{
+    if(!Array.isArray(table[i])||table[i].length!==2)throw Error('Missing comparison')
+    const peers=[partner,...table[i]]
+    if(new Set([i,...peers]).size!==4||!peers.every(k=>Number.isInteger(k)&&rows[k]))
+      throw Error('Unknown or repeated comparison')
+    if(!['overlap','next','visual'].includes(reason)||!Number.isInteger(support)||
+       (reason==='overlap'?support<=0:support!==0))throw Error('Unknown comparison evidence')
+    return peers
+  })
+}
 
+export function carriage({T,rows,captionQuery,places,table,easel,root,block,frame,paper,face,V,X,lamp,bronze,brass,ember}){
+  const sequences=comparisons(rows,table)
   const drive={direction:0,cover:0}
   const cloth=[],slider=[],casework=[],springs=[]
   // Tongue and guide channels are proud of the emulsion, under the hood.
@@ -770,12 +790,14 @@ export function carriage({T,rows,places,table,easel,root,block,frame,paper,face,
   easel.add(frame(casework),shade,bar)
   const band=paper(T,2048,72)
   face(band.texture,2.016,.063,0,.614,.076)
-  const suffix=['NEAR IN GROUP','IMAGE MATCH','OTHER GROUP']
   const number=['I','II','III']
   let current=-1,slot=0
 
   function select(){
-    const index=sequence(current)[slot],q=places[index]
+    const index=sequences[current][slot],q=places[index]
+    const {reason,support}=rows[current]
+    const first=reason==='overlap'?support+' SHARED POINTS':reason==='next'?'NEXT FRAME':'DINOv2 · IMAGE'
+    const suffix=[first,reason==='visual'?'DINOv2 · NEXT':'DINOv2 · IMAGE',captionQuery?'SigLIP 2 · TITLE':'SigLIP 2 · IMAGE']
     const bank=i=>Math.floor(i/680)
     const label=current===1360?(bank(index)?'RIGHT ':'LEFT '):bank(current)===bank(index)?'BAY ':'ACROSS '
     const bay=index===1360?'END WALL':label+String(1+Math.floor(index/40)).padStart(2,'0')
@@ -785,7 +807,7 @@ export function carriage({T,rows,places,table,easel,root,block,frame,paper,face,
     c.fillText('SELECTED FRAME',36,51,555)
     c.fillStyle='#fff1d6'
     c.textAlign='center'
-    c.fillText(number[slot]+'   '+suffix[slot]+'   /   '+bay,1024,51,810)
+    c.fillText(number[slot]+'  '+suffix[slot]+' / '+bay,1024,51,810)
     c.textAlign='right';c.fillStyle='#ffda9a'
     c.fillText('LIGHT MARKS ITS BAY',2014,51,555)
     c.textAlign='left'
@@ -810,5 +832,5 @@ export function carriage({T,rows,places,table,easel,root,block,frame,paper,face,
     advance(drive,dt,reduced,()=>{slot=(slot+1)%3;swap(select())})
     draw()
   }
-  return {open,turn,move,rest,texture:band.texture,get target(){return target},get slot(){return slot}}
+  return {open,turn,move,rest,texture:band.texture,get peers(){return sequences[current]},get target(){return target},get slot(){return slot}}
 }

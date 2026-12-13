@@ -7,7 +7,7 @@ import json
 import re
 
 from paper import render
-from installation import install, local_packs
+from installation import gallery_plan, install, local_packs
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -58,8 +58,10 @@ def wall_map(report):
 def files():
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'listening.js', 'lunar.js', 'style.css', 'figures.js',
-                 'film.js', 'film.css', 'dialogue.vtt', 'bands.json', 'layout.json', 'access.json']:
+                 'film.js', 'film.css', 'dialogue.vtt', 'bands.json', 'layout.json']:
         result[name] = (SITE / name).read_bytes()
+    plan = gallery_plan()
+    result['access.json'] = json.dumps(plan['access'], sort_keys=True, indent=2).encode()
     # These three small tables also ship as downloads. Render from the same
     # snapshot before the browser positions a bookmarked figure.
     tables = {key: json.loads(result[key + '.json']) for key in ('layout', 'access', 'bands')}
@@ -80,7 +82,13 @@ def files():
         result['vendor/' + name] = (vendor/'build'/name).read_bytes()
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
-    install(result, vendor)
+    install(result, vendor, plan)
+    rows = json.loads(result['museum/plates.json'])['rows']
+    comparisons = json.loads(result['museum/comparison.json'])
+    cases = [dict(frame=row['frame'], label=row['label'], src=row['src'],
+                  reason=row['reason'], support=row['support'], picks=[row['partner'], *pair])
+             for row, pair in zip(rows, comparisons, strict=True)]
+    result['cases.json'] = json.dumps(cases, separators=(',', ':'), ensure_ascii=False).encode()
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
         b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
@@ -110,11 +118,10 @@ def check_exhibits(assets, page):
     """A valid URL can still point to the wrong photograph or recorder channel."""
     lab = json.loads(assets['museum/lab/data.json'])
     atlas = lab['atlas']
-    mounts = json.loads(assets['layout.json'])['examples']
-    start = mounts['AS11-40-5930']
+    start = atlas['a']
     shelf = atlas['shelves'][start]
     choices = [start] + [shelf[key][0] for key in ('image', 'mixed', 'next')]
-    earth = mounts['AS11-44-6674']
+    earth = next(i for i, cell in enumerate(atlas['cells']) if cell[0] == 'AS11-44-6674')
     prints = [atlas['cells'][i][0].lower() for i in choices + [earth]]
     voices = json.loads(assets['museum/room.json'])['panel']['voices']['voices']
     call = next(v for v in voices if v['anchor'] == earth)

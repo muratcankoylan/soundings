@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- The [third edition](PAPER.md) follows the first retrieval experiment into the rooms. Compare three choices for the photograph beside frame 5930 and listen to the same call on two recorder channels. The article also explains where Blender, Three.js and the search models enter the build.
+- Rehung 1,361 prints with measured overlaps, DINOv2 and SigLIP 2. The [fourth edition](PAPER.md) includes the new wall and case measurements. [Rebuild the plan](REPRODUCE.md) from the public archive and model checkpoints.
+- The gallery now links 632 prints to radio. The display identifies the transcript, tape channel, mission clocks and the photograph’s event bounds. Existing shared walks retain their print IDs.
+- Added a [catalogue of every display case](https://muratcankoylan.github.io/soundings/paper/#casebook) and tests against the installed scans and radio selections.
+
+- The [third edition](https://github.com/muratcankoylan/soundings/blob/ad4aaed/PAPER.md) follows the first retrieval experiment into the rooms. Compare three choices for the photograph beside frame 5930 and listen to the same call on two recorder channels. The article also explains where Blender, Three.js and the search models enter the build.
 
 - The [homepage](https://muratcankoylan.github.io/soundings/) introduces the museum and its film. The [paper](https://muratcankoylan.github.io/soundings/paper/) now includes the interactive figures and listening experiment. Existing links to the figures still work.
 

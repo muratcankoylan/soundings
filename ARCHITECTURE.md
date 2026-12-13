@@ -13,12 +13,12 @@ The plan faces the passage after a half turn from the starting view. The three c
 | Part | Responsibility |
 | --- | --- |
 | [Museum](walk/walk.js) | One Three.js scene, camera, movement controller and Web Audio context serve Shadow, The Descent, The First Step, The Photographs and Investigations. |
-| [Collection](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) | The installation ZIP supplies the gallery order, comparison tables, lighting, film, radio schedules, exhibits and source records. Additional recordings live in 137 audio packs. |
+| [Collection](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) | The installation ZIP supplies the original catalogue, geometry links, lighting, film, radio schedules, exhibits and source records. Additional recordings live in 137 audio packs. |
 | [Site build](site/installation.py) | Checks the ZIP and the [walk source](tests/walk-hashes.json) against their SHA-256 digests. Restores the lighting corrections, film segment tables and recorded example path. Rewrites module and media paths for static hosting. |
 | [Archive reader](site/archive.js) | Resolves room manifests, recording IDs, source information and media files from the browser. |
 | [Listening demo](demo/README.md) | Runs separately with `npm start`. Uses generated prints and music so movement and proximity tests can run without the archive. |
 
-The museum reads prepared rankings. Recomputing them with [replay.py](replay.py) requires the [research packet](DATA.md#optional-research-inputs).
+[gallery.py](gallery.py) runs offline. It reads the original catalogue and four matrices, then writes a 1,361-row [plan](site/gallery.json). [REPRODUCE.md](REPRODUCE.md) pins the models, inputs, preprocessing and commands. The site needs only the plan and the installation ZIP. The original CLIP experiment remains in [replay.py](replay.py).
 
 ## From a room plan to a frame
 
@@ -37,11 +37,19 @@ The museum reads prepared rankings. Recomputing them with [replay.py](replay.py)
 | --- | --- | --- |
 | [Missing voice](walk/lab/missing.js) | A cut from the 98 tapes in The Descent | Its position under caption, clock and sound rankings, then a grouping of possible relays. A close view isolates one trace. |
 | [Twenty-three seconds](walk/lab/seconds.js) | A second of mission time once the visitor steps close | Sideways travel selects a desk, then individual paths at closer range. The four desks give way to a bank of 52 paths. The 23-second printed exchange has a three-second tape tail. |
-| [Photograph table](walk/lab/shelves.js) | A selected exposure | The companion changes with local feature matches, next frame number, image rank or mixed rank. Crossing the brass line on the way back releases the print. |
+| [Photograph table](walk/lab/shelves.js) | A selected exposure | The companion changes with local feature matches, next frame number, DINOv2 image rank or SigLIP 2 title rank. Crossing the brass line on the way back releases the print. |
 
-The installation computes photograph rankings before the walk. Its mixed score adds 0.77 times the cosine similarity of joint image and caption vectors to 0.23 times the cosine similarity of lexical vectors. Image-only ranking uses the full 512-dimensional CLIP image vectors. A projected overlap in [panorama.js](walk/lab/panorama.js) depends on matched points. A high cosine score alone cannot establish overlap.
+### Building a gallery from the plan
 
-The original room uses reviewed subjects to [link photographs to radio](walk/contact.js). The projector can change shots while a call continues. Neither event establishes that a photograph, film frame and voice share a timestamp.
+[The installer](site/gallery_install.py) indexes the original archive by row. `order[slot]` gives the original row at that mount. The inverse maps every reference back to a mount, including case companions, table ranks, geometric links, next exposures and radio subjects. A scan keeps its ID, crop and SHA-256. The comparison table uses the same scan as the wall. Old shared paths carry their original index through the inverse map. The installer rewrites the manifest digests in the generated client after verifying its source.
+
+The order starts with 5930. Eleven sound anchors stay fixed. Within a catalogue phase the strongest local overlap takes priority. The sum of DINOv2 and SigLIP 2 **image** ranks resolves ties. The table’s **title** search uses a separate SigLIP 2 text-to-image ranking. The archived fields `image` and `mixed` mean DINOv2 and title retrieval when `captionQuery` is set. [Panorama alignment](walk/lab/panorama.js) uses the original matched points.
+
+### Hearing a photograph
+
+[mission.js](walk/mission.js) associates catalogue IDs with broad event bounds, reviewed comparisons and subject rules. Each clip has its own tape interval (±2.5 s), printed turn onset (±1 s), source page and channel. A museum clock comparison reports before, within, after or uncertain. Exposure times remain null. The projector advances independently.
+
+An inscribed print retains its passage. Elsewhere [contact.js](walk/contact.js) tries unheard audio first, merging known copies across channels. The remaining priorities are a reviewed frame link, a station subject before a fallback, a tape inside the event window, a passage shared with the facing print and finally the SigLIP 2 transcript preference. Only approved candidates enter the comparison. The selection tests in [gallery.mjs](tests/gallery.mjs) run against the finished site.
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
 
@@ -49,7 +57,7 @@ The original room uses reviewed subjects to [link photographs to radio](walk/con
 
 [The layout experiment](layout_experiment.py) makes two independent comparisons against the same image-only ranking. In the gallery it uses [mount centres in metres](geometry.py). In the film’s point cloud it uses Euclidean distances along three principal axes fitted to centred unit vectors. Projecting onto three axes changes which photographs appear close. We draw the links using the full vectors, then move the photographs from the cloud to their installed positions.
 
-The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall and embeds those counts in the paper. The [controls](site/figures.js) redraw the charts from the embedded counts. The photo comparisons and radio players use the same files as the museum.
+For the original CLIP experiment the layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes unions of reachable pairs. The paper’s wall and projection reproduce the film. Its coverage figure and [catalogue](https://muratcankoylan.github.io/soundings/paper/#casebook) read the current plan. [build.py](site/build.py) generates `cases.json` directly from the mounted rows and deploys `plan.access` as `access.json`. The original [access file](site/access.json) is retained for replay.
 
 ## Public website
 

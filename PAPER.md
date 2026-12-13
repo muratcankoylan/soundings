@@ -1,6 +1,6 @@
 # How I built a museum from the Apollo 11 archive
 
-*Soundings · Research article · Third edition*
+*Soundings · Research article · Fourth edition*
 
 [Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others.
 
@@ -8,9 +8,9 @@ I wanted to know whether an image search could help me decide which photographs 
 
 <!-- exhibit -->
 
-An image search finds another shadow, this time beside some rocks. Including the catalogue text brings up a different shadow. Go forward one frame on the roll and you can see the whole lunar module.
+DINOv2 finds another shadow, this time beside rocks. Give SigLIP 2 the title, “The photographer’s shadow beside Eagle”, and it finds the shadow of Eagle itself. Go forward one frame on the roll and the whole lunar module comes into view.
 
-Neither search put that frame in the top hundred. To see why, it helps to go back to the first version of Soundings, before there were walls.
+I originally hung those two consecutive frames on opposite walls. Today they’re 45 centimetres apart. The clue that brought them together was a small patch of ground. To explain why I missed it, I’ll start with the radio.
 
 ## The first experiment
 
@@ -52,43 +52,48 @@ The gallery has a different problem. You can see hundreds of photographs at once
 
 ## How the image search works
 
-To find another picture like 5930, I used [CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html), a model trained to match images with descriptions. Its image encoder turns each photograph into a list of 512 numbers called an **embedding**. A second encoder puts text in the same space, so a caption and a photograph can be compared.
+Two people looking at 5930 might ask quite different questions. Where else does a shadow fall across the soil like that? Can you show me Eagle’s shadow? I wanted to let you try both searches on the same print.
 
-Think of each list as an arrow. I scale each arrow to a length of one, then compare their directions. The cosine of the angle between them is the similarity score. A score near one means the model sees a close resemblance. It says nothing about how much time passed between exposures.
+For the first, [DINOv2 Small](https://huggingface.co/facebook/dinov2-small) turns the photograph into 384 numbers. Together they form an **embedding**. I keep the edges of each print by fitting it inside a square and padding the gaps. I scale each vector to unit length and rank the other photographs by the dot product, or cosine similarity, between their vectors.
+
+For the second, [SigLIP 2 Base/16](https://huggingface.co/google/siglip2-base-patch16-224) puts words and pictures in a common space of 768 dimensions. I compare the title of the starting print with the **images** of the other 1,360 prints. A candidate’s own title never enters that score. This matters when dozens of photographs have the same title.
 
 ### Three searches for frame 5930
 
-Here’s how the three pictures from the opening example ranked among the other 1,360 photographs. The first search compares only the pictures. The second also uses the catalogue text. To find 5931, I just added one to the frame number.
+| Photograph | DINOv2 from image | SigLIP 2 from title |
+|---|---:|---:|
+| 5941 · Shadow beside rocks | 1 | 3 |
+| 5502 · Eagle’s shadow | 14 | 1 |
+| 5931 · The next frame | 725 | 292 |
 
-| Candidate | What you see | Image rank | With text |
-|---|---|---:|---:|
-| 5941 | Shadow beside rocks | 1 | 41 |
-| 5906 | Photographer’s shadow | 3 | 1 |
-| 5931 | Astronaut and lunar module | 259 | 565 |
+The next exposure fell well down both lists. A comparison of whole images can miss the few pixels that explain the photograph. So the case in *The Photographs* starts with a different question. **Can I line up part of this print with another one?**
 
-Why does 5906 move up? Its title begins “The photographer’s shadow”, just like 5930. The mixed search gives that phrase two opportunities to count.
+When I have a measured overlap, the first companion is the print with the most matching points. Otherwise I try the next frame on the same roll, then the closest DINOv2 result. The other two places go to the best remaining DINOv2 and SigLIP 2 results, in that order. Each case shows three distinct pictures. The table in *Investigations* lets you see each search’s first choice even when two rules agree.
 
-First I add the unit vectors for the picture and its caption, then scale the sum to unit length. That gives a **joint vector**. Separately I count strings of two to four characters within words. TF–IDF gives more weight to fragments that are rare across the catalogue. That gives a vector for **wording**.
+<!-- casebook -->
 
-Pair score = 0.77 × cosine of joint vectors + 0.23 × cosine of wording vectors
-
-I chose those weights for the gallery. Text contributes to both terms. Dropping the 0.23 term would still leave the caption in the joint vector.
-
-I used CLIP’s pretrained weights to encode the collection ahead of time. The browser gets a table of results. When you step sideways, it looks up a catalogue number and loads the corresponding photograph.
+I [ran the encoders ahead of time](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md). Your browser downloads the choices and fetches the scans as you approach. No visitor needs model weights or an inference service.
 
 ### From a score to a wall
 
-To arrange the gallery I ran a smaller search. I chose three examples for each of twelve subjects and compared every other photograph with those 36 examples. One example in *Through the window*, frame 5779, shows the lunar module’s shadow seen from inside it. Against 5930 it scored 0.8126 on the joint vectors and 0.4418 on wording. The weighted score, **0.7273**, was the highest among the 36 examples. That’s how a picture taken outside ended up in *Through the window*.
+My first layout used [CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html) and catalogue text. I chose three reference photographs for each of twelve subjects. Each print joined the subject of its closest reference. A photograph taken outside, 5930, joined *Through the window* because of a shadow seen through the lunar module window. Frame 5931 joined *Sea of Tranquility*. I had placed those subjects **7.87 metres apart** at these two mounts.
 
-Frame 5931 scored highest against frame 5924, a picture of the lunar module in *Sea of Tranquility* (0.7749). I’d put the two subjects on opposite walls. The two prints ended up **7.87 metres apart**. Removing the wording term changed 355 of the 1,361 assignments, but these two stayed apart.
+For the [new layout](https://github.com/muratcankoylan/soundings/blob/main/gallery.py) I kept the room. Seventeen bays on either side each hold five columns of eight prints. Earth takes the last place straight ahead. Eleven prints stay beside their listening stations. The remaining prints follow groups of catalogue events, starting with the moonwalk. Within a group I follow the strongest measured overlap still available. To break ties or continue without an overlap, I add the two image ranks and take the lowest sum. Here both models look at pixels.
 
-The [ordering code](https://github.com/muratcankoylan/soundings/blob/main/replay.py) worked on 1,436 records, including 47 film records represented by stills and 28 documents grouped by mission phase. Within each subject, the three examples came first. Starting from the first example, the algorithm repeatedly chose the record most like the previous choice, adding a bonus of 0.12 times its best score against the group’s examples.
+I deliberately started with 5930. Its neighbour 5931 was an easy win. What happened to the rest of the room?
 
-Only photographs went on the walls. Each side has 17 angled bays, each bay five columns of eight prints. That leaves one of the 1,361 photographs. I reserved the end wall for a view of Earth.
+| Same 1,361 mounts | Original | Current |
+|---|---:|---:|
+| Known overlapping pairs within one metre, out of 516 | 250 | 299 |
+| Median distance between overlapping prints | 1.026 m | 0.900 m |
+| Prints with none of their ten closest DINOv2 results among their ten nearest mounts | 165 | 83 |
+| DINOv2 neighbours retained, out of 13,610 | 3,260 | 4,191 |
+
+Both overlap and DINOv2 helped decide the order. These counts tell me what I put within reach. An independent test would ask a visitor to explain a photograph using what they found nearby.
 
 ## From 512 dimensions to three
 
-How often can you find a visually similar photograph by looking at the prints next to it? For each print I compared the ten closest images in CLIP with the ten nearest print centres in metres. The two lists shared **2.46 pictures on average**. Frame 5930 kept none of its ten neighbours. Frame 5931 kept two.
+The [one-minute film](https://muratcankoylan.github.io/soundings/#tour) shows the original CLIP gallery. I’ve kept its map and projection here so you can check what the film shows. For each print I compared the ten closest images in CLIP with the ten nearest print centres in metres. The two lists shared **2.46 pictures on average**. Frame 5930 kept none of its ten neighbours. Frame 5931 kept two.
 
 <!-- wall -->
 
@@ -132,20 +137,23 @@ In *The Photographs*, the display case cycles through three pictures beside each
 
 <!-- coverage -->
 
-The three companions made 192 pairs reachable. Frame order added **102 more pairs**. Adding the top results of both searches after that contributed four more.
+The current cases cover **246 pairs**. Adding the next number brings 71 more into reach. The two independent searches add no further pairs because their first choices already appear in the cases.
 
-![Distinct pairs reached as each comparison is added](docs/access.svg)
-
-| Available choices | Distinct pairs | Starting prints with a hit |
+| Choice | Distinct pairs | Starting prints with a hit |
 |---|---:|---:|
-| First by image | 116 | 160 |
-| First by mixed score | 156 | 227 |
-| Any of the three original case companions | 192 | 237 |
-| Next frame number on the same magazine | 197 | 197 |
-| Original case or next number | 294 | 253 |
-| All of the above | 298 | 254 |
+| DINOv2 from the image | 110 | 154 |
+| SigLIP 2 from the title | 8 | 9 |
+| Next frame on the roll | 197 | 197 |
+| Any companion in the case | 246 | 270 |
+| Case or next number | 317 | 270 |
 
-If A leads to B and B leads back to A, that’s one pair but two starting prints. Only 270 photographs appear in the 516 pairs that passed. I deliberately checked consecutive exposures for overlap, which favours the next-frame rule. These counts measure the choices available to a visitor. I haven’t measured how many pairs people actually find.
+The original layout reached 298 pairs with all four choices. Here is how they accumulated.
+
+![Pairs available in the original CLIP layout](docs/access.svg)
+
+If A leads to B and B leads back to A, that’s one pair but two starting prints. Only 270 photographs appear in the 516 known pairs. I deliberately tested consecutive exposures, which favours frame order. Using these same overlaps to choose companions gives the new cases an even more direct advantage.
+
+Did newer image models find more overlaps on their own? For the first result from pixels alone, CLIP found 116 pairs, DINOv2 with padding found 110 and SigLIP 2 with its standard crop found 100. The title search poses a different question. A picture can illustrate “shadow” perfectly and share no ground with the original. The gain in the cases came from putting geometry first.
 
 ## Why a voice plays beside a picture
 
@@ -157,27 +165,31 @@ At the far end of the gallery there’s a half-lit Earth against a dark sky. Sto
 
 The crew took [frame AS11-44-6674](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=44&frame=6674) **on the way home**. The pilot spoke **on the way down to the Moon**. Hearing the voice as you look at the picture, it’s easy to mistake two moments for one.
 
-For the photograph gallery I chose eleven radio passages and wrote rules to connect them to photograph titles. The Earth rule linked this passage to 144 photographs. It included titles containing “Earth” except for the phrase “burn for Earth”. The link records a shared subject. It can’t date an exposure.
+The time printed next to a call is **mission elapsed time**, counted from launch. The transcript marks the beginning of a turn, with about one second of uncertainty. The tape has a channel, a sample offset and its own clock, uncertain by about 2.5 seconds. The catalogue bounds the event in which a photograph was taken. For all 1,361 photographs the precise exposure time is unknown.
+
+Take 5930 again. “Watch your shadow out there” appears at 102:44:04 on [scan 317](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=317). The HR1.15 cut starts at 102:44:04.800. The clip comes from the descent, hours before the moonwalk. Look for the three separate pieces of evidence when you stop at a print. Even a radio call inside the photograph’s event window can’t tell us when the shutter opened.
+
+Eleven listening stations keep their original passages. For other prints the [radio selector](https://github.com/muratcankoylan/soundings/blob/main/walk/mission.js) favours unheard passages, individually reviewed links and then subject matches. It considers the event window and the picture facing yours. For 131 photographs with several eligible station passages, SigLIP 2 can break a remaining tie by comparing the photograph with the printed words. It never searches the entire radio archive for a plausible sentence.
+
+When I reset the listening history for every print and disabled just that tie-break, the chosen recording changed for **13 of the 131**. For example, [5370](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=36&frame=5370) shows Earth through a window. The choice shifted from a remark about having a window to look out of to the line about seeing Earth through the front window. In a [separate check](https://github.com/muratcankoylan/soundings/blob/main/tests/gallery.mjs), ignoring the event window changed seven first choices.
+
+Across the gallery, **632 photographs** have at least one radio link, up from 580. The choices draw on 37 cuts, including three pairs of channels carrying the same speech. The rest of the museum has its own listening programme.
 
 ### Three other views of Earth
 
-Back in the gallery, the Earth print stays on the left of the display case. After six seconds a second comparison comes into view. Six seconds later, a third takes its place.
+Stay by frame 6674. Every six seconds the picture facing it changes. Here are the three choices in order.
 
-| Frame | Place in the case | Mixed score | Image alone |
-|---|---|---:|---:|
-| AS11-44-6673 | First companion | 0.9881 | 0.9601 |
-| AS11-36-5372 | Second companion | 0.7616 | 0.9685 |
-| AS11-36-5325 | Third companion | 0.7741 | 0.9402 |
+| Frame | How it got here | Catalogue event |
+|---|---|---|
+| AS11-44-6675 | Next number on the roll | Return to Earth |
+| AS11-44-6673 | DINOv2 from the photograph | Return to Earth |
+| AS11-36-5293 | SigLIP 2 from the title | Earth departure |
 
-The first choice is the highest mixed score within the same subject. Frame **6673** shares the title “Light and shadow across the disk of Earth” with 6674. The second choice excludes that print and any with the same title as 6674. Look at the last column. **5372** scores higher than 6673 on the picture alone, so it wins the second place in the case. The crew took it through a window on the outbound flight.
-
-For the third choice I also excluded 5372 and the whole original subject group. The result, **5325**, hangs in *The return*. Its catalogue entry says **outbound**. The wall label describes my arrangement. The catalogue tells you which way the spacecraft was travelling.
-
-Across the gallery, the median distances to those three choices were 45 cm, 5.89 m and 13.12 m.
+The title of 6674 is “Light and shadow across the disk of Earth”. A view of clouds taken on the way out can fit those words just as well as a view taken on the way home. To tell the two journeys apart I still need the catalogue.
 
 ## When the title predicts the answer
 
-Of 580 photographs linked to radio, 564 shared a theme with their first companion. **496 of those matches had identical titles.**
+In my first layout, 580 prints had a radio link. Of those, 564 shared a theme with their first companion. **496 of those matches had identical titles.**
 
 I was checking a search that used titles against labels I’d assigned from the same titles. Two prints with identical wording were guaranteed to agree. That explains much of the apparent success rate of 97.2%.
 
@@ -187,9 +199,9 @@ What if the search had to find a different title? I let the image and mixed sear
 
 | Rule for choosing the companion | Shared theme out of 580 |
 |---|---:|
-| Installed first companion | 564 |
-| Installed second companion | 326 |
-| Installed third companion | 179 |
+| Original first companion | 564 |
+| Original second companion | 326 |
+| Original third companion | 179 |
 | Mixed score, all groups, different title | 473 |
 | Image alone, all groups, different title | 332 |
 
@@ -271,7 +283,7 @@ I’d like to show half the visitors separate timelines for the photograph and t
 
 ### Sources
 
-The [architecture](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) traces a visit through the rooms. The [methods and data](https://github.com/muratcankoylan/soundings/blob/main/DATA.md) explain the trials and the limits of the public release. You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. Recomputing all 1,361 placements and 4,083 companions requires the separate research packet.
+The [architecture](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) traces a visit through the rooms. The [methods and data](https://github.com/muratcankoylan/soundings/blob/main/DATA.md) explain the trials and the limits of the public release. You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. The [reproduction guide](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md) covers the current layout, model revisions, inputs and 4,083 companion choices. The original CLIP replay uses a separate research packet.
 
 The Earth remark is on printed page 311 of the [air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). NASA Johnson Space Center provided the [recordings](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav), digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
 

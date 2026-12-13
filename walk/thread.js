@@ -30,10 +30,21 @@ export function thread(index,group,wings){
       const p=atlas.shelves[carried],frame=i=>atlas.cells[i][0]
       const row=(k,v)=>k+'   '+(v?frame(v[0]):'No result')
       const ties=p.links.length
-      source={name:'photo',picked:carried,ids:[print],line:frame(carried)+'   ·   Take this print through Shadow to the comparison table.',
-        evidence:[frame(carried)+'   /   '+p.label,'',row('Image alone',p.image),row('Image with title',p.mixed),
-          row('Next frame number',p.next),ties+' geometric links','',
-          'In Investigations, approach the right wall. The original stays on the left while the method changes the print on the right.'].join('\n')}
+      const companions=wings.vault.stats.companions
+      const ids=companions?.ids??[]
+      const caseNotes=[]
+      if(companions){
+        const {reason,support}=companions
+        const first=reason==='overlap'?support+' matching points':reason==='next'?'Next number on the roll':'DINOv2 · image'
+        const methods=[first,reason==='visual'?'DINOv2 · next result':'DINOv2 · image',atlas.captionQuery?'SigLIP 2 · title':'SigLIP 2 · image']
+        ids.forEach((id,i)=>caseNotes.push(frame(prints.get(id))+'   /   '+methods[i]))
+        caseNotes.push('The case skips repeats. The table in Investigations shows the first result for each search.','')
+      }
+      source={name:'photo',picked:carried,ids:[print,...ids],line:frame(carried)+'   ·   Take this print through Shadow to the comparison table.',
+        evidence:[frame(carried)+'   /   '+p.label,'',...caseNotes,
+          row('DINOv2 · photograph',p.image),row(atlas.captionQuery?'SigLIP 2 · catalogue title':'SigLIP 2 · photograph',p.mixed),
+          row('Next frame on the roll',p.next),ties+' geometric '+(ties===1?'link':'links'),'',
+          'Walk along the right wall in Investigations. Your print stays on the left as the picture on the right changes. Matching details can suggest overlap. They cannot date an exposure.'].join('\n')}
     }else if(tapes.has(id)){
       pinned=tapes.get(id)
       const r=pinned

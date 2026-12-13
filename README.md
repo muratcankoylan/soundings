@@ -8,13 +8,13 @@ The doorway between the film screen and the astronaut’s portrait leads to *The
 
 Walk with **W A S D** and drag to look around. Exhibits respond as you approach. Hold **C** to crouch or **Space** to look closer. Press **Escape** for the floor plan and infographics. On touchscreens, drag on the left to walk and on the right to turn. Hold the top left corner to pause.
 
-The gallery holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
+The gallery holds 1,361 photographs. Walk up to **AS11-40-5930**. The gold at the edge of the frame belongs to the lunar module in 5931. The original search placed the two prints 7.87 metres apart. Now 41 matching points put them 45 centimetres apart.
 
 [Project](https://muratcankoylan.github.io/soundings/) · [Paper and interactive figures](https://muratcankoylan.github.io/soundings/paper/) · [Listening room](https://muratcankoylan.github.io/soundings/demo/) · [Architecture](#architecture) · [Run locally](CONTRIBUTING.md#build-the-website)
 
 https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
-*One minute inside the museum.* The point cloud appears at **00:22.5**. Watch the photographs move to the walls at **00:25**. The two frames line up at **00:34**.
+*One minute inside the original layout.* The point cloud appears at **00:22.5**. Watch the photographs move to the walls at **00:25**. The two frames line up at **00:34**.
 
 [Download 1080p · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p with credits · 30 MB ZIP](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [English captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and sources](docs/film.md)
 
@@ -30,8 +30,8 @@ The [museum client](walk/walk.js) shares one Three.js scene, camera and Web Audi
 
 | When | What happens |
 | --- | --- |
-| Before the walk | The installation prepares rankings and radio schedules. Given the [research packet](DATA.md), [replay.py](replay.py) checks 1,361 positions and 4,083 companion choices. |
-| At the doorway | [thread.js](walk/thread.js) carries the print’s archive ID. The [table](walk/lab/shelves.js) looks up the next frame, closest image, closest image with text or a verified overlap. |
+| Before the walk | [gallery.py](gallery.py) builds the order and companions. [The site builder](site/gallery_install.py) applies them to the verified archive. [Rebuild from the model weights](REPRODUCE.md). |
+| At the doorway | [thread.js](walk/thread.js) carries the print’s archive ID. The [table](walk/lab/shelves.js) looks up the next frame, closest DINOv2 image, SigLIP 2 match for the title or a verified overlap. |
 | While you listen | [The time wall](walk/lab/seconds.js) holds one second while you move across four desks and 52 recording paths. The [scheduler](walk/lab/audio.js) ignores clips that finish loading after you leave. |
 
 The six chapters follow 26 recordings from liftoff to recovery. When the last one finishes, the player can choose from a pool of 41,853 cuts, favouring channels you haven’t heard recently. [How the audio loads](ARCHITECTURE.md#the-connected-museum) · [Collection and credits](museum/CREDITS.md)
@@ -40,11 +40,26 @@ To run the museum locally, [build the website](CONTRIBUTING.md#build-the-website
 
 ## Which neighbours stayed together?
 
-We chose three examples for each of twelve subjects. Each photograph joined the subject of its closest example. The [placement score](replay.py) combines two cosine similarities. Joint CLIP ViT-B/32 image and caption vectors contribute **77%**, TF–IDF caption fragments **23%**.
+The two searches answer different questions. DINOv2 Small compares entire photographs. SigLIP 2 Base/16 can also find a photograph from the title of another print. Neither put 5931 in the top hundred for 5930. Local features matched the ground across the two exposures.
+
+[Browse the cases](https://muratcankoylan.github.io/soundings/paper/#casebook) to compare the results. The first place in each case goes to the strongest verified overlap (270 prints), the next frame on the roll (1,054) or a visual match (37). The other two show distinct choices from the image and title searches.
+
+| Measure | First layout | Current layout |
+|---|---:|---:|
+| Overlapping pairs within one metre | 250 | 299 |
+| Overlapping pairs reached in a case | 192 | 246 |
+| Pairs reached with the case and comparison table | 298 | 317 |
+| Prints linked to at least one recording | 580 | 632 |
+
+The 516 known overlaps helped arrange the new walls. These counts measure access to the evidence. A blind comparison of visitor understanding remains open.
+
+### The layout in the film
+
+The film shows the original [CLIP and catalogue experiment](replay.py). Each photograph joined one of twelve subjects, based on 36 examples.
 
 [![A projection of the 1,361 image vectors with Earth, a lunar crater and a lunar surface photograph marked.](https://github.com/user-attachments/assets/ba0b5edf-b69f-4783-a02d-817b99244b8f)](https://muratcankoylan.github.io/soundings/paper/#how-the-archive-became-a-room)
 
-The film projects the image vectors onto three principal components that explain 41.5% of their variance. The lines connect neighbours in all 512 dimensions. How many stay close in the projection or on the walls?
+The film projects the original CLIP image vectors onto three principal components that explain 41.5% of their variance. The lines connect neighbours in all 512 dimensions. How many stay close in the projection or on the walls?
 
 [![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. Frame 5931 kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/paper/#wall)
 
@@ -73,7 +88,11 @@ The original display cases made **192 of 516** verified pairs reachable with thr
 
 [![The cases reached 192 pairs. The next frame added 102. Both similarity rankings together added four more. 218 remained out of reach.](docs/access.svg)](https://muratcankoylan.github.io/soundings/paper/#coverage)
 
-A pair counts once if either print leads to the other. We deliberately tested consecutive exposures for overlap, which favours frame order. [Try all 16 combinations](https://muratcankoylan.github.io/soundings/paper/#coverage).
+The chart above records the first layout. A pair counts once if either print leads to the other. We deliberately tested consecutive exposures for overlap, which favours frame order. [Try all 16 combinations](https://muratcankoylan.github.io/soundings/paper/#coverage).
+
+## What connects a recording to a print?
+
+The [easel](walk/contact.js) gives the printed words, page, channel and mission time alongside the photograph’s broader event window. The [selection rules](walk/mission.js) keep reviewed passages ahead of general subjects. Eleven listening stations retain their own inscriptions. With listening history reset for each print, suppressing the SigLIP 2 transcript preference changed 13 first choices. Removing the event-window preference changed seven. [Run both checks](tests/gallery.mjs) with `npm run pages`.
 
 ## Can you hear the same words on another channel?
 
@@ -101,7 +120,7 @@ Open [the local room](http://127.0.0.1:8077/demo/). Walk forward (**W**) past th
 
 To check how pairs are counted, run `python3 coverage_pairs.py` with Python 3.11. The [four-print example](examples/pairs.json) yields three directed matches covering two pairs under the mixed score.
 
-[Full replay requirements](DATA.md) · [Tests](CONTRIBUTING.md#check-a-numerical-change) · [Build the site](CONTRIBUTING.md#build-the-website) · [Changelog](CHANGELOG.md)
+[Rebuild the current gallery](REPRODUCE.md) · [Historical experiments](DATA.md) · [Tests](CONTRIBUTING.md#check-a-numerical-change) · [Build the site](CONTRIBUTING.md#build-the-website) · [Changelog](CHANGELOG.md)
 
 Film stills from *Soundings*. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center. [Full credits](docs/film.md#credits)
 

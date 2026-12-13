@@ -1,86 +1,85 @@
 import {counter} from './follow.js'
-// A report can be related to a subject in a print without being a
-// recording of the exposure. The clock on the receiver belongs to the voice.
+import {missionIndex,heardOnAnyChannel,evidence} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
+
 const met=seconds=>[Math.floor(seconds/3600),Math.floor(seconds%3600/60),Math.floor(seconds%60)]
   .map(n=>String(n).padStart(2,'0')).join(':')
-const printed=v=>'PRINT '+met(v.met)+'   /   PDF '+v.page
-const description=v=>v.motif+' · Related radio · '+v.channel+' · '+printed(v)+' · '+v.note
+const tape=v=>met(v.start)+'.'+String(Math.round(v.start*1000)%1000).padStart(3,'0')+' ±'+v.uncertainty+'s'
+const printed=v=>'PRINT '+met(v.met)+' ±1s · PDF '+v.page
+const relation=order=>order==='before'?'Radio before photo':order==='after'?'Radio after photo':'Subject only'
+const description=(v,proof)=>'“'+v.printed+'” · '+v.role+' · '+printed(v)+
+  ' · '+v.channel+' '+tape(v)+' · '+relation(proof.order)+'. '+v.note
 
 export function contacts(vault,collection,{read,record,describe,issue,memory,narration=()=>false}){
   const {voices}=collection
-  const probes=new Map(),seen=new Set(),cache=new Map()
-  const stats={playing:null,failed:0,count:0,manual:0}
   if(collection.schema!==1||collection.platesSha!==vault.manifest)throw Error('Different photograph sequence')
-  for(const v of voices){
-    if(v.relation!=='thematic'||!v.photos.includes(v.anchor)||!/^radio-[12]-\d+-\d+-\d+$/.test(v.id))
-      throw Error('Unverified image association')
-    for(const i of v.photos){
-      const key=vault.point(i).id
-      if(!probes.has(key))probes.set(key,[])
-      probes.get(key).push(v)
-    }
-  }
-  stats.related=probes.size
-  const heard=v=>seen.has(v.id)||memory?.has(v.id)
+  const {choose,probes}=missionIndex(voices,i=>vault.point(i))
+  const seen=new Set(),cache=new Map(),failed=new Set()
+  const stats={playing:null,failed:0,count:0,manual:0,related:probes.size}
+  const heard=v=>failed.has(v.id)||heardOnAnyChannel(v.id,id=>seen.has(id)||memory?.has(id))
   const quiet=()=>ctx.state!=='running'||narration()
-  function choose(pair){
-    if(!pair)return
-    const primary=probes.get(pair[0])??[],other=probes.get(pair[1])??[]
-    // An inscribed negative always keeps its own label. Other prints may
-    // have a second verified subject. Never borrow an unrelated voice.
-    const shared=v=>other.includes(v)
-    return primary.find(v=>vault.point(v.anchor).id===pair[0])??
-      primary.find(v=>!heard(v)&&shared(v))??primary.find(v=>!heard(v))??
-      primary.find(shared)??primary[0]
+
+  // Rack inscriptions stay fixed. One reusable strip on the easel keeps the
+  // printed quotation visible after the recording ends. Refresh it only on
+  // a change of print, without adding a texture for each association.
+  const strip=document.createElement('canvas')
+  strip.width=2048;strip.height=128
+  const stripMaterial=new T.MeshBasicMaterial({map:photograph(strip)})
+  function inscribe(v,photo){
+    const ctx=strip.getContext('2d')
+    const order=evidence(v,photo).order
+    ctx.fillStyle='#11211f';ctx.fillRect(0,0,2048,128)
+    ctx.fillStyle='#fff2d9';ctx.font='bold 54px Georgia,serif'
+    ctx.fillText('“'+v.printed+'”',40,55,1935)
+    ctx.fillStyle='#f5c680';ctx.font='bold 36px Menlo,monospace'
+    ctx.fillText(printed(v),40,107,715)
+    ctx.textAlign='center';ctx.fillStyle='#a1e3d1'
+    ctx.fillText(relation(order).toUpperCase(),980,107,410)
+    ctx.textAlign='right';ctx.fillStyle='#f5c680'
+    ctx.fillText(v.channel.split(' ')[0]+' · TAPE '+tape(v),1976,107,770)
+    ctx.textAlign='left'
+    stripMaterial.map.needsUpdate=true
   }
 
-  // A brass strip travels with the changing photographic easel. The rack
-  // holds a matching strip and annunciator at each listening position.
   const pane=document.createElement('canvas')
-  pane.width=2048;pane.height=128*voices.length*2
+  pane.width=2048;pane.height=128*voices.length
   const c=pane.getContext('2d')
-  const map=photograph(pane)
-  const mat=new T.MeshBasicMaterial({map})
+  const mat=new T.MeshBasicMaterial({map:photograph(pane)})
   const trim=new T.MeshStandardMaterial({color:0x9e7542,metalness:.45,roughness:.42})
   const box=new T.BoxGeometry(2.034,.145,.037)
   const pilot=new T.BoxGeometry(.031,.086,.028)
-  const rows=Array.from({length:voices.length*2},(_,i)=>{
-    const v=voices[i%voices.length],rack=i>=voices.length
+  const rows=voices.map((v,i)=>{
     c.save()
     c.translate(0,128*i)
     c.fillStyle='#171a17';c.fillRect(0,0,2048,128)
-    // Leave clearance for a hand and for the grip's parallax when
-    // looking obliquely down the print. Each clock belongs to one object.
     const stamp=(text,x,y,bold=false)=>{
       c.fillStyle=bold?'#f4d19b':'#f1e6cf'
       c.font=bold?'bold 47px Menlo,monospace':'38px Menlo,monospace'
-      c.fillText(text,x,y,rack?945:624)
+      c.fillText(text,x,y,945)
     }
     stamp(v.motif.toUpperCase(),44,54,true)
-    stamp(rack?'TAPE  '+met(v.start)+'.'+String(Math.round(v.start*1000)%1000).padStart(3,'0'):'SEPARATE RECORDING',44,104)
+    stamp('TAPE  '+tape(v),44,104)
     c.textAlign='right'
     stamp(v.channel,1976,54,true)
-    stamp(rack?v.id:printed(v),1976,104)
+    stamp(v.id,1976,104)
     c.restore()
     const surface=new T.PlaneGeometry(2,.125)
     const uv=surface.attributes.uv
-    for(let j=0;j<uv.count;j++)uv.setY(j,1-(i+1-uv.getY(j))/(2*voices.length))
+    for(let j=0;j<uv.count;j++)uv.setY(j,1-(i+1-uv.getY(j))/voices.length)
     return surface
   })
   function receiver(parent,v,y,offset){
     const body=new T.Mesh(box,trim)
     body.position.set(0,y,offset);parent.add(body)
-    const station=parent===vault.easel?0:voices.length
-    const plate=new T.Mesh(rows[station+voices.indexOf(v)],mat)
+    const plate=v?new T.Mesh(rows[voices.indexOf(v)],mat):new T.Mesh(new T.PlaneGeometry(2,.125),stripMaterial)
     plate.position.z=.023;body.add(plate)
     const lamp=new T.Mesh(pilot,new T.MeshBasicMaterial({color:0x99451e}))
     lamp.position.set(.982,0,.033);body.add(lamp)
-    return {body,plate,lamp}
+    return {body,lamp}
   }
   const labels=new Map()
-  const slide=receiver(vault.easel,voices[0],-.769,.053)
+  const slide=receiver(vault.easel,null,-.769,.053)
   slide.body.visible=false
   // Group co-located anchors into the same base rail.
   const bays=new Map()
@@ -182,10 +181,12 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       stats.count++
       stats.playing=v.id
       seen.add(v.id)
-      describe(description(v));light()
-      record('association',{id:v.id,photo:at.id,point:p,manual:false,scale,relation:v.relation})
+      const proof=evidence(v,at.id)
+      describe(description(v,proof));light()
+      record('association',{id:v.id,photo:at.id,point:p,manual:false,scale,...proof})
     }catch(error){
       if(ticket===epoch){
+        failed.add(v.id)
         stats.failed++;cooldown=ctx.currentTime+5
         issue('One related recording is unavailable. The photographs are still open.')
       }
@@ -196,9 +197,9 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     slide.body.visible=false
     if(vault.queued){deferred=hit;return}
     if(!vault.lifting||vault.stats.active?.[0]!==hit.id)return
-    selected=choose(vault.stats.active)
+    selected=choose(vault.stats.active,heard)
     if(!selected)return
-    slide.plate.geometry=rows[voices.indexOf(selected)]
+    inscribe(selected,hit.id)
     slide.body.visible=true
     light()
     mounted={id:hit.id,v:selected,index:hit.index}

@@ -8,6 +8,8 @@ import json
 import os
 import re
 
+from gallery_install import apply
+
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 CHECKSUMS = {key: sha for sha, key in (line.split() for line in (SITE/'SHA256SUMS').read_text().splitlines())}
@@ -58,7 +60,7 @@ def entry(source):
                     '<p class="figures"><a href="../">Project</a> · '
                     '<a href="../paper/" target="_blank" rel="noopener">Paper</a> · '
                     '<a href="https://github.com/muratcankoylan/soundings/blob/main/museum/CREDITS.md" '
-                    'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Infographics')
+                    'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Original study')
     source = source.replace(' Hold V to speak in the original rooms.', '')
     source = change(source, 'Speech stays on this computer. V records only while held, for up to seven seconds.',
                     'Outside Investigations, hold V to speak for up to seven seconds if your browser supports on-device English recognition. '
@@ -116,7 +118,14 @@ def module(name, source, parts):
     return source
 
 
-def install(result, vendor):
+def gallery_plan():
+    content = (SITE/'gallery.json').read_bytes()
+    if sha256(content).hexdigest() != '6e085a91d36f7c63fc1a60fc3f65d77f166877d366b20cda3ef4f0d20a97adae':
+        raise ValueError('Unreviewed placements. Verify the model outputs and gallery measurements.')
+    return json.loads(content)
+
+
+def install(result, vendor, plan):
     data = records()
     parts = json.loads(data.pop('calibration.json'))
     parts['scans'] = json.loads(data.pop('scans.json'))
@@ -126,12 +135,15 @@ def install(result, vendor):
     for row in rows:
         if sha256(data['media/'+row['src']]).hexdigest() != row['sha']:
             raise ValueError('Changed photograph ' + row['id'])
+    replacements = apply(data, parts, plan)
     hashes = json.loads((ROOT/'tests/walk-hashes.json').read_bytes())
     for key, expected in hashes.items():
         body = (ROOT/'walk'/key).read_bytes()
         if sha256(body).hexdigest() != expected or key in data:
             raise ValueError('Unreviewed museum module ' + key)
         source = body.decode()
+        for old, new in replacements.items():
+            source = source.replace(old, new)
         if key == 'index.html':
             source = entry(source)
         elif key.endswith('.js'):

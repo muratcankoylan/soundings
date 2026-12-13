@@ -189,3 +189,15 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
  #neighbours{grid-template-columns:repeat(3,minmax(0,1fr))}
  #neighbours .negative[hidden]{display:block!important}
 }
+
+#casebook{margin:2em 0;font:16px/1.5 var(--sans)}
+#casebook summary{cursor:pointer;font-weight:600;letter-spacing:0;text-transform:none}
+#catalogue label{display:block;color:var(--rust);margin-top:1em}
+#print-id{display:block;width:100%;min-height:44px;padding:.5em;background:var(--paper);color:var(--ink);font:inherit;border:1px solid var(--rule)}
+.contact-sheet{margin-top:1.25em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2em .75em}
+.contact-sheet a{display:grid;align-content:start;gap:.38em;color:inherit;text-decoration:none;font-size:14px}
+.contact-sheet img{width:100%;aspect-ratio:1;object-fit:contain;background:#101513}
+.contact-sheet a:hover span{text-decoration:underline}
+.contact-sheet span{font:12px/1.5 var(--mono);color:var(--rust)}
+.contact-sheet small{font-size:13px}
+@media(max-width:750px){.contact-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}

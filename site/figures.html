@@ -1,5 +1,5 @@
 <template id="exhibit">
-<div id="exhibit" role="group" aria-label="Compare frame 5930 with three other photographs from magazine 40">
+<div id="exhibit" role="group" aria-label="Compare frame 5930 with three other photographs from magazines 37 and 40">
   <div class="negative">
     <a href="../museum/media/record-as11-40-5930.jpg"><img src="../museum/media/record-as11-40-5930.jpg" width="1224" height="1280" alt="A shadow stretches across the lunar surface. A sliver of gold appears at the upper right."></a>
     <span>5930 · Starting print</span>
@@ -7,11 +7,11 @@
   <div id="neighbours" aria-live="polite">
     <div class="negative">
       <a href="../museum/media/record-as11-40-5941.jpg"><img src="../museum/media/record-as11-40-5941.jpg" width="1224" height="1280" alt="A shadow beside loose rocks on the Moon."></a>
-      <span>5941 · Image</span>
+      <span>5941 · DINOv2</span>
     </div>
     <div class="negative">
-      <a href="../museum/media/record-as11-40-5906.jpg"><img src="../museum/media/record-as11-40-5906.jpg" width="1224" height="1280" alt="The photographer’s shadow on the lunar surface."></a>
-      <span>5906 · Image and text</span>
+      <a href="../museum/media/record-as11-37-5502.jpg"><img src="../museum/media/record-as11-37-5502.jpg" width="1224" height="1280" alt="The landing craft casts a shadow across the lunar surface."></a>
+      <span>5502 · SigLIP 2</span>
     </div>
     <div class="negative">
       <a href="../museum/media/record-as11-40-5931.jpg"><img src="../museum/media/record-as11-40-5931.jpg" width="1224" height="1280" alt="An astronaut and the lunar module with its gold landing gear."></a>
@@ -19,11 +19,24 @@
     </div>
   </div>
   <div class="print-controls" role="group" aria-label="Choose the second photograph" hidden>
-    <button type="button" aria-pressed="true" aria-controls="neighbours">Image</button>
-    <button type="button" aria-pressed="false" aria-controls="neighbours">Image and text</button>
+    <button type="button" aria-pressed="true" aria-controls="neighbours">DINOv2 · Image</button>
+    <button type="button" aria-pressed="false" aria-controls="neighbours">SigLIP 2 · Title</button>
     <button type="button" aria-pressed="false" aria-controls="neighbours">Next frame</button>
   </div>
 </div>
+</template>
+
+<template id="casebook">
+<details id="casebook">
+  <summary>Browse all 1,361 display cases</summary>
+  <div id="catalogue" hidden>
+    <label for="print-id">Starting print</label>
+    <select id="print-id"></select>
+    <div class="contact-sheet" aria-live="polite"></div>
+  </div>
+  <div role="status"></div>
+  <noscript><a href="../cases.json">Download the comparison index</a></noscript>
+</details>
 </template>
 
 <template id="wall">
@@ -34,7 +47,7 @@
     <div id="bins" role="group" aria-label="Highlight prints by number of neighbours in common"></div>
     <p id="selection" role="status"></p>
   </div>
-  <figcaption><span>Fig. 02</span> Each square represents a print. Its colour shows how many neighbours appear on both lists. Select a number to see where those prints hang. The large square at the far end is Earth.</figcaption>
+  <figcaption><span>Fig. 02</span> Original layout. Each square represents a print. Its colour shows how many neighbours appear on both lists. Select a number to see where those prints hang. The large square at the far end is Earth.</figcaption>
 </figure>
 </template>
 
@@ -48,7 +61,7 @@
   <div id="bars" aria-live="polite" aria-atomic="true">
     <p>At ten neighbours the projection retained 28.6%, the walls 24.6%, and the two shuffles 4.1% and 0.74%.</p>
   </div>
-  <figcaption><span>Fig. 03</span> Select a column to compare the walls and the <a data-film="22.5" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">3D projection in the tour at 00:22.5</a>. Each shuffle averages 256 arrangements with Earth fixed at the end.</figcaption>
+  <figcaption><span>Fig. 03</span> Select a column to compare the original walls and the <a data-film="22.5" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">3D projection in the tour at 00:22.5</a>. Each shuffle averages 256 arrangements with Earth fixed at the end.</figcaption>
   <details class="notes">
     <summary>Distances, ties and shuffle ranges</summary>
     <p>Gallery distances run in a straight line between print centres, rounded to a micrometre. Distances in the cloud use the three unscaled axes before the camera projects them onto the screen.</p>
@@ -74,12 +87,12 @@
 <figure id="coverage">
   <fieldset hidden>
     <legend>Which choices does the case offer?</legend>
-    <label><input type="checkbox" value="case" checked> Original three companions</label>
+    <label><input type="checkbox" value="case" checked> Three prints in the case</label>
     <label><input type="checkbox" value="next"> Next frame number</label>
-    <label><input type="checkbox" value="image"> Closest image in CLIP</label>
-    <label><input type="checkbox" value="mixed"> Closest image with caption</label>
+    <label><input type="checkbox" value="image"> DINOv2 · Image</label>
+    <label><input type="checkbox" value="mixed"> SigLIP 2 · Title</label>
   </fieldset>
-  <div id="pairs-result" role="status">The cases alone covered 192 of 516 pairs.</div>
+  <div id="pairs-result" role="status">The cases alone cover 246 of 516 pairs.</div>
   <figcaption><span>Fig. 05</span> Each square is one pair. It counts once if either print leads to the other. Colours show what each rule adds in the order listed. Grey pairs remain out of reach.</figcaption>
   <div class="links"><a href="../access.json">All combinations</a><a href="https://github.com/muratcankoylan/soundings/blob/main/coverage_pairs.py">Counting code</a></div>
 </figure>

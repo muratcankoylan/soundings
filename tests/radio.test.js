@@ -1,13 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readdirSync, readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {script} from '../walk/script.js'
 import {history,itinerary} from '../walk/programme.js'
 
 test('exported client matches the reviewed source manifest',()=>{
   const hashes=JSON.parse(readFileSync(new URL('./walk-hashes.json',import.meta.url)))
-  assert.equal(Object.keys(hashes).length,57)
+  const client=readdirSync(new URL('../walk/',import.meta.url),{recursive:true})
+    .filter(name=>/\.(?:js|css|html)$/.test(name)).map(name=>name.replaceAll('\\','/'))
+  assert.deepEqual(Object.keys(hashes).sort(),client.sort())
   for(const [file,hash] of Object.entries(hashes)){
     const bytes=readFileSync(new URL('../walk/'+file,import.meta.url))
     assert.equal(createHash('sha256').update(bytes).digest('hex'),hash,file)

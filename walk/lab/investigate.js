@@ -9,8 +9,8 @@ const exhibits=[
   ['voice','Clock',-1.2,'clock alignment timing simultaneous when Earth window observation time compare timestamp HR2.28'],
   ['voice','Sound',1.2,'waveforms spectrum voice hear sound acoustic matching fingerprint Earth front window audio missing recordings recover recognize comparison HR2.28'],
   ['voice','One family',3.6,'shared repeated relay copies channels circuits single line transmission transmissions duplicate independent witnesses sources evidence duplicates same speech dependency collapse count corroboration'],
-  ['photo','Mixed',-3,'titles catalogue description text visual embedding labels remove captions image semantics similarity mixed nearest rankings photograph'],
-  ['photo','Image',-1,'image pixels alone visual appearance missing resemblance photography visual match camera embedding'],
+  ['photo','SigLIP 2',-3,'siglip siglip2 title titles catalogue description text embedding labels captions semantics similarity nearest rankings photograph'],
+  ['photo','DINOv2',-1,'dinov2 dino image pixels alone visual appearance missing resemblance photography visual match camera embedding'],
   ['photo','Exposure',0,'exposure sequence shadows panorama magazine 5930 photographer shot consecutive next original camera photograph'],
   ['photo','Overlap',2.6,'overlap geometry correspondence feature gold ladder module shadow lander 5931 photographs outside frame alignment registration panorama physical location contradiction disagree evidence']
 ]
@@ -57,12 +57,17 @@ function refuse(answer){
 const outside='I can check the 1202 exchange, the missing Earth caption or frames 5930 and 5931. I cannot verify that question here.'
 // Only the full room has a catalogue. A pair's two ranks cannot identify
 // the winners. In the atlas row zero by rank is the query itself.
-function nearest(data,column){
+export function nearest(data,column){
   const a=data.atlas
   if(!Array.isArray(a?.ranks)||!a.cells?.[a.a]||a.cells[a.a][0]!==data.photo?.a?.frame)return
-  const index=a.ranks.findIndex(row=>row?.[column]===1)
+  const index=a.shelves?a.shelves[a.a]?.[column===0?'mixed':'image']?.[0]:
+    a.ranks.findIndex(row=>row?.[column]===1)
+  if(!Number.isInteger(index)||index===a.a||a.ranks[index]?.[column]!==1)return
   const frame=a.cells[index]?.[0]
-  if(/^AS11-\d\d-\d{4}$/.test(frame))return {frame,id:'record-photo-'+frame.toLowerCase()}
+  if(!/^AS11-\d\d-\d{4}$/.test(frame))return
+  const id='record-photo-'+frame.toLowerCase()
+  if(a.shelves&&a.shelves[index]?.id!==id)return
+  return {index,frame,id}
 }
 function records(room,data,muted){
   if(room==='time'){
@@ -99,14 +104,15 @@ function records(room,data,muted){
   }
   const p=data?.photo
   if(!p?.a?.id||!p.b?.id||!p.stats?.ties)return []
+  const byTitle=data.atlas?.captionQuery
   const ids=[p.a.id,p.b.id]
   const withWinner=column=>{
     const winner=nearest(data,column)
     return winner?[...new Set([...ids,winner.id])]:ids
   }
   return [
-    [withWinner(0),`The mixed embedding ranks the next exposure ${p.stats.mixedRank}.`,['text','vision'],'projection'],
-    [withWinner(1),`Remove the titles. Image rank ${p.stats.imageRank} still misses the top ten.`,['vision'],'projection'],
+    [withWinner(0),`SigLIP 2 searches with the ${byTitle?'catalogue title':'photograph'}. Frame 5931 ranks ${p.stats.mixedRank}.`,[byTitle?'text':'vision'],'projection'],
+    [withWinner(1),`DINOv2 compares the whole photograph. Frame 5931 ranks ${p.stats.imageRank}.`,['vision'],'projection'],
     [[p.a.id],'Look for the gold fragment at the right edge. Sequence alone proposes the next frame.', ['order'],'sequence'],
     [ids,`Check ${p.stats.ties} local ties in the overlap. The rest has no measured depth.`,['geometry'],'registration']
   ]
@@ -215,7 +221,9 @@ export function investigate(question,data,visited=[]){
   if(/\b(59\d\d)\b/.test(q)&&/\b59(?!30|31)\d\d\b/.test(q))return refuse(outside)
   const times=/alarm|1202|go.ahead|guido|flight director|capcom|guidance|mission control|houston|landing/.test(q)
   const sounds=/hr2\.28|missing voice|voice match|duplicate|uncaptioned|acoustic|earth|copies|waveform|independent (witness|recording)|same transmission/.test(q)||!times&&/audio/.test(q)
-  const photos=/5930|5931|image|photo|panorama|exposure|geometry|geometric|shadow|location|camera/.test(q)
+  const siglip=/\bsig[ -]?lip(?:[ -]?2)?\b/.test(q)
+  const dino=/\bdino(?:[ -]?v?2)?\b/.test(q)
+  const photos=siglip||dino||/5930|5931|image|photo|panorama|exposure|geometry|geometric|shadow|location|camera/.test(q)
   let best=relevance.indexOf(Math.max(...relevance))
   if(follow&&previous>=0)best=previous
   else if(transcriptOnly||noSound)best=(times||transcriptOnly&&!sounds)?3:4
@@ -227,6 +235,8 @@ export function investigate(question,data,visited=[]){
   else if(/duplicates?|independent witnesses|same transmission|copies/.test(q))best=7
   else if(sounds&&!photos)best=exhibits[best][0]==='voice'?best:6
   else if(/hr2\.28|hr1\.15|machine caption|transcript(s)? (alone|miss)|recorded voice/.test(q))best=exhibits[best][0]==='voice'?best:4
+  else if(dino||/without (?:the )?titles?|pixels? alone|image alone/.test(q))best=9
+  else if(siglip)best=8
   else if(/contradict|5930|5931|panorama|photograph/.test(q))best=exhibits[best][0]==='photo'?best:11
   else if(relevance[best]<.09)return refuse(outside)
   const room=exhibits[best][0]
@@ -257,16 +267,17 @@ export function investigate(question,data,visited=[]){
     if(transcriptOnly){order=[0];answer='HR2.28 lacks a machine caption. The text alone cannot identify a match.'}
   }else{
     order=[[0,1,3,2],[1,3,0,2],[2,3,1,0],[3,2,1,0]][best-8]
-    answer='5930 and 5931 are consecutive exposures. Their overlap tests a connection missed by both top tens.'
-    if(/contradict|disagree/.test(q))answer='A low similarity rank and a strong local alignment seem at odds. They measure different things.'
-    if(/\b(?:titles?|labels?|metadata|file info|catalogue|rank(?:ed|s|ing)?|image alone|pixels? alone|first|win(?:s|ner)?)\b/.test(q)&&data?.photo?.stats){
-      const {imageRank,mixedRank}=data.photo.stats
-      answer=`Frame order suggests 5931 after 5930. Its image rank is ${imageRank}, and its rank with titles is ${mixedRank}.`
+    const stats=data?.photo?.stats
+    const byTitle=data?.atlas?.captionQuery
+    answer='5931 follows 5930 on the roll. Follow the sliver of gold on the right of 5930 into the next frame.'
+    if(/contradict|disagree/.test(q))answer='The searches rank entire images. Geometry tests whether details line up in one small area.'
+    if(stats&&(siglip||dino||/\b(?:titles?|labels?|metadata|file info|catalogue|rank(?:ed|s|ing)?|image alone|pixels? alone|first|top|nearest|best|win(?:s|ner)?)\b/.test(q))){
+      const method=byTitle?'the title of 5930':'the image of 5930'
+      answer=`DINOv2 ranks 5931 at ${stats.imageRank} by appearance. SigLIP 2 ranks it at ${stats.mixedRank} using ${method}.`
       if(/\b(?:first|top|nearest|win(?:s|ner)?|best)\b/.test(q)){
         const a=nearest(data,0),b=nearest(data,1)
         if(!a||!b)return refuse('These two ranks alone cannot identify the highest-ranked photographs.')
-        answer=`For 5930, titles and pixels put ${a.frame} first. Pixels alone put ${b.frame} first.`
-        order=[0,1,3,2]
+        answer=`DINOv2 puts ${b.frame} first for 5930. SigLIP 2 puts ${a.frame} first using ${method}.`
       }
     }
   }

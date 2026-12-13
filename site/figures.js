@@ -1,4 +1,4 @@
-// Interactive versions of the published measurements. No model or archive is loaded.
+// The comparison index and scans load only when the reader opens the catalogue.
 const byId = id => document.getElementById(id)
 const format = n => n.toLocaleString('en-US')
 const percent = p => (100 * p).toFixed(p < .01 ? 2 : 1) + '%'
@@ -208,3 +208,46 @@ highlightWall(layout.wall)
 plotLayouts(layout)
 plotPairs(access)
 plotBands(bands)
+
+
+const casebook = byId('casebook')
+casebook.addEventListener('toggle', async () => {
+  if (!casebook.open || casebook.dataset.requested) return
+  casebook.dataset.requested = 'true'
+  const status = casebook.querySelector('[role=status]')
+  status.textContent = 'Loading the catalogue…'
+  try {
+    const response = await fetch('../cases.json')
+    if (!response.ok) throw Error('Index unavailable')
+    const cases = await response.json()
+    const menu = byId('print-id')
+    const sheet = casebook.querySelector('.contact-sheet')
+    function show() {
+      const i = Number(menu.value)
+      const row = cases[i]
+      const first = row.reason === 'overlap' ? row.support + ' shared points' :
+        row.reason === 'next' ? 'Next frame' : 'DINOv2 · Image'
+      const labels = ['Starting print', first, 'DINOv2 · Image', 'SigLIP 2 · Title']
+      sheet.replaceChildren(...[i,...row.picks].map((index, n) => {
+        const print = cases[index]
+        const link = element('a')
+        link.href = '../museum/media/' + print.src
+        const image = element('img')
+        image.alt = print.label
+        image.src = link.href
+        link.append(element('b', labels[n]), image, element('span', print.frame), element('small', print.label))
+        return link
+      }))
+    }
+    const ordered = cases.map((row,i) => ({...row,i})).sort((a,b) => a.frame.localeCompare(b.frame))
+    menu.replaceChildren(...ordered.map(row => new Option(row.frame + ' · ' + row.label, row.i)))
+    menu.value = '0'
+    menu.onchange = show
+    show()
+    status.textContent = ''
+    byId('catalogue').hidden = false
+  } catch {
+    delete casebook.dataset.requested
+    status.textContent = 'The catalogue could not load. Close and reopen it to try again.'
+  }
+})

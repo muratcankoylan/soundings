@@ -1,5 +1,16 @@
 // The address carries quantized poses, mute, held time and plate numbers, never a question.
-export function pathRecord(seed){
+export function pathRecord(seed,previous=null){
+  // path2 encodes positions from the first hanging. Keep shared walks tied
+  // to the same photographs even after the wall order changes.
+  const mounted=[]
+  if(previous!==null){
+    if(!Array.isArray(previous)||previous.length!==1361)throw Error('Missing print positions')
+    for(const [i,old] of previous.entries()){
+      if(!Number.isInteger(old)||old<0||old>=previous.length||mounted[old]!==undefined)
+        throw Error('Invalid print position')
+      mounted[old]=i
+    }
+  }
   const rows=[],step=.10
   let recording=false,playing=false,elapsed=0
   if(/^path2\.[A-Za-z0-9_-]{16,32000}$/.test(seed)){
@@ -19,7 +30,7 @@ export function pathRecord(seed){
     if(elapsed>=step||!rows.length){
       elapsed%=step
       const yaw=Math.atan2(Math.sin(c.rotation.y),Math.cos(c.rotation.y))
-      rows.push([c.position.x*100,c.position.z*100,c.rotation.x*1000,yaw*1000,picked===null?t*1000:26001+picked,c.zoom*(muted?-1000:1000)].map(Math.round))
+      rows.push([c.position.x*100,c.position.z*100,c.rotation.x*1000,yaw*1000,picked===null?t*1000:26001+(previous?.[picked]??picked),c.zoom*(muted?-1000:1000)].map(Math.round))
     }
     return rows.length>=1800
   }
@@ -41,7 +52,7 @@ export function pathRecord(seed){
     if(c.zoom!==r[5]/1000){c.zoom=r[5]/1000;c.updateProjectionMatrix()}
     c.rotation.set(r[2]/1000,r[3]/1000,0,'YXZ')
     if(!rows[i+1])playing=false
-    return {t:a[4]>26000?0:(b[4]>26000?a[4]:r[4])/1000,muted:a[5]<0,picked:a[4]>26000?a[4]-26001:null}
+    return {t:a[4]>26000?0:(b[4]>26000?a[4]:r[4])/1000,muted:a[5]<0,picked:a[4]>26000?(mounted[a[4]-26001]??a[4]-26001):null}
   }
   return {begin(){rows.length=0;recording=true;elapsed=0},finish,record,advance,end(){playing=false},
     get playing(){return playing},get recording(){return recording}}

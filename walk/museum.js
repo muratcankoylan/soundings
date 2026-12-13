@@ -3,7 +3,7 @@ import {audio as createAudio} from './lab/audio.js'
 import {seconds} from './lab/seconds.js'
 import {missing} from './lab/missing.js'
 import {panorama} from './lab/panorama.js'
-import {fields,architecture,floorAt,clamp} from './lab/stage.js'
+import {checked,fields,architecture,floorAt,clamp} from './lab/stage.js'
 import {investigate} from './lab/investigate.js'
 import {pathRecord} from './lab/trail.js'
 
@@ -41,11 +41,12 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const guide=el('guide'),sheet=el('evidence'),input=el('question')
   const baseline=new URLSearchParams(location.search).has('control')
   const seed=location.hash.slice(1)
-  const trail=pathRecord(seed==='example'?example:seed)
   const audio=createAudio()
   const foyer=new T.Group()
   foyer.position.z=origin;foyer.rotation.y=Math.PI
-  const index=await fetch('./lab/data.json').then(r=>r.json())
+  const catalog=await checked('./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde')
+  const index=JSON.parse(new TextDecoder().decode(catalog))
+  const trail=pathRecord(seed==='example'?example:seed,index.atlas.previous)
   const kit=await architecture(foyer,index.hashes)
   passage(scene,kit)
   returnWall(foyer,kit,media)

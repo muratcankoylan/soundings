@@ -17,6 +17,7 @@ export function shelves(g,kit,atlas){
   const rows=atlas.shelves
   if(!rows)return null
   const names=atlas.cells.map(cell=>cell[0])
+  const siglip=atlas.captionQuery?'SigLIP 2 · TITLE':'SigLIP 2 · IMAGE'
   const order=[]
   atlas.ranks.forEach((pair,i)=>{order[pair[1]]=i})
   const rim=new T.Group(),desk=new T.Group()
@@ -86,10 +87,11 @@ export function shelves(g,kit,atlas){
         rim.visible=true;rim.position.set(...slot(rank),.32)
         status.line=names[hit]+'   ·   '+rows[hit].links.length+(rows[hit].links.length===1?' geometric link':' geometric links')+'   ·   '+(picked===hit?'S   step back with this print':'Hold your gaze')
         status.ids=[rows[hit].id]
-        status.evidence=names[hit]+'   '+rows[hit].label+'\nRank from 5930 by mixed score and image alone   '+atlas.ranks[hit].join(' / ')+'. Zero denotes the original print.'
+        status.evidence=names[hit]+'   '+rows[hit].label+'\n'+(hit===atlas.a?'This is the reference photograph.':
+          'Rank for 5930   /   DINOv2   '+atlas.ranks[hit][1]+'   /   '+siglip+'   '+atlas.ranks[hit][0])
         status.cell=hit
       }else status.line='Look at a print. A gold mark means another exposure shares features.'
-      status.hint='Image rank from 5930   /   gold marks a link   /   S   bring the print out'
+      status.hint='DINOv2 rank from 5930   /   gold marks a link   /   S   step back to compare'
     }else{
       watch=null;still=0
       if(picked==null)return
@@ -97,11 +99,11 @@ export function shelves(g,kit,atlas){
       desk.position.set(clamp(x,-3.51,3.51),2.24,.87)
       const anchor=rows[picked]
       // Spend the inward end of lateral travel on the available geometry.
-      // Even the most connected frame has only eleven neighbours.
       const count=anchor.links.length
       const pick=linkAt(edge,count)
       const [title,peer]=edge>4.73?['MIXED',anchor.mixed]:edge>3.74?['IMAGE',anchor.image]:
         edge>2.75?['NEXT NUMBER',anchor.next]:['GEOMETRY',anchor.links[pick]]
+      const heading=title==='MIXED'?siglip:title==='IMAGE'?'DINOv2 · IMAGE':title
       const id=picked+'/'+title+'/'+peer?.[0]
       if(id!==current){
         retire();current=id;loading=true
@@ -114,22 +116,28 @@ export function shelves(g,kit,atlas){
         head.paint((c,w,h)=>{
           c.fillStyle='#172526';c.fillRect(0,0,w,h)
           label(c,names[picked],35,55,57,amber)
-          label(c,title+(title==='GEOMETRY'&&count?'  '+(pick+1)+'/'+count:''),w/2,55,40,mint,'center',588)
+          label(c,heading+(title==='GEOMETRY'&&count?'  '+(pick+1)+'/'+count:''),w/2,55,40,mint,'center',588)
           label(c,peer?names[peer[0]]:'NO LINK',w-35,55,57,paper,'right')
         })
         foot.paint((c,w,h)=>{
           c.fillStyle='#152021';c.fillRect(0,0,w,h)
-          label(c,peer?'IMAGE RANK   '+peer[2]+'      /      MIXED RANK   '+peer[3]+(peer[1]?'      /      '+peer[1]+' TIES':''):'NO CORRESPONDING RECORD IN THIS TEST',w/2,38,45,amber,'center',1640)
-          label(c,'GEOMETRY        /        NEXT NUMBER        /        IMAGE        /        MIXED',w/2,93,29,mint,'center')
+          label(c,peer?'DINOv2 RANK   '+peer[2]+'    /    SigLIP 2 RANK   '+peer[3]+(peer[1]?'    /    '+peer[1]+' MATCHED POINTS':''):'NO CORRESPONDING RECORD IN THIS TEST',w/2,38,45,amber,'center',1640)
+          label(c,'GEOMETRY       /       NEXT NUMBER       /       DINOv2       /       SigLIP 2',w/2,93,29,mint,'center',1640)
         })
       }
       status.mode='compare';status.comparison=title
-      status.line=issue||(loading?'Checking the scans…':peer?anchor.label:'This search has no result here. Absence of a match cannot rule out overlap.')
+      const explanation=title==='GEOMETRY'?(peer?`Look for a shared detail. ${peer[1]} points agree with the geometric test.`:
+          'No geometric link for this print. The test can miss real overlaps.'):
+        title==='NEXT NUMBER'?(peer?'The next number on the same roll. The time between exposures is unknown.':'The next frame number is missing from this collection.'):
+        title==='IMAGE'?'DINOv2 looks for a similar view across the whole photograph.':
+        atlas.captionQuery?'SigLIP 2 searched for “'+anchor.label+'”.':'SigLIP 2 searched with the photograph on the left.'
+      status.line=issue||(loading?'Checking the scans…':explanation)
       status.hint='Move inward for geometry, outward for rankings   /   S   return the print'
       status.ids=[anchor.id,...(peer?[rows[peer[0]].id]:[])]
-      status.evidence=names[picked]+'   '+anchor.label+'\n'+title+'   '+(peer?names[peer[0]]+'   '+rows[peer[0]].label:'No eligible match.')+
-        '\n'+anchor.links.length+' accepted links. Walking inward visits the links in descending order of local ties from projective or epipolar tests. No independent depth or timing follows.'+
-        '\nThe sequence check uses the next number on the same Apollo magazine. Mixed and image ranks exclude the anchor.'
+      status.evidence=[names[picked]+'   '+anchor.label,heading+'   '+(peer?names[peer[0]]+'   '+rows[peer[0]].label:'No eligible match.'),
+        '',explanation,'',...(peer?['DINOv2 rank   '+peer[2]+'   /   SigLIP 2 rank   '+peer[3],
+          'Both searches exclude the print on the left. Rank 1 is the closest result.']:[]),
+        'The geometric test found '+count+' '+(count===1?'link':'links')+'. Move inward to see matches in order of shared points. A match cannot establish depth or time.'].join('\n')
       status.loaded=panels.map(p=>p.visible)
     }
     status.picked=picked

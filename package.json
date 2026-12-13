@@ -6,7 +6,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "pages": "python3 -B site/build.py",
+    "pages": "python3 -B site/build.py && node tests/gallery.mjs",
     "start": "node serve.js",
     "test": "node --test tests/*.test.js demo/*.test.js"
   },

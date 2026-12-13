@@ -3,8 +3,8 @@ const chapters = [
   [0, 'The walk', 'We shortened the gaps between eight radio excerpts. Each excerpt plays continuously.'],
   [12.5, 'Two channels', 'Six frequency bands aligned the two recordings of “Earth”. The other six gave a correlation of 0.836.'],
   [16, 'The alarm', 'Houston answers “1202” after 4.3 seconds in this edit. The transcript puts the calls 23 seconds apart.'],
-  [22.5, 'The gallery', 'The cloud shows three principal components. The lines connect neighbours in all 512 dimensions.'],
-  [31, 'Two frames', 'For frame 5930, the next frame ranked 259th by image and 565th with catalogue text.'],
+  [22.5, 'The gallery', 'The film shows the first layout. The cloud projects CLIP onto three principal components. The lines connect neighbours in all 512 dimensions.'],
+  [31, 'Two frames', 'In the original CLIP search from 5930, the next frame ranked 259th by image and 565th with catalogue text.'],
   [39, 'First step', 'The drum holds 52 recorder paths. Several paths can carry the same voice.']
 ]
 const notes = [

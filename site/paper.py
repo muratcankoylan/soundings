@@ -10,7 +10,7 @@ import re
 REPO = 'https://github.com/muratcankoylan/soundings'
 FIGURES = {
     'museum': ('01', '702', 'Floor plan', 'Turn around in Shadow to face the passage to Investigations.'),
-    'access': ('06', '240', 'Pair coverage', 'The original case, then frame order, then two similarity rankings.'),
+    'access': ('06', '240', 'First layout', 'How many overlapping pairs each choice reached before the gallery changed.'),
 }
 
 
@@ -75,7 +75,7 @@ def title_split(source):
                    for x, (n, _) in zip((0, identical, shared), rows))
     labels = ''.join(f'<li><strong>{n}</strong> {label}</li>' for n, label in rows)
     return f'''<div class="split" role="group" aria-labelledby="split-title">
-<p id="split-title">First companion for {total} prints</p>
+<p id="split-title">Original first companion for {total} prints</p>
 <svg aria-hidden="true" viewBox="0 0 {total} 1" preserveAspectRatio="none">{bars}</svg>
 <ul>{labels}</ul>
 </div>'''
@@ -87,7 +87,7 @@ def render(source: str, tables: dict) -> str:
     templates = Path(__file__).with_name('figures.html').read_text(encoding='utf-8')
     figures = re.findall(r'<template id="([a-z]+)">(.*?)</template>', templates, re.S)
     if [key for key, _ in figures] != [
-            'exhibit', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
+            'exhibit', 'casebook', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
         raise ValueError('Review the interactive figures')
     # Keep raw HTML disabled in the Markdown. Insert the reviewed fragments
     # only after validating its citations and static illustrations.
