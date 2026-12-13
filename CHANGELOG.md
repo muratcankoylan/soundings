@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The [homepage](https://muratcankoylan.github.io/soundings/) introduces the museum and its film. The [paper](https://muratcankoylan.github.io/soundings/paper/) now includes the interactive figures and listening experiment. Existing links to the figures still work.
+
 ## 0.4.0 · The connected museum
 
 - [Walk through all four exits from Shadow](https://muratcankoylan.github.io/soundings/museum/). The Pages build uses the connected museum client, including the six chapters, 16 receivers, Investigations and illustrated source notes.
@@ -9,7 +13,7 @@
 ## [0.3.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0) · Walking through an embedding space
 
 - The [one-minute film](docs/film.md) follows a radio call across two recordings, moves the image vectors to their mounts and aligns two overlapping frames. The 1080p MP4, English subtitles and credited 720p screening ZIP are release assets.
-- [The article](https://muratcankoylan.github.io/soundings/) compares the gallery with a three-dimensional PCA projection and two shuffles at five neighbourhood sizes. A second figure lets readers change which rules expose overlapping photographs.
+- [The gallery experiment](https://muratcankoylan.github.io/soundings/paper/#comparison) compares the gallery with a three-dimensional PCA projection and two shuffles at five neighbourhood sizes. A second figure lets readers change which rules expose overlapping photographs.
 - [The layout experiment](layout_experiment.py) and [published counts](site/layout.json) separate explained variance from neighbour retention. The [paper](PAPER.md) reports how the comparison reverses for the closest neighbour.
 - The Pages workflow now runs the public Python tests alongside the browser logic tests. Full replay still needs the separate research inputs.
 

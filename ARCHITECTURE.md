@@ -49,7 +49,9 @@ The layout script writes aggregate results for five neighbourhood sizes and one 
 
 ## Public website
 
-[The homepage](site/index.js) and the listening room import the same synthesizer. One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
+[The homepage](site/index.html) introduces the project and opens the museum or the film. [The paper](site/paper.py) places the [interactive figures](site/figures.js) next to the experiments they describe. The build embeds the three small results tables in the paper so the charts can take their places before the browser scrolls to a bookmark. The JSON downloads come from the same files. Links to the original homepage figures lead to their new positions in the paper.
+
+[The listening experiment](https://muratcankoylan.github.io/soundings/paper/#listening) and the walkable listening room import the same [synthesizer](demo/score.js). One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
 [The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json).
 
@@ -65,7 +67,7 @@ The [question resolver](site/questions.js) runs in the browser. Press **Escape**
 
 The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `./illustrations/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
-Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). The [article viewer](site/film.js) requests the film from GitHub Releases only when a reader opens it. Opening a chapter stops the synthesized preview. Closing the viewer stops the transfer and returns focus to the article. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
+Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). The [film viewer](site/film.js) requests the film from GitHub Releases only when a reader opens it. Opening a chapter stops the synthesized preview. Closing the viewer stops the transfer and returns focus to the link that opened it. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
 
 ## Integrity, interruption and replay
 

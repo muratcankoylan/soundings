@@ -10,12 +10,12 @@ One minute inside Soundings. We shortened the gaps between eight Apollo 11 radio
 | --- | --- |
 | 00:05 | The brass lens enlarges the reflection in the visor of AS11-40-5903. |
 | 00:08 | Look past the flight controllers in *The Descent* to see Earth. |
-| 00:12.5 | You heard HR1.15. The lower trace shows [HR2.28](https://archive.org/download/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav), an uncaptioned cut. We aligned 1.568 seconds on six frequency bands and checked the other six. [The correlation was 0.836.](https://muratcankoylan.github.io/soundings/#radio) |
+| 00:12.5 | You heard HR1.15. The lower trace shows [HR2.28](https://archive.org/download/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav), an uncaptioned cut. We aligned 1.568 seconds on six frequency bands and checked the other six. [The correlation was 0.836.](https://muratcankoylan.github.io/soundings/paper/#signal) |
 | 00:16 | Under the *Investigations* sign, listen for “1202.” Houston replies four seconds later in the edit. The transcript puts them **23 seconds apart**. |
 | 00:22.5 | The cloud shows three principal components of 1,361 image vectors, accounting for 41.5% of the variance. The lines connect neighbours in all 512 dimensions. |
 | 00:25 | Each print moves to its mount. [The placement score](https://github.com/muratcankoylan/soundings/blob/main/replay.py) combines 77% joint CLIP similarity and 23% caption TF–IDF similarity. Both use text. |
-| 00:27.5 | The walls kept 24.6% of the top ten links. Shuffling within subjects kept 4.1%. [Vary the neighbourhood size.](https://muratcankoylan.github.io/soundings/#comparison) |
-| 00:31 | Frame 5931 ranked 259th for 5930 by image and 565th with text. At 34 seconds the seam reveals [the shared ground](https://muratcankoylan.github.io/soundings/#pairs). |
+| 00:27.5 | The walls kept 24.6% of the top ten links. Shuffling within subjects kept 4.1%. [Vary the neighbourhood size.](https://muratcankoylan.github.io/soundings/paper/#comparison) |
+| 00:31 | Frame 5931 ranked 259th for 5930 by image and 565th with text. At 34 seconds the seam reveals [the shared ground](https://muratcankoylan.github.io/soundings/paper/#alignment). |
 | 00:51.5 | Reel 10, shot 06 plays above the transcript. Film and radio run on separate clocks. |
 
 ## Credits

@@ -2,11 +2,11 @@
 
 *Soundings · Walking through the Apollo 11 archive · Second edition*
 
-The Apollo 11 crew photographed Earth on the way home. That photograph hangs at the end of our gallery. Stand beside it and you hear a voice from the lunar descent.
+At the end of the gallery in [Soundings](https://muratcankoylan.github.io/soundings/museum/) hangs a photograph of Earth. The Apollo 11 crew took it on the way home. Stand beside it and you hear a voice from the descent to the Moon.
 
 > Got the Earth right out our front window.
 
-We linked the recording to frame AS11-44-6674 because the title contains the word “Earth”. It’s easy to mistake the two moments for one.
+The recording plays beside frame AS11-44-6674 because the title contains the word “Earth”. When you hear that line as you look at the photograph, it’s easy to mistake the two moments for one.
 
 <!-- opening -->
 
@@ -50,14 +50,22 @@ Both terms use text. We grouped documents by time and other records by their clo
 
 <!-- map -->
 
-I ranked images by cosine similarity in 512 dimensions. How many of those neighbours stayed closest by straight-line distance on the walls or in the [film’s projection](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md)?
+For each print I made two lists. One held the ten photographs that looked most like it to CLIP, ranked by cosine similarity between 512-dimensional image vectors. The other held the ten nearest prints on the walls, measured in a straight line. On average, the lists shared **2.46 photographs**.
+
+<!-- wall -->
+
+### Would three dimensions work better?
+
+In the [film](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md), the photographs float in a cloud before they move to the walls. Each line connects two neighbours in the original 512 dimensions. Some lines already stretch across the cloud. How much of the original neighbourhood survived the projection onto three principal components?
+
+<!-- comparison -->
 
 | Neighbours per print | Gallery walls | Three principal components |
 |---|---:|---:|
 | 1 | 326 / 1,361 (24.0%) | 153 / 1,361 (11.2%) |
 | 10 | 3,349 / 13,610 (24.6%) | 3,889 / 13,610 (28.6%) |
 
-The walls kept more first choices. For 1,020 prints, several mounts tied for closest. We chose the lowest mount number. Choosing uniformly among ties gives 23.3% in expectation. The projection kept more of the top ten. Its axes explain 41.5% of the variance in the centred unit vectors. [Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) to compare both with shuffled walls.
+The walls kept more first choices. For 1,020 prints, several mounts tied for closest. We chose the lowest mount number. Choosing uniformly among ties gives 23.3% in expectation. The projection kept more of the top ten. Its axes explain 41.5% of the variance in the centred unit vectors.
 
 ## What 97.2% actually measured
 
@@ -81,9 +89,13 @@ To judge historical accuracy, we’d need identifications independent of the tit
 
 ## What the next frame knew
 
-In AS11-40-5930 the lunar module barely enters the frame. In 5931 it fills the centre. The prints hang 7.87 metres apart. From 5930, image similarity ranks 5931 **259th**. Adding catalogue text drops it to **565th**.
+Look at the upper right corner of [AS11-40-5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). That sliver of gold belongs to the lunar module. In [5931](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5931) it fills the centre. Switch to **Aligned frames** and follow the ground from one picture into the other.
 
-5930 matched an example in *Through the window*. 5931 matched one in *Sea of Tranquility*. We placed those subjects on opposite walls. Rerunning the assignment with joint vectors alone changed 355 of 1,361 assignments. This pair stayed apart. The joint vectors still contain caption information.
+<!-- alignment -->
+
+If I want to know what that sliver is, the next exposure is exactly the photograph I need. A search by image ranks it **259th**. Adding catalogue text drops it to **565th**. The prints hang 7.87 metres apart.
+
+Frame 5930 scored highest against AS11-39-5779 in *Through the window* (0.7273). Frame 5931 matched AS11-40-5924 in *Sea of Tranquility* (0.7749). I’d put those groups on opposite walls. In the wall map above, the first frame kept none of its ten visual neighbours. The second kept two. Rerunning the assignment with joint vectors alone changed 355 of 1,361 assignments. This pair stayed apart. The joint vectors still contain caption information.
 
 <!-- overlap -->
 
@@ -98,7 +110,11 @@ The fit tells us little about depth outside that patch. We left the seam visible
 
 ## What did the walk make reachable?
 
-Offering the next frame alongside the three original companions exposed **102 more overlapping pairs**. Adding the top image and mixed matches after that exposed four more.
+Of 516 pairs with verified overlap, how many could you find by picking up one print and looking at the options beside it? Try adding **Next frame number** to the three original choices. That’s the option that takes you from the shadow to the lunar module.
+
+<!-- coverage -->
+
+Offering the next frame exposed **102 more overlapping pairs**. Adding the top image and mixed matches after that exposed four more.
 
 ![The extra pairs reached by adding choices in sequence](docs/access.svg)
 
@@ -129,11 +145,19 @@ In one walk, the clock held at +11.594 seconds across four desks and one path. W
 
 The transcript places the Earth remark at 102:38:20. We took 1.568 seconds from HR1.15 and searched 98 nearby cuts. Two were too short.
 
-We split the signal into twelve frequency bands, used alternating bands to estimate the delay and checked the other six at that delay. We ranked by the lower correlation.
+Could the sound itself lead me to a recording with no machine caption? Select **Fit** to see the six alternating frequency bands used to estimate the delay between the tapes. Then select **Check**. Do the bright patches in the other six bands still line up at that delay?
+
+<!-- signal -->
 
 <!-- sound -->
 
-HR2.28 had no machine caption. It tied for places 48–80 by text and 5–7 by clock. Recording ID put it last in each tie. By sound it ranked **eighth of 96**, with correlations of 0.865 and 0.836.
+| Search | Rank of the uncaptioned cut on HR2.28 | Cuts compared |
+|---|---:|---:|
+| Caption | Tied for 48–80 | 98 |
+| Tape clock | Tied for 5–7 | 98 |
+| Sound | 8 | 96 |
+
+Recording ID put HR2.28 last in each tie. The clock alone put it in the top seven. The sound gives a second reason to think it carries the same call. The correlation was 0.865 on the six bands used to fit the delay and 0.836 on the other six. The lower of the two determined the rank.
 
 We set the threshold at 0.454 using 98 displaced recordings. Of 96 cuts, 34 passed, including the reference and ten uncaptioned cuts. Several circuits can carry the same voice.
 
@@ -143,7 +167,9 @@ How often would we get a match at the wrong time? We searched five more clips pe
 
 The projector plays 96 muted shots across twelve reels. We chose the radio pairings by hand. Individual frames lack verified mission times.
 
-We compared 51 model choices with the next shot on the reel. One reviewer labelled people count, brightness and hue in a still. Our choices matched all three withheld labels 13 times. The next shot matched 18 times. We dropped the model’s choices. The test covered appearance alone.
+Would a visual search give us a smoother cut? For 22 shots the search used features averaged over nine frames. For 29 others it used neighbours from an earlier layout within the same activity and time interval. One reviewer labelled the number of people, brightness and dominant colour in one still per shot.
+
+The search matched all three withheld labels 13 times in 51 comparisons. The next shot on the reel matched 18 times. Requiring only two labels would reverse the result, 45 to 42. I kept the original three-label test and dropped the model’s choices. The test covered appearance alone.
 
 ## Twenty prints, two voices
 
@@ -167,11 +193,13 @@ After splashdown, 41,853 of 67,348 speech-tagged intervals qualify. The player r
 
 In the [public listening room](https://muratcankoylan.github.io/soundings/demo/), cross the second brass line. Walk sideways to hear the same second on a different instrument. Step back to resume. The browser generates the prints and score.
 
+<!-- listening -->
+
 In the full museum, a test walk triggered 16 distinct playback starts along the receiver wall. The same camera and audio context followed the visitor through the doorways. The test records what the browser scheduled.
 
-The [four-print example](https://github.com/muratcankoylan/soundings/blob/main/examples/pairs.json) illustrates why counting pairs gives a different answer from counting starting prints. Replaying all 1,361 placements and 4,083 companion choices requires the [research packet](https://github.com/muratcankoylan/soundings/blob/main/DATA.md).
+You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. The [example](https://github.com/muratcankoylan/soundings/blob/main/examples/pairs.json) illustrates why counting pairs gives a different answer from counting starting prints. Replaying all 1,361 placements and 4,083 companion choices requires the [research packet](https://github.com/muratcankoylan/soundings/blob/main/DATA.md).
 
-The browser reads prepared tables. The radio catalogue contains 168,598 entries. The gallery uses image and text features, omitting the 32 spectral features in the original 76,410-row index.
+The [museum software](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) reads prepared tables in the browser. The radio catalogue contains 168,598 entries. The gallery uses image and text features, omitting the 32 spectral features in the original 76,410-row index.
 
 ### A question for the next visit
 
@@ -182,3 +210,5 @@ I’d like to give half the visitors separate timelines for the voice and photog
 ### Sources
 
 The [transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313) places the Earth remark on printed page 311. [NASA Johnson Space Center audio](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav) digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
+
+[Download the film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) (89 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) (30 MB ZIP). [Film notes and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).

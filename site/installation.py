@@ -54,7 +54,9 @@ def entry(source):
     source = source.replace('/paper/#', './illustrations/#')
     source = change(source, 'id="pause-title" tabindex="-1" autofocus>Soundings',
                     'id="pause-title" tabindex="-1" autofocus>Paused')
-    source = change(source, '<p class="figures">Infographics', '<p class="figures"><a href="../">Research note</a> · '
+    source = change(source, '<p class="figures">Infographics',
+                    '<p class="figures"><a href="../">Project</a> · '
+                    '<a href="../paper/" target="_blank" rel="noopener">Paper</a> · '
                     '<a href="https://github.com/muratcankoylan/soundings/blob/main/museum/CREDITS.md" '
                     'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Infographics')
     source = source.replace(' Hold V to speak in the original rooms.', '')

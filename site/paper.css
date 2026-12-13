@@ -101,7 +101,8 @@ td.number{font-family:var(--mono);font-size:.96em;color:var(--teal)}
 .enlarge span{position:absolute;bottom:-2.4rem;right:0;display:flex;align-items:center;gap:.4rem;font:.86rem/1.4 var(--sans)}
 .enlarge b{font-size:1.05rem;font-weight:normal}
 .enlarge:hover span{text-decoration:underline}
-figcaption{padding: .8rem 6.5rem 0 0;font:.92rem/1.48 var(--sans);color:var(--quiet)}
+.enlarge+figcaption{padding-right:6.5rem}
+figcaption{padding-top:.8rem;font:.92rem/1.48 var(--sans);color:var(--quiet)}
 figcaption span{margin-right:.35rem;font-size:.72rem}
 figcaption strong{font-weight:600;color:var(--ink)}
 #sources{font-size:.89em;color:var(--quiet)}
@@ -151,7 +152,8 @@ button:hover{background:#e8e6dd}
   table{font-size:clamp(.82rem,3.45vw,.92rem)}
   th{font-size:.95em}
   .table,figure{margin:1.4em 0}
-  figcaption{font-size:.85rem;padding-right:5rem}
+  figcaption{font-size:.85rem}
+  .enlarge+figcaption{padding-right:5rem}
   .enlarge span{font-size:.78rem;gap:.18rem}
   .tools{padding:.6rem;gap:.55rem;font-size:.8rem}
   .tools h2{font-size:1.06rem}

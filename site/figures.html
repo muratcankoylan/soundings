@@ -1,0 +1,128 @@
+<template id="wall">
+<figure id="wall">
+  <div class="wall-key"><span>Entrance</span><span>680 prints per wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
+  <!-- wall-map -->
+  <div class="legend" hidden>
+    <div id="bins" role="group" aria-label="Highlight prints by number of neighbours in common"></div>
+    <p id="selection" role="status"></p>
+  </div>
+  <figcaption><span>Fig. 02</span> Each square represents a print. Its colour shows how many neighbours appear on both lists. Select a number to see where those prints hang. The large square at the far end is Earth.</figcaption>
+</figure>
+</template>
+
+<template id="comparison">
+<figure id="comparison">
+  <div class="figure-head">
+    <h4>Share of visual neighbours retained</h4>
+    <label class="control" hidden>Neighbours per print <select id="size"></select></label>
+  </div>
+  <div id="profile" hidden></div>
+  <div id="bars" aria-live="polite" aria-atomic="true">
+    <p>At ten neighbours the projection retained 28.6%, the walls 24.6%, and the two shuffles 4.1% and 0.74%.</p>
+  </div>
+  <figcaption><span>Fig. 03</span> Select a column to compare the walls and the <a data-film="22.5" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">3D projection in the tour at 00:22.5</a>. Each shuffle averages 256 arrangements with Earth fixed at the end.</figcaption>
+  <details class="notes">
+    <summary>Distances, ties and shuffle ranges</summary>
+    <p>Gallery distances run in a straight line between print centres, rounded to a micrometre. Distances in the cloud use the three unscaled axes before the camera projects them onto the screen.</p>
+    <p id="ties"></p><p id="ranges"></p>
+    <div class="links"><a href="../layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Calculation</a></div>
+  </details>
+</figure>
+</template>
+
+<template id="alignment">
+<figure id="alignment">
+  <div class="frame-controls" role="group" aria-label="Frame alignment" hidden>
+    <button type="button" aria-pressed="true">Separate frames</button>
+    <button type="button" aria-pressed="false">Aligned frames</button>
+  </div>
+  <img src="../docs/frames.jpg" width="1280" height="640" alt="Frame 5930 shows the photographer’s shadow with a sliver of gold at the upper right. Frame 5931 shows the lunar module and its gold landing gear.">
+  <img src="../docs/alignment.jpg" width="1280" height="640" alt="The joined surface with the seam preserved. Gold marks identify matching points." hidden>
+  <figcaption><span>Fig. 04</span> Two consecutive exposures from the same roll of film. The gold circles in the aligned view mark points in both pictures. <a id="full-frame" href="../docs/frames.jpg">Full size</a> · <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4" data-film="31">Watch them line up at 00:31</a></figcaption>
+</figure>
+</template>
+
+<template id="coverage">
+<figure id="coverage">
+  <fieldset hidden>
+    <legend>Which choices does the case offer?</legend>
+    <label><input type="checkbox" value="case" checked> Original three companions</label>
+    <label><input type="checkbox" value="next"> Next frame number</label>
+    <label><input type="checkbox" value="image"> Closest image in CLIP</label>
+    <label><input type="checkbox" value="mixed"> Closest image with caption</label>
+  </fieldset>
+  <div id="pairs-result" role="status">The cases alone covered 192 of 516 pairs.</div>
+  <figcaption><span>Fig. 05</span> Each square is one pair. It counts once if either print leads to the other. Colours show what each rule adds in the order listed. Grey pairs remain out of reach.</figcaption>
+  <div class="links"><a href="../access.json">All combinations</a><a href="https://github.com/muratcankoylan/soundings/blob/main/coverage_pairs.py">Counting code</a></div>
+</figure>
+</template>
+
+<template id="signal">
+<figure id="signal">
+  <div class="band-plot" hidden>
+    <div class="band-controls" role="group" aria-label="Frequency bands">
+      <button type="button" aria-pressed="true">All twelve</button>
+      <button type="button" aria-pressed="false">Fit</button>
+      <button type="button" aria-pressed="false">Check</button>
+    </div>
+    <canvas width="1455" height="252" role="img" aria-label="Two aligned recordings. A bright interval early in both traces is followed by a quieter stretch and several short bursts."></canvas>
+    <div class="times"><span>0 s</span><span>0.4</span><span>0.8</span><span>1.2</span><span>1.568 s</span></div>
+    <p role="status"></p>
+  </div>
+  <figcaption><span>Fig. 07</span> Frequency rises from 250 Hz to 3.25 kHz in each trace. Brighter cells mean more power on a shared log scale. <a data-film="10.2" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">Hear the Earth call at 00:10</a></figcaption>
+  <div class="links"><a href="../bands.json">Display values</a><a href="https://github.com/muratcankoylan/soundings/blob/main/walk/lab/missing.js">Channel display</a></div>
+</figure>
+</template>
+
+<template id="listening">
+<figure id="listening" class="listening">
+  <div>
+    <div class="instrument">
+      <div>
+        <h3>One clock, three instruments</h3>
+        <noscript>Enable JavaScript for the audio preview.</noscript>
+        <p>Pause mid-note and switch instruments with the arrows. When you press play again, the new instrument picks up where you left off.</p>
+      </div>
+      <div class="orbit" aria-hidden="true">
+        <div class="globe">
+          <canvas width="960" height="960" id="moon"></canvas>
+          <svg viewBox="-400 -400 800 800" class="chart">
+            <g stroke="currentColor" fill="none">
+              <circle r="302" opacity=".25"/>
+              <circle r="316" stroke-width="7" pathLength="360" stroke-dasharray=".12 .88" opacity=".44"/>
+              <circle r="319" stroke-width="14" pathLength="360" stroke-dasharray=".14 14.86" opacity=".7"/>
+              <path id="registration" d="M-14 -346H14M0 -360V-332M-14 346H14M0 360V332" stroke-opacity=".64"/>
+              <use href="#registration" transform="rotate(90)"/>
+              <g transform="rotate(-24)">
+                <path d="M-229 -79C-495 -78 -523 52 -284 83S391 135 438 21Q469 -46 241 -74" opacity=".25"/>
+                <path d="M-246 -75C-506 -53 -522 85 0 85S506 -53 246 -75" opacity=".65"/>
+                <path d="M-255 -57C-455 -36 -490 111 0 111S455 -36 255 -57" stroke-dasharray="2 5" opacity=".6"/>
+                <path id="wave" stroke-width="1.4" stroke="#ffb96c"/>
+                <g id="beacon"><circle r="19" fill="#ffc37b" opacity=".09"/><circle r="10" stroke="#ffcc84"/><circle r="5" fill="#ffbd70" stroke="none"/></g>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <section class="player" aria-label="Listen to the three instruments" hidden>
+      <button class="play" type="button" aria-label="Play preview">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 3.4v17.2L21 12z"/><path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+        </svg>
+      </button>
+      <div class="track" aria-live="polite">
+        <span id="counter">Instrument 01 / 03</span><strong id="name">Inclination</strong>
+      </div>
+      <input class="ruler" type="range" min="0" max="4800" value="0" step="10" aria-label="Preview position in milliseconds">
+      <span id="time">0.0 / 4.8 s</span>
+      <div class="choose">
+        <button aria-label="Previous instrument" id="previous" type="button">←</button>
+        <button aria-label="Next instrument" id="next" type="button">→</button>
+      </div>
+      <p role="status" id="error" hidden></p>
+    </section>
+  </div>
+  <figcaption><span>Fig. 08</span> The line around the Moon and the strip below it follow the same 4.8 seconds of music. Each mark spans 15 milliseconds. The browser draws the Moon and generates the sound.</figcaption>
+</figure>
+</template>

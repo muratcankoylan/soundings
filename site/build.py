@@ -57,14 +57,19 @@ def wall_map(report):
 
 def files():
     result = {}
-    for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js',
+    for name in ['index.html', 'mark.svg', 'index.js', 'listening.js', 'lunar.js', 'style.css', 'figures.js',
                  'film.js', 'film.css', 'dialogue.vtt', 'bands.json', 'layout.json', 'access.json']:
         result[name] = (SITE / name).read_bytes()
-    report = json.loads(result['layout.json'])
-    result['index.html'] = result['index.html'].replace(b'<!-- wall-map -->', wall_map(report).encode())
-    for name in ['paper.css', 'paper.js']:
+    # These three small tables also ship as downloads. Render from the same
+    # snapshot before the browser positions a bookmarked figure.
+    tables = {key: json.loads(result[key + '.json']) for key in ('layout', 'access', 'bands')}
+    report = tables['layout']
+    for name in ['paper.css', 'paper.js', 'figures.css']:
         result['paper/' + name] = (SITE / name).read_bytes()
-    result['paper/index.html'] = render((ROOT/'PAPER.md').read_text(encoding='utf-8')).encode()
+    paper = render((ROOT/'PAPER.md').read_text(encoding='utf-8'), tables)
+    if paper.count('<!-- wall-map -->') != 1:
+        raise ValueError('Expected a single wall map in the paper')
+    result['paper/index.html'] = paper.replace('<!-- wall-map -->', wall_map(report)).encode()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg',
@@ -106,6 +111,13 @@ def validate(assets):
         if name.endswith('.html'):
             pages[name] = Page()
             pages[name].feed(data.decode())
+    # Catch broken citations before releasing a renamed section or figure.
+    paper_ids = pages['paper/index.html'].ids
+    for doc in [*ROOT.glob('*.md'), ROOT/'docs/film.md']:
+        for anchor in re.findall(r'https://muratcankoylan\.github\.io/soundings/paper/#([\w-]+)',
+                                 doc.read_text(encoding='utf-8')):
+            if anchor not in paper_ids:
+                raise ValueError(f'Missing paper section #{anchor} in {doc.name}')
     for name, data in assets.items():
         if not data or b'127.0.0.1' in data or b'localhost:' in data or re.search(rb'/(Users|home|private)/', data):
             raise ValueError('Check build output ' + name)

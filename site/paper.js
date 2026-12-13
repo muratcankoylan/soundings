@@ -58,7 +58,7 @@ window.addEventListener('resize', requestHighlight)
 highlight()
 
 // The normal image link remains available without JS or native dialogs.
-const viewer = document.querySelector('dialog')
+const viewer = document.getElementById('diagram-viewer')
 const stage = document.getElementById('stage')
 const zoom = document.getElementById('zoom')
 const image = stage.querySelector('img')

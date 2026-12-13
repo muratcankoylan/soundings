@@ -192,38 +192,13 @@ function plotBands(data) {
   plot.hidden = false
 }
 
-async function show(path, render, id) {
-  try {
-    const response = await fetch(new URL(path, import.meta.url))
-    if (!response.ok) throw new Error('HTTP ' + response.status)
-    render(await response.json())
-  } catch (error) {
-    console.error('Could not load measurements', path, error)
-    const note = element('p', 'Interactive measurements unavailable. The main results are in the text.')
-    byId(id).append(note)
-  }
-}
-
 const frames = document.querySelectorAll('#alignment img')
 selectOne(document.querySelector('.frame-controls'), i => {
   frames.forEach((img,j) => { img.hidden = i !== j })
   byId('full-frame').href = frames[i].src
 })
-show('./layout.json', report => {
-  highlightWall(report.wall)
-  plotLayouts(report)
-}, 'comparison')
-show('./access.json', plotPairs, 'coverage')
-show('./bands.json', plotBands, 'signal')
-
-const links = [...document.querySelectorAll('.guide a[href^="#"]')]
-const sections = links.map(a => document.querySelector(a.hash))
-function markSection() {
-  const index = sections.findLastIndex(section => section.getBoundingClientRect().top < innerHeight * .32)
-  links.forEach((link, i) => {
-    if (i === Math.max(index,0)) link.setAttribute('aria-current','location')
-    else link.removeAttribute('aria-current')
-  })
-}
-markSection()
-document.addEventListener('scroll', markSection, {passive:true})
+const {layout, access, bands} = JSON.parse(byId('measurements').textContent)
+highlightWall(layout.wall)
+plotLayouts(layout)
+plotPairs(access)
+plotBands(bands)

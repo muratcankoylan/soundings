@@ -10,7 +10,7 @@ Walk with **W A S D** and drag to look around. Exhibits respond as you approach.
 
 The gallery holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
 
-[Try the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Explore the figures](https://muratcankoylan.github.io/soundings/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Architecture](#architecture) · [Run locally](CONTRIBUTING.md#build-the-website)
+[Project](https://muratcankoylan.github.io/soundings/) · [Paper and interactive figures](https://muratcankoylan.github.io/soundings/paper/) · [Listening room](https://muratcankoylan.github.io/soundings/demo/) · [Architecture](#architecture) · [Run locally](CONTRIBUTING.md#build-the-website)
 
 https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
@@ -44,7 +44,7 @@ We chose three examples for each of twelve subjects. Each photograph joined the 
 
 The film projects the image vectors onto three principal components that explain 41.5% of their variance. The lines connect neighbours in all 512 dimensions. How many stay close in the projection or on the walls?
 
-[![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. Frame 5931 kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/#wall)
+[![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. Frame 5931 kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/paper/#wall)
 
 | Layout | Closest neighbour retained | Share of top ten retained |
 | --- | ---: | ---: |
@@ -55,7 +55,7 @@ The film projects the image vectors onto three principal components that explain
 
 Each shuffle row averages 256 layouts. We measured agreement with CLIP’s image-only ranking. For 1,020 prints, several mounts tied for closest. Picking uniformly among them gives 23.3% in expectation, compared with 24.0% using the lower mount index.
 
-[Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) · [Calculation](layout_experiment.py) · [Measurements](site/layout.json)
+[Change the neighbourhood size](https://muratcankoylan.github.io/soundings/paper/#comparison) · [Calculation](layout_experiment.py) · [Measurements](site/layout.json)
 
 ## Where image similarity missed an overlap
 
@@ -69,9 +69,9 @@ We fitted a projective transform on 30 points. Of 191 new matches, **164** lined
 
 The original display cases made **192 of 516** verified pairs reachable with three companions per print. Offering the next frame on the same magazine added **102** pairs. Offering the top image and mixed matches after that added **four**.
 
-[![The cases reached 192 pairs. The next frame added 102. Both similarity rankings together added four more. 218 remained out of reach.](docs/access.svg)](https://muratcankoylan.github.io/soundings/#coverage)
+[![The cases reached 192 pairs. The next frame added 102. Both similarity rankings together added four more. 218 remained out of reach.](docs/access.svg)](https://muratcankoylan.github.io/soundings/paper/#coverage)
 
-A pair counts once if either print leads to the other. We deliberately tested consecutive exposures for overlap, which favours frame order. [Try all 16 combinations](https://muratcankoylan.github.io/soundings/#coverage).
+A pair counts once if either print leads to the other. We deliberately tested consecutive exposures for overlap, which favours frame order. [Try all 16 combinations](https://muratcankoylan.github.io/soundings/paper/#coverage).
 
 ## Can you hear the same words on another channel?
 
@@ -81,9 +81,9 @@ Stand beside a photograph of Earth taken on the way home and you hear a voice fr
 
 We searched 98 cuts for that line using 1.568 seconds of HR1.15. We estimated the delay on six alternating frequency bands and checked it on the other six.
 
-[![Two aligned twelve-band spectrograms. The uncaptioned recording HR2.28 has a held-out correlation of 0.836 with HR1.15.](https://github.com/user-attachments/assets/5b0ebe8e-2515-4d58-8550-32506612d482)](https://muratcankoylan.github.io/soundings/#radio)
+[![Two aligned twelve-band spectrograms. The uncaptioned recording HR2.28 has a held-out correlation of 0.836 with HR1.15.](https://github.com/user-attachments/assets/5b0ebe8e-2515-4d58-8550-32506612d482)](https://muratcankoylan.github.io/soundings/paper/#signal)
 
-HR2.28 had no machine caption. After breaking ties, it ranked **80th by text**, **eighth by sound** and **seventh by clock**. Two cuts were too short for sound matching. [See the ties and time-shifted controls](https://muratcankoylan.github.io/soundings/#radio).
+HR2.28 had no machine caption. After breaking ties, it ranked **80th by text**, **eighth by sound** and **seventh by clock**. Two cuts were too short for sound matching. [See the ties and time-shifted controls](https://muratcankoylan.github.io/soundings/paper/#radio).
 
 ## Run the listening room
 

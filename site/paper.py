@@ -1,14 +1,29 @@
 """Public reading edition. Embed only reviewed illustrations and derived charts."""
 from html import escape, unescape
+from pathlib import Path
 from subprocess import check_output
 from urllib.parse import urlsplit
+import json
 import re
 
 
 REPO = 'https://github.com/muratcankoylan/soundings'
 FIGURES = {
     'museum': ('01', '702', 'Floor plan', 'A print crosses the passage by its archive ID.'),
-    'access': ('02', '240', 'Pair coverage', 'The original case, then frame order, then two similarity rankings.'),
+    'access': ('06', '240', 'Pair coverage', 'The original case, then frame order, then two similarity rankings.'),
+}
+
+
+# Keep the long-form paper URLs on the sections and the old homepage URLs
+# on their headings. The interactive figures retain their original IDs.
+BOOKMARKS = {
+    'how-the-archive-became-a-room': 'layout',
+    'would-three-dimensions-work-better': 'projection',
+    'what-972-actually-measured': 'titles',
+    'what-the-next-frame-knew': 'pairs',
+    'what-did-the-walk-make-reachable': 'cases',
+    'hearing-a-line-the-caption-missed': 'radio',
+    'what-happens-when-the-film-changes': 'film',
 }
 
 
@@ -29,6 +44,9 @@ def external(match):
     parts = urlsplit(href)
     if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password:
         raise ValueError('Expected a public HTTPS citation')
+    if href in {'https://muratcankoylan.github.io/soundings/museum/',
+                'https://muratcankoylan.github.io/soundings/demo/'}:
+        return '<a href="../' + parts.path.split('/')[-2] + '/"'
     return '<a rel="noreferrer" href="' + escape(href, quote=True) + '"'
 
 
@@ -92,8 +110,17 @@ def title_split(source):
 </div>'''
 
 
-def render(source: str) -> str:
+def render(source: str, tables: dict) -> str:
+    measurements = json.dumps(tables, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
     split = title_split(source)
+    templates = Path(__file__).with_name('figures.html').read_text(encoding='utf-8')
+    figures = re.findall(r'<template id="([a-z]+)">(.*?)</template>', templates, re.S)
+    if [key for key, _ in figures] != ['wall', 'comparison', 'alignment', 'coverage', 'signal', 'listening']:
+        raise ValueError('Review the interactive figures')
+    # Keep raw HTML disabled in the Markdown. Insert the reviewed fragments
+    # only after validating its citations and static illustrations.
+    for key, _ in figures:
+        source = source.replace(f'<!-- {key} -->', f'FIGURE-{key}')
     source = source.replace('<!-- breakdown -->', 'TITLE-SPLIT')
     source = re.sub(r'^<!-- [a-z]+ -->\s*$', '', source, flags=re.M)
     body = check_output(['pandoc', '-f', 'gfm-raw_html', '-t', 'html5', '--wrap=none', '--section-divs'],
@@ -130,6 +157,16 @@ def render(source: str) -> str:
     body = body.replace('<section ', '</section>\n<section ', 1)
     for i, (key, name) in enumerate(sections, 1):
         body = body.replace(f'<h2>{name}</h2>',f'<h2><span aria-hidden="true">{i:02d}</span>{name}</h2>')
+    for section, bookmark in BOOKMARKS.items():
+        pattern = rf'(<section id="{section}" class="level[23]">\s*<h[23])>'
+        body, count = re.subn(pattern, rf'\1 id="{bookmark}">', body)
+        if count != 1:
+            raise ValueError(f'Missing destination for #{bookmark}')
+    for key, fragment in figures:
+        marker = f'<p>FIGURE-{key}</p>'
+        if body.count(marker) != 1 or f'<figure id="{key}"' not in fragment:
+            raise ValueError(f'Expected one place for figure {key}')
+        body = body.replace(marker, fragment.strip())
     display = title.replace('Earth?', '<em>Earth?</em>')
     edition = edition.removeprefix('Soundings · ').replace('Apollo 11', 'Apollo&nbsp;11')
     return f'''<!doctype html>
@@ -143,13 +180,19 @@ def render(source: str) -> str:
 <title>{title} · Soundings</title>
 <link rel="icon" href="../mark.svg">
 <link rel="stylesheet" href="./paper.css">
+<link rel="stylesheet" href="./figures.css">
+<link rel="stylesheet" href="../film.css">
 <script defer src="./paper.js"></script>
+<script type="application/json" id="measurements">{measurements}</script>
+<script type="module" src="../figures.js"></script>
+<script type="module" src="../listening.js"></script>
+<script type="module" src="../film.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#opening">Skip to the paper</a>
 <header class="mast">
 <a class="wordmark" href="../">Soundings</a>
-<nav aria-label="Project"><a href="../">Research note</a><a class="door" href="../museum/">Museum</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Project"><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
 <header class="lead">
@@ -162,8 +205,8 @@ def render(source: str) -> str:
 <article aria-label="Research paper"><section id="opening">{body}</article>
 </div>
 </main>
-<footer><a href="../">Research note</a><a class="door" href="../museum/">Museum</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
-<dialog aria-labelledby="view-title">
+<footer><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
+<dialog id="diagram-viewer" aria-labelledby="view-title">
 <div class="tools">
 <h2 id="view-title">Diagram</h2>
 <button type="button" id="zoom" aria-controls="stage">Zoom in</button>
