@@ -1,0 +1,83 @@
+{
+  "prints": 1361,
+  "geometry": {
+    "directed": 1032,
+    "starts": 270,
+    "pairs": 516
+  },
+  "mixed": {
+    "directed": 227,
+    "starts": 227,
+    "pairs": 156
+  },
+  "image": {
+    "directed": 160,
+    "starts": 160,
+    "pairs": 116
+  },
+  "next": {
+    "directed": 197,
+    "starts": 197,
+    "pairs": 197
+  },
+  "case": {
+    "directed": 276,
+    "starts": 237,
+    "pairs": 192
+  },
+  "mixed+image": {
+    "directed": 253,
+    "starts": 235,
+    "pairs": 175
+  },
+  "mixed+next": {
+    "directed": 362,
+    "starts": 249,
+    "pairs": 271
+  },
+  "mixed+case": {
+    "directed": 285,
+    "starts": 241,
+    "pairs": 199
+  },
+  "image+next": {
+    "directed": 318,
+    "starts": 236,
+    "pairs": 256
+  },
+  "image+case": {
+    "directed": 279,
+    "starts": 238,
+    "pairs": 194
+  },
+  "next+case": {
+    "directed": 402,
+    "starts": 253,
+    "pairs": 294
+  },
+  "mixed+image+next": {
+    "directed": 382,
+    "starts": 252,
+    "pairs": 280
+  },
+  "mixed+image+case": {
+    "directed": 285,
+    "starts": 241,
+    "pairs": 199
+  },
+  "mixed+next+case": {
+    "directed": 409,
+    "starts": 254,
+    "pairs": 298
+  },
+  "image+next+case": {
+    "directed": 404,
+    "starts": 253,
+    "pairs": 295
+  },
+  "mixed+image+next+case": {
+    "directed": 409,
+    "starts": 254,
+    "pairs": 298
+  }
+}

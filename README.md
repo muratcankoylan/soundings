@@ -1,12 +1,12 @@
 # Soundings
 
-[![A lunar print encircled by the waveform of the first instrument](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/)
+[![The gallery walls coloured by how many visual neighbours each print kept](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/)
 
-**[Enter the listening room](https://muratcankoylan.github.io/soundings/demo/)** · [Project site](https://muratcankoylan.github.io/soundings/) · [Read the paper online](https://muratcankoylan.github.io/soundings/paper/)
+**[Walking through an embedding space](https://muratcankoylan.github.io/soundings/)** · [Paper](https://muratcankoylan.github.io/soundings/paper/) · [Listening room](https://muratcankoylan.github.io/soundings/demo/)
 
-Walk up to a photograph. The voice you hear describes Earth. Was the speaker looking at what the photographer saw?
+Soundings is a spatial museum of Apollo 11. We used CLIP and catalogue text to arrange 1,361 photographs. For each print we asked how many of its ten closest visual neighbours ended up among its ten closest neighbours on the wall. The average was 2.46, down to 0.41 when we shuffled the prints within subjects.
 
-Soundings is a spatial museum about Apollo 11. Walking changes the question you can ask of a recording or a photograph. Take a print out of one room and compare it in another. Hold one second still and walk across the radio channels that carried it.
+The [interactive article](https://muratcankoylan.github.io/soundings/#comparison) lets you change the number of neighbours, compare two shuffle controls and check how many overlapping photographs you can find by following frame numbers. The [analysis](layout_experiment.py) starts with saved image vectors. The site reads the [resulting counts](site/layout.json).
 
 [Paper source](PAPER.md) · [Architecture and floor plan](ARCHITECTURE.md) · [What the data supports](DATA.md) · [Changes in 0.2](CHANGELOG.md)
 
@@ -49,7 +49,7 @@ The mixed rule reaches three starting prints but only two distinct pairs. In the
 
 ![Additional geometric pairs exposed by each choice](docs/access.svg)
 
-To run the NumPy scoring tests, install `requirements.txt` in a virtual environment and run `python3 -m unittest -v`. The complete replay test requires a [separate research packet](DATA.md) and reports a skip when it is absent. The installed results in the paper come from the Apollo collection. The small examples exercise the method independently.
+To run the NumPy scoring tests, install `requirements.txt` in a virtual environment and run `python3 -m unittest -v`. The two full replay tests require a [separate research packet](DATA.md) and skip when it is absent. The installed results in the paper come from the Apollo collection. The small examples exercise the method independently.
 
 ## Build the website
 
@@ -60,7 +60,7 @@ npm run pages
 python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
 ```
 
-Open [the local website](http://127.0.0.1:8080/). The [site builder](site/build.py) renders the paper from Markdown and stages only the public pages, generated demo, diagrams, licenses and required modules. GitHub Actions runs the tests and builds the site on pull requests. Changes to `main` deploy to Pages.
+Open [the local website](http://127.0.0.1:8080/). The [site builder](site/build.py) renders the paper from Markdown and stages only the public pages, figure measurements, generated demo, diagrams, licenses and required modules. GitHub Actions runs the tests and builds the site on pull requests. Changes to `main` deploy to Pages.
 
 ## Scope and reuse
 

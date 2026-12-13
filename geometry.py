@@ -25,15 +25,22 @@ def centre(i):
     return [8-z,y,3.6+x]
 
 
-def measure(image, choices):
+def neighbours(image, k):
+    """Rank images by print index and mounts by slot index for stable ties."""
     n = len(image)
     pos = np.array([centre(i) for i in range(n)])
     distance = np.linalg.norm(pos[:,None] - pos[None,:], axis=2).round(6)
     np.fill_diagonal(distance, np.inf)
     cost = -image
     np.fill_diagonal(cost, np.inf)
-    nearest = np.argsort(cost,kind="stable")[:,:10]
-    physical = np.argsort(distance,kind="stable")[:,:10]
+    nearest = np.argsort(cost,kind="stable")[:,:k]
+    physical = np.argsort(distance,kind="stable")[:,:k]
+    return distance, nearest, physical
+
+
+def measure(image, choices):
+    n = len(image)
+    distance, nearest, physical = neighbours(image, 10)
     hits = (nearest[:,:,None] == physical[:,None,:]).any(axis=2)
     edge = distance[np.arange(n),physical[:,-1]][:,None]
     tied = distance == edge

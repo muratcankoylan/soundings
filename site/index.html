@@ -4,101 +4,232 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a1112">
-<title>Soundings · A spatial museum of Apollo 11</title>
-<meta name="description" content="Walk through a listening room, hold a second of music still and compare it across three channels. A public study from Soundings, a spatial museum of Apollo 11.">
-<meta property="og:title" content="Soundings · A spatial museum of Apollo 11">
-<meta property="og:description" content="Can you walk from one sound to another without moving forward in time? Explore the listening room and the research behind it.">
+<title>Walking through an embedding space · Soundings</title>
+<meta name="description" content="We hung 1,361 Apollo 11 photographs using CLIP and their catalogue titles. How much of the model’s neighbourhood structure survived on the walls?">
+<meta property="og:title" content="Walking through an embedding space · Soundings">
+<meta property="og:description" content="Two photographs overlap. A model puts 258 others ahead of the match. What does it mean for two records to be close in the Apollo 11 archive?">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/cover.jpg">
-<meta property="og:image:alt" content="Soundings listening room invitation with a lunar print circled by a waveform">
+<meta property="og:image:alt" content="A map of the two gallery walls showing how many of each photograph’s ten nearest visual neighbours hang nearby">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
+<script type="module" src="./figures.js"></script>
 <script type="module" src="./index.js"></script>
 </head>
-<body>
-<a href="#main" class="skip">Skip to the listening room</a>
-<div class="sky">
+<body id="top">
+<a href="#main" class="skip">Skip to the article</a>
+<div class="mast">
   <canvas id="stars" aria-hidden="true"></canvas>
   <header class="wrap">
     <a class="brand" href="./"><img src="./mark.svg" width="42" height="42" alt="">Soundings</a>
     <nav aria-label="Main">
-      <a class="about" href="#museum">The museum</a>
+      <a class="enter" href="./demo/">Listening room</a>
       <a href="./paper/">Paper</a>
       <a href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
-  <main class="wrap" id="main">
-    <div class="orbit" aria-hidden="true">
-      <div class="globe">
-        <canvas width="960" height="960" id="moon"></canvas>
-        <svg viewBox="-400 -400 800 800" class="chart">
-          <g stroke="currentColor" fill="none">
-            <circle r="302" opacity=".25"/>
-            <circle r="316" stroke-width="7" pathLength="360" stroke-dasharray=".12 .88" opacity=".44"/>
-            <circle r="319" stroke-width="14" pathLength="360" stroke-dasharray=".14 14.86" opacity=".7"/>
-            <path id="registration" d="M-14 -346H14M0 -360V-332M-14 346H14M0 360V332" stroke-opacity=".64"/>
-            <use href="#registration" transform="rotate(90)"/>
-            <g transform="rotate(-24)">
-              <path d="M-229 -79C-495 -78 -523 52 -284 83S391 135 438 21Q469 -46 241 -74" opacity=".25"/>
-              <path d="M-246 -75C-506 -53 -522 85 0 85S506 -53 246 -75" opacity=".65"/>
-              <path d="M-255 -57C-455 -36 -490 111 0 111S455 -36 255 -57" stroke-dasharray="2 5" opacity=".6"/>
-              <path id="wave" stroke-width="1.4" stroke="#ffb96c"/>
-              <g id="beacon"><circle r="19" fill="#ffc37b" opacity=".09"/><circle r="10" stroke="#ffcc84"/><circle r="5" fill="#ffbd70" stroke="none"/></g>
-            </g>
-          </g>
-        </svg>
-      </div>
-    </div>
-    <section class="intro" aria-labelledby="title">
-      <p class="label"><span class="dot"></span>Apollo 11 <i></i> Spatial museum</p>
-      <h1 id="title">Soundings</h1>
-      <p class="dek">Hold one second of sound still. Walk between channels and hear what changes.</p>
-      <a class="enter" href="./demo/">Enter the listening room <span aria-hidden="true">→</span></a>
-      <p class="hint">A browser study with three original instruments</p>
-    </section>
-  </main>
-  <section class="player wrap" aria-label="Listen to the three instruments" hidden>
-    <button class="play" type="button" aria-label="Play preview">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M6.5 3.4v17.2L21 12z"/><path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
-      </svg>
-    </button>
-    <div class="track" aria-live="polite">
-      <span id="counter">Instrument 01 / 03</span><strong id="name">Inclination</strong>
-    </div>
-    <input class="ruler" type="range" min="0" max="4800" value="0" step="10" aria-label="Preview position in milliseconds">
-    <span id="time">0.0 / 4.8 s</span>
-    <div class="choose">
-      <button aria-label="Previous instrument" id="previous" type="button">←</button>
-      <button aria-label="Next instrument" id="next" type="button">→</button>
-    </div>
-    <p role="status" id="error" hidden></p>
-  </section>
 </div>
-<section id="museum" class="folio">
-  <div class="wrap">
-    <div class="foliohead label"><span>The installation</span><span>01 <i></i> 02</span></div>
-    <div class="body">
-      <h2>What did Houston hear?</h2>
-      <div>
-        <p>During the lunar descent, the crew reported the number <em>1202</em>. In the printed transcript, 23 seconds pass before Houston’s reply begins.</p>
-        <p>In Soundings, that interval becomes a passage. Step toward the wall to hold a second of tape. Move sideways to hear that instant from another desk.</p>
-        <p>The online listening room lets you try this with a new score. The full installation uses Apollo photographs, radio and film, which stay with the archive.</p>
-        <a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">Explore the architecture <span aria-hidden="true">↗</span></a>
-      </div>
-    </div>
-    <div class="foliohead label"><span>The research</span><span>02 <i></i> 02</span></div>
-    <div class="body">
-      <h2>What belongs beside a photograph of Earth?</h2>
-      <div>
-        <p>At the end of the gallery, a photograph of Earth hangs beside a voice describing it. The astronauts were descending when they spoke. They took the photograph on their way home.</p>
-        <p>The paper follows that pairing through the archive. It traces how image similarity, language, time and a curator’s choices each shape what a visitor encounters.</p>
-        <a href="./paper/">Read the paper <span aria-hidden="true">→</span></a>
-      </div>
+<main id="main">
+<article>
+  <div class="lead">
+    <div class="wrap">
+      <p class="label">Apollo 11 <i></i> Research note <time datetime="2026-12-12">12 December 2026</time></p>
+      <h1>Walking through an embedding space</h1>
+      <p class="dek">Look at the sliver of gold at the edge of Apollo 11 frame <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5930">5930</a>. In the next frame, <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5931">5931</a>, the camera has turned far enough to show the lunar module.</p>
+      <p class="dek">We used CLIP to rank the other 1,360 photographs in our gallery by how much they resemble 5930. Frame 5931 came in 259th. In Soundings, the virtual museum we built with those embeddings, the prints hang 7.87 metres apart.</p>
+      <figure id="wall">
+        <div class="wall-key"><span>Entrance</span><span>Along each wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
+        <!-- wall-map -->
+        <div class="legend" hidden>
+          <div id="bins" role="group" aria-label="Highlight prints by number of neighbours in common"></div>
+          <p id="selection" role="status"></p>
+        </div>
+        <figcaption><b>Fig. 1</b> Each square is a print. Its colour tells you how many of its ten closest neighbours in CLIP are also among its ten nearest neighbours on the wall. We flattened both walls to show the rows of prints. The large square at the end is a photograph of Earth.</figcaption>
+      </figure>
     </div>
   </div>
-</section>
+  <div class="paper">
+    <div class="reading wrap">
+      <aside class="guide">
+        <nav aria-label="Article sections">
+          <a href="#layout">The gallery</a>
+          <a href="#pairs">The next frame</a>
+          <a href="#titles">The catalogue</a>
+          <a href="#radio">The missing caption</a>
+          <a href="#film">The film reel</a>
+          <a href="#listening">The listening room</a>
+        </nav>
+      </aside>
+      <div class="column">
+        <section id="layout">
+          <h2>How much of the neighbourhood fits on the wall?</h2>
+          <p>Two pictures can overlap and look quite different. In one you can see the photographer’s shadow. In the other the lunar module draws your eye. Even if the model puts two pictures close together, we still have to find room for them on a wall.</p>
+          <p>CLIP represents each photograph as a point in a space with 512 dimensions. We call that representation an <em>embedding</em>. We rank two images as similar when their vectors point in nearly the same direction. How much of that ordering can we preserve in a room?</p>
+          <p>We picked three examples for each of twelve subjects. To arrange the prints we used both the images and their catalogue text. We assigned each remaining photograph to the subject of its closest example, then filled the walls one print at a time. Each choice depended mostly on the picture we’d just hung. A smaller term favoured pictures close to one of the three examples.</p>
+          <details class="method">
+            <summary>How we computed similarity</summary>
+            <p>We started with 1,436 records, including film stills and documents. We used <a href="https://proceedings.mlr.press/v139/radford21a.html">CLIP ViT-B/32</a> to encode each caption and, where available, the image. We added the unit vectors and normalized the sum. We also encoded the caption as a TF–IDF vector of two- to four-character fragments.</p>
+            <p class="equation">score = 0.77 × cosine(joint vectors)<br> + 0.23 × cosine(caption fragments)</p>
+            <p>Text enters both terms. To order a group, we reserved the three examples and started the search from the first. At each step we added 0.12 times the best score against a group example to the score against the previous choice. Documents had a time override. We kept the 1,361 photographs and put AS11-44-6674 on the end wall.</p>
+            <p><a href="https://github.com/muratcankoylan/soundings/blob/main/replay.py">Placement code</a> · <a href="./paper/#how-the-archive-became-a-room">Gallery construction</a></p>
+          </details>
+          <p>In the test we used only the image vectors. Of the ten pictures nearest to each print in that space, an average of <strong>2.46</strong> were also among its ten nearest neighbours in the room. For 5931, two pictures made both lists. For 179 prints, including 5930, the lists had nothing in common.</p>
+          <p>Perhaps all we did was put pictures of the same subject together. To check, we left each subject in its part of the gallery and shuffled the photographs within it. The average fell to <strong>0.41</strong>. When we shuffled across the whole gallery, it fell to <strong>0.07</strong>.</p>
+          <figure id="comparison">
+            <div class="control" hidden>
+              <label for="size">Nearest neighbours per print</label>
+              <select id="size"></select>
+            </div>
+            <div id="bars" aria-live="polite" aria-atomic="true">
+              <p>At ten neighbours, 24.6% of links survived in the gallery, 4.1% after shuffling within subjects and 0.7% after shuffling across the gallery.</p>
+            </div>
+            <figcaption><b>Fig. 2</b> We count each direction separately. Each shuffle bar shows the mean of 256 layouts. We kept the photograph of Earth at the end in both tests. Try 50 neighbours and watch how much the within-subject shuffle recovers.</figcaption>
+            <details class="notes">
+              <summary>Distances, ties and shuffle ranges</summary>
+              <p id="ranges"></p>
+              <p>We used straight-line distances between the centres of the mounts, rounded to a millionth of a metre. Ties go to the lower mount index. At ten neighbours, other ways of breaking ties could give between 3,333 and 3,357 matches. Ties matter especially at one neighbour, where many prints have equally close mounts above and below.</p>
+            </details>
+            <div class="links"><a href="./layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Shuffle code</a></div>
+          </figure>
+          <p>So the order within a subject matters. We can’t credit the whole difference to the rule for picking the next print. The shuffle also moved our hand-picked examples. And since CLIP helped arrange the gallery in the first place, this test tells us little about which pictures a visitor would put together.</p>
+        </section>
+        <section id="pairs">
+          <h2>What if we just turn the page?</h2>
+          <p>Frames 5930 and 5931 give us a way to ask a different question. Can we find two photographs that show some of the <em>same ground</em>?</p>
+          <p>Adding the catalogue text pushed 5931 down from 259th to 565th. Yet we could align the photographs. We fitted a projective transformation using 30 matching points. We then looked for features elsewhere in the two frames. Of 191 new correspondences, 164 lined up to within three pixels. Simply sliding one picture over the other lined up 40. <a href="./paper/#what-the-next-frame-knew">See the alignment test.</a></p>
+          <p>We had 516 pairs with geometric evidence of overlap. Only 270 prints occur in those pairs. In the museum each print has three companions, which you can inspect in its display case. Starting from either end of a pair, we could find 192 of the 516 that way.</p>
+          <p>What would we gain by adding a fourth choice, the next frame number on the same film magazine?</p>
+          <figure id="coverage">
+            <fieldset hidden>
+              <legend>Which choices can the visitor make?</legend>
+              <label><input type="checkbox" value="case" checked> Original three companions</label>
+              <label><input type="checkbox" value="next"> Next frame number</label>
+              <label><input type="checkbox" value="image"> Closest image in CLIP</label>
+              <label><input type="checkbox" value="mixed"> Closest image with caption</label>
+            </fieldset>
+            <div id="pairs-result" role="status"></div>
+            <figcaption><b>Fig. 3</b> A pair counts once, even when both directions work. One starting print can lead to several pairs. Try adding just the next frame, then both similarity rankings.</figcaption>
+            <div class="links"><a href="./access.json">All combinations</a><a href="https://github.com/muratcankoylan/soundings/blob/main/coverage_pairs.py">Counting code</a></div>
+          </figure>
+          <p>The next frame gave us <strong>102 more pairs</strong>, bringing the total to 294. Adding the top image and caption-assisted matches after that gave us four more. The original case already used both scores, so those two choices often led us back to pictures we could reach.</p>
+          <p>There’s a bias in this comparison. We’d already looked for overlaps between consecutive exposures when we assembled the test set. To estimate how many overlaps we missed, we’d need to examine a fresh sample of pairs.</p>
+        </section>
+        <section id="titles">
+          <h2>How a title picks a voice</h2>
+          <p>Walk up to the photograph of Earth at the end of the gallery and you might hear an astronaut say, <q>Got the Earth right out our front window.</q> The astronaut was descending to the Moon. The photograph was taken on the way home.</p>
+          <p>No model compared the sound of that sentence with the pixels in the photograph. We chose eleven radio passages, checked them against the transcript and wrote rules for matching them to catalogue titles. The Earth rule alone links 144 photographs to the same passage. It accepts “Earth” but excludes “burn for Earth.”</p>
+          <p>Then we tried using those themes to evaluate the embeddings. Of the 580 photographs with a radio theme, <strong>564 shared a theme with their first companion</strong>. That’s 97.2% agreement. Then we looked at the titles. In 496 of those matches the two titles were identical.</p>
+          <figure>
+            <table>
+              <caption>What happens when we exclude identical titles?</caption>
+              <thead><tr><th scope="col">How we picked the companion</th><th scope="col">Shared a theme</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Image and catalogue text</th><td>473 / 580</td></tr>
+                <tr><th scope="row">Image alone</th><td>332 / 580</td></tr>
+              </tbody>
+            </table>
+            <figcaption><b>Table 1</b> Both methods can choose from the same set of differently titled photographs across the gallery. The installed first companion can only come from the same subject, so its 97.2% belongs to a different comparison.</figcaption>
+          </figure>
+          <p>Text still helps predict which recording will play. We’re asking the model to recover a label we wrote using the very words we give it. To find out whether the crew were talking about the scene in a particular photograph, we’d need evidence independent of its title.</p>
+          <p class="links"><a href="./paper/#what-972-actually-measured">Title experiment</a><a href="./paper/#twenty-prints-two-voices">Why the voices repeated</a></p>
+        </section>
+        <section id="radio">
+          <h2>What did the caption miss?</h2>
+          <p>The Earth remark appears on <a href="https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313">page 311 of the transcript</a>. We can hear it on channel HR1.15. If several desks in Houston carried the same call, could we find another copy without knowing the words?</p>
+          <p>We took 1.568 seconds from HR1.15 and split the sound into twelve frequency bands. We used every other band to estimate the delay between two recordings. We held the delay fixed and checked the remaining six bands. For one cut, HR2.28, the correlation was 0.865 on the first six bands and 0.836 on the other six. We used the lower number to rank each cut.</p>
+          <figure>
+            <table>
+              <caption>One recording with no machine caption, HR2.28</caption>
+              <thead><tr><th scope="col">How we searched</th><th scope="col">Position</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Match the words</th><td>80th</td></tr>
+                <tr><th scope="row">Match the sound</th><td>8th</td></tr>
+                <tr><th scope="row">Use the clock alone</th><td>7th</td></tr>
+              </tbody>
+            </table>
+            <figcaption><b>Table 2</b> We started with 98 cuts around the call. Sorting a 33-way tie by recording ID put HR2.28 in 80th place. Two cuts were too short for the acoustic test. We ranked times by how close each cut’s midpoint fell to the printed time of 102:38:20. Three cuts tied for fifth. The tape clock is uncertain by ±2.5 seconds.</figcaption>
+          </figure>
+          <p>We could have found HR2.28 with the clock alone. The sound gave us a way to ask how often the same pattern turned up. Of the 96 cuts we could test, 34 cleared our threshold of 0.454, including the reference. The test also accepted 15 of 480 comparisons with recordings shifted away from the call. We can’t count the 34 matches as 34 independent voices.</p>
+          <p class="links"><a href="./paper/#hearing-a-line-the-caption-missed">Recording comparison</a><a href="https://github.com/muratcankoylan/soundings/blob/main/walk/lab/missing.js">Channel display</a></p>
+        </section>
+        <section id="film">
+          <h2>When the next shot wins</h2>
+          <p>We ran into the same question about sequence with the Apollo films. Given one shot, could we pick a better visual match than the next shot on the reel? For 22 starting shots we compared visual features averaged over nine frames. For another 29 we used nearby positions in an earlier layout, restricted to the same activity and event interval.</p>
+          <p>Before looking at the results, we decided that a match had to agree on three things we’d left out of the fit. One reviewer labelled the number of people, brightness and dominant hue in a single still from each shot.</p>
+          <p>Our first choices matched all three on <strong>13 of 51</strong> shots. The next shot on the reel matched on <strong>18 of 51</strong>. If we’d accepted two of the three labels, we’d have won, 45 to 42. We kept the original criterion and dropped the fitted choices. Neither test tells us much about motion.</p>
+          <p>In the museum, we can keep a call playing while the film changes. We chose those pairings by hand. We don’t have a verified mission time for each film frame, and putting the two streams together can make them seem synchronized.</p>
+        </section>
+        <section id="listening">
+          <h2>Holding a second still</h2>
+          <p>To check whether two desks carried the same words, you could walk from one desk to the other. There’s a problem with that experiment. By the time you reach the second desk, the words you wanted to compare have gone by.</p>
+          <p>So we let the listener stop the clock by walking close to the wall. In one recorded walk, the cursor stayed at +11.594 seconds across four desks and an individual channel. With the clock running, it advanced by 8.699 seconds.</p>
+        </section>
+      </div>
+    </div>
+    <figure class="listening">
+      <div class="wrap">
+        <div class="instrument">
+          <div>
+            <p class="label">Listening experiment</p>
+            <h3>One clock, three instruments</h3>
+            <p>Pause the score halfway through a note. Use the arrows to change instruments. The orange trace changes shape, but the dot stays at the same time.</p>
+            <p>In the <a href="./demo/">listening room</a>, walk over the second brass line to hold a second of sound. Move sideways to change instruments. Step back to let time run again.</p>
+          </div>
+          <div class="orbit" aria-hidden="true">
+            <div class="globe">
+              <canvas width="960" height="960" id="moon"></canvas>
+              <svg viewBox="-400 -400 800 800" class="chart">
+                <g stroke="currentColor" fill="none">
+                  <circle r="302" opacity=".25"/>
+                  <circle r="316" stroke-width="7" pathLength="360" stroke-dasharray=".12 .88" opacity=".44"/>
+                  <circle r="319" stroke-width="14" pathLength="360" stroke-dasharray=".14 14.86" opacity=".7"/>
+                  <path id="registration" d="M-14 -346H14M0 -360V-332M-14 346H14M0 360V332" stroke-opacity=".64"/>
+                  <use href="#registration" transform="rotate(90)"/>
+                  <g transform="rotate(-24)">
+                    <path d="M-229 -79C-495 -78 -523 52 -284 83S391 135 438 21Q469 -46 241 -74" opacity=".25"/>
+                    <path d="M-246 -75C-506 -53 -522 85 0 85S506 -53 246 -75" opacity=".65"/>
+                    <path d="M-255 -57C-455 -36 -490 111 0 111S455 -36 255 -57" stroke-dasharray="2 5" opacity=".6"/>
+                    <path id="wave" stroke-width="1.4" stroke="#ffb96c"/>
+                    <g id="beacon"><circle r="19" fill="#ffc37b" opacity=".09"/><circle r="10" stroke="#ffcc84"/><circle r="5" fill="#ffbd70" stroke="none"/></g>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <section class="player" aria-label="Listen to the three instruments" hidden>
+          <button class="play" type="button" aria-label="Play preview">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6.5 3.4v17.2L21 12z"/><path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+            </svg>
+          </button>
+          <div class="track" aria-live="polite">
+            <span id="counter">Instrument 01 / 03</span><strong id="name">Inclination</strong>
+          </div>
+          <input class="ruler" type="range" min="0" max="4800" value="0" step="10" aria-label="Preview position in milliseconds">
+          <span id="time">0.0 / 4.8 s</span>
+          <div class="choose">
+            <button aria-label="Previous instrument" id="previous" type="button">←</button>
+            <button aria-label="Next instrument" id="next" type="button">→</button>
+          </div>
+          <p role="status" id="error" hidden></p>
+        </section>
+      </div>
+      <figcaption class="wrap"><b>Fig. 4</b> The browser synthesizes this short score. The trace around the Moon and the strip below it show the same signal, measured in 15 ms windows. The room uses the museum’s movement and audio controls with this score in place of mission recordings.</figcaption>
+    </figure>
+    <div class="reading wrap ending">
+      <section class="column">
+        <h2>What would you remember?</h2>
+        <p>Imagine leaving the gallery after hearing the remark about Earth. Where was the spacecraft when the astronaut spoke? Where was it when the shutter opened?</p>
+        <p>We’d like to give half the visitors separate timelines for the voice and the picture, then ask both groups those questions after they leave. If the timelines help, more people should place the call on the descent and the photograph on the return trip. We haven’t run that experiment yet.</p>
+        <h3>Reproducing the comparisons</h3>
+        <p>The <a href="./paper/">paper</a> follows a single photograph through the rooms. The <a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">architecture notes</a> describe how we carry its identity between them. The figures here use saved measurements. The <a href="https://github.com/muratcankoylan/soundings/blob/main/DATA.md">code and small examples</a> run locally. Recomputing the archive results requires a separate research packet.</p>
+      </section>
+    </div>
+  </div>
+</article>
+</main>
 <footer><div class="wrap">
   <a class="brand" href="./"><img src="./mark.svg" alt="" width="34" height="34">Soundings</a>
   <span>Original code under the <a href="https://github.com/muratcankoylan/soundings/blob/main/LICENSE">MIT license</a></span>

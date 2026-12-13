@@ -19,6 +19,20 @@ The example's mixed ranking reaches **three directed links from three starts, co
 
 [coverage_pairs.py](coverage_pairs.py) compares choices with a fixed set of accepted links. It cannot discover a previously missed overlap or estimate how often a visitor notices one.
 
+## The two gallery experiments
+
+[Figure 1](https://muratcankoylan.github.io/soundings/#wall) draws a square for each mount. [layout.json](site/layout.json) stores the number of neighbours in common at each mount for *k* = 10, the locations of three examples and totals for five neighbourhood sizes. The first 680 values follow the first bank, then 680 on the other bank, then the single end mount. Each column holds eight photographs. The order alternates up and down the columns. Summing the counts gives 3,349 directed links. There are 179 zeros.
+
+For each print, rank the other prints by cosine similarity of their image-only CLIP vectors. Separately, rank the other mounts by Euclidean distance between their centres. [geometry.py](geometry.py) rounds distances in metres to six places. A tie goes to the lower print or mount index respectively. The score is the size of the intersection of the two top-*k* sets, summed over prints and divided by 1,361 × *k*. Nearest-neighbour relations can be asymmetric. A mutual link contributes twice.
+
+[Figure 2](https://muratcankoylan.github.io/soundings/#comparison) compares the installation to two ways of reassigning the photographs to the same mounts. Both leave AS11-44-6674 at the end. One permutes the other photographs within their assigned subjects, including the example prints. The other permutes them across the entire gallery. We used 256 draws for each condition with NumPy’s default generator seeded at 361. The file gives the mean, minimum and maximum **counts** for each. We reused each permutation across all five values of *k*. The main comparison uses ten neighbours, as in the paper.
+
+The ordering and the evaluation both depend on image features. This is a test of how well the physical layout preserves image similarity. It does not isolate one step in placement or measure visitor behaviour.
+
+[Figure 3](https://muratcankoylan.github.io/soundings/#coverage) uses [access.json](site/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second bar uses those 270 as its denominator.
+
+With NumPy installed, `python3 -B -m unittest -v test_layout` checks the calculation on four invented prints, including a permutation that gives a different answer when reversed. The full replay test compares every value in the figure data with a new run when the packet below is present.
+
 ## Optional research inputs
 
 The following paths describe a separate research packet. They are absent from a clean checkout. If you have that packet, place its `data/`, `walk/` and `tests/` entries at the corresponding paths in a disposable copy of this version. Keep them outside commits. They are sufficient to replay the analyses below. Running the full museum also requires the archive and its reader.
@@ -27,6 +41,7 @@ The following paths describe a separate research packet. They are absent from a 
 | --- | --- |
 | `data/pairs.json` | Run `python3 coverage_pairs.py data/pairs.json` to count access to 516 accepted pairs among 1,361 prints. |
 | `data/catalogue.json`, `data/features.npz` | Run `python3 replay.py --frame AS11-44-6674` with the pinned NumPy dependency to reconstruct placement and all 4,083 companion choices. |
+| `data/catalogue.json`, `data/features.npz` | Run `python3 -B layout_experiment.py --data data` to reconstruct the wall counts and both shuffle comparisons. |
 | `walk/comparison.json` | Holds the second and third choices per print for the museum client. The numerical replay independently derives them. |
 | `walk/programme.json`, `tests/archive.test.js` | Exercise the radio selector on the full candidate index using surrogate recording IDs. |
 | `data/evidence.json`, `tests/evidence.test.js` | Recheck the Earth call and film comparison from saved measurements. Run `npm test` for both additional test files when the packet is present. |

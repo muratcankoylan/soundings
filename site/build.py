@@ -2,6 +2,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
+import json
 import re
 
 from paper import render
@@ -10,10 +11,54 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 
 
+def wall_map(report):
+    """Flatten each wall along the direction of travel. Preserve the serpentine order."""
+    values = report['wall']
+    ten = next(row for row in report['results'] if row['k'] == 10)
+    if len(values) != 1361 or sum(values) != ten['installed'] or values.count(0) != 179:
+        raise ValueError('Check the gallery counts before publishing')
+    if report['examples'] != {'AS11-40-5930': 56, 'AS11-40-5931': 695, 'AS11-44-6674': 1360}:
+        raise ValueError('Check frame labels against new placement')
+    if max(values) != 7 or [values[i] for i in (56,695,1360)] != [0,2,0]:
+        raise ValueError('Update the legend and the three example counts')
+    paths = [[] for _ in range(8)]
+    markers = []
+    labels = set(report['examples'].values())
+    for slot, count in enumerate(values):
+        if type(count) is not int or not 0 <= count < len(paths):
+            raise ValueError('Invalid neighbour count')
+        side, index = divmod(slot, 680)
+        column, row = divmod(index, 8)
+        bay, col = divmod(column, 5)
+        x = 5 + bay * 60 + col * 11
+        y = 8 + side * 120 + (row if column % 2 else 7-row) * 11
+        size = 9
+        if slot == 1360:
+            x, y, size = 1056, 97, 27
+        paths[count].append(f'M{x} {y}h{size}v{size}h-{size}Z')
+        if slot in labels:
+            # Leaders sit outside the banks. Labels remain legible as the cells shrink.
+            markers.append(f'<rect x="{x-2}" y="{y-2}" width="{size+4}" height="{size+4}"/>')
+            if side < 2:
+                end = 219 if side else 0
+                markers.append(f'<path d="M{x+4.5} {y+size+2 if side else y-2}V{end}"/>')
+    cells = ''.join(f'<path data-count="{n}" fill="var(--c{n})" d="{"".join(p)}"/>'
+                    for n,p in enumerate(paths) if p)
+    return f'''<div class="wall-map">
+      <span class="first">5930</span><span class="second">5931</span><span class="end">6674</span>
+      <svg viewBox="0 0 1100 220" role="img" aria-label="Frame 5930 is high on the first wall with no matches. Frame 5931 is low on the opposite wall with two. Earth, frame 6674, has none.">
+        {cells}
+        <g stroke="#fff9e8" stroke-width="2.3" fill="none">{''.join(markers)}</g>
+      </svg>
+    </div>'''
+
+
 def files():
     result = {}
-    for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css']:
+    for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js', 'layout.json', 'access.json']:
         result[name] = (SITE / name).read_bytes()
+    report = json.loads(result['layout.json'])
+    result['index.html'] = result['index.html'].replace(b'<!-- wall-map -->', wall_map(report).encode())
     for name in ['paper.css', 'paper.js']:
         result['paper/' + name] = (SITE / name).read_bytes()
     result['paper/index.html'] = render((ROOT/'PAPER.md').read_text(encoding='utf-8')).encode()
@@ -48,18 +93,18 @@ class Page(HTMLParser):
 def validate(assets):
     """Reject missing assets and paths that would escape a project site."""
     base = 'https://example.org/soundings/'
+    pages = {}
+    for name, data in assets.items():
+        if name.endswith('.html'):
+            pages[name] = Page()
+            pages[name].feed(data.decode())
     for name, data in assets.items():
         if not data or b'127.0.0.1' in data or b'localhost:' in data or re.search(rb'/(Users|home|private)/', data):
             raise ValueError('Check build output ' + name)
-        if name.endswith('.html'):
-            page = Page()
-            page.feed(data.decode())
-            links = page.links
-            for link in links:
-                if link.startswith('#') and link[1:] not in page.ids:
-                    raise ValueError('Missing section ' + link)
+        if name in pages:
+            links = pages[name].links
         elif name.endswith('.js') and not name.startswith('vendor/'):
-            links = re.findall(r"""(?:from\s*|new URL\()['"]([^'"]+)['"]""",data.decode())
+            links = re.findall(r"""(?:^\s*import\s+[^\n]*?from\s*|new URL\()['"]([^'"]+)['"]""",data.decode(),re.M)
         else:
             continue
         for link in links:
@@ -71,6 +116,9 @@ def validate(assets):
                 path += 'index.html'
             if not target.startswith(base) or path not in assets:
                 raise ValueError(f'Check {link} in {name}')
+            fragment = urlsplit(target).fragment
+            if fragment and path in pages and fragment not in pages[path].ids:
+                raise ValueError(f'Missing section {link} in {name}')
 
 
 def build(output,write):

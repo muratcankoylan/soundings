@@ -27,7 +27,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest -v
 ```
 
-One placement test skips without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
+Two replay tests skip without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
 
 ## Review a change
 
