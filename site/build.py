@@ -112,7 +112,7 @@ def files():
     opening_room(result, vendor)
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
-        b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
+        b'<a class="museum" href="../museum/">Shadow preview \xe2\x86\x92</a>')
     validate(result)
     return result
 

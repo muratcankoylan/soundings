@@ -12,8 +12,8 @@
   body{background:#11100d;color:#fff9eb;font-family:Georgia,serif;margin:0}
   #room{display:block;width:100vw;height:100dvh}
   #room:focus-visible{outline:2px solid #ffda91;outline-offset:-4px}
-  header .museum{font:600 14px system-ui,sans-serif;padding:11px 16px;background:#f4c589;color:#091516;text-decoration:none;border-radius:3px}
-  header .museum:hover{background:#ffe3b7}
+  header .museum{font:14px system-ui,sans-serif;padding:13px 0;text-decoration:none}
+  header .museum:hover{text-decoration:underline}
   header,#walk{position:fixed;inset:0;pointer-events:none;padding:4vh 4vw}
   header,footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
   header{bottom:auto;z-index:1}
@@ -22,7 +22,7 @@
                radial-gradient(ellipse,transparent 54%,#08090859)}
   small{font:11px/1.6 ui-monospace,monospace;color:#e4bf8d;text-transform:uppercase;letter-spacing:.14em}
   h1,h2,p{font-weight:normal;margin:0}
-  h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em}
+  h1{font-size:18px;letter-spacing:-.04em}
   a{color:#f4cb90;text-underline-offset:.28em;pointer-events:auto}
   h1 a{display:inline-flex;align-items:center;min-height:44px;gap:.42em;color:inherit;text-decoration:none}
   h1 a span{font:normal .68em system-ui,sans-serif;color:#f4cb90}
@@ -53,7 +53,6 @@
   @media(max-height:440px){
     header,#walk{padding:2vh 4vw}
     footer{flex-direction:row}
-    h1{font-size:21px}
     p{font-size:15px}
     aside{font-size:11px}
   }
@@ -61,7 +60,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="title">Soundings</span><a id="exit" href="../" aria-label="Back to Soundings" hidden><span aria-hidden="true">←</span>Soundings</a></h1>
+  <h1><span id="title">Soundings</span><a id="exit" href="../" aria-label="Back to Soundings" hidden><span aria-hidden="true">←</span>Article</a></h1>
   <small>Listening study · generated sound</small>
 </header>
 <main>

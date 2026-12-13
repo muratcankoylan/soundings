@@ -1,8 +1,8 @@
 # Soundings
 
-[**Enter the museum →**](https://muratcankoylan.github.io/soundings/museum/)
+[**Visit Shadow · opening room preview →**](https://muratcankoylan.github.io/soundings/museum/)
 
-Walk up to the tape deck in *Shadow*, the opening room of Soundings. Listen for the word “shadow”. Step back and return to hear what the crew said 77 seconds later.
+The web preview includes one room. The [one-minute film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) visits the other galleries. Walk up to the tape deck in *Shadow*. Listen for the word “shadow”. Step back and return to hear what the crew said 77 seconds later.
 
 The full Apollo 11 installation holds 1,361 photographs. Two consecutive frames show the same patch of lunar ground. Why did a layout based on CLIP and catalogue text place them on opposite walls, **7.87 metres apart**?
 

@@ -23,15 +23,14 @@ a:hover{text-decoration-thickness:2px}
 .skip{position:fixed;left:1rem;top:-10rem;background:var(--paper);padding:1rem;z-index:3}
 .skip:focus{top:1rem}
 .mast,.mast nav,.wordmark,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:1.7rem}
-.mast{min-height:80px;border-bottom:1px solid var(--rule)}
+.mast{min-height:62px;border-bottom:1px solid var(--rule)}
 .mast a,footer a,.toc a{color:inherit;text-decoration:none}
 .mast a:hover,footer a:hover,.toc a:hover{color:var(--rust);text-decoration:underline}
-.mast nav,footer,.tools{font:.94rem/1.4 var(--sans)}
+.mast nav,footer,.tools{font:.875rem/1.4 var(--sans)}
 .mast nav{gap:clamp(22px,3vw,60px)}
 .mast nav a{padding:12px 0}
 .mast nav span,footer span{color:var(--rust)}
-.wordmark{font:1.69rem/1 var(--serif);letter-spacing:-.055em;gap:11px}
-.wordmark img{filter:brightness(.48) saturate(1.6)}
+.wordmark{min-height:44px;font:19px/1 var(--serif);letter-spacing:-.035em}
 .lead{display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:center;gap:4%;padding:clamp(2.4rem,5vw,4.6rem) 0;border-bottom:1px solid var(--ink)}
 .lead p,summary,figcaption span,article h2 span,#split-title,blockquote cite{
   color:var(--rust);font:500 .78rem/1.5 var(--mono);text-transform:uppercase;letter-spacing:.07em;
@@ -107,7 +106,6 @@ figcaption span{margin-right:.35rem;font-size:.72rem}
 figcaption strong{font-weight:600;color:var(--ink)}
 #sources{font-size:.89em;color:var(--quiet)}
 footer{margin:4rem 0 0;padding:1.75rem 0 3rem;border-top:1px solid}
-footer a:first-child{font:1.55rem/1 var(--serif);letter-spacing:-.04em}
 body:has(dialog[open]){overflow:hidden}
 dialog{width:fit-content;max-width:96vw;max-height:95vh;max-height:95dvh;padding:0;color:var(--ink);background:var(--paper);border:0;overflow:hidden}
 dialog::backdrop{background:rgb(8 15 12 / .88)}
@@ -136,11 +134,9 @@ button:hover{background:#e8e6dd}
 }
 @media (max-width:44rem){
   body{width:90%}
-  .mast{min-height:65px;gap:.5rem}
+  .mast{min-height:55px;gap:.5rem}
   .mast nav{font-size:.83rem;gap:1rem}
   .mast nav a:first-child{display:none}
-  .wordmark{font-size:1.5rem;gap:.4rem}
-  .wordmark img{width:30px;height:30px}
   .lead{display:block;padding:2rem 0 1.6rem}
   .journey{width:min(100%,19rem);margin:1.5rem auto 0}
   .lead p{font-size:.7rem;margin:0 0 1rem;letter-spacing:.052em}
@@ -166,7 +162,6 @@ button:hover{background:#e8e6dd}
 }
 @media(max-width:24rem){
   .mast nav{font-size:.76rem;gap:.6rem}
-  .wordmark{font-size:1.35rem}
   table{overflow-wrap:anywhere}
   td.record{white-space:normal;overflow-wrap:normal}
 }
@@ -189,10 +184,3 @@ button:hover{background:#e8e6dd}
   .split{print-color-adjust:exact}
   a{color:inherit}
 }
-
-a.door,.mast a.door,footer a.door{display:inline-flex;align-items:center;justify-content:space-between;gap:1.1em;color:var(--paper);background:var(--teal);border-radius:3px;font:600 15px/1.3 var(--sans);text-decoration:none;min-height:44px;padding:11px 15px}
-a.door span{color:inherit;font-size:1.2em}
-#opening a.door{min-height:64px;padding:17px 25px;font-size:19px;min-width:min(100%,295px)}
-a.door:hover,.mast a.door:hover,footer a.door:hover{color:white;background:var(--rust);text-decoration:none}
-@media(max-width:42rem){.mast a.door,footer a.door{padding:8px 10px;gap:.5em;font-size:13px}.mast nav a:last-child{display:none}}
-@media print{a.door{display:none}}

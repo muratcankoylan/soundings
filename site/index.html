@@ -23,11 +23,10 @@
 <a href="#main" class="skip">Skip to the article</a>
 <header>
   <div class="wrap">
-    <a class="brand" href="./"><img src="./mark.svg" width="38" height="38" alt="">Soundings</a>
+    <a class="brand" href="./">Soundings</a>
     <nav aria-label="Main">
       <a href="./paper/">Paper</a>
       <a class="enter" href="./demo/">Listening room</a>
-      <a class="door small" href="./museum/">Enter museum <span aria-hidden="true">→</span></a>
       <a class="repository" href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div>
@@ -37,18 +36,15 @@
   <div class="lead">
     <img class="gallery" src="./docs/cover.jpg" alt="Walls of photographs curve around the visitor. A photograph of Earth hangs at the far end." width="1600" height="800" fetchpriority="high">
     <div class="wrap">
-      <p class="label">Apollo 11 <i></i> Research note</p>
       <h1>A walk through <em>the Apollo 11 archive</em></h1>
-      <p class="dek">Soundings is a virtual museum I built from 1,361 photographs and recordings of the crew talking to Houston. Where you stop in the gallery determines which voices you hear.</p>
+      <p class="dek">I built a virtual museum from 1,361 photographs and recordings of the Apollo 11 crew talking to Houston. You can visit the opening room here. The film takes you through the other galleries.</p>
       <div id="tour">
-        <a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a>
+        <a class="door" href="./museum/">Enter Shadow <span aria-hidden="true">→</span></a>
         <a class="watch" data-film="0" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">
-        <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><circle cx="24" cy="24" r="22" stroke="currentColor" fill="none"/><path d="M20 16l12 8-12 8z" fill="currentColor"/></svg>
-        Watch the tour <span>01:00</span>
+          <svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg>
+          Watch the tour <span>01:00</span>
         </a>
       </div>
-      <p class="scope">Walk through Shadow, the opening room. The film takes you through the other galleries.</p>
-      <p class="plate">The Photographs <span>27.5 s</span></p>
     </div>
   </div>
   <div class="paper">
@@ -64,7 +60,7 @@
           <a href="#radio">One voice on two tapes</a>
           <a href="#film">The film reel</a>
           <a href="#listening">The listening room</a>
-          <a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a>
+          <a class="room-link" href="./museum/">Enter Shadow <span aria-hidden="true">→</span></a>
         </nav>
       </aside>
       <div class="column">
@@ -81,10 +77,9 @@
             <img src="./docs/alignment.jpg" loading="lazy" width="1280" height="640" alt="The joined surface with the seam preserved. Gold marks identify matching points." hidden>
             <figcaption><b>Fig. 1</b> Two consecutive exposures from the same roll of film. The gold circles in the aligned view mark points in both pictures. <a id="full-frame" href="./docs/frames.jpg">Full size</a> · <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4" data-film="31">Watch them line up at 00:31</a></figcaption>
           </figure>
-          <p>That sliver is part of the lunar module. Switch to <strong>Aligned frames</strong> and you can follow the ground from one picture into the other. In the gallery the two prints hang on opposite walls, <strong>7.87&nbsp;metres apart</strong>.</p>
+          <p>That sliver is part of the lunar module. Switch to <strong>Aligned frames</strong> and you can follow the ground from one picture into the other. In the photo gallery the two prints hang on opposite walls, <strong>7.87&nbsp;metres apart</strong>.</p>
           <p>I used an image search model called CLIP to find pictures that looked like the one on the left, <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5930">frame 5930</a>. The next exposure, <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5931">5931</a>, came in <strong>259th</strong>. Adding the catalogue text pushed it down to <strong>565th</strong>.</p>
           <p>A shadow and a spacecraft look quite different. But if I’m curious about that sliver of gold, 5931 is exactly the photograph I want to see.</p>
-          <p class="visit"><a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a> <span>In Shadow, turn left to see the two frames and right to see where they overlap.</span></p>
           <details class="notes overlap">
             <summary>How much of the ground lines up?</summary>
             <p>A projective transform fitted to 30 matching points brought 164 of 191 new matches within three pixels. Sliding one image over the other without changing the perspective aligned 40. The original matches covered only <a href="./paper/#what-the-next-frame-knew">5.8% of one frame</a>, so the seam stays visible.</p>
@@ -214,7 +209,7 @@
             <summary>How often did other recordings match?</summary>
             <p>The search uses the lower of the two correlations. Of 96 clips, 34 cleared the threshold of 0.454, including the original. Of 480 clips from other times, 15 also passed. Twelve of those matches clustered in the same two seconds, so they may be copies of a single exchange.</p>
           </details>
-          <p class="visit"><a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a> <span>Walk up to the tape deck, listen, then step back and return. The second call came 77 seconds after the first.</span></p>
+          <p class="visit">Try the <a href="./museum/">tape deck in <em>Shadow</em></a>. Walk up to it, listen, then step back and return. The two lines are 77 seconds apart in the transcript.</p>
           <p class="links"><a href="./paper/#hearing-a-line-the-caption-missed">Recording comparison</a><a href="./bands.json">Display values</a><a href="https://github.com/muratcankoylan/soundings/blob/main/walk/lab/missing.js">Channel display</a></p>
         </section>
         <section id="film">
@@ -292,7 +287,6 @@
         <h2>Back at the photograph of Earth</h2>
         <p>Which way was the spacecraft heading when the astronaut spoke about Earth? And when the crew took the photograph?</p>
         <p>I’d like to show half the visitors separate timelines for the recording and the photograph, then ask both groups those two questions. I don’t yet know whether seeing the dates would help people keep the two moments apart.</p>
-        <p class="visit"><a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a> <span>Explore Shadow with a keyboard and mouse or a touch screen.</span></p>
         <h3>Checking the results</h3>
         <p>The charts use saved results. You can <a href="https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout">repeat the pair count on four example prints</a>. Rebuilding the full gallery requires a separate research packet.</p>
         <p class="links"><a href="./paper/">Paper</a><a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">Architecture</a><a href="https://github.com/muratcankoylan/soundings/blob/main/DATA.md">Data and methods</a></p>
@@ -309,8 +303,7 @@
 </article>
 </main>
 <footer><div class="wrap">
-  <a class="brand" href="./"><img src="./mark.svg" alt="" width="34" height="34">Soundings</a>
-  <a class="door small" href="./museum/">Enter museum <span aria-hidden="true">→</span></a>
+  <a href="./museum/">Enter Shadow <span aria-hidden="true">→</span></a>
   <span>Original code under the <a href="https://github.com/muratcankoylan/soundings/blob/main/LICENSE">MIT license</a></span>
   <a href="https://github.com/muratcankoylan/soundings">Source on GitHub ↗</a>
 </div></footer>

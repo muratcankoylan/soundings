@@ -24,7 +24,7 @@ function screen(link, start) {
   dialog.setAttribute('aria-labelledby', 'film-title')
   dialog.innerHTML = `
     <div class="film-heading">
-      <h2 id="film-title">Soundings</h2><span>Apollo 11 · 01:00</span>
+      <h2 id="film-title">Museum tour</h2><span>01:00</span>
       <button type="button" data-film-close autofocus aria-label="Close film">Close</button>
     </div>
     <video id="film-player" controls playsinline aria-label="A walk through the Apollo 11 museum">
@@ -41,7 +41,7 @@ function screen(link, start) {
     <div class="film-credits">
       <span>NASA audio digitized by UT Dallas · Music by Soundings</span>
       <a href="https://github.com/muratcankoylan/soundings/blob/main/docs/film.md#credits">Credits</a>
-      <a class="film-entry" href="./museum/">Enter the museum →</a>
+      <a class="film-entry" href="./museum/">Enter Shadow</a>
       <a class="film-download" download>Download MP4</a>
       <a href="https://github.com/muratcankoylan/soundings#readme">Watch on GitHub</a>
     </div>`
