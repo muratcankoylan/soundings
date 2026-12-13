@@ -1,39 +1,81 @@
 # Soundings
 
-**[Read the experiment](https://muratcankoylan.github.io/soundings/)** · [Enter the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Download the one-minute film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4)
+Soundings is a walkable museum of Apollo 11. We used CLIP and catalogue text to arrange 1,361 photographs. Two consecutive frames show the same patch of lunar ground. They hang on opposite walls, **7.87 metres apart**.
 
-Soundings is a virtual museum of Apollo 11. We arranged 1,361 photographs using CLIP and catalogue text.
+[Try the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Explore the figures](https://muratcankoylan.github.io/soundings/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Architecture](#architecture) · [Run locally](#run-the-listening-room)
 
-Frames 5930 and 5931 overlap. CLIP ranked 258 other photographs closer to 5930. Adding catalogue text dropped 5931 to 565th. On the walls, the two prints hang **7.87 metres apart**.
+https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
-[![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. The next frame kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/#wall)
+*One minute inside the museum.* Watch the photographs move from the point cloud to the walls at **00:22.5**. The two frames line up at **00:34**.
 
-## What did the walls preserve?
+[Download 1080p · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p with credits · 30 MB ZIP](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [English captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and sources](docs/film.md)
 
-We found each print’s ten nearest neighbours in CLIP’s 512-dimensional image space. How many stayed in its top ten on the wall?
+## Architecture
 
-| Where we measured distance | Share of the original ten neighbours retained |
-| --- | ---: |
-| Three principal components of the image vectors | 28.6% |
-| Mounts in the museum | 24.6% |
-| Same walls, shuffled within each subject | 4.1% |
-| Same walls, shuffled across subjects | 0.74% |
+Lift **AS11-37-5491** in *The Photographs* and cross *Shadow*. At the table in *Investigations*, the same print stays on the left. A step sideways changes its companion.
 
-With **one neighbour**, the walls kept 24.0% of links and the projection kept 11.2%. [Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) · [Calculation](layout_experiment.py)
+[![Floor plan of the four exits from Shadow and the five steps that carry a selection through a doorway.](docs/museum.svg)](ARCHITECTURE.md)
 
-CLIP helped arrange the prints. We haven’t tested how visitors would group them.
+The [museum client](walk/walk.js) shares one Three.js scene, camera and Web Audio clock across the rooms. Entering *Investigations* interrupts the [six-chapter story](walk/programme.js). The browser keeps your chapter and recent listening history.
 
-## Watch the walk
+| When | What happens |
+| --- | --- |
+| Before the walk | The installation prepares rankings and radio schedules. Given the [research packet](DATA.md), [replay.py](replay.py) checks 1,361 positions and 4,083 companion choices. |
+| At the doorway | [thread.js](walk/thread.js) carries the print’s archive ID. The [table](walk/lab/shelves.js) looks up the next frame, closest image, closest image with text or a verified overlap. |
+| While you listen | [The time wall](walk/lab/seconds.js) holds one second while you move across four desks and 52 recording paths. The [scheduler](walk/lab/audio.js) ignores clips that finish loading after you leave. |
 
-[1080p film · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p screening ZIP · 30 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [Captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and credits](docs/film.md)
+The [public demo](demo/README.md) uses the same [movement](walk/body.js) and [proximity](walk/proximity.js) code with generated prints and music. The [full museum](ARCHITECTURE.md) requires a separate archive reader and collection.
 
-At **00:22.5**, the photographs move into place. At **00:31**, follow the right edge of 5930 as the frames align.
+## Which neighbours stayed together?
+
+We chose three examples for each of twelve subjects. Each photograph joined the subject of its closest example. The [placement score](replay.py) combines two cosine similarities. Joint CLIP ViT-B/32 image and caption vectors contribute **77%**, TF–IDF caption fragments **23%**.
+
+[![A projection of the 1,361 image vectors with Earth, a lunar crater and a lunar surface photograph marked.](https://github.com/user-attachments/assets/ba0b5edf-b69f-4783-a02d-817b99244b8f)](https://muratcankoylan.github.io/soundings/paper/#how-the-archive-became-a-room)
+
+The film projects the image vectors onto three principal components that explain 41.5% of their variance. The lines connect neighbours in all 512 dimensions. How many stay close in the projection or on the walls?
+
+[![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. Frame 5931 kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/#wall)
+
+| Layout | Closest neighbour retained | Share of top ten retained |
+| --- | ---: | ---: |
+| Gallery walls | **24.0%** | 24.6% |
+| Three principal components | 11.2% | **28.6%** |
+| Shuffled within subjects | 0.63% | 4.1% |
+| Shuffled across subjects | 0.07% | 0.74% |
+
+Each shuffle row averages 256 layouts. We measured agreement with CLIP’s image-only ranking. How visitors group these photographs remains an open question.
+
+[Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) · [Calculation](layout_experiment.py) · [Measurements](site/layout.json)
+
+## Where image similarity missed an overlap
+
+Given frame **5930**, CLIP ranked **5931** 259th. Adding catalogue text dropped it to 565th. The gold circles mark points the two photographs share.
+
+[![Frames 5930 and 5931 aligned across a visible seam. Matching points cluster near the lunar module.](https://github.com/user-attachments/assets/0c8bf735-aa91-4fa9-a570-a3de6e1fda60)](https://muratcankoylan.github.io/soundings/paper/#what-the-next-frame-knew)
+
+We fitted a projective transform on 30 points. Of 191 new matches, **164** lined up within three pixels, compared with **40** for translation alone. The original matches covered only 5.8% of one frame.
+
+The original display cases made **192 of 516** verified pairs reachable with three companions per print. Offering the next frame on the same magazine added **102** pairs. Offering the top image and mixed matches after that added **four**.
+
+[![The cases reached 192 pairs. The next frame added 102. Both similarity rankings together added four more. 218 remained out of reach.](docs/access.svg)](https://muratcankoylan.github.io/soundings/#coverage)
+
+A pair counts once if either print leads to the other. We deliberately tested consecutive exposures for overlap, which favours frame order. [Try all 16 combinations](https://muratcankoylan.github.io/soundings/#coverage).
+
+## Can you hear the same words on another channel?
+
+Stand beside a photograph of Earth taken on the way home and you hear a voice from the lunar descent. The [catalogue title](https://muratcankoylan.github.io/soundings/paper/#what-972-actually-measured) linked the two.
+
+> Got the Earth right out our front window.
+
+We searched 98 cuts for that line using 1.568 seconds of HR1.15. We estimated the delay on six alternating frequency bands and checked it on the other six.
+
+[![Two aligned twelve-band spectrograms. The uncaptioned recording HR2.28 has a held-out correlation of 0.836 with HR1.15.](https://github.com/user-attachments/assets/5b0ebe8e-2515-4d58-8550-32506612d482)](https://muratcankoylan.github.io/soundings/#radio)
+
+HR2.28 had no machine caption. After breaking ties, it ranked **80th by text**, **eighth by sound** and **seventh by clock**. Two cuts were too short for sound matching. [See the ties and time-shifted controls](https://muratcankoylan.github.io/soundings/#radio).
 
 ## Run the listening room
 
-In the [public room](https://muratcankoylan.github.io/soundings/demo/), walk forward (**W**) to hold one second of music. Move sideways (**A/D**) to hear it on another instrument. Step back (**S**) to resume. On phones, drag on the left to move and on the right to look.
-
-To run it locally, use Node.js 22 or later and a browser with WebGL 2 and Web Audio.
+Use Node.js 22 or later and a browser with WebGL 2 and Web Audio.
 
 ```sh
 npm ci --ignore-scripts
@@ -41,14 +83,12 @@ npm test
 npm start
 ```
 
-Open [the demo](http://127.0.0.1:8077/demo/). It [generates three prints and a score](demo/README.md) locally. The [full museum](walk/) requires a separate archive and services.
+Open [the local room](http://127.0.0.1:8077/demo/). Walk forward (**W**) past the second brass line. Move sideways (**A/D**) to hear the same second on another instrument. Step back (**S**) to resume. On phones, drag on the left to move and on the right to look.
 
-## Check the experiments
+To check how pairs are counted, run `python3 coverage_pairs.py` with Python 3.11. The [four-print example](examples/pairs.json) yields three directed matches covering two pairs under the mixed score.
 
-- [Photograph pairs](https://muratcankoylan.github.io/soundings/#coverage) · Adding the next frame made 294 of 516 overlapping pairs reachable, up from 192. Run `python3 coverage_pairs.py` on [four example prints](examples/pairs.json).
-- [Radio search](https://muratcankoylan.github.io/soundings/#radio) · An uncaptioned clip ranked eighth by sound and seventh by clock.
-- [Gallery layout](DATA.md) · [Published counts](site/layout.json) and [tests](CONTRIBUTING.md#check-a-numerical-change). The [full replay](replay.py) needs a separate feature packet.
+[Full replay requirements](DATA.md) · [Tests](CONTRIBUTING.md#check-a-numerical-change) · [Build the site](CONTRIBUTING.md#build-the-website) · [Changelog](CHANGELOG.md)
 
-[Architecture and floor plan](ARCHITECTURE.md) · [Paper source](PAPER.md) · [Build the site](CONTRIBUTING.md#build-the-website) · [Changelog](CHANGELOG.md)
+Film stills from *Soundings*. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center. [Full credits](docs/film.md#credits)
 
-The [MIT license](LICENSE) covers the original software. The paper, research data, film, captions and third-party materials have separate terms. See [data provenance](DATA.md) and [film credits](docs/film.md).
+The [MIT license](LICENSE) covers original software. The [paper](PAPER.md), research data, film, captions and third-party materials have [separate terms](DATA.md).
