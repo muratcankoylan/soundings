@@ -2,30 +2,21 @@
 
 [Download the 1080p film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [English subtitles](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [720p screening package](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip)
 
-The film runs one minute. We recorded a walk through the Apollo 11 installation and used the underlying measurements to show how we arranged the photographs. The eight radio excerpts are continuous within each cut. We shortened the time between them.
-
-At 16 seconds, listen for “1202.” Houston’s reply comes just over four seconds later in the film. In the printed mission record, the calls are **23 seconds apart**. In Soundings, you can hold one of those seconds still and walk from desk to desk to hear what each recorder picked up.
-
-At 31 seconds we reach frames 5930 and 5931. Look at the small piece of the lunar module in the upper right of 5930. In 5931 it fills the centre of the picture. We can fit the ground in one frame to the ground in the other. Why did we hang the prints almost eight metres apart?
+One minute inside Soundings. We shortened the gaps between eight Apollo 11 radio excerpts. Each excerpt plays continuously.
 
 ## Reading the film
 
-**00:12.5 · A second recording.** The Earth remark you just heard came from HR1.15. Below it is [HR2.28, a recording with no machine caption](https://archive.org/download/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav). Each row shows how power in one frequency band changes over 1.568 seconds. We used six alternating bands to find a delay, then checked the other six at that delay. Their correlation was 0.836. HR2.28 ranked eighth of 96 by sound. The clock alone put it seventh after breaking a tie. The sweep traces the two recorded signals in slow motion. Only HR1.15 is in the mix here. [Compare the search methods.](https://muratcankoylan.github.io/soundings/#radio)
-
-**00:22.5 · The photographs.** Each of the 1,361 prints starts at a point computed from its 512-dimensional CLIP image vector. The three principal components in view capture 41.5% of the variance. Some prints look close together from this angle and lie far apart in the full space. We used the full vectors to draw the neighbour links. The motion to the walls follows each print to its actual position in the museum.
-
-**00:25 · Placing a print.** We picked three examples for each of twelve subjects. The score gives 77% weight to the cosine similarity of the joint CLIP vectors and 23% to the cosine similarity of the captions’ TF–IDF vectors. Caption text enters both terms. Within each subject we scored candidates against the previous choice and added 0.12 times the best score against an example. [Reconstruct the order.](https://github.com/muratcankoylan/soundings/blob/main/replay.py)
-
-**00:27.5 · The walk.** For each print, we took its ten nearest neighbours by image alone. How many were among its ten nearest physical neighbours? Across all prints we counted 3,349 of 13,610 links, or 24.6%. Shuffling the prints within subjects 256 times gave a mean of 4.1%. CLIP also helped place the prints, so this comparison leaves open what visitors would group together. [Change the number of neighbours.](https://muratcankoylan.github.io/soundings/#comparison)
-
-**00:31 · The next frame.** Of the other 1,360 pictures, 5931 ranked 259th for 5930 by image alone. Adding the caption dropped it to 565th. Watch what happens when the seam moves at 34 seconds. We used 30 of the 41 original matches to fit a projective transformation and set 11 aside. Of 191 new matches from a second detector, 164 lined up within three pixels. A simple translation aligned 40. This pair illustrates how visual similarity can miss a physical overlap. [Inspect the test.](https://muratcankoylan.github.io/soundings/#pairs)
-
-## Four views from the walk
-
-- **00:05–00:08** · Approach the astronaut in AS11-40-5903 and follow the brass lens to the reflection in the visor.
-- **00:08–00:10.5** · Follow the bank of flight controllers down The Descent. The Earth is visible above the far horizon.
-- **00:15.5–00:17** · Look up at the Investigations sign between the illuminated receivers. The cut takes us into the 1202 passage.
-- **00:51.5–00:54** · The moving projection plays Reel 10, Shot 06 above the open transcript as Houston asks for a picture. The projected film and mission radio have independent clocks.
+| Time | What to look for |
+| --- | --- |
+| 00:05 | The brass lens enlarges the reflection in the visor of AS11-40-5903. |
+| 00:08 | Look past the flight controllers in *The Descent* to see Earth. |
+| 00:12.5 | You heard HR1.15. The lower trace shows [HR2.28](https://archive.org/download/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav/A11_T885_HR2U_CH28_19-10-57_03-10-57-2015-09-21Recording.wav), an uncaptioned cut. We aligned 1.568 seconds on six frequency bands and checked the other six. [The correlation was 0.836.](https://muratcankoylan.github.io/soundings/#radio) |
+| 00:16 | Under the *Investigations* sign, listen for “1202.” Houston replies four seconds later in the edit. The transcript puts them **23 seconds apart**. |
+| 00:22.5 | The cloud shows three principal components of 1,361 image vectors, accounting for 41.5% of the variance. The lines connect neighbours in all 512 dimensions. |
+| 00:25 | Each print moves to its mount. [The placement score](https://github.com/muratcankoylan/soundings/blob/main/replay.py) combines 77% joint CLIP similarity and 23% caption TF–IDF similarity. Both use text. |
+| 00:27.5 | The walls kept 24.6% of the top ten links. Shuffling within subjects kept 4.1%. [Vary the neighbourhood size.](https://muratcankoylan.github.io/soundings/#comparison) |
+| 00:31 | Frame 5931 ranked 259th for 5930 by image and 565th with text. At 34 seconds the seam reveals [the shared ground](https://muratcankoylan.github.io/soundings/#pairs). |
+| 00:51.5 | Reel 10, shot 06 plays above the transcript. Film and radio run on separate clocks. |
 
 ## Credits
 
