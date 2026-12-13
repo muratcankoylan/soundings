@@ -38,6 +38,11 @@
       <h1>Walking through an embedding space</h1>
       <p class="dek">Look at the sliver of gold at the edge of Apollo 11 frame <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5930">5930</a>. In the next frame, <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5931">5931</a>, the camera has turned far enough to show the lunar module.</p>
       <p class="dek">We used CLIP to rank the other 1,360 photographs in our gallery by how much they resemble 5930. Frame 5931 came in 259th. In Soundings, the virtual museum we built with those embeddings, the prints hang 7.87 metres apart.</p>
+      <p class="links movie">
+        <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">One-minute film · 1080p · 89 MB</a>
+        <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip">720p with credits · 30 MB ZIP</a>
+        <a href="https://github.com/muratcankoylan/soundings/blob/main/docs/film.md">Film notes</a>
+      </p>
       <figure id="wall">
         <div class="wall-key"><span>Entrance</span><span>Along each wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
         <!-- wall-map -->
@@ -76,23 +81,26 @@
           </details>
           <p>In the test we used only the image vectors. Of the ten pictures nearest to each print in that space, an average of <strong>2.46</strong> were also among its ten nearest neighbours in the room. For 5931, two pictures made both lists. For 179 prints, including 5930, the lists had nothing in common.</p>
           <p>Perhaps all we did was put pictures of the same subject together. To check, we left each subject in its part of the gallery and shuffled the photographs within it. The average fell to <strong>0.41</strong>. When we shuffled across the whole gallery, it fell to <strong>0.07</strong>.</p>
+          <p>What if we had left the photographs floating in space? We took the three principal components that explain the most variation in the image vectors. Together they account for 41.5% of the variance. To see which pictures stayed close, we measured the straight-line distances between points in that cloud.</p>
           <figure id="comparison">
             <div class="control" hidden>
               <label for="size">Nearest neighbours per print</label>
               <select id="size"></select>
             </div>
             <div id="bars" aria-live="polite" aria-atomic="true">
-              <p>At ten neighbours, 24.6% of links survived in the gallery, 4.1% after shuffling within subjects and 0.7% after shuffling across the gallery.</p>
+              <p>At ten neighbours, 24.6% of links survived on the gallery walls and 28.6% in the three-dimensional projection. Shuffling within subjects preserved 4.1% on average, and shuffling across the gallery preserved 0.74%.</p>
             </div>
-            <figcaption><b>Fig. 2</b> We count each direction separately. Each shuffle bar shows the mean of 256 layouts. We kept the photograph of Earth at the end in both tests. Try 50 neighbours and watch how much the within-subject shuffle recovers.</figcaption>
+            <figcaption><b>Fig. 2</b> Each bar shows how many neighbours from the original 512 dimensions stay nearby. At ten neighbours, the projection keeps more of them than the walls do. What happens if you keep only the closest one?</figcaption>
             <details class="notes">
               <summary>Distances, ties and shuffle ranges</summary>
               <p id="ranges"></p>
+              <p>Both shuffles leave the photograph of Earth on the end wall. The bars give the mean over 256 layouts. For the projection we centred the unit image vectors before fitting PCA and kept the axes at their original scales. We measured distances before applying a camera angle.</p>
               <p>We used straight-line distances between the centres of the mounts, rounded to a millionth of a metre. Ties go to the lower mount index. At ten neighbours, other ways of breaking ties could give between 3,333 and 3,357 matches. Ties matter especially at one neighbour, where many prints have equally close mounts above and below.</p>
             </details>
-            <div class="links"><a href="./layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Shuffle code</a></div>
+            <div class="links"><a href="./layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Projection and shuffle code</a></div>
           </figure>
-          <p>So the order within a subject matters. We can’t credit the whole difference to the rule for picking the next print. The shuffle also moved our hand-picked examples. And since CLIP helped arrange the gallery in the first place, this test tells us little about which pictures a visitor would put together.</p>
+          <p>At one neighbour the walls keep 24.0% of the links and the projection keeps 11.2%. We gave the closest pictures a particular advantage on the wall. Each time we picked a print, we used its similarity to the print we had just placed.</p>
+          <p>How much did that rule help? The comparison with the within-subject shuffle leaves some room for doubt. The shuffle also moved our hand-picked examples. And since CLIP helped arrange the gallery in the first place, this test tells us little about which pictures a visitor would put together.</p>
         </section>
         <section id="pairs">
           <h2>What if we just turn the page?</h2>

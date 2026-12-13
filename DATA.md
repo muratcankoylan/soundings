@@ -2,6 +2,8 @@
 
 The [listening room](demo/README.md) generates three prints and a score in the browser. It needs no archive, model weights or credentials. The [museum client](walk/) retains source identifiers, editorial cues, desk names and integrity hashes. The public package excludes the Apollo media, transcript scans, archive service and full research tables.
 
+The [research film](docs/film.md) and the credited screening package are separate downloads on the [0.3.0 release](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0). They show edited excerpts from the installation. The underlying recordings and scans stay out of the checkout.
+
 The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
 
 ## What you can count from a clean checkout
@@ -27,6 +29,8 @@ For each print, rank the other prints by cosine similarity of their image-only C
 
 [Figure 2](https://muratcankoylan.github.io/soundings/#comparison) compares the installation to two ways of reassigning the photographs to the same mounts. Both leave AS11-44-6674 at the end. One permutes the other photographs within their assigned subjects, including the example prints. The other permutes them across the entire gallery. We used 256 draws for each condition with NumPy’s default generator seeded at 361. The file gives the mean, minimum and maximum **counts** for each. We reused each permutation across all five values of *k*. The main comparison uses ten neighbours, as in the paper.
 
+The film shows a second arrangement. We normalized the 512 coordinates of each image to unit length, subtracted the across-image mean and kept the three leading principal components. We kept their relative scales. The axes explain 23.70%, 11.22% and 6.57% of the variance. To measure neighbourhoods, we ranked the other points by Euclidean distance in that 3D space before the camera projection. The same index rule breaks ties. At ten neighbours, 3,889 of 13,610 directed links survived. The JSON field `projection.retained` gives those counts by neighbourhood size. `projection.variance` gives fractions of total centred variance.
+
 The ordering and the evaluation both depend on image features. This is a test of how well the physical layout preserves image similarity. It does not isolate one step in placement or measure visitor behaviour.
 
 [Figure 3](https://muratcankoylan.github.io/soundings/#coverage) uses [access.json](site/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second bar uses those 270 as its denominator.
@@ -41,7 +45,7 @@ The following paths describe a separate research packet. They are absent from a 
 | --- | --- |
 | `data/pairs.json` | Run `python3 coverage_pairs.py data/pairs.json` to count access to 516 accepted pairs among 1,361 prints. |
 | `data/catalogue.json`, `data/features.npz` | Run `python3 replay.py --frame AS11-44-6674` with the pinned NumPy dependency to reconstruct placement and all 4,083 companion choices. |
-| `data/catalogue.json`, `data/features.npz` | Run `python3 -B layout_experiment.py --data data` to reconstruct the wall counts and both shuffle comparisons. |
+| `data/catalogue.json`, `data/features.npz` | Run `python3 -B layout_experiment.py --data data` to reconstruct the wall counts, PCA comparison and both shuffle controls. |
 | `walk/comparison.json` | Holds the second and third choices per print for the museum client. The numerical replay independently derives them. |
 | `walk/programme.json`, `tests/archive.test.js` | Exercise the radio selector on the full candidate index using surrogate recording IDs. |
 | `data/evidence.json`, `tests/evidence.test.js` | Recheck the Earth call and film comparison from saved measurements. Run `npm test` for both additional test files when the packet is present. |

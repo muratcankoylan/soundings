@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0) · Walking through an embedding space
+
+- The [one-minute film](docs/film.md) follows a radio call across two recordings, moves the image vectors to their mounts and aligns two overlapping frames. The 1080p MP4, English subtitles and credited 720p screening ZIP are release assets.
+- [The article](https://muratcankoylan.github.io/soundings/) compares the gallery with a three-dimensional PCA projection and two shuffles at five neighbourhood sizes. A second figure lets readers change which rules expose overlapping photographs.
+- [The layout experiment](layout_experiment.py) and [published counts](site/layout.json) separate explained variance from neighbour retention. The [paper](PAPER.md) reports how the comparison reverses for the closest neighbour.
+- The Pages workflow now runs the public Python tests alongside the browser logic tests. Full replay still needs the separate research inputs.
+
 ## 0.2.0
 
 - The [website](https://muratcankoylan.github.io/soundings/) offers a playable score, a walkable room and a reading edition with two expandable diagrams.

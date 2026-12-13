@@ -38,7 +38,8 @@ function plotLayouts(report) {
     const row = report.results.find(item => item.k === Number(size.value))
     bars.replaceChildren()
     for (const [label, hits] of [
-      ['Installed order', row.installed],
+      ['Gallery walls', row.installed],
+      ['Three-dimensional PCA', report.projection.retained[row.k]],
       ['Shuffled within subjects', row.within.mean],
       ['Shuffled across the gallery', row.free.mean],
     ]) {
@@ -48,7 +49,7 @@ function plotLayouts(report) {
       const score = document.createElement('strong')
       score.textContent = percent(fraction)
       const meter = document.createElement('meter')
-      meter.max = .30
+      meter.max = .50
       meter.value = fraction
       meter.setAttribute('aria-hidden', 'true')
       line.append(score, meter)
@@ -57,14 +58,15 @@ function plotLayouts(report) {
     const scale = document.createElement('div')
     scale.className = 'scale'
     scale.setAttribute('aria-hidden','true')
-    for (const tick of ['0%', '10%', '20%', '30%']) {
+    for (const tick of ['0%', '10%', '20%', '30%', '40%', '50%']) {
       const text = document.createElement('span')
       text.textContent = tick
       scale.append(text)
     }
     const detail = document.createElement('p')
-    detail.textContent = format(row.installed) + ' of ' + format(row.links)
-      + ' links survive in the installed order.'
+    detail.textContent = 'Of ' + format(row.links) + ' directed links, '
+      + format(row.installed) + ' survive on the walls and '
+      + format(report.projection.retained[row.k]) + ' in the projection.'
     bars.append(scale, detail)
     const range = data => format(data.low) + '–' + format(data.high)
     byId('ranges').textContent = 'At k = ' + row.k + ', the observed counts were '

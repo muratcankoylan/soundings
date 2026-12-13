@@ -1,4 +1,4 @@
-"""How much image neighbourhood structure survives two shuffles of the gallery?"""
+"""Compare image neighbours with a gallery, shuffled walls and a three-axis PCA view."""
 import argparse
 import hashlib
 import json
@@ -65,6 +65,32 @@ def compare(image, groups, sizes=(1, 5, 10, 20, 50), draws=256, seed=361):
     return report
 
 
+def projection(vectors, sizes):
+    """Compare distances in the film's 3D cloud with full image cosine ranks."""
+    x = np.asarray(vectors, dtype=np.float64)
+    require(x.ndim == 2 and min(x.shape) >= 3, 'expected a matrix with at least three axes')
+    n, dims = x.shape
+    require(len(sizes) and 0 < min(sizes) <= max(sizes) < n, 'projection cutoffs')
+    norm = np.linalg.norm(x, axis=1, keepdims=True)
+    require(np.isfinite(norm).all() and (norm > 0).all(), 'invalid image vector')
+    unit = x / norm
+    centred = unit - unit.mean(axis=0)
+    eig, basis = np.linalg.eigh(centred.T @ centred)
+    require(eig.sum() > 0 and (unit != unit[0]).any(), 'constant image vectors')
+    # Keep axis scales. Unit-normalizing again would change the distances in the cloud.
+    xyz = centred @ basis[:, -3:]
+    distance = np.linalg.norm(xyz[:, None] - xyz[None, :], axis=2)
+
+    def nearest(cost):
+        np.fill_diagonal(cost, np.inf)
+        return np.argsort(cost, kind='stable')[:, :max(sizes)]
+
+    rank = image_ranks(nearest(-(unit @ unit.T)))
+    counts = retained(rank, nearest(distance), np.arange(n), sizes)
+    return dict(dimensions=dims, variance=(eig[-3:][::-1] / eig.sum()).round(8).tolist(),
+                retained={str(k): count for k, count in zip(sizes, counts)})
+
+
 def run(directory):
     meta = json.loads((directory / 'catalogue.json').read_text(encoding='utf-8'))
     features = directory / 'features.npz'
@@ -73,7 +99,10 @@ def run(directory):
     rows = meta['prints']
     require(len(rows) == 1361 and rows[-1]['frame'] == 'AS11-44-6674', 'unexpected gallery')
     with np.load(features, allow_pickle=False) as arrays:
-        result = compare(cosine(arrays['image']), np.array([row['group'] for row in rows]))
+        vectors = arrays['image']
+        require(vectors.shape == (len(rows), 512), 'unexpected image dimensions')
+        result = compare(cosine(vectors), np.array([row['group'] for row in rows]))
+        result['projection'] = projection(vectors, [row['k'] for row in result['results']])
     result['examples'] = {row['frame']: i for i, row in enumerate(rows)
                           if row['frame'] in ('AS11-40-5930', 'AS11-40-5931', 'AS11-44-6674')}
     require(len(result['examples']) == 3, 'missing example')

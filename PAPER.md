@@ -62,6 +62,10 @@ Each unpinned picture joined the group of its closest landmark. Documents had a 
 
 **What survived?** I compared each print’s ten closest images by image-only cosine with its ten nearest mounts. Just 3,349 of 13,610 directed links survived, or 24.6%. For 179 prints the two lists had nothing in common.
 
+For the [film](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md), I wanted to show the points before they became a room. The first three principal components of the centred unit image vectors accounted for 41.5% of the variance. I checked how many of the same ten neighbours stayed close in that view, using straight-line distance before applying the camera angle. The answer was 3,889 of 13,610 links, or 28.6%.
+
+When I kept only the single closest image, the order reversed. The wall kept 326 of 1,361 links (24.0%) and the projection kept 153 (11.2%). The choice of the previous print mattered in building the wall. PCA had no such instruction. You can [vary the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) to see how the two change.
+
 The visitor can reach across that gap without walking it. Median distances to the three companions are 45 cm, 5.89 m and 13.12 m, respectively.
 
 ## What 97.2% actually measured

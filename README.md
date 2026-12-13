@@ -1,18 +1,39 @@
 # Soundings
 
-[![The gallery walls coloured by how many visual neighbours each print kept](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/)
+**[Read the experiment](https://muratcankoylan.github.io/soundings/)** · [Enter the listening room](https://muratcankoylan.github.io/soundings/demo/) · [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Download the one-minute film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4)
 
-**[Walking through an embedding space](https://muratcankoylan.github.io/soundings/)** · [Paper](https://muratcankoylan.github.io/soundings/paper/) · [Listening room](https://muratcankoylan.github.io/soundings/demo/)
+We built a museum around 1,361 photographs from Apollo 11. We wanted to know what it would feel like to walk through an embedding space. The first surprise was how far we had to walk to find the next frame.
 
-Soundings is a spatial museum of Apollo 11. We used CLIP and catalogue text to arrange 1,361 photographs. For each print we asked how many of its ten closest visual neighbours ended up among its ten closest neighbours on the wall. The average was 2.46, down to 0.41 when we shuffled the prints within subjects.
+In frame 5930, a sliver of the lunar module appears at the edge of the photograph. In 5931, it fills the centre. The two pictures overlap. CLIP ranked 258 other pictures ahead of 5931. Adding the catalogue text pushed it down to 565th. We hung the two prints **7.87 metres apart**.
 
-The [interactive article](https://muratcankoylan.github.io/soundings/#comparison) lets you change the number of neighbours, compare two shuffle controls and check how many overlapping photographs you can find by following frame numbers. The [analysis](layout_experiment.py) starts with saved image vectors. The site reads the [resulting counts](site/layout.json).
+[![The gallery seen from above. Frame 5930 kept none of its ten closest visual neighbours. The next frame kept two.](docs/gallery.svg)](https://muratcankoylan.github.io/soundings/#wall)
 
-[Paper source](PAPER.md) · [Architecture and floor plan](ARCHITECTURE.md) · [What the data supports](DATA.md) · [Changes in 0.2](CHANGELOG.md)
+## What did the walls preserve?
 
-## Try the listening room
+For each photograph we made a list of its ten closest neighbours using the full 512-dimensional image vectors. Then we asked how many of those neighbours we could still find by measuring distances in three dimensions.
 
-Use Node.js 22 or later, npm and a browser with WebGL 2 and Web Audio.
+| Where we measured distance | Share of the original ten neighbours retained |
+| --- | ---: |
+| Three principal components of the image vectors | 28.6% |
+| Mounts in the museum | 24.6% |
+| Same walls, shuffled within each subject | 4.1% |
+| Same walls, shuffled across subjects | 0.74% |
+
+The answer changes if you care about just the **closest** photograph. The walls kept 24.0% of those links and the projection kept 11.2%. [Change the number of neighbours](https://muratcankoylan.github.io/soundings/#comparison) or [inspect the calculation](layout_experiment.py).
+
+We used CLIP to help arrange the prints. These numbers measure how much of that ordering survived. Whether visitors would put the same pictures together is an open question.
+
+## Watch the walk
+
+[1080p film · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p screening ZIP · 30 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [Captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and credits](docs/film.md)
+
+At **00:10**, listen for the remark about Earth. Two seconds later, watch the pattern reappear on a channel with no machine caption. At **00:22.5**, the photographs move from the projection to their places in the gallery. At **00:31**, watch the right edge of frame 5930 as the two pictures slide into alignment.
+
+## Run the listening room
+
+The [public room](https://muratcankoylan.github.io/soundings/demo/) runs in a browser. Walk forward with **W** until the music holds one second. Cross to another print with **A** or **D**. The instrument changes while the second stays fixed. Step back with **S** to resume. On a phone, drag on the left to move and on the right to look.
+
+To run it locally, use Node.js 22 or later and a browser with WebGL 2 and Web Audio.
 
 ```sh
 npm ci --ignore-scripts
@@ -20,50 +41,14 @@ npm test
 npm start
 ```
 
-Open [the listening room](http://127.0.0.1:8077/demo/). Walk forward with **W** until the cursor stops. Cross to a different print with **A** or **D**. Listen for the same second on another instrument. Step back with **S** to release it. Drag to turn. On a phone, use the left side to move and the right to look.
+Open [localhost on port 8077](http://127.0.0.1:8077/demo/). The [demo](demo/README.md) generates three prints and a score in the browser. It shares the museum’s movement and audio controls. The [full museum client](walk/) needs a separate collection and local archive services.
 
-The [example](demo/README.md) makes its three prints and score in the browser. The camera, proximity and gain controls come from the museum. After installation it needs no network service, API key or microphone. To use another port run `npm start -- 8080`.
+## Check the experiments
 
-## Inside the installation
+- **[Photograph pairs](https://muratcankoylan.github.io/soundings/#coverage)** · Of 516 pairs with geometric evidence of overlap, the original cases exposed 192. Adding the next frame number brought the count to 294. Run `python3 coverage_pairs.py` on [four invented prints](examples/pairs.json) to see how we count a pair just once.
+- **[Radio search](https://muratcankoylan.github.io/soundings/#radio)** · We matched an uncaptioned recording using six frequency bands and checked the delay on the other six. The clock alone ranked this recording one place higher.
+- **[Gallery layout](DATA.md)** · The public [counts](site/layout.json) include five neighbourhood sizes and two shuffle controls. The [placement replay](replay.py) requires a separate feature packet. The [test instructions](CONTRIBUTING.md#check-a-numerical-change) cover both cases.
 
-![Floor plan and shared visitor state](docs/museum.svg)
+[Architecture and floor plan](ARCHITECTURE.md) · [Paper source](PAPER.md) · [Build the site](CONTRIBUTING.md#build-the-website) · [Changelog](CHANGELOG.md)
 
-The [museum source](walk/) includes the original rooms and the three investigations. It expects a separate archive installation with verified scans, audio, film, generated tables and local query services. The example above is the runnable public experience. The full collection and services stay outside this repository.
-
-In the full installation, press **Escape** for **Infographics**. At a comparison wall or with an active print or tape, press **I** and open the related figure. It opens in a separate tab so the museum keeps your place. The illustrated edition and mission media stay with the installation. The diagrams in this repository open directly as [floor plan](docs/museum.svg) and [pair counts](docs/access.svg).
-
-- [The route through Shadow](walk/museum.js) connects one player and one camera to the exhibits. [Record identity](walk/thread.js) keeps the same exposure or radio cut across rooms.
-- [Twenty-three seconds](walk/lab/seconds.js) holds the tape clock while the listener changes channels. [The missing voice](walk/lab/missing.js) compares the caption, time and sound of a single recording.
-- [The comparison table](walk/lab/shelves.js) changes which photograph appears beside the original. [The seam](walk/lab/panorama.js) shows where two exposures overlap.
-
-## Reproduce the counting method
-
-With Python 3.11 or later, try the four invented prints in [the example data](examples/pairs.json). No packages are needed.
-
-```sh
-python3 coverage_pairs.py
-python3 -m unittest test_pairs
-```
-
-The mixed rule reaches three starting prints but only two distinct pairs. In the full gallery we used the same distinction to ask what a visitor could find after walking out of the original case with one exposure.
-
-![Additional geometric pairs exposed by each choice](docs/access.svg)
-
-To run the NumPy scoring tests, install `requirements.txt` in a virtual environment and run `python3 -m unittest -v`. The two full replay tests require a [separate research packet](DATA.md) and skip when it is absent. The installed results in the paper come from the Apollo collection. The small examples exercise the method independently.
-
-## Build the website
-
-Install the locked Node dependencies above, Python 3.11 or later and Pandoc. Then run
-
-```sh
-npm run pages
-python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
-```
-
-Open [the local website](http://127.0.0.1:8080/). The [site builder](site/build.py) renders the paper from Markdown and stages only the public pages, figure measurements, generated demo, diagrams, licenses and required modules. GitHub Actions runs the tests and builds the site on pull requests. Changes to `main` deploy to Pages.
-
-## Scope and reuse
-
-The [MIT license](LICENSE) covers original code. The paper, research measurements, mission records and third-party dependencies are outside that grant. The client retains identifiers, cue descriptions, source credits and checksums. It contains no mission media, feature archive or model weights. The package is marked private to prevent accidental npm publication.
-
-See [Contributing](CONTRIBUTING.md) for the test and review workflow.
+The [MIT license](LICENSE) covers the original software. The paper, research data, film, captions and third-party materials have separate terms. See [data provenance](DATA.md) and [film credits](docs/film.md).

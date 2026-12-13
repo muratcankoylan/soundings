@@ -13,11 +13,11 @@ The plan faces the passage after a half turn from the starting view. The three c
 | Part | Responsibility |
 | --- | --- |
 | [Public demo](demo/README.md) | Run `npm start` after installing dependencies. Walk closer to hold a generated sound and sideways to compare channels beside procedural prints. |
-| [Museum browser source](walk/walk.js) | Shows the integrated rooms from 449 with the source links added in 450. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
+| [Museum browser source](walk/walk.js) | Connects the galleries through Shadow and opens the relevant source figure from each exhibit. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
 | Installation build | Joins the prepared collection, feature tables, media digests and source ledger. Produces the room manifests, ranked comparisons and radio schedules. |
 | Local archive reader | Serves those manifests, original scans, film, audio and Three.js. It also handles the original rooms’ typed and spoken queries. |
 
-The last two rows describe the private installation. The 57 exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The export also omits lighting corrections, film segment tables and the recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
+The last two rows describe the private installation. The exported client files retain shot cue identifiers, desk names, anchors and integrity hashes. Three.js resolves through npm. The reader must supply `comparison.json`, `programme.json` and the archive. The export also omits lighting corrections, film segment tables and the recorded example path. [Numerical replay](replay.py) requires a [separate research packet](DATA.md).
 
 ## One step through a doorway
 
@@ -34,11 +34,17 @@ The last two rows describe the private installation. The 57 exported client file
 | [Twenty-three seconds](walk/lab/seconds.js) | A second of mission time once the visitor steps close | Sideways travel selects a desk, then individual paths at closer range. The four desks give way to a bank of 52 paths. The 23-second printed exchange has a three-second tape tail. |
 | [Photograph table](walk/lab/shelves.js) | A selected exposure | The companion changes with local feature matches, next frame number, image rank or mixed rank. Crossing the brass line on the way back releases the print. |
 
-The installation computes photograph rankings before the walk. Its mixed score adds 0.77 times the cosine similarity of joint image and caption vectors to 0.23 times the cosine similarity of lexical vectors. Image-only ranking uses a separate projection of the pixels. A projected overlap in [panorama.js](walk/lab/panorama.js) depends on matched points. A high cosine score alone cannot establish overlap.
+The installation computes photograph rankings before the walk. Its mixed score adds 0.77 times the cosine similarity of joint image and caption vectors to 0.23 times the cosine similarity of lexical vectors. Image-only ranking uses the full 512-dimensional CLIP image vectors. A projected overlap in [panorama.js](walk/lab/panorama.js) depends on matched points. A high cosine score alone cannot establish overlap.
 
 The original room uses reviewed subjects to [link photographs to radio](walk/contact.js). The projector can change shots while a call continues. Neither event establishes that a photograph, film frame and voice share a timestamp.
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
+
+## From image vectors to three dimensions
+
+[The layout experiment](layout_experiment.py) makes two independent comparisons against the same image-only ranking. In the gallery it uses [mount centres in metres](geometry.py). In the film’s point cloud it uses Euclidean distances along three principal axes fitted to centred unit vectors. Projecting onto three axes changes which photographs appear close. We draw the links using the full vectors, then move the photographs from the cloud to their installed positions.
+
+The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall from those counts. [The figures](site/figures.js) read the two files when a reader changes a control. The website never fetches an embedding or a mission tape.
 
 ## Public website
 
@@ -50,7 +56,7 @@ The original room uses reviewed subjects to [link photographs to radio](walk/con
 
 The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `/paper/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
-Opening the figure leaves the paused scene in its tab. The local edition serves a self-contained paper, a PDF and a separate captioned trailer. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
+Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). GitHub Releases hosts the public film separately from the source and the static site. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
 
 ## Integrity, interruption and replay
 

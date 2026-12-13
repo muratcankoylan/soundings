@@ -6,6 +6,8 @@ __pycache__/
 .env*
 data/
 walk/*.json
+/tests/archive.test.js
+/tests/evidence.test.js
 *.npz
 *.zip
 *.mp4

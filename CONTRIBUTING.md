@@ -18,7 +18,7 @@ The [demo](demo/README.md) shares movement, proximity and level logic with the [
 
 ## Check a numerical change
 
-[The pair counter](coverage_pairs.py) uses only the Python standard library. For all public Python tests, use Python 3.11 and the pinned NumPy version.
+[The pair counter](coverage_pairs.py) uses only the Python standard library. For all public Python tests, use Python 3.11 or 3.12 and the pinned NumPy version.
 
 ```sh
 python3 coverage_pairs.py
@@ -28,6 +28,17 @@ python3 -m venv .venv
 ```
 
 Two replay tests skip without the [optional research inputs](DATA.md#optional-research-inputs). State which inputs you used when reporting a result. When comparing ranking rules, give both methods the same eligible candidates and report ties and missing matches.
+
+## Build the website
+
+Install the Node dependencies above, Python 3.11 or 3.12 and Pandoc. Run these commands from the repository root.
+
+```sh
+npm run pages
+python3 -m http.server 8080 --bind 127.0.0.1 --directory _site
+```
+
+Open the [local site](http://127.0.0.1:8080/). The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. Use a fresh output directory. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
 
 ## Review a change
 

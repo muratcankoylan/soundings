@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from geometry import neighbours
-from layout_experiment import compare, image_ranks, retained, run, shuffles
+from layout_experiment import compare, image_ranks, projection, retained, run, shuffles
 from replay import DATA
 
 
@@ -60,6 +60,44 @@ class Layout(unittest.TestCase):
         self.image[0, 1] = np.nan
         with self.assertRaisesRegex(ValueError, 'image score matrix'):
             compare(self.image, np.arange(4), sizes=(1,))
+
+    def test_projection_keeps_every_link_when_three_axes_suffice(self):
+        vectors = np.array([[1, 0, 0], [3, 4, 0], [0, 2, 3], [-1, 1, 0]])
+        report = projection(vectors, (1, 2, 3))
+        self.assertEqual(report['retained'], {'1': 4, '2': 8, '3': 12})
+        self.assertAlmostEqual(sum(report['variance']), 1)
+        self.assertEqual(projection(vectors * [[2], [4], [8], [1]], (1, 2, 3)), report)
+
+    def test_variance_can_hide_a_neighbour_change(self):
+        # For the first four points the fourth coordinate separates two pairs.
+        # Dropping it collapses each point onto the member of the other pair.
+        points = np.array([[1, 0, 0, .4], [1, 0, 0, -.4],
+                           [1, .3, 0, .4], [1, .3, 0, -.4],
+                           [0, 1, 0, 0], [0, -1, 0, 0],
+                           [0, 0, 1, 0], [0, 0, -1, 0], [-1, 0, 0, 0]])
+        report = projection(points, (1, 8))
+        self.assertGreater(sum(report['variance']), .9)
+        self.assertLessEqual(report['retained']['1'], 5)
+        self.assertEqual(report['retained']['8'], 72)
+
+    def test_projection_excludes_undefined_comparisons(self):
+        for x in (np.zeros((4, 3)), np.ones((4, 3)), np.full((4, 3), np.inf)):
+            with self.assertRaises(ValueError):
+                projection(x, (1,))
+        with self.assertRaises(ValueError):
+            projection(np.eye(4), (4,))
+
+    def test_public_comparison_has_one_common_denominator(self):
+        report = json.loads((Path(__file__).parent / 'site/layout.json').read_text())
+        cloud = report['projection']
+        self.assertEqual(cloud['dimensions'], 512)
+        self.assertEqual(round(100 * sum(cloud['variance']), 1), 41.5)
+        for row in report['results']:
+            self.assertEqual(row['links'], report['prints'] * row['k'])
+            self.assertTrue(0 <= cloud['retained'][str(row['k'])] <= row['links'])
+        ten = next(row for row in report['results'] if row['k'] == 10)
+        self.assertEqual((cloud['retained']['10'], sum(report['wall'])), (3889, 3349))
+        self.assertEqual(sum(report['wall']), ten['installed'])
 
     @unittest.skipUnless((DATA / 'catalogue.json').is_file(), 'full replay needs the research packet')
     def test_replay_matches_published_results(self):
