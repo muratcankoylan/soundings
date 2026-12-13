@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.2.0 · Release candidate
+## 0.2.0
 
+- The [website](https://muratcankoylan.github.io/soundings/) offers a playable score, a walkable room and a reading edition with two expandable diagrams.
 - The [listening room](demo/README.md) now lets you hold a second of generated sound, walk sideways to hear that same interval on a different channel and step back to resume.
 - The [museum client](ARCHITECTURE.md) now includes the passage from Shadow into Investigations. A print and a heard tape retain their identities across rooms. The three comparisons share the visitor’s camera and audio clock.
 - The installation now opens a specific diagram from an active record’s source note. The pause menu offers the floor plan, pair counts and radio comparison.

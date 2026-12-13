@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1112">
+<title>Soundings · A spatial museum of Apollo 11</title>
+<meta name="description" content="Walk through a listening room, hold a second of music still and compare it across three channels. A public study from Soundings, a spatial museum of Apollo 11.">
+<meta property="og:title" content="Soundings · A spatial museum of Apollo 11">
+<meta property="og:description" content="Can you walk from one sound to another without moving forward in time? Explore the listening room and the research behind it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/cover.jpg">
+<meta property="og:image:alt" content="Soundings listening room invitation with a lunar print circled by a waveform">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./index.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the listening room</a>
+<div class="sky">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="./mark.svg" width="42" height="42" alt="">Soundings</a>
+    <nav aria-label="Main">
+      <a class="about" href="#museum">The museum</a>
+      <a href="./paper/">Paper</a>
+      <a href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap" id="main">
+    <div class="orbit" aria-hidden="true">
+      <div class="globe">
+        <canvas width="960" height="960" id="moon"></canvas>
+        <svg viewBox="-400 -400 800 800" class="chart">
+          <g stroke="currentColor" fill="none">
+            <circle r="302" opacity=".25"/>
+            <circle r="316" stroke-width="7" pathLength="360" stroke-dasharray=".12 .88" opacity=".44"/>
+            <circle r="319" stroke-width="14" pathLength="360" stroke-dasharray=".14 14.86" opacity=".7"/>
+            <path id="registration" d="M-14 -346H14M0 -360V-332M-14 346H14M0 360V332" stroke-opacity=".64"/>
+            <use href="#registration" transform="rotate(90)"/>
+            <g transform="rotate(-24)">
+              <path d="M-229 -79C-495 -78 -523 52 -284 83S391 135 438 21Q469 -46 241 -74" opacity=".25"/>
+              <path d="M-246 -75C-506 -53 -522 85 0 85S506 -53 246 -75" opacity=".65"/>
+              <path d="M-255 -57C-455 -36 -490 111 0 111S455 -36 255 -57" stroke-dasharray="2 5" opacity=".6"/>
+              <path id="wave" stroke-width="1.4" stroke="#ffb96c"/>
+              <g id="beacon"><circle r="19" fill="#ffc37b" opacity=".09"/><circle r="10" stroke="#ffcc84"/><circle r="5" fill="#ffbd70" stroke="none"/></g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <section class="intro" aria-labelledby="title">
+      <p class="label"><span class="dot"></span>Apollo 11 <i></i> Spatial museum</p>
+      <h1 id="title">Soundings</h1>
+      <p class="dek">Hold one second of sound still. Walk between channels and hear what changes.</p>
+      <a class="enter" href="./demo/">Enter the listening room <span aria-hidden="true">→</span></a>
+      <p class="hint">A browser study with three original instruments</p>
+    </section>
+  </main>
+  <section class="player wrap" aria-label="Listen to the three instruments" hidden>
+    <button class="play" type="button" aria-label="Play preview">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M6.5 3.4v17.2L21 12z"/><path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+      </svg>
+    </button>
+    <div class="track" aria-live="polite">
+      <span id="counter">Instrument 01 / 03</span><strong id="name">Inclination</strong>
+    </div>
+    <input class="ruler" type="range" min="0" max="4800" value="0" step="10" aria-label="Preview position in milliseconds">
+    <span id="time">0.0 / 4.8 s</span>
+    <div class="choose">
+      <button aria-label="Previous instrument" id="previous" type="button">←</button>
+      <button aria-label="Next instrument" id="next" type="button">→</button>
+    </div>
+    <p role="status" id="error" hidden></p>
+  </section>
+</div>
+<section id="museum" class="folio">
+  <div class="wrap">
+    <div class="foliohead label"><span>The installation</span><span>01 <i></i> 02</span></div>
+    <div class="body">
+      <h2>What did Houston hear?</h2>
+      <div>
+        <p>During the lunar descent, the crew reported the number <em>1202</em>. In the printed transcript, 23 seconds pass before Houston’s reply begins.</p>
+        <p>In Soundings, that interval becomes a passage. Step toward the wall to hold a second of tape. Move sideways to hear that instant from another desk.</p>
+        <p>The online listening room lets you try this with a new score. The full installation uses Apollo photographs, radio and film, which stay with the archive.</p>
+        <a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">Explore the architecture <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="foliohead label"><span>The research</span><span>02 <i></i> 02</span></div>
+    <div class="body">
+      <h2>What belongs beside a photograph of Earth?</h2>
+      <div>
+        <p>At the end of the gallery, a photograph of Earth hangs beside a voice describing it. The astronauts were descending when they spoke. They took the photograph on their way home.</p>
+        <p>The paper follows that pairing through the archive. It traces how image similarity, language, time and a curator’s choices each shape what a visitor encounters.</p>
+        <a href="./paper/">Read the paper <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap">
+  <a class="brand" href="./"><img src="./mark.svg" alt="" width="34" height="34">Soundings</a>
+  <span>Original code under the <a href="https://github.com/muratcankoylan/soundings/blob/main/LICENSE">MIT license</a></span>
+  <a href="https://github.com/muratcankoylan/soundings">Source on GitHub ↗</a>
+</div></footer>
+</body>
+</html>

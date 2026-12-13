@@ -1,37 +1,88 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Walk between three generated prints. Hold one second of music still and compare the same passage on three instruments.">
 <link rel="icon" href="data:,">
-<title>Soundings · The listening room</title>
+<title>The listening room · Soundings</title>
 <style>
   *{box-sizing:border-box}
-  body{overflow:hidden;background:#11100d;color:ivory;font-family:Georgia,serif;margin:0}
-  canvas{display:block;width:100vw;height:100dvh}
-  main{position:fixed;inset:0;pointer-events:none;padding:4vh 4vw;
-    display:flex;flex-direction:column;justify-content:space-between;
+  [hidden]{display:none!important}
+  body{background:#11100d;color:#fff9eb;font-family:Georgia,serif;margin:0}
+  #room{display:block;width:100vw;height:100dvh}
+  #room:focus-visible{outline:2px solid #ffda91;outline-offset:-4px}
+  header,#walk{position:fixed;inset:0;pointer-events:none;padding:4vh 4vw}
+  header,footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
+  header{bottom:auto;z-index:1}
+  #walk{display:flex;flex-direction:column;justify-content:end;
     background:linear-gradient(#080908c9,transparent 23%,transparent 77%,#080908e8),
                radial-gradient(ellipse,transparent 54%,#08090859)}
-  header,footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
   small{font:11px/1.6 ui-monospace,monospace;color:#e4bf8d;text-transform:uppercase;letter-spacing:.14em}
-  h1,p{font-weight:normal;margin:0}
+  h1,h2,p{font-weight:normal;margin:0}
   h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em}
-  p{font-size:clamp(16px,1.5vw,22px);margin-top:6px}
+  a{color:#f4cb90;text-underline-offset:.28em;pointer-events:auto}
+  h1 a{display:inline-flex;align-items:center;min-height:44px;gap:.42em;color:inherit;text-decoration:none}
+  h1 a span{font:normal .68em system-ui,sans-serif;color:#f4cb90}
+  h1 a:hover{color:#f4cb90}
+  a:focus-visible{outline:2px solid #ffda91;outline-offset:5px}
+  p{font-size:clamp(16px,1.5vw,22px);margin-top:6px;text-wrap:balance}
   aside{font:13px/1.6 system-ui,sans-serif;text-align:right;color:#dfdacf}
   .touch{display:none}
+  #opening{display:grid;place-content:center;min-height:100dvh}
+  #edition{max-width:960px;margin:auto;text-align:center;padding:0 6vw 7vh}
+  body:has(#edition:not([hidden])) header{position:relative}
+  #edition h2{font-size:clamp(28px,4vw,52px);letter-spacing:-.035em}
+  #prints{display:flex;justify-content:center;gap:4%;margin:4vh auto}
+  #prints figure{width:29%;margin:0}
+  #prints canvas{width:100%;height:auto;display:block;box-shadow:0 8px 25px #0005}
+  #prints figcaption{margin-top:10px;color:#e4bf8d;font:12px ui-monospace,monospace}
+  #edition p{max-width:55ch;margin:1em auto;line-height:1.45}
+  #edition .help{font:14px/1.6 system-ui,sans-serif;color:#d1c6b5}
   @media(pointer:coarse){.touch{display:block}.keys{display:none}}
-  @media(max-width:670px){footer{align-items:start;flex-direction:column}small{font-size:10px}
-    header small{text-align:right;max-width:50%}aside{text-align:left;font-size:11px}main{padding:3vh 5vw}}
+  @media(max-width:670px){
+    footer{align-items:start;flex-direction:column}
+    header,#walk{padding:3vh 5vw}
+    small{font-size:10px}
+    header small{text-align:right;max-width:50%}
+    aside{text-align:left;font-size:11px}
+    #prints figcaption{font-size:10px}
+  }
+  @media(max-height:440px){
+    header,#walk{padding:2vh 4vw}
+    footer{flex-direction:row}
+    h1{font-size:21px}
+    p{font-size:15px}
+    aside{font-size:11px}
+  }
 </style>
-<canvas tabindex="0" aria-label="A walkable gallery with three geometric studies"></canvas>
+</head>
+<body>
+<header>
+  <h1><span id="title">Soundings</span><a id="exit" href="../" aria-label="Back to Soundings" hidden><span aria-hidden="true">←</span>Soundings</a></h1>
+  <small>Listening study · generated sound</small>
+</header>
 <main>
-  <header><h1>Soundings</h1><small>Listening study · generated sound</small></header>
-  <footer>
-    <div aria-live="polite"><small id="signal">Listening room &nbsp; / &nbsp; 01–03</small>
-      <p id="note">Cross the brass lines to hear a print, then hold a second.</p></div>
-    <aside class="keys">W A S D to walk · Drag to look<br>Hold Space to inspect</aside>
-    <aside class="touch">Drag left side to walk · Right side to look</aside>
-  </footer>
+  <div id="opening" role="status"><small>Opening the listening room…</small>
+    <noscript><p>Enable JavaScript to walk through this room.</p></noscript>
+  </div>
+  <canvas id="room" tabindex="0" aria-label="A walkable gallery with three geometric studies" aria-describedby="note keys touch" hidden></canvas>
+  <div id="walk" hidden>
+    <footer>
+      <div aria-live="polite" aria-atomic="true"><small id="signal">Listening room &nbsp; / &nbsp; 01–03</small>
+        <p id="note">Walk to the middle print. Cross the second brass line to hold one second.</p></div>
+      <aside id="keys" class="keys">W A S D to walk · Drag to look<br>Hold Space to inspect</aside>
+      <aside id="touch" class="touch">Drag left side to walk · Right side to look</aside>
+    </footer>
+  </div>
+  <section id="edition" aria-labelledby="edition-title" hidden>
+    <h2 id="edition-title">Three voices, one second</h2>
+    <div id="prints"></div>
+    <p>Each print plays the same six notes at a different pitch. Walk closer to hold one second still. Moving sideways lets you hear how each voice plays it.</p>
+    <p id="help" class="help">The walk needs WebGL 2. Try a browser with hardware acceleration enabled.</p>
+    <p class="help"><a href="./">Try the walk again</a></p>
+  </section>
 </main>
 <script type="module" src="./room.js"></script>
+</body>
 </html>

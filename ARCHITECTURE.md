@@ -13,7 +13,7 @@ The plan faces the passage after a half turn from the starting view. The three c
 | Part | Responsibility |
 | --- | --- |
 | [Public demo](demo/README.md) | Run `npm start` after installing dependencies. Walk closer to hold a generated sound and sideways to compare channels beside procedural prints. |
-| [Museum browser source](walk/walk.js) | Shows the integrated installation, edition 449. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
+| [Museum browser source](walk/walk.js) | Shows the integrated rooms from 449 with the source links added in 450. One Three.js scene, camera, movement controller and Web Audio context serve all rooms. |
 | Installation build | Joins the prepared collection, feature tables, media digests and source ledger. Produces the room manifests, ranked comparisons and radio schedules. |
 | Local archive reader | Serves those manifests, original scans, film, audio and Three.js. It also handles the original rooms’ typed and spoken queries. |
 
@@ -39,6 +39,12 @@ The installation computes photograph rankings before the walk. Its mixed score a
 The original room uses reviewed subjects to [link photographs to radio](walk/contact.js). The projector can change shots while a call continues. Neither event establishes that a photograph, film frame and voice share a timestamp.
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
+
+## Public website
+
+[The homepage](site/index.js) and the listening room import the same synthesizer. One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
+
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves the two required Three.js modules from the same origin. The demo can show the three prints even without WebGL 2. The static site has no microphone, secrets, private data services or mission recordings.
 
 ## Figures and source notes
 

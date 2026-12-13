@@ -17,3 +17,5 @@ walk/*.json
 *.pem
 *.key
 *.log
+!docs/cover.jpg
+/_site/
