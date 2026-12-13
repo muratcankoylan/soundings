@@ -40,6 +40,12 @@ The original room uses reviewed subjects to [link photographs to radio](walk/con
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
 
+## Figures and source notes
+
+The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `/paper/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
+
+Opening the figure leaves the paused scene in its tab. The local edition serves a self-contained paper, a PDF and a separate captioned trailer. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
+
 ## Integrity, interruption and replay
 
 The installation checks all 1,361 print IDs and SHA-256 digests **in order** because table positions refer to row numbers. For the 98 tapes, which change order, it checks the **set** of ID and digest pairs. The three investigations reference 533 distinct clips within the larger radio catalogue.

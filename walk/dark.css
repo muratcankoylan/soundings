@@ -40,6 +40,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #guide.way{bottom:auto;text-align:center;text-wrap:balance;top:max(3.2vh,env(safe-area-inset-top));background:#0e0e0bd9}
 #guide.way #trail{display:none}
 #evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
+#pause .figures a{color:#acdcca;text-underline-offset:3px}
 #evidence a{color:#acdcca}
 #pause:has(#evidence:not([hidden])){width:min(92vw,760px)}
 #pause:has(#evidence:not([hidden]))>p:not(:last-child){display:none}

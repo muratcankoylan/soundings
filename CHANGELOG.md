@@ -4,6 +4,7 @@
 
 - The [listening room](demo/README.md) now lets you hold a second of generated sound, walk sideways to hear that same interval on a different channel and step back to resume.
 - The [museum client](ARCHITECTURE.md) now includes the passage from Shadow into Investigations. A print and a heard tape retain their identities across rooms. The three comparisons share the visitor’s camera and audio clock.
+- The installation now opens a specific diagram from an active record’s source note. The pause menu offers the floor plan, pair counts and radio comparison.
 - The [paper](PAPER.md) now traces a print through the museum and measures how many geometric links become reachable when the next frame number joins the comparison methods.
 - [A four-print example](examples/pairs.json) and [counting script](coverage_pairs.py) reproduce the distinction between starting prints, directed choices and distinct pairs without the research collection.
 - The demo server now serves only the files it needs over loopback. The browser source uses the installed Three.js dependency.

@@ -26,6 +26,8 @@ The [example](demo/README.md) makes its three prints and score in the browser. T
 
 The [museum source](walk/) includes the original rooms and the three investigations. It expects a separate archive installation with verified scans, audio, film, generated tables and local query services. The example above is the runnable public experience. The full collection and services stay outside this repository.
 
+In the full installation, press **Escape** for **Infographics**. At a comparison wall or with an active print or tape, press **I** and open the related figure. It opens in a separate tab so the museum keeps your place. The illustrated edition and mission media stay with the installation. The diagrams in this repository open directly as [floor plan](docs/museum.svg) and [pair counts](docs/access.svg).
+
 - [The route through Shadow](walk/museum.js) connects one player and one camera to the exhibits. [Record identity](walk/thread.js) keeps the same exposure or radio cut across rooms.
 - [Twenty-three seconds](walk/lab/seconds.js) holds the tape clock while the listener changes channels. [The missing voice](walk/lab/missing.js) compares the caption, time and sound of a single recording.
 - [The comparison table](walk/lab/shelves.js) changes which photograph appears beside the original. [The seam](walk/lab/panorama.js) shows where two exposures overlap.

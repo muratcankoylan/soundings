@@ -89,6 +89,18 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     sheet.hidden=false
     sheet.textContent='SOURCE NOTE   /   I or Escape to return\n\n'+state.evidence+
       (extra?'\n\nINVESTIGATION   /   '+extra.label+'\n'+route.answer+'\n'+extra.why:'')+'\n'
+    const related=state.name==='voice'?['sound','Compare the waveforms']:
+      state.name==='time'?['clock','Read the held second']:
+      state.picked!=null||state.cell!=null?['access','Compare photo pairs']:['overlap','See the overlap']
+    for(const [id,label] of [related,['museum','Floor plan']]){
+      const link=document.createElement('a')
+      link.href='/paper/#'+id
+      link.target='_blank'
+      link.rel='noopener'
+      link.textContent=label+' ↗'
+      sheet.append(id===related[0]?'\nInfographics   ':'   ·   ',link)
+    }
+    sheet.append('\n')
     sheet.scrollTop=0
     const marker=sheet.textContent
     try{
