@@ -192,6 +192,12 @@ function plotBands(data) {
   plot.hidden = false
 }
 
+const choices = document.querySelectorAll('#neighbours .negative')
+selectOne(document.querySelector('.print-controls'), i => {
+  choices.forEach((print, j) => { print.hidden = i !== j })
+})
+choices.forEach((print, i) => { print.hidden = i !== 0 })
+
 const frames = document.querySelectorAll('#alignment img')
 selectOne(document.querySelector('.frame-controls'), i => {
   frames.forEach((img,j) => { img.hidden = i !== j })

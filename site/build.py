@@ -92,15 +92,37 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.media = []
         self.ids = set()
 
     def handle_starttag(self, tag, attrs):
         props = dict(attrs)
         if 'id' in props:
             self.ids.add(props['id'])
+        if tag in ('img', 'audio') and 'src' in props:
+            self.media.append(props['src'])
         for attr in ['src','href']:
             if attr in props:
                 self.links.append(props[attr])
+
+
+def check_exhibits(assets, page):
+    """A valid URL can still point to the wrong photograph or recorder channel."""
+    lab = json.loads(assets['museum/lab/data.json'])
+    atlas = lab['atlas']
+    mounts = json.loads(assets['layout.json'])['examples']
+    start = mounts['AS11-40-5930']
+    shelf = atlas['shelves'][start]
+    choices = [start] + [shelf[key][0] for key in ('image', 'mixed', 'next')]
+    earth = mounts['AS11-44-6674']
+    prints = [atlas['cells'][i][0].lower() for i in choices + [earth]]
+    voices = json.loads(assets['museum/room.json'])['panel']['voices']['voices']
+    call = next(v for v in voices if v['anchor'] == earth)
+    tapes = [call['id'], lab['voice']['source'], lab['voice']['target']]
+    images = [f'../museum/media/record-{key}.jpg' for key in prints]
+    audio = [f'../museum/radio/{key}.mp3' for key in tapes]
+    if [src for src in page.media if src.startswith('../museum/')] != images + audio:
+        raise ValueError('Review the paper examples against the installed museum')
 
 
 def validate(assets):
@@ -111,6 +133,7 @@ def validate(assets):
         if name.endswith('.html'):
             pages[name] = Page()
             pages[name].feed(data.decode())
+    check_exhibits(assets, pages['paper/index.html'])
     # Catch broken citations before releasing a renamed section or figure.
     paper_ids = pages['paper/index.html'].ids
     for doc in [*ROOT.glob('*.md'), ROOT/'docs/film.md']:

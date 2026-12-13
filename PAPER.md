@@ -1,62 +1,102 @@
-# What belongs beside a photograph of Earth?
+# How I built a museum from the Apollo 11 archive
 
-*Soundings · Walking through the Apollo 11 archive · Second edition*
+*Soundings · Research article · Third edition*
 
-At the end of the gallery in [Soundings](https://muratcankoylan.github.io/soundings/museum/) hangs a photograph of Earth. The Apollo 11 crew took it on the way home. Stand beside it and you hear a voice from the descent to the Moon.
+[Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others.
 
-> Got the Earth right out our front window.
+I wanted to know whether an image search could help me decide which photographs to hang together. Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). A shadow fills the foreground. There’s a sliver of gold at the upper right. Which picture would help you work out what it is?
 
-The recording plays beside frame AS11-44-6674 because the title contains the word “Earth”. When you hear that line as you look at the photograph, it’s easy to mistake the two moments for one.
+<!-- exhibit -->
 
-<!-- opening -->
+An image search finds another shadow, this time beside some rocks. Including the catalogue text brings up a different shadow. Go forward one frame on the roll and you can see the whole lunar module.
 
-I wanted visitors to be able to check the pairing without leaving the museum.
+Neither search put that frame in the top hundred. To see why, it helps to go back to the first version of Soundings, before there were walls.
 
-## What follows you out of a room?
+## The first experiment
 
-I used to lose my photograph whenever I opened a comparison. Now I can lift AS11-37-5491 in *The Photographs*, cross *Shadow* and find it on the left of the table in *Investigations*.
+I started with one minute around touchdown. It begins 102 hours, 45 minutes and 30 seconds after launch. I had 51 records to work with, including radio clips, lines of transcript, photographs and film. Could a search put two accounts of the same moment near each other if I hid the timestamps?
 
-![A plan of Shadow, its four exits and the transfer of the visitor’s selection](docs/museum.svg)
+Take the words “Contact light” in the printed transcript. Would the ten closest results include the tape running when the crew said it? Would a search starting with the tape find the printed line? I counted a link in each direction whenever the intervals overlapped, even if the tape held only noise. That gave me 70 links to look for.
 
-The museum carries the record ID through the doorway. Walking sideways changes only the right print. I can compare the next frame, the closest image, a caption-assisted match or a photograph with measurable overlap.
+I tried two ways to search the radio. One model, Gemini Embedding 2, could take the recording itself. For the other, CLIP, I first turned the speech into text. That let me compare a photograph with the words on a tape.
 
-## Four photographs, three decisions
+Gemini found 35 links. CLIP found 36. Combining CLIP and a search for shared wording in equal parts recovered [43 of 70](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#two-one-minute-trials). On a second minute from earlier in the descent, the combination tied with a simple text search. Both found 8 of 18 links. Shuffling the records could do as well.
 
-At the end wall, 6674 stays on the left. The companion changes every six seconds. The recording keeps playing.
+There was a problem with the test. None of the photographs had a precise enough time to count. I could improve the score without improving a single match between a picture and a voice.
 
-<!-- prints -->
+Then I turned an hour of the archive into a place. The program gave each record a position based on its similarity to the others. Of 41,398 records, only 12 were photographs and six were film shots. Those 18 positions fell into two clusters, each less than 15 centimetres across. For each speech clip I measured the distance to the nearest photograph. The median was **19 metres**.
 
-| Frame | Place in the case | Mixed score | Image alone |
+I could walk for a long time hearing Apollo 11 without seeing much of it. I drew the floor plan myself and gave each photograph a place on the wall. The search would help decide which pictures hung together.
+
+## A room for each question
+
+You arrive in *Shadow*. A film plays above two pages of the radio transcript. Beside them hangs a photograph of an astronaut. The crew are talking about the lunar module’s shadow during the landing. The photograph shows one on the surface hours later. Can you tell which parts of the scene belong to the same moment?
+
+From here you can follow the radio into *The Descent*, listen to the first steps on the surface in *The First Step* or browse 1,361 prints in *The Photographs*. The fourth exit leads to *Investigations*, where you can test a connection you found in another room.
+
+![Floor plan showing Shadow’s four exits and how a selection moves through the museum](docs/museum.svg)
+
+Walk up to **5930** in *The Photographs*. A display case rises with the print on the left and a sequence of related pictures on the right. Walk away and the case sinks back into the floor.
+
+The browser remembers the catalogue number, AS11-40-5930. That’s frame 5930 from film magazine 40. Cross *Shadow* to the comparison table in *Investigations*. There’s 5930 again. Here you control the choice on the right. Step sideways to switch between the three results from the opening example.
+
+### Building the rooms
+
+I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies.
+
+I drew *Shadow* as a 16-metre square with a ceiling 6.2 metres high. Two programs read the same plan. [Three.js builds the room](https://github.com/muratcankoylan/soundings/blob/main/walk/room.js) from parts such as wall panels and beams, bevels their edges and combines pieces that share a material. [Blender Cycles](https://github.com/muratcankoylan/soundings/blob/main/museum/room/SOURCES.md) calculated how light from 26 emitters fell on the 354 fixed parts and bounced between them.
+
+Look down while the projector runs. The light on the wood comes from two textures saved by Blender, one for direct light and one for reflected light. The moving reflection comes from a [shader](https://github.com/muratcankoylan/soundings/blob/main/walk/finish.js) that samples the current film frame and blurs it according to the roughness of the floor.
+
+The gallery has a different problem. You can see hundreds of photographs at once, but you need the grain of the print you’re inspecting. The browser starts with a [single contact sheet](https://github.com/muratcankoylan/soundings/blob/main/walk/photographs.js) of small images and fetches detailed ones as you approach. Move on before a pair arrives and the next pair takes priority.
+
+## How the image search works
+
+To find another picture like 5930, I used [CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html), a model trained to match images with descriptions. Its image encoder turns each photograph into a list of 512 numbers called an **embedding**. A second encoder puts text in the same space, so a caption and a photograph can be compared.
+
+Think of each list as an arrow. I scale each arrow to a length of one, then compare their directions. The cosine of the angle between them is the similarity score. A score near one means the model sees a close resemblance. It says nothing about how much time passed between exposures.
+
+### Three searches for frame 5930
+
+Here’s how the three pictures from the opening example ranked among the other 1,360 photographs. The first search compares only the pictures. The second also uses the catalogue text. To find 5931, I just added one to the frame number.
+
+| Candidate | What you see | Image rank | With text |
 |---|---|---:|---:|
-| AS11-44-6673 | First companion | 0.9881 | 0.9601 |
-| AS11-36-5372 | Second companion | 0.7616 | 0.9685 |
-| AS11-36-5325 | Third companion | 0.7741 | 0.9402 |
+| 5941 | Shadow beside rocks | 1 | 41 |
+| 5906 | Photographer’s shadow | 3 | 1 |
+| 5931 | Astronaut and lunar module | 259 | 565 |
 
-Each score compares a candidate with 6674.
+Why does 5906 move up? Its title begins “The photographer’s shadow”, just like 5930. The mixed search gives that phrase two opportunities to count.
 
-1. **6673** won on the mixed score within *Looking back*. Both frames share the title “Light and shadow across the disk of Earth.”
-2. **5372** was the closest image after we excluded 6673 and every print with the same title as 6674. The crew took it through a window on the outward journey.
-3. **5325** won on image alone after we also excluded 5372 and the original subject group. We hung it in *The return*. Its catalogue entry says **outbound**.
+First I add the unit vectors for the picture and its caption, then scale the sum to unit length. That gives a **joint vector**. Separately I count strings of two to four characters within words. TF–IDF gives more weight to fragments that are rare across the catalogue. That gives a vector for **wording**.
 
-Across the gallery, the median distances to the three companions were 45 cm, 5.89 m and 13.12 m.
+Pair score = 0.77 × cosine of joint vectors + 0.23 × cosine of wording vectors
 
-## How the archive became a room
+I chose those weights for the gallery. Text contributes to both terms. Dropping the 0.23 term would still leave the caption in the joint vector.
 
-I chose three examples for each of twelve subjects. We encoded 1,436 records with [CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html), adding the unit vectors for caption and image when available, then normalizing the sum. Film posters supplied the images for films. We also weighted two- to four-character caption fragments with TF–IDF.
+I used CLIP’s pretrained weights to encode the collection ahead of time. The browser gets a table of results. When you step sideways, it looks up a catalogue number and loads the corresponding photograph.
 
-> Pair score = 0.77 × cosine of joint vectors + 0.23 × cosine of caption fragments
+### From a score to a wall
 
-Both terms use text. We grouped documents by time and other records by their closest example. Each group opens with its three examples. We ranked the remaining records against the first example, then against the last record chosen. Each candidate earned a bonus of 0.12 times its best score against any example in the group. We kept 1,361 photographs, hung 680 on each wall and placed Earth at the end.
+To arrange the gallery I ran a smaller search. I chose three examples for each of twelve subjects and compared every other photograph with those 36 examples. One example in *Through the window*, frame 5779, shows the lunar module’s shadow seen from inside it. Against 5930 it scored 0.8126 on the joint vectors and 0.4418 on wording. The weighted score, **0.7273**, was the highest among the 36 examples. That’s how a picture taken outside ended up in *Through the window*.
 
-<!-- map -->
+Frame 5931 scored highest against frame 5924, a picture of the lunar module in *Sea of Tranquility* (0.7749). I’d put the two subjects on opposite walls. The two prints ended up **7.87 metres apart**. Removing the wording term changed 355 of the 1,361 assignments, but these two stayed apart.
 
-For each print I made two lists. One held the ten photographs that looked most like it to CLIP, ranked by cosine similarity between 512-dimensional image vectors. The other held the ten nearest prints on the walls, measured in a straight line. On average, the lists shared **2.46 photographs**.
+The [ordering code](https://github.com/muratcankoylan/soundings/blob/main/replay.py) worked on 1,436 records, including 47 film records represented by stills and 28 documents grouped by mission phase. Within each subject, the three examples came first. Starting from the first example, the algorithm repeatedly chose the record most like the previous choice, adding a bonus of 0.12 times its best score against the group’s examples.
+
+Only photographs went on the walls. Each side has 17 angled bays, each bay five columns of eight prints. That leaves one of the 1,361 photographs. I reserved the end wall for a view of Earth.
+
+## From 512 dimensions to three
+
+How often can you find a visually similar photograph by looking at the prints next to it? For each print I compared the ten closest images in CLIP with the ten nearest print centres in metres. The two lists shared **2.46 pictures on average**. Frame 5930 kept none of its ten neighbours. Frame 5931 kept two.
 
 <!-- wall -->
 
-### Would three dimensions work better?
+### The projection in the film
 
-In the [film](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md), the photographs float in a cloud before they move to the walls. Each line connects two neighbours in the original 512 dimensions. Some lines already stretch across the cloud. How much of the original neighbourhood survived the projection onto three principal components?
+The cloud of photographs in the [tour](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md) shows another way to build the gallery. Principal component analysis finds directions along which the image vectors vary most. I subtracted the mean vector and kept the first three directions as spatial axes. Together they account for 41.5% of the variance.
+
+Each line in the film connects neighbours in the original 512 dimensions. A long line shows a pair that the projection pulled apart. Try changing the number of neighbours from ten to one.
 
 <!-- comparison -->
 
@@ -65,58 +105,36 @@ In the [film](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md
 | 1 | 326 / 1,361 (24.0%) | 153 / 1,361 (11.2%) |
 | 10 | 3,349 / 13,610 (24.6%) | 3,889 / 13,610 (28.6%) |
 
-The walls kept more first choices. For 1,020 prints, several mounts tied for closest. We chose the lowest mount number. Choosing uniformly among ties gives 23.3% in expectation. The projection kept more of the top ten. Its axes explain 41.5% of the variance in the centred unit vectors.
+If you want to find the very closest match, the walls did better. If you’re looking for any of the ten closest, the projection kept more of them. At 1,020 mounts several prints tied for closest. Choosing the lowest mount number gave 24.0%. Choosing uniformly among ties would give 23.3% on average.
 
-## What 97.2% actually measured
+## What the next frame revealed
 
-Of 580 photographs linked to radio, 564 shared a theme with their first companion. **496 of those matches had identical titles.**
-
-We had assigned eleven radio passages by title. Identical titles guaranteed identical themes. The Earth rule alone linked 144 photographs to one passage. It excluded “burn for Earth.” Another rule linked 84 crater photographs to a landing hazard the astronaut recalled. Which crater he saw remains unknown.
-
-<!-- breakdown -->
-
-| Rule for choosing the companion | Shared theme out of 580 |
-|---|---:|
-| Installed first companion | 564 |
-| Installed second companion | 326 |
-| Installed third companion | 179 |
-| Mixed score, all groups, different title | 473 |
-| Image alone, all groups, different title | 332 |
-
-Only the last two rows use the same candidates. Text helped recover labels we wrote from text. It also concentrated the choices. One print came first 112 times under the mixed rule. The most popular image-only choice came first 20 times.
-
-To judge historical accuracy, we’d need identifications independent of the titles.
-
-## What the next frame knew
-
-Look at the upper right corner of [AS11-40-5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). That sliver of gold belongs to the lunar module. In [5931](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5931) it fills the centre. Switch to **Aligned frames** and follow the ground from one picture into the other.
+Look again at the gold in [5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). Is it actually part of the scene in [5931](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5931)? Switch to **Aligned frames** and follow the ground across the seam.
 
 <!-- alignment -->
 
-If I want to know what that sliver is, the next exposure is exactly the photograph I need. A search by image ranks it **259th**. Adding catalogue text drops it to **565th**. The prints hang 7.87 metres apart.
+I used RootSIFT to match 41 small patches of detail across the two pictures. I used 30 of them to estimate a perspective transformation from one image to the other and held back 11 to check it. All 41 landed within three pixels of their counterparts. They covered just 5.8% of one frame.
 
-Frame 5930 scored highest against AS11-39-5779 in *Through the window* (0.7273). Frame 5931 matched AS11-40-5924 in *Sea of Tranquility* (0.7749). I’d put those groups on opposite walls. In the wall map above, the first frame kept none of its ten visual neighbours. The second kept two. Rerunning the assignment with joint vectors alone changed 355 of 1,361 assignments. This pair stayed apart. The joint vectors still contain caption information.
-
-<!-- overlap -->
-
-We fitted a projective transform on 30 matching points and held out 11. All 41 aligned within three pixels, but they covered only 5.8% of one frame. A second detector excluded those points and found 191 new matches in the same photographs.
+I then excluded points within five pixels of the originals and used a second detector, AKAZE, to find 191 new matches in the same two pictures. Would sliding one picture sideways and up or down work just as well?
 
 | Alignment on 191 new correspondences | Within 3 pixels | Median error |
 |---|---:|---:|
 | Translation | 40 | 4.88 px |
 | Original projective fit | 164 | 0.935 px |
 
-The fit tells us little about depth outside that patch. We left the seam visible and the unmatched corners empty.
+The same transformation still aligned most of the new points. The check uses the same scene, so it tells us little about depth outside the shared patch. I left the seam visible.
 
-## What did the walk make reachable?
+### How many pairs can you reach?
 
-Of 516 pairs with verified overlap, how many could you find by picking up one print and looking at the options beside it? Try adding **Next frame number** to the three original choices. That’s the option that takes you from the shadow to the lunar module.
+Of 1,282 candidate pairs, 516 passed a geometric test for shared features. None of 40 unrelated controls passed. How many of the 516 could you reach in the museum?
+
+In *The Photographs*, the display case cycles through three pictures beside each print. I call these its companions. The table in *Investigations* offers a different set of choices, including the next frame on the roll. Try adding **Next frame number** to see how many more pairs that brings within reach.
 
 <!-- coverage -->
 
-Offering the next frame exposed **102 more overlapping pairs**. Adding the top image and mixed matches after that exposed four more.
+The three companions made 192 pairs reachable. Frame order added **102 more pairs**. Adding the top results of both searches after that contributed four more.
 
-![The extra pairs reached by adding choices in sequence](docs/access.svg)
+![Distinct pairs reached as each comparison is added](docs/access.svg)
 
 | Available choices | Distinct pairs | Starting prints with a hit |
 |---|---:|---:|
@@ -127,29 +145,69 @@ Offering the next frame exposed **102 more overlapping pairs**. Adding the top i
 | Original case or next number | 294 | 253 |
 | All of the above | 298 | 254 |
 
-A pair counts once if either print leads to the other. Only 270 prints appear in the 516 pairs we verified. We deliberately tested consecutive exposures, which favours the next-frame rule. These counts describe what the cases offer. We haven’t measured what visitors find.
+If A leads to B and B leads back to A, that’s one pair but two starting prints. Only 270 photographs appear in the 516 pairs that passed. I deliberately checked consecutive exposures for overlap, which favours the next-frame rule. These counts measure the choices available to a visitor. I haven’t measured how many pairs people actually find.
 
-## How long was Houston’s pause?
+## Why a voice plays beside a picture
 
-The transcript puts “1202” at 102:38:30 and the start of Houston’s reply at 102:38:53. The brass marks span those **23 seconds**. How long the controllers spent deciding is unknown.
+At the far end of the gallery there’s a half-lit Earth against a dark sky. Stop there and listen to the recording linked to it. Here’s the lunar module pilot’s line in the [printed transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313).
 
-<!-- clock -->
+> Got the Earth right out our front window.
 
-The [mission report](https://sma.nasa.gov/SignificantIncidents/assets/apollo-11-mission-report.pdf#page=62) places the computer event at 102:38:22. The transcript records the alarm at :26 and a request for a reading at :48. Tape alignment is uncertain by ±2.5 seconds.
+<!-- earth -->
 
-Step close to hold one second. Walk sideways to switch desks. Of 52 paths, 46 carry sound, two carry timing signals and four lack audio.
+The crew took [frame AS11-44-6674](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=44&frame=6674) **on the way home**. The pilot spoke **on the way down to the Moon**. Hearing the voice as you look at the picture, it’s easy to mistake two moments for one.
 
-In one walk, the clock held at +11.594 seconds across four desks and one path. With the clock running, it advanced 8.699 seconds.
+For the photograph gallery I chose eleven radio passages and wrote rules to connect them to photograph titles. The Earth rule linked this passage to 144 photographs. It included titles containing “Earth” except for the phrase “burn for Earth”. The link records a shared subject. It can’t date an exposure.
 
-## Hearing a line the caption missed
+### Three other views of Earth
 
-The transcript places the Earth remark at 102:38:20. We took 1.568 seconds from HR1.15 and searched 98 nearby cuts. Two were too short.
+Back in the gallery, the Earth print stays on the left of the display case. After six seconds a second comparison comes into view. Six seconds later, a third takes its place.
 
-Could the sound itself lead me to a recording with no machine caption? Select **Fit** to see the six alternating frequency bands used to estimate the delay between the tapes. Then select **Check**. Do the bright patches in the other six bands still line up at that delay?
+| Frame | Place in the case | Mixed score | Image alone |
+|---|---|---:|---:|
+| AS11-44-6673 | First companion | 0.9881 | 0.9601 |
+| AS11-36-5372 | Second companion | 0.7616 | 0.9685 |
+| AS11-36-5325 | Third companion | 0.7741 | 0.9402 |
+
+The first choice is the highest mixed score within the same subject. Frame **6673** shares the title “Light and shadow across the disk of Earth” with 6674. The second choice excludes that print and any with the same title as 6674. Look at the last column. **5372** scores higher than 6673 on the picture alone, so it wins the second place in the case. The crew took it through a window on the outbound flight.
+
+For the third choice I also excluded 5372 and the whole original subject group. The result, **5325**, hangs in *The return*. Its catalogue entry says **outbound**. The wall label describes my arrangement. The catalogue tells you which way the spacecraft was travelling.
+
+Across the gallery, the median distances to those three choices were 45 cm, 5.89 m and 13.12 m.
+
+## When the title predicts the answer
+
+Of 580 photographs linked to radio, 564 shared a theme with their first companion. **496 of those matches had identical titles.**
+
+I was checking a search that used titles against labels I’d assigned from the same titles. Two prints with identical wording were guaranteed to agree. That explains much of the apparent success rate of 97.2%.
+
+<!-- breakdown -->
+
+What if the search had to find a different title? I let the image and mixed searches consider the same photographs across all subjects and excluded the original title.
+
+| Rule for choosing the companion | Shared theme out of 580 |
+|---|---:|
+| Installed first companion | 564 |
+| Installed second companion | 326 |
+| Installed third companion | 179 |
+| Mixed score, all groups, different title | 473 |
+| Image alone, all groups, different title | 332 |
+
+Only the last two rows make a like-for-like comparison. Including text recovered 473 shared themes against 332 from the images alone. The mixed search also returned the same few pictures more often. Across **all 1,361 starting prints**, one photograph came first 112 times with text. The most frequent image-only result came first 20 times. To test historical accuracy I’d need evidence independent of the titles.
+
+## Finding the same call on two tapes
+
+The radio archive has a different kind of duplication. Several channels could record the same transmission. Two recordings of a sentence can sound alike even when only one has a usable caption.
+
+I used [Silero](https://github.com/snakers4/silero-vad) to locate speech and [Whisper](https://github.com/openai/whisper) to transcribe it. Most captions came from Whisper base.en, with a second pass using small.en on selected ground-to-crew recordings. The captions help with search. They’re separate from the printed mission transcript and can miss a whole transmission.
+
+Take the Earth remark again. Its printed time is 102:38:20, measured in hours, minutes and seconds since launch. I took 1.568 seconds from recorder channel HR1.15 and searched 98 nearby clips, including the reference. Two were too short. One candidate, HR2.28, had no machine caption. Listen for “Earth” and “window” on both channels. These are the full cuts. The plot below uses only the short passage they share.
+
+<!-- tapes -->
+
+To search by sound I split each recording into twelve frequency bands. I used six alternating bands to slide the recordings into alignment. Select **Fit** to see them. Then select **Check**. The other six bands had no say in the timing. Do the bright patches still line up?
 
 <!-- signal -->
-
-<!-- sound -->
 
 | Search | Rank of the uncaptioned cut on HR2.28 | Cuts compared |
 |---|---:|---:|
@@ -157,58 +215,64 @@ Could the sound itself lead me to a recording with no machine caption? Select **
 | Tape clock | Tied for 5–7 | 98 |
 | Sound | 8 | 96 |
 
-Recording ID put HR2.28 last in each tie. The clock alone put it in the top seven. The sound gives a second reason to think it carries the same call. The correlation was 0.865 on the six bands used to fit the delay and 0.836 on the other six. The lower of the two determined the rank.
+Recording ID put the clip last in each tie. The clock alone put it in the top seven. The sound gives a second reason to think it carries the call. Correlation was 0.865 in the bands used for alignment and 0.836 in the other six. I ranked each candidate by its lower score.
 
-We set the threshold at 0.454 using 98 displaced recordings. Of 96 cuts, 34 passed, including the reference and ten uncaptioned cuts. Several circuits can carry the same voice.
+### How often can unrelated sounds line up?
 
-How often would we get a match at the wrong time? We searched five more clips per cut from the same channel, each of similar length. Of 480 controls, 15 passed. Twelve of those matches fell within the same two seconds. In the 200 longest remaining clips, 26 passed. A longer recording gives the search more chances to line up unrelated sounds. We kept the search window narrow.
+I set a threshold of 0.454 using 98 recordings shifted in time. Of 96 eligible clips, 34 passed, including the reference and ten without captions. In *Investigations*, you can watch the same 98 clips change places as you switch between caption, time and sound.
 
-### What happens when the film changes?
+I also searched five other clips per candidate, from the same channel at different times and of similar length. Fifteen of 480 passed. Twelve of those matches fell within the same two seconds. In a separate check of the 200 longest remaining clips, 26 passed. Longer recordings give a search more chances to find accidental agreement. That’s why I kept the time window narrow.
 
-The projector plays 96 muted shots across twelve reels. We chose the radio pairings by hand. Individual frames lack verified mission times.
+## Walking through 23 seconds
 
-Would a visual search give us a smoother cut? For 22 shots the search used features averaged over nine frames. For 29 others it used neighbours from an earlier layout within the same activity and time interval. One reviewer labelled the number of people, brightness and dominant colour in one still per shot.
+Ten seconds after the printed Earth remark, the crew called out “1202”, an alarm from the lunar module’s guidance computer. Houston’s reply starts 23 seconds later in the transcript. I wanted to hear what was happening at different desks during that gap.
 
-The search matched all three withheld labels 13 times in 51 comparisons. The next shot on the reel matched 18 times. Requiring only two labels would reverse the result, 45 to 42. I kept the original three-label test and dropped the model’s choices. The test covered appearance alone.
+The brass marks in *Investigations* turn those seconds into a distance you can walk. Step close to hold the clock still. Move sideways to switch desks, then closer to inspect individual channels. Of 52 recording channels, 46 carry sound, two carry timing signals and four lack audio. The tapes tell us what each channel carried. They can’t tell us which channels a controller had in their headset.
 
-## Twenty prints, two voices
+The [mission report](https://sma.nasa.gov/SignificantIncidents/assets/apollo-11-mission-report.pdf#page=62) puts the computer event at 102:38:22. The transcript records the alarm at :26, the number at :30, a request for a reading at :48 and the reply at :53. The tape clocks are uncertain by ±2.5 seconds. The interval between two printed lines can’t tell us how long the controllers spent making a decision.
 
-“The voices are so repetitive.”
+### Try holding the clock still
 
-The archive had 167,300 playable intervals. The exhibits and follow-ups referenced 882. In the gallery, 716 links led to just eleven clips.
-
-Lifting a print bypassed the repeat check. A scripted walk past twenty prints at 750 ms each started the same two recordings twenty times in total. We added a history check and a 900 ms dwell time. The same pass triggered none. Longer stops yielded three different clips.
-
-<!-- gallery -->
-
-### Why I kept a script
-
-After the alarm I want to hear Houston’s answer. A similarity search might find another copy of the question.
-
-Six chapters follow 26 reviewed cuts from liftoff to recovery. Approaching an exhibit interrupts the story, sometimes mid-sentence. The three investigations draw from 533 recordings.
-
-After splashdown, 41,853 of 67,348 speech-tagged intervals qualify. The player rotates through minutes, favours longer cuts, penalizes recent channels and skips captions already heard. A seed varies the order.
-
-## What someone else can test
-
-In the [public listening room](https://muratcankoylan.github.io/soundings/demo/), cross the second brass line. Walk sideways to hear the same second on a different instrument. Step back to resume. The browser generates the prints and score.
+The [listening room](https://muratcankoylan.github.io/soundings/demo/) uses three instruments playing a short score so you can hear precisely what changes. Cross the second brass line, walk sideways, then step back. Here’s the same idea at your desk.
 
 <!-- listening -->
 
-In the full museum, a test walk triggered 16 distinct playback starts along the receiver wall. The same camera and audio context followed the visitor through the doorways. The test records what the browser scheduled.
+In a scripted walk through the museum the display held at 11.594 seconds across four desks and one individual channel. With the clock running, it advanced 8.699 seconds over the route. That test checks the clock. Whether the interaction helps someone understand the alarm is still an open question.
 
-You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. The [example](https://github.com/muratcankoylan/soundings/blob/main/examples/pairs.json) illustrates why counting pairs gives a different answer from counting starting prints. Replaying all 1,361 placements and 4,083 companion choices requires the [research packet](https://github.com/muratcankoylan/soundings/blob/main/DATA.md).
+## Why the voices kept repeating
 
-The [museum software](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) reads prepared tables in the browser. The radio catalogue contains 168,598 entries. The gallery uses image and text features, omitting the 32 spectral features in the original 76,410-row index.
+The [collection](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) covers 260 selected minutes of the mission on 52 channels. Of 168,598 intervals, 167,300 contain playable audio. Some are noise. Some are copies of the same call. Only 67,348 were labelled as speech.
 
-### A question for the next visit
+In one early build, the fixed exhibits and their follow-up cues referenced just 882 distinct clips. The photographs drew on eleven. Lifting a print bypassed the check for recent playback. A scripted walk past twenty prints, stopping for three quarters of a second at each, started the same two recordings twenty times.
 
-Where was the spacecraft when the astronaut spoke about Earth? Where was it when the shutter opened?
+I made a lifted print wait 900 milliseconds and check the listening history. The same quick pass went quiet. Longer stops produced three different clips.
 
-I’d like to give half the visitors separate timelines for the voice and photograph, then ask both groups those questions. We haven’t run that test.
+### Deciding what comes next
+
+After “1202” I want to hear the reply. A search for similar sounds can give me another copy of the question. I arranged 26 reviewed excerpts into six chapters, from liftoff to recovery. Approaching an exhibit can interrupt a chapter, even mid-sentence.
+
+After splashdown, 41,853 clips qualify for the [open archive](https://github.com/muratcankoylan/soundings/blob/main/walk/programme.js). The player rotates among minutes, favours longer clips and less recently heard channels, and skips repeated captions. The browser can fetch a single MP3 by byte range from one of 137 packs.
+
+In *Investigations*, the [question box](https://github.com/muratcankoylan/soundings/blob/main/walk/lab/investigate.js) searches descriptions of stops I wrote. It compares words and strings of three characters, checks which records can support an answer, then offers a route or declines the question. The answers come from reviewed material. The browser runs the search locally without calling a language model.
+
+## What plays on the projector
+
+The projector runs 96 muted shots from twelve reels. The radio can continue through a cut. I paired the footage and calls by hand because I couldn’t verify each film frame’s mission time.
+
+I tried using visual similarity to pick the next shot. For 22 shots the search used features averaged over nine frames. For 29 it used neighbours from an earlier layout within the same activity and time interval. One reviewer labelled the number of people, brightness and dominant colour in one still per shot.
+
+I kept those labels out of the search. Its choices matched all three labels 13 times in 51 comparisons. The next shot on the reel did so 18 times. Counting at least two labels would reverse the result, 45 to 42. I kept the original test and dropped the model’s choices. This measured resemblance between stills. It tells me little about how a cut feels in motion.
+
+## What I’d test next
+
+The next frame explained the sliver of gold. The photograph of Earth leaves a harder question. When you hear the pilot describe Earth, do you assume he’s looking at the view in the photograph?
+
+I’d like to show half the visitors separate timelines for the photograph and the radio, then ask everyone two questions. Which way was the spacecraft travelling when the pilot spoke? Which way was it travelling when the shutter opened? I haven’t run that test yet.
 
 ### Sources
 
-The [transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313) places the Earth remark on printed page 311. [NASA Johnson Space Center audio](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav) digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
+The [architecture](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) traces a visit through the rooms. The [methods and data](https://github.com/muratcankoylan/soundings/blob/main/DATA.md) explain the trials and the limits of the public release. You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. Recomputing all 1,361 placements and 4,083 companions requires the separate research packet.
+
+The Earth remark is on printed page 311 of the [air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). NASA Johnson Space Center provided the [recordings](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav), digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
 
 [Download the film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) (89 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) (30 MB ZIP). [Film notes and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).

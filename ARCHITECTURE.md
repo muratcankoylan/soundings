@@ -1,8 +1,8 @@
 # How the rooms stay connected
 
-A visitor lifts **AS11-37-5491** in The Photographs. The print goes back into its rack as the visitor leaves. Across Shadow, the comparison table opens to that same exposure. The visitor can now change how the second print is chosen without losing the first.
+The museum runs in the browser. Its five connected spaces share one Three.js scene, one camera and a Web Audio clock. A visitor can pick up a picture in one room and compare it with other photographs in another.
 
-Similarity chooses a companion. The record ID preserves the original.
+For example, picking up frame 5930 in *The Photographs* saves the catalogue ID `AS11-40-5930`. The comparison table in *Investigations* resolves that ID to the left print. Moving sideways selects the image match (5941), the mixed match (5906) or the next exposure (5931) on the right.
 
 ![Plan of the four exits from Shadow and the steps that transfer a visit into Investigations](docs/museum.svg)
 
@@ -19,6 +19,10 @@ The plan faces the passage after a half turn from the starting view. The three c
 | [Listening demo](demo/README.md) | Runs separately with `npm start`. Uses generated prints and music so movement and proximity tests can run without the archive. |
 
 The museum reads prepared rankings. Recomputing them with [replay.py](replay.py) requires the [research packet](DATA.md#optional-research-inputs).
+
+## From a room plan to a frame
+
+[Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. Only that last part of the lighting needs to change with the film.
 
 ## One step through a doorway
 
@@ -45,7 +49,7 @@ The original room uses reviewed subjects to [link photographs to radio](walk/con
 
 [The layout experiment](layout_experiment.py) makes two independent comparisons against the same image-only ranking. In the gallery it uses [mount centres in metres](geometry.py). In the film’s point cloud it uses Euclidean distances along three principal axes fitted to centred unit vectors. Projecting onto three axes changes which photographs appear close. We draw the links using the full vectors, then move the photographs from the cloud to their installed positions.
 
-The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall from those counts. [The figures](site/figures.js) read the two files when a reader changes a control. These figures need only the summary counts.
+The layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes distinct reachable pairs for each combination of rules in [access.json](site/access.json). The [builder](site/build.py) draws the wall and embeds those counts in the paper. The [controls](site/figures.js) redraw the charts from the embedded counts. The photo comparisons and radio players use the same files as the museum.
 
 ## Public website
 

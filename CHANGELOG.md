@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The [third edition](PAPER.md) follows the first retrieval experiment into the rooms. Compare three choices for the photograph beside frame 5930 and listen to the same call on two recorder channels. The article also explains where Blender, Three.js and the search models enter the build.
+
 - The [homepage](https://muratcankoylan.github.io/soundings/) introduces the museum and its film. The [paper](https://muratcankoylan.github.io/soundings/paper/) now includes the interactive figures and listening experiment. Existing links to the figures still work.
 
 ## 0.4.0 · The connected museum

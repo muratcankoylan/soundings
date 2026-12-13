@@ -20,7 +20,9 @@ https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
 ## Architecture
 
-Lift **AS11-37-5491** in *The Photographs* and cross *Shadow*. At the table in *Investigations*, the same print stays on the left. A step sideways changes its companion.
+[How I built a museum from the Apollo 11 archive](https://muratcankoylan.github.io/soundings/paper/) traces the first one-minute search through the design of the rooms. [Compare three photographs with frame 5930](https://muratcankoylan.github.io/soundings/paper/#exhibit) or [listen to the same transmission on two channels](https://muratcankoylan.github.io/soundings/paper/#tapes).
+
+The gallery and the comparison table share a catalogue number. When you leave *The Photographs*, the display case closes. At the table in *Investigations*, the browser looks up the print you chose and places it on the left. A step sideways changes the picture on the right.
 
 [![Floor plan of the four exits from Shadow and the five steps that carry a selection through a doorway.](docs/museum.svg)](ARCHITECTURE.md)
 

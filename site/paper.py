@@ -9,21 +9,28 @@ import re
 
 REPO = 'https://github.com/muratcankoylan/soundings'
 FIGURES = {
-    'museum': ('01', '702', 'Floor plan', 'A print crosses the passage by its archive ID.'),
+    'museum': ('01', '702', 'Floor plan', 'Turn around in Shadow to face the passage to Investigations.'),
     'access': ('06', '240', 'Pair coverage', 'The original case, then frame order, then two similarity rankings.'),
 }
 
 
-# Keep the long-form paper URLs on the sections and the old homepage URLs
-# on their headings. The interactive figures retain their original IDs.
+# Preserve both editions of shared links. Pandoc still derives the new URLs
+# from the visible headings. Old long links and homepage shortcuts are aliases.
 BOOKMARKS = {
-    'how-the-archive-became-a-room': 'layout',
-    'would-three-dimensions-work-better': 'projection',
-    'what-972-actually-measured': 'titles',
-    'what-the-next-frame-knew': 'pairs',
-    'what-did-the-walk-make-reachable': 'cases',
-    'hearing-a-line-the-caption-missed': 'radio',
-    'what-happens-when-the-film-changes': 'film',
+    'a-room-for-each-question': ('what-follows-you-out-of-a-room',),
+    'three-other-views-of-earth': ('four-photographs-three-decisions',),
+    'from-a-score-to-a-wall': ('how-the-archive-became-a-room', 'layout'),
+    'the-projection-in-the-film': ('would-three-dimensions-work-better', 'projection'),
+    'when-the-title-predicts-the-answer': ('what-972-actually-measured', 'titles'),
+    'what-the-next-frame-revealed': ('what-the-next-frame-knew', 'pairs'),
+    'how-many-pairs-can-you-reach': ('what-did-the-walk-make-reachable', 'cases'),
+    'walking-through-23-seconds': ('how-long-was-houstons-pause',),
+    'finding-the-same-call-on-two-tapes': ('hearing-a-line-the-caption-missed', 'radio'),
+    'what-plays-on-the-projector': ('what-happens-when-the-film-changes', 'film'),
+    'why-the-voices-kept-repeating': ('twenty-prints-two-voices',),
+    'deciding-what-comes-next': ('why-i-kept-a-script',),
+    'try-holding-the-clock-still': ('what-someone-else-can-test',),
+    'what-id-test-next': ('a-question-for-the-next-visit',),
 }
 
 
@@ -48,42 +55,6 @@ def external(match):
                 'https://muratcankoylan.github.io/soundings/demo/'}:
         return '<a href="../' + parts.path.split('/')[-2] + '/"'
     return '<a rel="noreferrer" href="' + escape(href, quote=True) + '"'
-
-
-def frontispiece():
-    # The arcs indicate the direction of travel, without implying an orbital reconstruction.
-    return '''<svg class="journey" viewBox="0 0 406 246" role="img" aria-labelledby="journey-title">
-<title id="journey-title">The recording comes from the descent to the Moon. The photograph comes from the return to Earth.</title>
-<defs>
-  <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
-    <path d="M1 0V4" stroke="currentColor" stroke-width="1.3"/>
-  </pattern>
-  <clipPath id="night"><path d="M0 -65A65 65 0 1 1 0 65A36 65 0 0 0 0 -65Z"/></clipPath>
-</defs>
-<g fill="none" stroke="currentColor" transform="translate(79 123) rotate(-23)">
-  <circle r="75" stroke-dasharray="1 4.236" stroke-width="2.6"/>
-  <circle r="65" fill="url(#hatch)" stroke-width="1.5"/>
-  <circle r="65" clip-path="url(#night)" fill="currentColor"/>
-  <g stroke="var(--paper)" stroke-width=".9" clip-path="url(#night)">
-    <ellipse rx="55" ry="65"/><ellipse rx="22" ry="65"/>
-    <path d="M0 -65V65M-65 0H65M-59 -27H59M-59 27H59M-41 -51H41M-41 51H41"/>
-  </g>
-</g>
-<g fill="none" stroke="currentColor" transform="translate(366 123)">
-  <circle r="36" stroke-dasharray="1 4.14"/>
-  <circle r="28" fill="url(#hatch)"/>
-  <path d="M-13 -25A28 28 0 0 0 13 25Q-22 9 -13 -25" fill="currentColor"/>
-  <circle cx="6" cy="-11" r="6"/><circle cx="13" cy="6" r="3"/><circle cx="-2" cy="11" r="5"/>
-</g>
-<g fill="none" stroke="var(--rust)" stroke-width="1.6">
-  <path d="M121 59Q251 -9 349 91M345 151Q234 244 121 187"/>
-  <path d="M332 85L349 91 342 74M138 187L121 187 132 200"/>
-</g>
-<g text-anchor="middle">
-  <text x="221" y="15">Lunar descent · HR1.15</text>
-  <text x="218" y="237">Return · AS11-44-6674</text>
-</g>
-</svg>'''
 
 
 def title_split(source):
@@ -115,7 +86,8 @@ def render(source: str, tables: dict) -> str:
     split = title_split(source)
     templates = Path(__file__).with_name('figures.html').read_text(encoding='utf-8')
     figures = re.findall(r'<template id="([a-z]+)">(.*?)</template>', templates, re.S)
-    if [key for key, _ in figures] != ['wall', 'comparison', 'alignment', 'coverage', 'signal', 'listening']:
+    if [key for key, _ in figures] != [
+            'exhibit', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
         raise ValueError('Review the interactive figures')
     # Keep raw HTML disabled in the Markdown. Insert the reviewed fragments
     # only after validating its citations and static illustrations.
@@ -141,12 +113,12 @@ def render(source: str, tables: dict) -> str:
     body = body.replace('<th>', '<th scope="col">').replace('<th class=', '<th scope="col" class=')
     body = re.sub(r'<td>AS11-([0-9]{2}-[0-9]{4})</td>', r'<td class="record">AS11-\1</td>', body)
     body = body.replace('<table>', '<div class="table"><table>').replace('</table>', '</table></div>')
-    body = body.replace('<blockquote>\n<p>Pair score =', '<blockquote class="formula">\n<p>Pair score =')
-    body = body.replace('</blockquote>', '<cite><a href="#hearing-a-line-the-caption-missed">'
+    body = body.replace('<p>Pair score =', '<p class="formula">Pair score =')
+    if body.count('</blockquote>') != 1:
+        raise ValueError('Review attribution for the Earth recording')
+    body = body.replace('</blockquote>', '<cite><a href="#radio">'
                         'HR1.15 · Transcript 102:38:20 <span aria-hidden="true">↓</span>'
                         '</a></cite></blockquote>', 1)
-    body = body.replace('frame AS11-44-6674', 'frame <a rel="noreferrer" href="https://eol.jsc.nasa.gov/'
-                        'SearchPhotos/photo.pl?mission=AS11&amp;roll=44&amp;frame=6674">AS11-44-6674</a>', 1)
     pattern = r'<section id="([a-z0-9-]+)" class="level2">\s*<h2>([^<]+)</h2>'
     sections = re.findall(pattern, body)
     if len(sections) != body.count('<h2>') or not sections:
@@ -157,17 +129,18 @@ def render(source: str, tables: dict) -> str:
     body = body.replace('<section ', '</section>\n<section ', 1)
     for i, (key, name) in enumerate(sections, 1):
         body = body.replace(f'<h2>{name}</h2>',f'<h2><span aria-hidden="true">{i:02d}</span>{name}</h2>')
-    for section, bookmark in BOOKMARKS.items():
-        pattern = rf'(<section id="{section}" class="level[23]">\s*<h[23])>'
-        body, count = re.subn(pattern, rf'\1 id="{bookmark}">', body)
+    for section, aliases in BOOKMARKS.items():
+        heading = re.compile(rf'(<section id="{section}" class="level[23]">\s*)(<h[23]>)')
+        anchors = ''.join(f'<div class="bookmark" id="{alias}"></div>' for alias in aliases)
+        body, count = heading.subn(rf'\1{anchors}\2', body)
         if count != 1:
-            raise ValueError(f'Missing destination for #{bookmark}')
+            raise ValueError(f'Missing destination for {aliases}')
     for key, fragment in figures:
         marker = f'<p>FIGURE-{key}</p>'
-        if body.count(marker) != 1 or f'<figure id="{key}"' not in fragment:
+        if body.count(marker) != 1 or fragment.count(f'id="{key}"') != 1:
             raise ValueError(f'Expected one place for figure {key}')
         body = body.replace(marker, fragment.strip())
-    display = title.replace('Earth?', '<em>Earth?</em>')
+    display = title.replace('Apollo 11 archive', '<em>Apollo&nbsp;11 archive</em>')
     edition = edition.removeprefix('Soundings · ').replace('Apollo 11', 'Apollo&nbsp;11')
     return f'''<!doctype html>
 <html lang="en">
@@ -175,7 +148,7 @@ def render(source: str, tables: dict) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ed">
-<meta name="description" content="A walk through Soundings, an Apollo 11 museum. Follow one photograph across rooms and test why one recording plays beside it.">
+<meta name="description" content="How Soundings grew from one minute of radio into a walkable Apollo 11 museum. Compare image searches, listen to two tapes and see how the rooms were built.">
 <meta name="referrer" content="no-referrer">
 <title>{title} · Soundings</title>
 <link rel="icon" href="../mark.svg">
@@ -196,7 +169,8 @@ def render(source: str, tables: dict) -> str:
 </header>
 <main>
 <header class="lead">
-<div><p>{edition}</p><h1>{display}</h1></div>{frontispiece()}
+<div><p>{edition}</p><h1>{display}</h1></div>
+<img class="gallery-view" src="../docs/cover.jpg" width="1600" height="800" alt="Inside Soundings, rows of photographs line an aisle leading to a view of Earth.">
 </header>
 <div class="reader">
 <nav class="toc" aria-label="Paper sections">

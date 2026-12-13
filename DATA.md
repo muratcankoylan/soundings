@@ -15,6 +15,30 @@ The [research film](docs/film.md) and the credited screening package are separat
 
 The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
 
+## Two one-minute trials
+
+The [first experiment](https://muratcankoylan.github.io/soundings/paper/#the-first-experiment) asked whether a search could recover relationships in time. The touchdown sample covers mission elapsed time 102:45:30 to 102:46:30 (51 records). The second sample comes from earlier in the approach, 102:31:00 to 102:32:00 (14 transmissions, 11 stretches of noise, four printed lines and one document).
+
+I hid the times during retrieval. To score a result, both records had to have a clock uncertainty of at most three seconds, overlap in time and belong to different media. A clip and a printed line could earn two hits, one for each direction of search. For each starting record I took the ten nearest other records. Forty starting records contributed 70 eligible links at touchdown. Eleven contributed 18 on approach.
+
+| Ranking | Touchdown | Approach |
+| --- | ---: | ---: |
+| CLIP and wording | 43 / 70 | 8 / 18 |
+| Wording alone | 36 / 70 | 8 / 18 |
+| CLIP alone | 36 / 70 | 8 / 18 |
+| Gemini Embedding 2 | 35 / 70 | 6 / 18 |
+| Gemini Embedding 2 and wording | 38 / 70 | 8 / 18 |
+
+CLIP used captions and, when present, an image or still. For audio, it saw only the text. Gemini Embedding 2 could take the recording itself. The wording score uses term frequency–inverse document frequency (TF–IDF) on two- to four-character fragments within words. The trials gave the two scores equal weight. The later gallery used 0.77 and 0.23.
+
+At touchdown, 40 of the 43 hits from CLIP and wording were between speech and printed lines (56 eligible). The other three were between noise and printed lines (14 eligible). Overlap alone says little about the content of the recording. I shuffled the assignments 99 times for each method, with seed 11. On the approach sample no method exceeded the 95th percentile of its own shuffle.
+
+### The first floor plan
+
+The next test placed an hour of material in one space. The 41,398 records included 24,798 speech clips, 16,320 stretches of noise, 244 transcript lines, 18 document pages, 12 photographs and six film records. The two clusters containing the photographs and film measured 14.5 and 12.7 cm across. For 19,786 speech clips the nearest photograph lay more than ten metres away. The median distance was 19.095 m.
+
+These are measurements from early prototypes. The source release includes the results here. The original pilot inputs and model runs are outside the release. The gallery replay described below uses a different collection.
+
 ## What you can count from a clean checkout
 
 Run `python3 coverage_pairs.py` with Python 3.11. The [four-print example](examples/pairs.json) is invented. To check a different collection, pass a JSON file as the first argument. Each row represents a starting print. All fields are arrays of zero-based row numbers.

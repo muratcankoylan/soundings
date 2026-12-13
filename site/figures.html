@@ -1,3 +1,31 @@
+<template id="exhibit">
+<div id="exhibit" role="group" aria-label="Compare frame 5930 with three other photographs from magazine 40">
+  <div class="negative">
+    <a href="../museum/media/record-as11-40-5930.jpg"><img src="../museum/media/record-as11-40-5930.jpg" width="1224" height="1280" alt="A shadow stretches across the lunar surface. A sliver of gold appears at the upper right."></a>
+    <span>5930 · Starting print</span>
+  </div>
+  <div id="neighbours" aria-live="polite">
+    <div class="negative">
+      <a href="../museum/media/record-as11-40-5941.jpg"><img src="../museum/media/record-as11-40-5941.jpg" width="1224" height="1280" alt="A shadow beside loose rocks on the Moon."></a>
+      <span>5941 · Image</span>
+    </div>
+    <div class="negative">
+      <a href="../museum/media/record-as11-40-5906.jpg"><img src="../museum/media/record-as11-40-5906.jpg" width="1224" height="1280" alt="The photographer’s shadow on the lunar surface."></a>
+      <span>5906 · Image and text</span>
+    </div>
+    <div class="negative">
+      <a href="../museum/media/record-as11-40-5931.jpg"><img src="../museum/media/record-as11-40-5931.jpg" width="1224" height="1280" alt="An astronaut and the lunar module with its gold landing gear."></a>
+      <span>5931 · Next frame</span>
+    </div>
+  </div>
+  <div class="print-controls" role="group" aria-label="Choose the second photograph" hidden>
+    <button type="button" aria-pressed="true" aria-controls="neighbours">Image</button>
+    <button type="button" aria-pressed="false" aria-controls="neighbours">Image and text</button>
+    <button type="button" aria-pressed="false" aria-controls="neighbours">Next frame</button>
+  </div>
+</div>
+</template>
+
 <template id="wall">
 <figure id="wall">
   <div class="wall-key"><span>Entrance</span><span>680 prints per wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
@@ -55,6 +83,24 @@
   <figcaption><span>Fig. 05</span> Each square is one pair. It counts once if either print leads to the other. Colours show what each rule adds in the order listed. Grey pairs remain out of reach.</figcaption>
   <div class="links"><a href="../access.json">All combinations</a><a href="https://github.com/muratcankoylan/soundings/blob/main/coverage_pairs.py">Counting code</a></div>
 </figure>
+</template>
+
+<template id="earth">
+<div id="earth">
+  <a href="../museum/media/record-as11-44-6674.jpg"><img loading="lazy" src="../museum/media/record-as11-44-6674.jpg" width="1224" height="1280" alt="The sunlit half of Earth in the lower portion of a dark frame."></a>
+  <div>
+    <p>Photograph <b>AS11-44-6674</b>Return to Earth</p>
+    <p>Recording <b>HR1.15 · 102:38:20</b>Lunar descent</p>
+    <audio preload="metadata" controls aria-label="Earth through the window, HR1.15" src="../museum/radio/radio-1-15-369000-7982592.mp3"><a href="../museum/radio/radio-1-15-369000-7982592.mp3">Listen to Earth through the window, HR1.15</a></audio>
+  </div>
+</div>
+</template>
+
+<template id="tapes">
+<div id="tapes" role="group" aria-label="Listen to the two recordings of the Earth call">
+  <div>HR1.15 · Reference<audio preload="metadata" controls aria-label="Reference clip on HR1.15" src="../museum/radio/radio-1-15-369000-7982592.mp3"><a href="../museum/radio/radio-1-15-369000-7982592.mp3">Listen to Reference clip on HR1.15</a></audio></div>
+  <div>HR2.28 · No caption<audio preload="metadata" controls aria-label="Uncaptioned clip on HR2.28" src="../museum/radio/radio-2-28-369000-7982080.mp3"><a href="../museum/radio/radio-2-28-369000-7982080.mp3">Listen to Uncaptioned clip on HR2.28</a></audio></div>
+</div>
 </template>
 
 <template id="signal">

@@ -68,7 +68,18 @@ function stop(){
   play.classList.remove('playing')
   play.setAttribute('aria-label','Play preview')
 }
+// A source clip, the synthesizer and the film share the listener's attention.
+const tapes = [...document.querySelectorAll('article audio')]
+function pauseTapes(except) {
+  for (const tape of tapes) if (tape !== except) tape.pause()
+}
+for (const tape of tapes) tape.addEventListener('play', () => {
+  pauseTapes(tape)
+  stop()
+  paint()
+})
 function start(){
+  pauseTapes()
   if(position>=duration-.001)position=0
   const {samples,gain}=instrument()
   const buffer=ctx.createBuffer(1,samples.length,rate)
@@ -119,8 +130,8 @@ ruler.oninput=()=>{
   if(resume)start()
   paint()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-document.addEventListener('soundings:film',()=>{stop();paint()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseTapes();stop()}})
+document.addEventListener('soundings:film',()=>{pauseTapes();stop();paint()})
 window.addEventListener('pagehide',stop)
 draw()
 document.querySelector('.player').hidden=false
