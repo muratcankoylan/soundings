@@ -23,7 +23,7 @@ def cosine(x):
     return x @ x.T
 
 
-def arrange(records, seeds, sim):
+def assign(records, seeds, sim):
     # Group membership and the order within each group are separate decisions.
     score = np.stack([sim[:, g].max(axis=1) for g in seeds], axis=1)
     membership = score.argmax(axis=1)
@@ -35,6 +35,11 @@ def arrange(records, seeds, sim):
         membership[anchors] = group
         forced.update(anchors)
     require(len(forced) == 36, "missing or repeated landmark")
+    return membership, score, forced
+
+
+def arrange(records, seeds, sim):
+    membership, score, forced = assign(records, seeds, sim)
     ordered = []
     for group, anchors in enumerate(seeds):
         rest = [i for i in np.flatnonzero(membership == group) if i not in forced]
@@ -71,12 +76,17 @@ def compare(hybrid, image, groups, keys):
 
 
 def audit(meta, matrices, focus):
-    full = .77 * cosine(matrices["joint"]) + .23 * cosine(matrices["lexical"])
+    joint = cosine(matrices["joint"])
+    full = .77 * joint + .23 * cosine(matrices["lexical"])
     rows = meta["prints"]
     order, membership = arrange(meta["records"], meta["seeds"], full)
     require(order.tolist() == [r["row"] for r in rows], "layout changed")
     groups = membership[order]
     require(groups.tolist() == [r["group"] for r in rows], "membership changed")
+    # Keep the same examples, document overrides and row order. The joint
+    # representation still contains captions when the lexical term is absent.
+    alternate, _, _ = assign(meta["records"], meta["seeds"], joint)
+    changed = np.count_nonzero(groups != alternate[order])
     keys = np.array([r["key"] for r in rows])
     hybrid = full[np.ix_(order,order)]
     image = cosine(matrices["image"])
@@ -115,6 +125,13 @@ def audit(meta, matrices, focus):
     places = {p["frame"]:i for i,p in enumerate(rows)}
     require(focus in places,"unknown frame")
     a = places[focus]
+    subject = groups[a]
+    seeds = meta["seeds"][subject]
+    winner = seeds[int(full[order[a], seeds].argmax())]
+    grouping = dict(subject=meta["groups"][subject], example=meta["records"][winner]["id"],
+                    score=round(float(full[order[a], winner]), 6),
+                    joint_only_subject=meta["groups"][alternate[order[a]]],
+                    changed_prints=int(changed))
     def pair(p):
         b = int(p[a])
         return dict(frame=rows[b]["frame"], hybrid=round(float(hybrid[a,b]),6),
@@ -122,7 +139,7 @@ def audit(meta, matrices, focus):
     return dict(spatial=measure(image,choices), prints=n, linked=int(linked.sum()), links=sum(int(m).bit_count() for m in mask),
                 trials=tests, shuffle_mean=np.mean(null,axis=0).round(3).tolist(),
                 shuffle_max=np.max(null,axis=0).tolist(),
-                frame=focus, companions=list(map(pair,choices)),
+                frame=focus, grouping=grouping, companions=list(map(pair,choices)),
                 possible_cues=[m["id"] for k,m in enumerate(meta["motifs"]) if mask[a] & (1<<k)])
 
 

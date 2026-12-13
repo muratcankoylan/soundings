@@ -21,11 +21,17 @@ The example's mixed ranking reaches **three directed links from three starts, co
 
 [coverage_pairs.py](coverage_pairs.py) compares choices with a fixed set of accepted links. It cannot discover a previously missed overlap or estimate how often a visitor notices one.
 
-## The two gallery experiments
+## How the frames reached opposite walls
+
+Run `python3 replay.py --frame AS11-40-5930` with the research packet, then repeat for `AS11-40-5931`. The `grouping` field reports the closest example in the assigned subject and its mixed cosine score. We fixed all 36 examples and recomputed subject membership after dropping the lexical term. This changed 355 assignments. The joint CLIP representation still includes captions. The comparison isolates the caption fragments alone.
+
+## Neighbour retention and pair coverage
 
 [Figure 1](https://muratcankoylan.github.io/soundings/#wall) draws a square for each mount. [layout.json](site/layout.json) stores the number of neighbours in common at each mount for *k* = 10, the locations of three examples and totals for five neighbourhood sizes. The first 680 values follow the first bank, then 680 on the other bank, then the single end mount. Each column holds eight photographs. The order alternates up and down the columns. Summing the counts gives 3,349 directed links. There are 179 zeros.
 
 For each print, rank the other prints by cosine similarity of their image-only CLIP vectors. Separately, rank the other mounts by Euclidean distance between their centres. [geometry.py](geometry.py) rounds distances in metres to six places. A tie goes to the lower print or mount index respectively. The score is the size of the intersection of the two top-*k* sets, summed over prints and divided by 1,361 × *k*. Nearest-neighbour relations can be asymmetric. A mutual link contributes twice.
+
+The `ties` check holds the image ranking fixed. `mounts` counts prints where equally distant mounts compete for the last places. For each print, fill those places with matches last (`low`) or first (`high`). These bounds allow a different choice at each print. They describe sensitivity to ties. For `expected`, count each tied match with weight *places left / tied candidates*. This gives the mean link count under uniform tie breaking without simulation.
 
 [Figure 2](https://muratcankoylan.github.io/soundings/#comparison) compares the installation to two ways of reassigning the photographs to the same mounts. Both leave AS11-44-6674 at the end. One permutes the other photographs within their assigned subjects, including the example prints. The other permutes them across the entire gallery. We used 256 draws for each condition with NumPy’s default generator seeded at 361. The file gives the mean, minimum and maximum **counts** for each. We reused each permutation across all five values of *k*. The main comparison uses ten neighbours, as in the paper.
 
@@ -33,7 +39,7 @@ The film shows a second arrangement. We normalized the 512 coordinates of each i
 
 The ordering and the evaluation both depend on image features. This is a test of how well the physical layout preserves image similarity. It does not isolate one step in placement or measure visitor behaviour.
 
-[Figure 3](https://muratcankoylan.github.io/soundings/#coverage) uses [access.json](site/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second bar uses those 270 as its denominator.
+[Figure 4](https://muratcankoylan.github.io/soundings/#coverage) uses [access.json](site/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second bar uses those 270 as its denominator.
 
 With NumPy installed, `python3 -B -m unittest -v test_layout` checks the calculation on four invented prints, including a permutation that gives a different answer when reversed. The full replay test compares every value in the figure data with a new run when the packet below is present.
 
@@ -68,10 +74,18 @@ The 36 landmarks, document overrides and eleven radio themes are editorial choic
 
 The listening index spans 260 mission minutes. Each tuple contains a recorder index, an onset offset from the minute in milliseconds, a duration in milliseconds and an opaque caption key. Tape alignment carries ±2.5 seconds of uncertainty. Printed times use mission elapsed seconds. Page references count PDF pages.
 
-For the Earth call, the audio score takes the lower of the fit and held-out band correlations. Only 96 of 98 cuts were long enough to test. The caption score for HR2.28 ties with other cuts, so its displayed position depends on ID order. The threshold was calibrated with 98 displaced recordings. Generalization to other calls is unmeasured.
+For the Earth call, the audio score takes the lower of the fit and held-out band correlations. Only 96 of 98 cuts were long enough to test. The caption score for HR2.28 ties with other cuts, so its displayed position depends on ID order. We set the threshold 0.02 above the largest score in 98 displaced recordings (minimum threshold 0.45). The resulting cutoff was 0.453733. We tested five other clips per candidate, matched by channel and approximate duration, excluding 20 seconds on either side of the printed time. Of 480 controls, 15 passed. Of the 200 longest remaining cuts (15.840–19.968 seconds), 26 passed. These controls lack independent human labels and several contain copies of the same exchange. Generalization to other calls is unmeasured.
 
 One reviewer labelled people count, brightness and hue on a single still per shot. The fitted comparison and next-on-reel baseline used the same 51 supported starting shots. A separate retrieval check on 50 transcript lines and 32,169 candidates used a ±10 second window. It tests temporal proximity only.
 
 ## Source records
 
 The Earth exchange appears on printed page 311 of the [NASA air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). The [recording on HR1.15](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav) comes from NASA Johnson Space Center audio digitized by UT Dallas. Photographs come from the [Earth Science and Remote Sensing Unit at NASA Johnson Space Center](https://eol.jsc.nasa.gov/). Soundings is independent of those organizations.
+
+## Film and radio figures
+
+The [article](site/index.html) uses three credited stills from the public [research film](docs/film.md) at 27.50, 32.85 and 35.10 seconds, with the letterbox bars removed. The first doubles as the link preview. [English subtitles](site/dialogue.vtt) use the release timings. The film streams from Releases when requested.
+
+[Figure 5](https://muratcankoylan.github.io/soundings/#signal) uses the [display values](site/bands.json) from the film. Each of the two 1.568-second traces has 97 Hann windows, 32 ms wide at 16 ms intervals. The twelve columns of each window give log power in ascending 250 Hz bands starting at 250 Hz. We mapped the pooled first and 99th percentiles to 0 and 255 and clipped only for display.
+
+The correlations use the original per-band centred values before display scaling. Alternating bands starting at the lowest set the delay. The others test that same delay. These saved display values cannot reproduce the full 98-cut search.

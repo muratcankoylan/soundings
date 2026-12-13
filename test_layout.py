@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from geometry import neighbours
-from layout_experiment import compare, image_ranks, projection, retained, run, shuffles
+from layout_experiment import compare, image_ranks, mount_ties, projection, retained, run, shuffles
 from replay import DATA
 
 
@@ -30,6 +30,23 @@ class Layout(unittest.TestCase):
         placement = np.array([1, 2, 0, 3])
         self.assertEqual(retained(rank, physical, placement, (1, 2)), [2, 6])
         self.assertEqual(retained(rank, physical, np.argsort(placement), (1, 2)), [1, 4])
+
+    def test_only_ties_across_the_cutoff_can_change_retention(self):
+        one, two = compare(self.image, np.arange(4), sizes=(1, 2), draws=1)['results']
+        # At k=1 the end mounts contribute one hit together. Each middle
+        # mount can keep either of two candidates, one of which is a hit.
+        self.assertEqual(one['ties'], dict(mounts=2, low=1, high=3, expected=2.0))
+        self.assertEqual(one['installed'], 3)
+        # Both middle candidates fit at k=2. Choosing their order has no effect.
+        self.assertEqual(two['ties'], dict(mounts=0, low=6, high=6, expected=6.0))
+
+    def test_two_open_slots_among_three_equal_distances(self):
+        # With two hits in each group of three, we must keep at least one.
+        distance = np.ones((4, 4))
+        np.fill_diagonal(distance, np.inf)
+        ranking = np.argsort(distance, axis=1, kind='stable')[:, :2]
+        ties = mount_ties(distance, ranking, ranking, 2)
+        self.assertEqual(ties, dict(mounts=4, low=4, high=8, expected=16/3))
 
     def test_both_shuffles_pin_the_last_print_even_when_its_group_can_move(self):
         groups = np.array([2, 9, 2, 9, 2])
@@ -95,7 +112,14 @@ class Layout(unittest.TestCase):
         for row in report['results']:
             self.assertEqual(row['links'], report['prints'] * row['k'])
             self.assertTrue(0 <= cloud['retained'][str(row['k'])] <= row['links'])
+            ties = row['ties']
+            self.assertTrue(0 <= ties['mounts'] <= report['prints'])
+            self.assertTrue(0 <= ties['low'] <= row['installed'] <= ties['high'] <= row['links'])
+            self.assertTrue(ties['low'] <= ties['expected'] <= ties['high'])
+        one = next(row for row in report['results'] if row['k'] == 1)
+        self.assertEqual(one['ties'], dict(mounts=1020, low=83, high=551, expected=317.0))
         ten = next(row for row in report['results'] if row['k'] == 10)
+        self.assertEqual(ten['ties'], dict(mounts=132, low=3333, high=3357, expected=3345.0))
         self.assertEqual((cloud['retained']['10'], sum(report['wall'])), (3889, 3349))
         self.assertEqual(sum(report['wall']), ten['installed'])
 

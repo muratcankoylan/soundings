@@ -4,11 +4,19 @@ const items = [...contents.querySelectorAll('a')].map(link => ({
   link, target: document.querySelector(link.hash)
 }))
 
+const place = contents.querySelector('.place')
 function layout() {
   contents.open = !narrow.matches
 }
 layout()
 narrow.addEventListener('change', layout)
+
+contents.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && contents.open) {
+    contents.open = false
+    contents.querySelector('summary').focus()
+  }
+})
 
 for (const {link,target} of items) {
   link.addEventListener('click', event => {
@@ -31,6 +39,14 @@ function highlight() {
   if (active === current) return
   active?.link.removeAttribute('aria-current')
   current.link.setAttribute('aria-current', 'location')
+  place.textContent = current.link.lastChild.textContent
+  const rail = contents.parentElement
+  if (contents.open && !narrow.matches && !contents.contains(document.activeElement)) {
+    const row = current.link.getBoundingClientRect()
+    const bounds = rail.getBoundingClientRect()
+    if (row.bottom > bounds.bottom) rail.scrollTop += row.bottom - bounds.bottom
+    if (row.top < bounds.top) rail.scrollTop -= bounds.top - row.top
+  }
   active = current
 }
 function requestHighlight() {

@@ -6,7 +6,7 @@ Soundings is a walkable museum of Apollo 11. We used CLIP and catalogue text to 
 
 https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
-*One minute inside the museum.* Watch the photographs move from the point cloud to the walls at **00:22.5**. The two frames line up at **00:34**.
+*One minute inside the museum.* The point cloud appears at **00:22.5**. Watch the photographs move to the walls at **00:25**. The two frames line up at **00:34**.
 
 [Download 1080p · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p with credits · 30 MB ZIP](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [English captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and sources](docs/film.md)
 
@@ -43,13 +43,15 @@ The film projects the image vectors onto three principal components that explain
 | Shuffled within subjects | 0.63% | 4.1% |
 | Shuffled across subjects | 0.07% | 0.74% |
 
-Each shuffle row averages 256 layouts. We measured agreement with CLIP’s image-only ranking. How visitors group these photographs remains an open question.
+Each shuffle row averages 256 layouts. We measured agreement with CLIP’s image-only ranking. For 1,020 prints, several mounts tied for closest. Picking uniformly among them gives 23.3% in expectation, compared with 24.0% using the lower mount index.
 
 [Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) · [Calculation](layout_experiment.py) · [Measurements](site/layout.json)
 
 ## Where image similarity missed an overlap
 
-Given frame **5930**, CLIP ranked **5931** 259th. Adding catalogue text dropped it to 565th. The gold circles mark points the two photographs share.
+Given frame **5930**, CLIP ranked **5931** 259th. Adding catalogue text dropped it to 565th. Frame 5930 matched an example in *Through the window* and 5931 matched one in *Sea of Tranquility*. We placed those subjects on opposite walls.
+
+[Dropping the TF–IDF term](DATA.md#how-the-frames-reached-opposite-walls) changed 355 of 1,361 subject assignments. These two stayed apart. The joint CLIP vectors still include the captions.
 
 [![Frames 5930 and 5931 aligned across a visible seam. Matching points cluster near the lunar module.](https://github.com/user-attachments/assets/0c8bf735-aa91-4fa9-a570-a3de6e1fda60)](https://muratcankoylan.github.io/soundings/paper/#what-the-next-frame-knew)
 

@@ -55,7 +55,8 @@ def wall_map(report):
 
 def files():
     result = {}
-    for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js', 'layout.json', 'access.json']:
+    for name in ['index.html', 'mark.svg', 'index.js', 'lunar.js', 'style.css', 'figures.js',
+                 'film.js', 'film.css', 'dialogue.vtt', 'bands.json', 'layout.json', 'access.json']:
         result[name] = (SITE / name).read_bytes()
     report = json.loads(result['layout.json'])
     result['index.html'] = result['index.html'].replace(b'<!-- wall-map -->', wall_map(report).encode())
@@ -64,7 +65,8 @@ def files():
     result['paper/index.html'] = render((ROOT/'PAPER.md').read_text(encoding='utf-8')).encode()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
-                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'LICENSE']:
+                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg',
+                 'docs/frames.jpg', 'docs/alignment.jpg', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'
     for name in ['three.module.js', 'three.core.js']:

@@ -50,13 +50,13 @@ The layout script writes aggregate results for five neighbourhood sizes and one 
 
 [The homepage](site/index.js) and the listening room import the same synthesizer. One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves the two required Three.js modules from the same origin. The demo can show the three prints even without WebGL 2. The static site has no microphone, secrets, private data services or mission recordings.
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves the two required Three.js modules from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json). The underlying tapes and scans stay in the installation.
 
 ## Figures and source notes
 
 The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `/paper/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
-Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). GitHub Releases hosts the public film separately from the source and the static site. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
+Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). The [article viewer](site/film.js) requests the film from GitHub Releases only when a reader opens it. Opening a chapter stops the synthesized preview. Closing the viewer stops the transfer and returns focus to the article. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
 
 ## Integrity, interruption and replay
 

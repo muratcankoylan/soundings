@@ -10,19 +10,6 @@ if (typeof Worker !== 'undefined') {
   }
   worker.postMessage(moon.width)
 }
-function sky(){
-  const stars=find('stars'),ctx=stars.getContext('2d')
-  const w=stars.width=stars.clientWidth*2,h=stars.height=stars.clientHeight*2
-  let seed=61
-  const roll=()=> (seed=Math.imul(seed,16807)>>>0)/4294967296
-  for(let i=0;i<w*h/2050;i++){
-    ctx.fillStyle='rgba(246,240,215,'+(.08+.69*roll()**2)+')'
-    ctx.beginPath()
-    ctx.arc(roll()*w,roll()*h,.4+1.45*roll()**4,0,2*Math.PI)
-    ctx.fill()
-  }
-}
-new ResizeObserver(sky).observe(find('stars'))
 const play=document.querySelector('.play'), ruler=document.querySelector('.ruler')
 let voice=0, ctx, node, started, position=0, frame, playing=false
 const buffers=new Map()
@@ -109,7 +96,7 @@ play.onclick=async()=>{
     ctx??=new AudioContext()
     await ctx.resume()
     find('error').hidden=true
-    if(!playing&&!document.hidden){start();paint()}
+    if(!playing&&!document.hidden&&!document.querySelector("#film-viewer[open]")){start();paint()}
   }catch{
     stop()
     find('error').hidden=false
@@ -133,6 +120,7 @@ ruler.oninput=()=>{
   paint()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('soundings:film',()=>{stop();paint()})
 window.addEventListener('pagehide',stop)
 draw()
 document.querySelector('.player').hidden=false

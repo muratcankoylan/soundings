@@ -1,4 +1,4 @@
-"""Static reading edition. Only the two diagrams in the public source may be embedded."""
+"""Public reading edition. Embed only reviewed illustrations and derived charts."""
 from html import escape, unescape
 from subprocess import check_output
 from urllib.parse import urlsplit
@@ -7,8 +7,8 @@ import re
 
 REPO = 'https://github.com/muratcankoylan/soundings'
 FIGURES = {
-    'museum': ('01', '702', 'Floor plan', 'The view after turning around in Shadow.'),
-    'access': ('02', '240', 'Pair coverage', 'Each pair counts once, from either end.'),
+    'museum': ('01', '702', 'Floor plan', 'A print crosses the passage by its archive ID.'),
+    'access': ('02', '240', 'Pair coverage', 'The original case, then frame order, then two similarity rankings.'),
 }
 
 
@@ -16,10 +16,10 @@ def diagram(match):
     key, alt = match.groups()
     number, height, title, caption = FIGURES[key]
     url = f'../docs/{key}.svg'
-    return f'''<figure>
+    return f'''<figure id="{key}">
 <a class="enlarge" aria-label="Enlarge figure {number}. {alt}" href="{url}">
 <img width="1080" height="{height}" alt="{alt}" src="{url}">
-<span aria-hidden="true">Enlarge <b>＋</b></span></a>
+<span aria-hidden="true">Enlarge <b>↗</b></span></a>
 <figcaption><span>Fig. {number}</span> <strong>{title}.</strong> {caption}</figcaption>
 </figure>'''
 
@@ -33,33 +33,68 @@ def external(match):
 
 
 def frontispiece():
-    # An original line drawing. Its concentric ticks and grain are decorative.
-    return '''<svg class="globe" viewBox="0 0 326 274" aria-hidden="true">
+    # The arcs indicate the direction of travel, without implying an orbital reconstruction.
+    return '''<svg class="journey" viewBox="0 0 406 246" role="img" aria-labelledby="journey-title">
+<title id="journey-title">The recording comes from the descent to the Moon. The photograph comes from the return to Earth.</title>
 <defs>
-<pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(19)">
-<path d="M1 0V4" stroke="currentColor" stroke-width="1.3"/></pattern>
-<clipPath id="face"><circle cx="163" cy="137" r="96"/></clipPath>
-<path id="mark" d="M-7 0H7M0 -7V7"/>
+  <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+    <path d="M1 0V4" stroke="currentColor" stroke-width="1.3"/>
+  </pattern>
+  <clipPath id="night"><path d="M0 -65A65 65 0 1 1 0 65A36 65 0 0 0 0 -65Z"/></clipPath>
 </defs>
-<g fill="none" stroke="currentColor" stroke-width=".9">
-<circle cx="163" cy="137" r="121" stroke-dasharray="1.1 5.235"/>
-<circle cx="163" cy="137" r="115" stroke-opacity=".4"/>
-<circle cx="163" cy="137" r="96" fill="url(#hatch)"/>
-<use href="#mark" x="49" y="24"/><use href="#mark" x="277" y="24"/>
-<use href="#mark" x="49" y="250"/><use href="#mark" x="277" y="250"/>
+<g fill="none" stroke="currentColor" transform="translate(79 123) rotate(-23)">
+  <circle r="75" stroke-dasharray="1 4.236" stroke-width="2.6"/>
+  <circle r="65" fill="url(#hatch)" stroke-width="1.5"/>
+  <circle r="65" clip-path="url(#night)" fill="currentColor"/>
+  <g stroke="var(--paper)" stroke-width=".9" clip-path="url(#night)">
+    <ellipse rx="55" ry="65"/><ellipse rx="22" ry="65"/>
+    <path d="M0 -65V65M-65 0H65M-59 -27H59M-59 27H59M-41 -51H41M-41 51H41"/>
+  </g>
 </g>
-<g clip-path="url(#face)" transform="rotate(24 163 137)">
-<path fill="currentColor" d="M163 41a96 96 0 1 0 0 192A54 96 0 0 0 163 41Z"/>
-<g stroke="#f6f3e9" fill="none" stroke-width=".7" stroke-opacity=".65">
-<ellipse cx="163" cy="137" rx="83" ry="96"/><ellipse cx="163" cy="137" rx="33" ry="96"/>
-<path d="M163 41V233M67 137H259M76 97H250M76 177H250M98 66H228M98 208H228"/>
-</g></g>
-<path fill="none" stroke="#9a3e20" stroke-width="1.4" d="M70 108C-89 219 116 212 243 139S312 61 259 70"/>
-<circle cx="253" cy="133" r="5.5" fill="#9a3e20" stroke="#f6f3e9" stroke-width="2"/>
+<g fill="none" stroke="currentColor" transform="translate(366 123)">
+  <circle r="36" stroke-dasharray="1 4.14"/>
+  <circle r="28" fill="url(#hatch)"/>
+  <path d="M-13 -25A28 28 0 0 0 13 25Q-22 9 -13 -25" fill="currentColor"/>
+  <circle cx="6" cy="-11" r="6"/><circle cx="13" cy="6" r="3"/><circle cx="-2" cy="11" r="5"/>
+</g>
+<g fill="none" stroke="var(--rust)" stroke-width="1.6">
+  <path d="M121 59Q251 -9 349 91M345 151Q234 244 121 187"/>
+  <path d="M332 85L349 91 342 74M138 187L121 187 132 200"/>
+</g>
+<g text-anchor="middle">
+  <text x="221" y="15">Lunar descent · HR1.15</text>
+  <text x="218" y="237">Return · AS11-44-6674</text>
+</g>
 </svg>'''
 
 
+def title_split(source):
+    # Use the counts in the first paragraph above the breakdown marker. Do not
+    # infer matches from the rounded percentage in the section heading.
+    chapter = source.split('<!-- breakdown -->')[0].rsplit('\n## ', 1)[-1]
+    paragraph = chapter.partition('\n\n')[2].partition('\n\n')[0]
+    counts = re.findall(r'(?<![\d.])\b\d+\b(?![.%])', paragraph)
+    if len(counts) != 3:
+        raise ValueError('Expected total, shared theme and same title counts')
+    total, shared, identical = map(int, counts)
+    if not total or not 0 <= identical <= shared <= total:
+        raise ValueError('Review the title and radio counts')
+    rows = [(identical, 'Identical title'),
+            (shared - identical, 'Other title, same theme'),
+            (total - shared, 'No shared theme')]
+    bars = ''.join(f'<rect x="{x}" width="{n}" height="1"/>'
+                   for x, (n, _) in zip((0, identical, shared), rows))
+    labels = ''.join(f'<li><strong>{n}</strong> {label}</li>' for n, label in rows)
+    return f'''<div class="split" role="group" aria-labelledby="split-title">
+<p id="split-title">First companion for {total} prints</p>
+<svg aria-hidden="true" viewBox="0 0 {total} 1" preserveAspectRatio="none">{bars}</svg>
+<ul>{labels}</ul>
+</div>'''
+
+
 def render(source: str) -> str:
+    split = title_split(source)
+    source = source.replace('<!-- breakdown -->', 'TITLE-SPLIT')
     source = re.sub(r'^<!-- [a-z]+ -->\s*$', '', source, flags=re.M)
     body = check_output(['pandoc', '-f', 'gfm-raw_html', '-t', 'html5', '--wrap=none', '--section-divs'],
                         input=source.encode()).decode()
@@ -72,10 +107,19 @@ def render(source: str) -> str:
     body = re.sub(r'<p><img src="docs/([a-z]+)\.svg" alt="([^"]+)"\s*/?></p>', diagram, body)
     if sorted(re.findall(r'<img [^>]*src="([^"]+)"', body)) != sorted(f'../docs/{k}.svg' for k in FIGURES):
         raise ValueError('Review the paper illustrations')
+    if body.count('<p>TITLE-SPLIT</p>') != 1:
+        raise ValueError('Expected one radio theme breakdown')
+    body = body.replace('<p>TITLE-SPLIT</p>', split)
     body = body.replace(' style="text-align: right;"', ' class="number"')
     body = body.replace('<th>', '<th scope="col">').replace('<th class=', '<th scope="col" class=')
+    body = re.sub(r'<td>AS11-([0-9]{2}-[0-9]{4})</td>', r'<td class="record">AS11-\1</td>', body)
     body = body.replace('<table>', '<div class="table"><table>').replace('</table>', '</table></div>')
-    body = body.replace('<p>Pair score =', '<p class="formula">Pair score =')
+    body = body.replace('<blockquote>\n<p>Pair score =', '<blockquote class="formula">\n<p>Pair score =')
+    body = body.replace('</blockquote>', '<cite><a href="#hearing-a-line-the-caption-missed">'
+                        'HR1.15 · Transcript 102:38:20 <span aria-hidden="true">↓</span>'
+                        '</a></cite></blockquote>', 1)
+    body = body.replace('frame AS11-44-6674', 'frame <a rel="noreferrer" href="https://eol.jsc.nasa.gov/'
+                        'SearchPhotos/photo.pl?mission=AS11&amp;roll=44&amp;frame=6674">AS11-44-6674</a>', 1)
     pattern = r'<section id="([a-z0-9-]+)" class="level2">\s*<h2>([^<]+)</h2>'
     sections = re.findall(pattern, body)
     if len(sections) != body.count('<h2>') or not sections:
@@ -87,12 +131,13 @@ def render(source: str) -> str:
     for i, (key, name) in enumerate(sections, 1):
         body = body.replace(f'<h2>{name}</h2>',f'<h2><span aria-hidden="true">{i:02d}</span>{name}</h2>')
     display = title.replace('Earth?', '<em>Earth?</em>')
+    edition = edition.removeprefix('Soundings · ').replace('Apollo 11', 'Apollo&nbsp;11')
     return f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f3e9">
+<meta name="theme-color" content="#f7f5ed">
 <meta name="description" content="A walk through Soundings, an Apollo 11 museum. Follow one photograph across rooms and test why one recording plays beside it.">
 <meta name="referrer" content="no-referrer">
 <title>{title} · Soundings</title>
@@ -103,8 +148,8 @@ def render(source: str) -> str:
 <body id="top">
 <a class="skip" href="#opening">Skip to the paper</a>
 <header class="mast">
-<a class="wordmark" href="../">Soundings</a>
-<nav aria-label="Project"><a href="../demo/">Listening room</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+<a class="wordmark" href="../"><img src="../mark.svg" width="40" height="40" alt="">Soundings</a>
+<nav aria-label="Project"><a href="../">Research note</a><a href="../demo/">Listening room</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
 <header class="lead">
@@ -112,7 +157,7 @@ def render(source: str) -> str:
 </header>
 <div class="reader">
 <nav class="toc" aria-label="Paper sections">
-<details open><summary>Contents</summary><ol>{nav}</ol></details>
+<details open><summary>Contents<span class="place" aria-hidden="true"></span></summary><ol>{nav}</ol></details>
 </nav>
 <article aria-label="Research paper"><section id="opening">{body}</article>
 </div>
@@ -121,7 +166,7 @@ def render(source: str) -> str:
 <dialog aria-labelledby="view-title">
 <div class="tools">
 <h2 id="view-title">Diagram</h2>
-<button type="button" id="zoom">Zoom in</button>
+<button type="button" id="zoom" aria-controls="stage">Zoom in</button>
 <button type="button" id="close" autofocus>Close</button>
 </div>
 <div id="stage" tabindex="0" role="region" aria-label="Diagram. Use arrow keys to pan when zoomed."><img alt=""></div>

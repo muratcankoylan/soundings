@@ -20,6 +20,19 @@ class Gallery(unittest.TestCase):
         self.assertEqual(r["trials"]["image_different_title"]["shared"],332)
         self.assertEqual(r["trials"]["hybrid_different_title"]["shared"],473)
 
+    @unittest.skipUnless((DATA/'catalogue.json').is_file(), 'full replay needs the research packet')
+    def test_subject_assignments_without_lexical_term(self):
+        for frame, subject, example, score in [
+            ('5930', 'Through the window', '39-5779', .727275),
+            ('5931', 'Sea of Tranquility', '40-5924', .774899),
+        ]:
+            r = replay('AS11-40-' + frame)['grouping']
+            self.assertEqual(r['changed_prints'], 355)
+            self.assertEqual(r['example'], 'record-photo-as11-' + example)
+            self.assertAlmostEqual(r['score'], score, places=5)
+            self.assertEqual(r['subject'], subject)
+            self.assertEqual(r['joint_only_subject'], subject)
+
     def test_titles_and_membership_use_different_masks(self):
         from replay import compare
         groups=np.repeat(np.arange(3),2)

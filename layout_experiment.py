@@ -24,6 +24,24 @@ def retained(rank, physical, placement, sizes):
     return [int(np.count_nonzero(scores[:, :k] < k)) for k in sizes]
 
 
+def mount_ties(distance, nearest, physical, k):
+    """Vary the last physical slots per print, keeping the image ranking fixed."""
+    rows = np.arange(len(distance))[:, None]
+    cutoff = distance[rows, physical[:, k-1:k]]
+    tied = (distance == cutoff).sum(axis=1)
+    slots = k - (distance < cutoff).sum(axis=1)
+    selected = distance[rows, nearest[:, :k]]
+    certain = (selected < cutoff).sum()
+    hits = (selected == cutoff).sum(axis=1)
+
+    # A uniform draw without replacement includes each tied mount with
+    # probability slots / tied. The bounds fill the slots with misses or hits first.
+    return dict(mounts=int(np.count_nonzero(tied > slots)),
+                low=int(certain + np.maximum(0, slots - (tied - hits)).sum()),
+                high=int(certain + np.minimum(slots, hits).sum()),
+                expected=float(certain + (hits * slots / tied).sum()))
+
+
 def shuffles(groups, draws, seed):
     # The last photograph is the fixed end wall, even in the unrestricted arm.
     rng = np.random.default_rng(seed)
@@ -43,7 +61,7 @@ def compare(image, groups, sizes=(1, 5, 10, 20, 50), draws=256, seed=361):
     n = len(groups)
     require(image.shape == (n, n) and np.isfinite(image).all(), 'image score matrix')
     require(len(sizes) and min(sizes) > 0 and max(sizes) < n and draws > 0, 'layout parameters')
-    _, nearest, physical = neighbours(image, max(sizes))
+    distance, nearest, physical = neighbours(image, max(sizes))
     rank = image_ranks(nearest)
     actual = retained(rank, physical, np.arange(n), sizes)
     runs = np.array([[retained(rank, physical, placement, sizes) for placement in pair]
@@ -55,7 +73,8 @@ def compare(image, groups, sizes=(1, 5, 10, 20, 50), draws=256, seed=361):
 
     report = dict(prints=n, draws=draws, seed=seed, results=[
         dict(k=k, links=n*k, installed=actual[i],
-             within=summary(runs[:, 1, i]), free=summary(runs[:, 0, i]))
+             within=summary(runs[:, 1, i]), free=summary(runs[:, 0, i]),
+             ties=mount_ties(distance, nearest, physical, k))
         for i, k in enumerate(sizes)
     ])
     if 10 in sizes:

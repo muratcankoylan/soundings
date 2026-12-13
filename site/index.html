@@ -10,55 +10,49 @@
 <meta property="og:description" content="Two consecutive Apollo 11 photographs overlap. Why did we hang them 7.87 metres apart?">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/cover.jpg">
-<meta property="og:image:alt" content="A map of the two gallery walls showing how many of each photograph’s ten nearest visual neighbours hang nearby">
+<meta property="og:image:alt" content="The photographic gallery in Soundings, with Earth at the end of the aisle">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./film.css">
+<script type="module" src="./film.js"></script>
 <script type="module" src="./figures.js"></script>
 <script type="module" src="./index.js"></script>
 </head>
 <body id="top">
 <a href="#main" class="skip">Skip to the article</a>
-<div class="mast">
-  <canvas id="stars" aria-hidden="true"></canvas>
-  <header class="wrap">
-    <a class="brand" href="./"><img src="./mark.svg" width="42" height="42" alt="">Soundings</a>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="./mark.svg" width="38" height="38" alt="">Soundings</a>
     <nav aria-label="Main">
-      <a class="enter" href="./demo/">Listening room</a>
       <a href="./paper/">Paper</a>
+      <a class="enter" href="./demo/">Listening room</a>
       <a href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
-  </header>
-</div>
+  </div>
+</header>
 <main id="main">
 <article>
   <div class="lead">
+    <img class="gallery" src="./docs/cover.jpg" alt="Walls of photographs curve around the visitor. A photograph of Earth hangs at the far end." width="1600" height="800" fetchpriority="high">
     <div class="wrap">
-      <p class="label">Apollo 11 <i></i> Research note <time datetime="2026-12-12">12 December 2026</time></p>
-      <h1>Walking through an embedding space</h1>
-      <p class="dek">In Apollo 11 frame <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5930">5930</a>, the lunar module is a sliver of gold. In the next frame, <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5931">5931</a>, it fills the centre. The photographs overlap.</p>
-      <p class="dek">We used CLIP and catalogue text to hang 1,361 photographs in Soundings, our virtual museum. These two ended up 7.87 metres apart.</p>
-      <p class="links movie">
-        <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">One-minute film · 1080p · 89 MB</a>
-        <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip">720p with credits · 30 MB ZIP</a>
-        <a href="https://github.com/muratcankoylan/soundings/blob/main/docs/film.md">Film notes</a>
-      </p>
-      <figure id="wall">
-        <div class="wall-key"><span>Entrance</span><span>Along each wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
-        <!-- wall-map -->
-        <div class="legend" hidden>
-          <div id="bins" role="group" aria-label="Highlight prints by number of neighbours in common"></div>
-          <p id="selection" role="status"></p>
-        </div>
-        <figcaption><b>Fig. 1</b> Each square represents a print. Colour counts how many of its ten nearest neighbours in CLIP also hang among its ten nearest neighbours on the wall. The large square is Earth.</figcaption>
-      </figure>
+      <p class="label">Apollo 11 <i></i> Research note</p>
+      <h1>Walking through <em>an embedding space</em></h1>
+      <p class="dek">We used CLIP and catalogue text to hang 1,361 Apollo 11 photographs in a virtual museum. Why did two overlapping frames end up 7.87&nbsp;metres apart?</p>
+      <a class="watch" data-film="0" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">
+        <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><circle cx="24" cy="24" r="22" stroke="currentColor" fill="none"/><path d="M20 16l12 8-12 8z" fill="currentColor"/></svg>
+        Watch the film <span>01:00</span>
+      </a>
+      <p class="plate">The Photographs <span>27.5 s</span></p>
     </div>
   </div>
   <div class="paper">
     <div class="reading wrap">
       <aside class="guide">
         <nav aria-label="Article sections">
+          <time datetime="2026-12-12">12 December 2026</time>
           <a href="#layout">The gallery</a>
+          <a href="#comparison">The projection</a>
           <a href="#pairs">The next frame</a>
           <a href="#titles">The catalogue</a>
           <a href="#radio">The missing caption</a>
@@ -69,106 +63,143 @@
       <div class="column">
         <section id="layout">
           <h2>Which neighbours stayed together?</h2>
-          <p>We chose three examples for each of twelve subjects. Each photograph joined the subject of its closest example. We then ordered each group by similarity.</p>
+          <p>We chose three examples for each of twelve subjects. Each photograph joined the group of its closest example. Frame 5930 went to <em>Through the window</em> and 5931 to <em>Sea of Tranquility</em>. We had put those groups on opposite walls.</p>
+          <p>We set the captions aside and found each print’s ten nearest neighbours in CLIP’s 512-dimensional image space. How many were also among the ten closest prints on the walls?</p>
+          <figure id="wall">
+            <div class="wall-key"><span>Entrance</span><span>680 prints per wall <span aria-hidden="true">→</span></span><span>End wall</span></div>
+            <!-- wall-map -->
+            <div class="legend" hidden>
+              <div id="bins" role="group" aria-label="Highlight prints by number of neighbours in common"></div>
+              <p id="selection" role="status"></p>
+            </div>
+            <figcaption><b>Fig. 1</b> Each square is one print. Its colour gives the number of neighbours it kept, out of ten. Select a count to locate those prints. The large square is Earth.</figcaption>
+          </figure>
+          <p>Frame 5930 was one of 179 prints that kept none. Frame 5931 kept two. Across the gallery, the average was <strong>2.46 out of ten</strong>.</p>
           <details class="method">
             <summary>How we computed similarity</summary>
             <p>We encoded 1,436 records with <a href="https://proceedings.mlr.press/v139/radford21a.html">CLIP ViT-B/32</a>. We added the unit vectors for caption and image, where available, then normalized the sum. We also weighted two- to four-character caption fragments with TF–IDF.</p>
             <p class="equation">score = 0.77 × cosine(joint vectors)<br> + 0.23 × cosine(caption fragments)</p>
-            <p>Both terms use text. Each group opens with its three examples. We ranked the remaining records against the first example, then against the last record chosen. Each candidate earned a bonus of 0.12 times its best score against any example in the group. We grouped documents by time and kept only photographs for the walls.</p>
+            <p>Both terms use text. We assigned each photograph to the subject of its closest example. Within each group we placed the examples first. We ranked the remaining records against the first example, then against the last record chosen. Each candidate earned a bonus of 0.12 times its best score against any example in the group. We grouped documents by time and kept only photographs for the walls.</p>
+            <p>For 5930 the closest example was AS11-39-5779 (0.7273). For 5931 it was AS11-40-5924 (0.7749). We reran the assignment with the joint vectors alone. Removing the caption fragments changed 355 of 1,361 assignments. These two stayed in their original groups.</p>
             <p><a href="https://github.com/muratcankoylan/soundings/blob/main/replay.py">Placement code</a> · <a href="./paper/#how-the-archive-became-a-room">Gallery construction</a></p>
           </details>
-          <p>We ranked the images alone by cosine similarity in CLIP’s 512 dimensions. Frame 5931 kept two of its ten closest neighbours. Frame 5930 was one of 179 prints that kept none.</p>
-          <p>On average, prints kept <strong>2.46</strong> neighbours. Shuffling within subjects cut that to <strong>0.41</strong>. Shuffling across subjects left <strong>0.07</strong>.</p>
-          <p>For the film, we projected the embeddings onto three principal components. They capture 41.5% of the variance.</p>
+          <h3>What if we used the projection instead?</h3>
+          <p>The <a data-film="22.5" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">film at 00:22.5</a> shows the first three principal components of the image vectors. Those axes explain 41.5% of the variance. The lines connect neighbours in all 512 dimensions.</p>
           <figure id="comparison">
-            <div class="control" hidden>
-              <label for="size">Nearest neighbours per print</label>
-              <select id="size"></select>
+            <div class="figure-head">
+              <h4>Share of visual neighbours retained</h4>
+              <label class="control" hidden>Neighbours per print <select id="size"></select></label>
             </div>
+            <div id="profile" hidden></div>
             <div id="bars" aria-live="polite" aria-atomic="true">
-              <p>At ten neighbours, the projection kept 28.6% of links, the walls 24.6%, and the two shuffles 4.1% and 0.74%.</p>
+              <p>At ten neighbours the projection retained 28.6%, the walls 24.6%, and the two shuffles 4.1% and 0.74%.</p>
             </div>
-            <figcaption><b>Fig. 2</b> Each bar shows the share of CLIP neighbours that stayed close. Change ten neighbours to one. Which layout keeps more?</figcaption>
+            <figcaption><b>Fig. 2</b> The same image ranking, tested against four layouts. Select a column to compare the counts. Each shuffle averages 256 layouts with Earth fixed at the end.</figcaption>
             <details class="notes">
               <summary>Distances, ties and shuffle ranges</summary>
-              <p id="ranges"></p>
-              <p>Each shuffle bar averages 256 layouts with Earth fixed at the end. We ran PCA on centred unit vectors and measured straight-line distances before applying the camera angle, without rescaling the axes.</p>
-              <p>We rounded distances between mount centres to six decimal places in metres. Ties favour the lower mount index. At ten neighbours, other tie rules could yield 3,333 to 3,357 matches. Ties are especially common at one neighbour.</p>
+              <p>We measured straight-line distances between mount centres, rounded to a micrometre. In the projection we used the three unscaled axes before applying the camera angle.</p>
+              <p id="ties"></p><p id="ranges"></p>
+              <div class="links"><a href="./layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Calculation</a></div>
             </details>
-            <div class="links"><a href="./layout.json">Measurements</a><a href="https://github.com/muratcankoylan/soundings/blob/main/layout_experiment.py">Projection and shuffle code</a></div>
           </figure>
-          <p>The projection preserved more of the top ten. The walls kept the single closest neighbour over twice as often (24.0% versus 11.2%).</p>
-          <p>The shuffle also moved our examples, so we can’t isolate the effect of placement order. CLIP helped arrange the prints. Visitors might group them differently.</p>
+          <p>The projection kept more of the top ten. For just the closest neighbour, the walls led by 24.0% to 11.2%.</p>
+          <p>For 1,020 prints, several mounts tied for closest. We chose the lowest mount number. Choosing at random among tied mounts would give the walls 23.3% on average.</p>
+          <p>CLIP helped arrange the prints. We measured agreement with that model. How visitors would group the photographs remains an open question.</p>
         </section>
         <section id="pairs">
           <h2>What the next frame reveals</h2>
-          <p>In a search for images like frame 5930, CLIP ranked the next frame <strong>259th</strong>. Adding catalogue text dropped it to <strong>565th</strong>.</p>
-          <p>We aligned the frames using 30 matching points. Of 191 new matches, 164 landed within three pixels. Simply sliding the frames together aligned 40. <a href="./paper/#what-the-next-frame-knew">See the test.</a></p>
-          <p>We verified 516 overlapping pairs across 270 photographs. The three companions in each display case gave visitors access to 192 pairs.</p>
+          <p>Look at the right edge of frame <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5930">5930</a>. A sliver of gold is all you see of the lunar module. In <a href="https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&amp;roll=40&amp;frame=5931">5931</a> it fills the centre.</p>
+          <figure id="alignment">
+            <div class="frame-controls" role="group" aria-label="Frame alignment" hidden>
+              <button type="button" aria-pressed="true">Separate frames</button>
+              <button type="button" aria-pressed="false">Aligned frames</button>
+            </div>
+            <img src="./docs/frames.jpg" loading="lazy" width="1280" height="640" alt="The photographer’s shadow in 5930 and the lunar module in 5931.">
+            <img src="./docs/alignment.jpg" loading="lazy" width="1280" height="640" alt="The joined surface with the seam preserved. Gold marks identify matching points." hidden>
+            <figcaption><b>Fig. 3</b> Frames 5930 and 5931 hang on opposite walls. In a search from 5930, CLIP ranked 5931 <strong>259th</strong>. Adding catalogue text dropped it to <strong>565th</strong>. <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4" data-film="31">Watch at 00:31</a></figcaption>
+          </figure>
+          <p>We fitted a projective transform using 30 matching points. Of 191 new matches, 164 lined up within three pixels. Sliding the photographs together aligned 40. The original points covered just <a href="./paper/#what-the-next-frame-knew">5.8% of one frame</a>.</p>
+          <h3>What could a visitor find?</h3>
+          <p>We verified 516 overlapping pairs across 270 photographs. We then counted which pairs a visitor could reach through the display cases.</p>
           <figure id="coverage">
             <fieldset hidden>
-              <legend>Which choices can the visitor make?</legend>
+              <legend>Which choices does the case offer?</legend>
               <label><input type="checkbox" value="case" checked> Original three companions</label>
               <label><input type="checkbox" value="next"> Next frame number</label>
               <label><input type="checkbox" value="image"> Closest image in CLIP</label>
               <label><input type="checkbox" value="mixed"> Closest image with caption</label>
             </fieldset>
-            <div id="pairs-result" role="status"></div>
-            <figcaption><b>Fig. 3</b> Add the next frame, then both similarity rankings. Each pair counts once, even if you can reach it from either end.</figcaption>
+            <div id="pairs-result" role="status">The cases alone covered 192 of 516 pairs.</div>
+            <figcaption><b>Fig. 4</b> Each square is one pair. It counts once if either print leads to the other. Colours show what each rule adds in the order listed. Grey pairs remain out of reach.</figcaption>
             <div class="links"><a href="./access.json">All combinations</a><a href="https://github.com/muratcankoylan/soundings/blob/main/coverage_pairs.py">Counting code</a></div>
           </figure>
-          <p>Offering the next frame added <strong>102 pairs</strong>, bringing the total to 294. The two similarity rankings added just four more. The cases already used both scores.</p>
-          <p>We specifically tested consecutive exposures for overlap. That gives frame order an advantage in this sample.</p>
+          <p>Adding the next frame on the same magazine took us from 192 to 294 pairs. Adding both top-ranked matches after that yielded just four more. The original cases already used both scores.</p>
+          <p>We deliberately checked consecutive exposures for overlap. That gives frame order an advantage in this sample.</p>
         </section>
         <section id="titles">
           <h2>How a title picks a voice</h2>
-          <p>Beside a photograph of Earth taken on the way home, you can hear <q>Got the Earth right out our front window.</q> The crew said it on the way down to the Moon.</p>
-          <p>We checked eleven radio passages against the transcript and linked them to photographs by title. The Earth rule matched 144 photographs. It included “Earth” and excluded “burn for Earth.”</p>
-          <p>Of 580 prints with a radio theme, <strong>564 (97.2%)</strong> shared it with their first companion. In 496 cases the titles were identical.</p>
+          <p>At the end of the gallery, a photograph of Earth hangs above the last case. As you approach, a voice comes through.</p>
+          <blockquote>“Got the Earth right out our front window.”</blockquote>
+          <p>The crew took the photograph on the way home. The voice comes from the descent. The word “Earth” in the catalogue title linked the two.</p>
+          <p>We checked eleven radio passages against the transcript and matched them to photographs by title. Of 580 prints with a radio theme, 564 shared it with their first companion. In 496 cases the titles were identical.</p>
           <figure>
             <table>
-              <caption>What happens when we exclude identical titles?</caption>
-              <thead><tr><th scope="col">How we picked the companion</th><th scope="col">Shared a theme</th></tr></thead>
+              <caption>What if we exclude identical titles?</caption>
+              <thead><tr><th scope="col">Companion chosen by</th><th scope="col">Shared theme</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Image and catalogue text</th><td>473 / 580</td></tr>
                 <tr><th scope="row">Image alone</th><td>332 / 580</td></tr>
               </tbody>
             </table>
-            <figcaption><b>Table 1</b> Both methods search all subjects and exclude identical titles. The original case searched only within one subject and allowed identical titles.</figcaption>
+            <figcaption><b>Table 1</b> Both methods search all subjects and exclude identical titles. The original case searched within one subject and allowed identical titles.</figcaption>
           </figure>
-          <p>Text helps predict a label we assigned from text. Establishing what the crew saw takes independent evidence.</p>
+          <p>Text helps recover labels we assigned from text. Establishing what the crew saw takes independent evidence.</p>
           <p class="links"><a href="./paper/#what-972-actually-measured">Title experiment</a><a href="./paper/#twenty-prints-two-voices">Why the voices repeated</a></p>
         </section>
         <section id="radio">
           <h2>What did the caption miss?</h2>
-          <p>Channel HR1.15 carries the Earth remark on <a href="https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313">transcript page 311</a>. Could we find it on a channel with no machine caption?</p>
-          <p>We split 1.568 seconds of HR1.15 into twelve frequency bands. We used alternating bands to estimate the delay and the other six to check it. HR2.28 scored 0.865 and 0.836. We ranked each cut by the lower correlation.</p>
+          <p>Channel HR1.15 carries the Earth remark on <a href="https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313">transcript page 311</a>. Could we find the same words on a channel without a machine caption?</p>
+          <p>We took 1.568 seconds from HR1.15 and split the signal into twelve frequency bands. We used alternating bands to estimate the delay. The other six let us check that delay.</p>
+          <figure id="signal">
+            <div class="band-plot" hidden>
+              <div class="band-controls" role="group" aria-label="Frequency bands">
+                <button type="button" aria-pressed="true">All twelve</button>
+                <button type="button" aria-pressed="false">Fit</button>
+                <button type="button" aria-pressed="false">Check</button>
+              </div>
+              <canvas width="1455" height="252" role="img" aria-label="Two aligned recordings. A bright interval early in both traces is followed by a quieter stretch and several short bursts."></canvas>
+              <div class="times"><span>0 s</span><span>0.4</span><span>0.8</span><span>1.2</span><span>1.568 s</span></div>
+              <p role="status"></p>
+            </div>
+            <figcaption><b>Fig. 5</b> HR1.15 above, HR2.28 below. Frequency rises from 250 Hz to 3.25 kHz in each trace. Brighter cells mean more power on a shared log scale. <a data-film="10.2" href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">Hear the reference at 00:10</a></figcaption>
+          </figure>
           <figure>
             <table>
-              <caption>One recording with no machine caption, HR2.28</caption>
-              <thead><tr><th scope="col">How we searched</th><th scope="col">Position</th></tr></thead>
+              <caption>Where did the uncaptioned cut rank?</caption>
+              <thead><tr><th scope="col">Search</th><th scope="col">Rank</th><th scope="col">Cuts</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Match the words</th><td>80th</td></tr>
-                <tr><th scope="row">Match the sound</th><td>8th</td></tr>
-                <tr><th scope="row">Use the clock alone</th><td>7th</td></tr>
+                <tr><th scope="row">Caption</th><td>48–80 <small>tied</small></td><td>98</td></tr>
+                <tr><th scope="row">Sound</th><td>8</td><td>96</td></tr>
+                <tr><th scope="row">Clock</th><td>5–7 <small>tied</small></td><td>98</td></tr>
               </tbody>
             </table>
-            <figcaption><b>Table 2</b> Of 98 cuts, two were too short for sound matching. Recording ID broke a 33-way text tie. Three cuts tied for fifth by midpoint distance from 102:38:20. Tape clocks are uncertain by ±2.5 seconds.</figcaption>
+            <figcaption><b>Table 2</b> Recording ID broke the caption tie, putting HR2.28 last among 33 tied cuts. Three midpoints were equally close to 102:38:20. Tape clocks are uncertain by ±2.5 seconds. Two clips were too short for sound matching.</figcaption>
           </figure>
-          <p>The clock beat sound by one place. Of 96 cuts, 34 cleared the 0.454 correlation threshold, including the reference. It also accepted 15 of 480 time-shifted controls. Several channels can carry one voice.</p>
-          <p class="links"><a href="./paper/#hearing-a-line-the-caption-missed">Recording comparison</a><a href="https://github.com/muratcankoylan/soundings/blob/main/walk/lab/missing.js">Channel display</a></p>
+          <p>HR2.28 scored 0.865 on the six bands used for alignment and 0.836 on the other six. We ranked each clip by its lower correlation. Of 96 clips, 34 cleared the 0.454 threshold, including the reference. Several circuits can carry the same voice.</p>
+          <p>We also searched at other times. Of 480 control clips, 15 passed. Twelve of those matches fell within the same two seconds. Counting them as independent errors would miss the same repetition we set out to study.</p>
+          <p class="links"><a href="./paper/#hearing-a-line-the-caption-missed">Recording comparison</a><a href="./bands.json">Display values</a><a href="https://github.com/muratcankoylan/soundings/blob/main/walk/lab/missing.js">Channel display</a></p>
         </section>
         <section id="film">
           <h2>When the next shot wins</h2>
-          <p>For 51 shots, we tried to find a closer visual match than the next shot on the reel. We averaged features over nine frames for 22 shots. For the other 29 we used nearby shots from an earlier layout within the same activity and time interval.</p>
-          <p>We required a match on three labels withheld from the fit. One reviewer counted people and judged brightness and dominant hue in one still per shot.</p>
-          <p>Our choices matched <strong>13 of 51</strong> times. The next shot matched <strong>18 of 51</strong>. Accepting two labels would reverse the result, 45 to 42. We kept the original criterion and dropped the fitted choices.</p>
-          <p>A still tells us little about movement. We chose the film and radio pairings by hand. Individual frames lack verified mission times.</p>
+          <p>For 51 shots, we tried to find a closer visual match than the next shot on the reel. For 22 shots we averaged features over nine frames. For the other 29 we used nearby shots from an earlier layout within the same activity and time interval.</p>
+          <p>One reviewer labelled the number of people, brightness and dominant hue in one still per shot. We withheld those labels from the fit.</p>
+          <p>Our choices matched all three labels <strong>13 times</strong>. The next shot matched <strong>18 times</strong>. Accepting two labels would reverse the result, 45 to 42. We kept the original criterion and dropped the fitted choices.</p>
+          <p>We chose the film and radio pairings by hand. A shot can change while a call continues. Individual frames lack verified mission times.</p>
         </section>
         <section id="listening">
           <h2>Holding a second still</h2>
           <p>By the time you walk to another desk, the words you wanted to compare have passed. Step close to the wall and it holds a second of tape.</p>
-          <p>In one walk the cursor stayed at +11.594 seconds across four desks and one channel. With the clock running, it advanced 8.699 seconds.</p>
+          <p>On one walk the cursor stayed 11.594 seconds past the alarm across four desks and one channel. With the clock running, it advanced 8.699 seconds.</p>
         </section>
       </div>
     </div>
@@ -221,7 +252,7 @@
           <p role="status" id="error" hidden></p>
         </section>
       </div>
-      <figcaption class="wrap"><b>Fig. 4</b> Both traces show the same browser-generated sound in 15 ms windows. The room uses the museum’s movement and audio controls.</figcaption>
+      <figcaption class="wrap"><b>Fig. 6</b> Both traces show the same 4.8 seconds of synthesized music. Each mark represents 15 ms. The Moon is a procedural illustration.</figcaption>
     </figure>
     <div class="reading wrap ending">
       <section class="column">
@@ -229,8 +260,15 @@
         <p>Where was the spacecraft when the astronaut spoke about Earth? Where was it when the shutter opened?</p>
         <p>We could show separate timelines to half the visitors, then ask both groups. We haven’t run that test.</p>
         <h3>Reproducing the comparisons</h3>
-        <p>The figures use saved measurements. The <a href="https://github.com/muratcankoylan/soundings/blob/main/DATA.md">examples</a> run locally. A full replay needs a separate research packet.</p>
-        <p class="links"><a href="./paper/">Paper</a><a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">Architecture</a></p>
+        <p>The figures use saved measurements. The <a href="https://github.com/muratcankoylan/soundings/blob/main/examples/pairs.json">examples</a> run locally. A full replay needs a separate research packet.</p>
+        <p class="links"><a href="./paper/">Paper</a><a href="https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md">Architecture</a><a href="https://github.com/muratcankoylan/soundings/blob/main/DATA.md">Data and methods</a></p>
+        <h3>Film and credits</h3>
+        <p class="links movie">
+          <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4">Download 1080p · 89 MB</a>
+          <a href="https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip">720p with credits · 30 MB ZIP</a>
+          <a href="https://github.com/muratcankoylan/soundings/blob/main/docs/film.md">Full credits</a>
+        </p>
+        <p class="credit">Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center. Mission audio digitized by UT Dallas. The gallery and paired frames are stills from <em>Soundings</em>.</p>
       </section>
     </div>
   </div>

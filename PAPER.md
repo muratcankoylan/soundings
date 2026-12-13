@@ -57,7 +57,7 @@ I ranked images by cosine similarity in 512 dimensions. How many of those neighb
 | 1 | 326 / 1,361 (24.0%) | 153 / 1,361 (11.2%) |
 | 10 | 3,349 / 13,610 (24.6%) | 3,889 / 13,610 (28.6%) |
 
-The walls kept more first choices. The projection kept more of the top ten. Its axes explain 41.5% of the variance in the centred unit vectors. [Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) to compare both with shuffled walls.
+The walls kept more first choices. For 1,020 prints, several mounts tied for closest. We chose the lowest mount number. Choosing uniformly among ties gives 23.3% in expectation. The projection kept more of the top ten. Its axes explain 41.5% of the variance in the centred unit vectors. [Change the neighbourhood size](https://muratcankoylan.github.io/soundings/#comparison) to compare both with shuffled walls.
 
 ## What 97.2% actually measured
 
@@ -82,6 +82,8 @@ To judge historical accuracy, we’d need identifications independent of the tit
 ## What the next frame knew
 
 In AS11-40-5930 the lunar module barely enters the frame. In 5931 it fills the centre. The prints hang 7.87 metres apart. From 5930, image similarity ranks 5931 **259th**. Adding catalogue text drops it to **565th**.
+
+5930 matched an example in *Through the window*. 5931 matched one in *Sea of Tranquility*. We placed those subjects on opposite walls. Rerunning the assignment with joint vectors alone changed 355 of 1,361 assignments. This pair stayed apart. The joint vectors still contain caption information.
 
 <!-- overlap -->
 
@@ -131,9 +133,11 @@ We split the signal into twelve frequency bands, used alternating bands to estim
 
 <!-- sound -->
 
-HR2.28 had no machine caption. It ranked 80th by text after an ID tiebreak, **eighth by sound** and **seventh by clock**. Its correlations were 0.865 and 0.836.
+HR2.28 had no machine caption. It tied for places 48–80 by text and 5–7 by clock. Recording ID put it last in each tie. By sound it ranked **eighth of 96**, with correlations of 0.865 and 0.836.
 
-At a threshold of 0.454, 34 of 96 cuts passed, including the reference and ten uncaptioned cuts. So did 15 of 480 time-shifted controls. Several circuits can carry the same voice.
+We set the threshold at 0.454 using 98 displaced recordings. Of 96 cuts, 34 passed, including the reference and ten uncaptioned cuts. Several circuits can carry the same voice.
+
+How often would we get a match at the wrong time? We searched five more clips per cut from the same channel, each of similar length. Of 480 controls, 15 passed. Twelve of those matches fell within the same two seconds. In the 200 longest remaining clips, 26 passed. A longer recording gives the search more chances to line up unrelated sounds. We kept the search window narrow.
 
 ### What happens when the film changes?
 
