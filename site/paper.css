@@ -38,6 +38,9 @@ a:hover{text-decoration-thickness:2px}
 .lead p{margin:0 0 1.55rem;text-wrap:balance}
 h1{margin:0;font:400 clamp(2.7rem,4.9vw,4.1rem)/1.04 var(--serif);letter-spacing:-.05em;text-wrap:balance}
 h1 em{font-weight:normal}
+.research-film{display:block;color:var(--ink);text-decoration:none}
+.research-film span{display:block;padding:.7rem 0;font:500 .87rem/1.4 var(--sans)}
+.research-film:hover span{text-decoration:underline;text-underline-offset:.2rem}
 .gallery-view{display:block;width:100%;height:auto}
 .bookmark{position:absolute;width:1px;height:1px;pointer-events:none}
 .reader{display:grid;grid-template-columns:minmax(0,43.5rem) minmax(15rem,25%);justify-content:space-between;gap:7%;padding-top:3rem}

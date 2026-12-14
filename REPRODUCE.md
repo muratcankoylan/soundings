@@ -31,7 +31,7 @@ The encoders verify the archive and model files by SHA-256. The first command al
 python embed_images.py data/installation.zip --check
 python embed_images.py data/installation.zip data/weights data/vectors
 python embed_text.py data/installation.zip data/weights data/vectors
-python gallery.py data/installation.zip data/vectors data/gallery.json
+python gallery.py data/installation.zip data/vectors data/gallery.json --projection data/projection.json
 ```
 
 [Image extraction](embed_images.py) defaults to CPU. The published run used Apple silicon for images and CPU for text. To use the same image backend, prefix the second command with `PYTORCH_ENABLE_MPS_FALLBACK=1` and append `--device mps`. The flag lets PyTorch compute unsupported operations on the CPU. Append `--controls` to include the alternative crops. Only the following four files feed [gallery.py](gallery.py).
@@ -46,6 +46,9 @@ python gallery.py data/installation.zip data/vectors data/gallery.json
 [Text extraction](embed_text.py) lowercases the input, retains punctuation, appends an end token and pads on the right to 64 positions. The model uses the last position for pooling. The 1,361 rows contain 422 distinct lowercase titles. Twenty sample images passed through both Google’s image tower and the timm implementation with the same preprocessing. The lowest cosine similarity between corresponding vectors was 0.99997.
 
 ## 3. Compare results
+
+The film opens on the first three principal components of the 1,361 unit-length DINOv2 embeddings. They explain 28.6% of the variance. Each row of [the preview data](site/projection.json) holds the frame ID, three projected coordinates, three gallery coordinates in metres and the mount indices of the two closest photographs by cosine similarity in all 384 dimensions. The order follows the walls. The camera interpolates between the two sets of coordinates. Intermediate positions have no role in retrieval.
+
 
 ```sh
 python - <<'PY'

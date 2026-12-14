@@ -170,7 +170,9 @@ def render(source: str, tables: dict) -> str:
 <main>
 <header class="lead">
 <div><p>{edition}</p><h1>{display}</h1></div>
-<img class="gallery-view" src="../docs/cover.jpg" width="1600" height="800" alt="Inside Soundings, rows of photographs line an aisle leading to a view of Earth.">
+<a class="research-film" data-film="0" data-research href="https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4">
+<img data-projection class="gallery-view" src="../docs/cover.jpg" width="1600" height="800" alt="Inside Soundings, rows of photographs line an aisle leading to a view of Earth.">
+<span>▶ &nbsp; From embeddings to the gallery &nbsp; · &nbsp; 01:00</span></a>
 </header>
 <div class="reader">
 <nav class="toc" aria-label="Paper sections">

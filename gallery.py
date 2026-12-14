@@ -156,12 +156,33 @@ def plan(plates, lab, voices, arrays):
                 vectors={k:sha256(x.tobytes()).hexdigest() for k,x in arrays.items()})
 
 
-def generate(archive, directory):
+def projection(plates, features, order):
+    """Project mounted prints onto three PCs, preserving full-space links."""
+    x = unit(features, (1361, 384))
+    neighbours = np.argsort(rank(x @ x.T))[:, 1:3]
+    slot = np.argsort(order)
+    centred = x[order] - x.mean(axis=0)
+    values, vectors = np.linalg.eigh(centred.T @ centred)
+    axes = vectors[:, -3:][:, ::-1]
+    # Fix each arbitrary eigenvector sign to keep the camera orientation stable.
+    axes *= np.sign(axes[np.abs(axes).argmax(axis=0), np.arange(3)])
+    xyz = (centred @ axes).round(5).tolist()
+    rows = [[plates['rows'][j]['frame'], *xyz[i], *np.round(centre(i), 4).tolist(),
+             *slot[neighbours[j]].tolist()] for i, j in enumerate(order)]
+    return rows, float(values[-3:].sum() / values.sum())
+
+
+def generate(archive, directory, projection_path=None):
     with ZipFile(archive) as z:
         plates, lab, room = [json.loads(z.read(key)) for key in ('plates.json','lab/data.json','room.json')]
     arrays = {name:np.load(directory/(name+'.npy'), allow_pickle=False)
               for name in ('dino-full','siglip2-default','features','radio')}
-    return plan(plates, lab, room['panel']['voices']['voices'], arrays)
+    result = plan(plates, lab, room['panel']['voices']['voices'], arrays)
+    if projection_path is not None:
+        rows, fraction = projection(plates, arrays['dino-full'], result['order'])
+        projection_path.write_bytes(packed(rows))
+        print(f'Variance in the first three components {fraction:.3%}')
+    return result
 
 
 if __name__ == '__main__':
@@ -169,5 +190,8 @@ if __name__ == '__main__':
     cli.add_argument('archive', type=Path)
     cli.add_argument('features', type=Path)
     cli.add_argument('output', type=Path)
+    cli.add_argument('--projection', type=Path, help='Write the film preview coordinates and links')
     args = cli.parse_args()
-    args.output.write_bytes(packed(generate(args.archive, args.features)))
+    if args.projection and args.projection.resolve() == args.output.resolve():
+        cli.error('Use separate paths for the projection and gallery plan')
+    args.output.write_bytes(packed(generate(args.archive, args.features, args.projection)))

@@ -12,11 +12,20 @@ The gallery holds 1,361 photographs. Walk up to **AS11-40-5930**. The gold at th
 
 [Project](https://muratcankoylan.github.io/soundings/) · [Paper and interactive figures](https://muratcankoylan.github.io/soundings/paper/) · [Listening room](https://muratcankoylan.github.io/soundings/demo/) · [Architecture](#architecture) · [Run locally](CONTRIBUTING.md#build-the-website)
 
+[**Watch the experiment · 60 seconds**](https://muratcankoylan.github.io/soundings/paper/) · [1080p MP4 · 83 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4) · [720p screening package · 22 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research-screening.zip) · [Subtitles](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.srt) · [Shot notes and credits](docs/research-film.md)
+
+The film opens in a projection of 1,361 DINOv2 embeddings. At **00:09.5**, compare the first result for a photograph with the first result for its title. At **00:21**, follow 41 matching points across the two exposures. At **00:35**, each point in the cloud moves to its place on the wall.
+
+<details>
+<summary>Earlier film · the original CLIP layout</summary>
+
 https://github.com/user-attachments/assets/2022ddfc-689f-40f0-88d0-01efd19f83cf
 
 *One minute inside the original layout.* The point cloud appears at **00:22.5**. Watch the photographs move to the walls at **00:25**. The two frames line up at **00:34**.
 
 [Download 1080p · 89 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [720p with credits · 30 MB ZIP](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) · [English captions](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [Shot notes and sources](docs/film.md)
+
+</details>
 
 ## Architecture
 

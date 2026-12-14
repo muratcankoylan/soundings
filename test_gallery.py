@@ -19,6 +19,19 @@ class Gallery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 unit(bad, (1, 2))
 
+    def test_projection_matches_mounts_and_full_space_links(self):
+        site = Path(__file__).parent / 'site'
+        rows = json.loads((site / 'projection.json').read_bytes())
+        plan = json.loads((site / 'gallery.json').read_bytes())
+        self.assertEqual(len(rows), 1361)
+        self.assertEqual(len({r[0] for r in rows}), len(rows))
+        for slot, record in enumerate(rows):
+            self.assertEqual(record[4:7], np.round(centre(slot), 4).tolist())
+            self.assertTrue(np.isfinite(record[1:4]).all())
+            self.assertEqual(len({slot, *record[7:]}), 3)
+            source = plan['order'][slot]
+            self.assertEqual(plan['order'][record[7]], plan['rows'][source]['visual'][0])
+
     def test_gallery(self):
         plan = json.loads((Path(__file__).parent/'site/gallery.json').read_bytes())
         self.assertEqual(plan['phases'], PHASES)

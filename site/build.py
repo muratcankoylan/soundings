@@ -58,7 +58,7 @@ def wall_map(report):
 def files():
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'listening.js', 'lunar.js', 'style.css', 'figures.js',
-                 'film.js', 'film.css', 'dialogue.vtt', 'bands.json', 'layout.json']:
+                 'film.js', 'film.css', 'projection.js', 'research.vtt', 'dialogue.vtt', 'bands.json', 'layout.json']:
         result[name] = (SITE / name).read_bytes()
     plan = gallery_plan()
     result['access.json'] = json.dumps(plan['access'], sort_keys=True, indent=2).encode()
@@ -84,6 +84,15 @@ def files():
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
     rows = json.loads(result['museum/plates.json'])['rows']
+    points = json.loads((SITE/'projection.json').read_bytes())
+    if len(points) != 1361 or [p[0] for p in points] != [row['frame'] for row in rows]:
+        raise ValueError('Rebuild the film projection for this gallery order')
+    if any(len(p) != 9 or not all(0 <= j < len(rows) and j != i for j in p[-2:])
+           for i, p in enumerate(points)):
+        raise ValueError('Check DINOv2 neighbour indices')
+    result['projection.json'] = json.dumps(
+        [p[1:] + row['crop'] for p, row in zip(points, rows, strict=True)],
+        separators=(',', ':'), allow_nan=False).encode()
     comparisons = json.loads(result['museum/comparison.json'])
     cases = [dict(frame=row['frame'], label=row['label'], src=row['src'],
                   reason=row['reason'], support=row['support'], picks=[row['partner'], *pair])
