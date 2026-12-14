@@ -6,11 +6,13 @@ Look at the right edge of AS11-40-5930. That fleck of gold fills much of the nex
 
 [Read the paper](https://muratcankoylan.github.io/soundings/paper/) · [Visit the gallery](https://muratcankoylan.github.io/soundings/museum/) · [Reproduce the rankings](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md)
 
+This cut shows the gallery on the repository’s main branch. The [original tour](film.md) shows the earlier CLIP layout. The timestamps below refer to this edit, measured from the start of the film.
+
 ## Reading the film
 
 **00:00 · The cloud.** Each of 1,361 photographs has a 384-dimensional DINOv2 Small embedding. Lines trace nearest neighbours by cosine similarity in the full space. The camera sees the first three principal components, which account for 28.6% of the variance.
 
-**00:09.5 · Two searches.** DINOv2 takes the photograph as its query and returns 5941. SigLIP 2 takes its catalogue title and returns 5502. Among the other 1,360 photographs, the next exposure, 5931, ranks 725th and 292nd respectively. The two searches have different inputs.
+**00:09.5 · Two searches.** DINOv2 takes the photograph as its query and returns 5941. SigLIP 2 takes its catalogue title and returns 5502. Among the other 1,360 photographs, the next exposure, 5931, ranks 725th and 292nd respectively. [Check the three catalogue numbers](../REPRODUCE.md#why-did-5930-and-5931-end-up-together) from a clean checkout.
 
 **00:21 · What overlaps?** The 41 lines join local features matched with RootSIFT. Thirty matches fit a projective transformation. Eleven stayed out of the fit. The moving seam shows how the two views line up.
 
@@ -18,7 +20,7 @@ Look at the right edge of AS11-40-5930. That fleck of gold fills much of the nex
 
 **00:35 · From points to prints.** Each photograph moves to its actual mount. The original walls put 250 of the 516 pairs within a metre. Grouping by mission phase and favouring known overlaps brought that count to 299. Those same pairs helped choose the layout, so the count measures access inside the museum. It tells us little about unseen photographs.
 
-**00:44.5 · At the easel.** The two prints now hang 45 cm apart. The closing shots visit the projector, Investigations and the visor. The radio excerpts are edited for time. Their position in the film does not date a photograph.
+**00:44.5 · At the easel.** The two prints now hang 45 cm apart. The closing shots visit the projector, Investigations and the visor. The soundtrack uses four edited radio excerpts. In the museum, the browser chooses a recording as you approach. [Try the same print with two different audio selections](../REPRODUCE.md#which-recording-plays-beside-a-print).
 
 ## Credits
 

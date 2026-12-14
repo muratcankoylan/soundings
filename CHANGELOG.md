@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The [research film](docs/research-film.md) opens with 1,361 DINOv2 embeddings. The project page and paper animate those same points moving to their gallery mounts. The [original CLIP tour](docs/film.md) remains available for the historical figures.
+- Added [two reproducible examples](REPRODUCE.md) that trace the placement of frame 5930 and the choice of a radio recording for frame 5370.
+
 - Rehung 1,361 prints with measured overlaps, DINOv2 and SigLIP 2. The [fourth edition](PAPER.md) includes the new wall and case measurements. [Rebuild the plan](REPRODUCE.md) from the public archive and model checkpoints.
 - The gallery now links 632 prints to radio. The display identifies the transcript, tape channel, mission clocks and the photograph’s event bounds. Existing shared walks retain their print IDs.
 - Added a [catalogue of every display case](https://muratcankoylan.github.io/soundings/paper/#casebook) and tests against the installed scans and radio selections.

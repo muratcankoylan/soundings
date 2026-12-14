@@ -1,8 +1,8 @@
 # How the rooms stay connected
 
-The museum runs in the browser. Its five connected spaces share one Three.js scene, one camera and a Web Audio clock. A visitor can pick up a picture in one room and compare it with other photographs in another.
+Soundings has two kinds of spatial relationships. The layout determines what you can see from where you stand. The audio engine determines what carries through a doorway. The browser can change the sound as you turn your head without rerunning a search.
 
-For example, picking up frame 5930 in *The Photographs* saves the catalogue ID `AS11-40-5930`. The comparison table in *Investigations* resolves that ID to the left print. Moving sideways selects the image match (5941), the mixed match (5906) or the next exposure (5931) on the right.
+Take **AS11-40-5930** from *The Photographs* to *Investigations*. [The client](walk/thread.js) resolves the active print’s archive ID, `record-photo-as11-40-5930`, to a position in the table’s index. The left print stays fixed. On the right, [moving sideways](walk/lab/shelves.js) lets you compare the DINOv2 image result (5941), the SigLIP 2 title result (5502), the next exposure (5931) and any verified overlaps. Here 5931 is also the only geometric match.
 
 ![Plan of the four exits from Shadow and the steps that transfer a visit into Investigations](docs/museum.svg)
 
@@ -18,11 +18,30 @@ The plan faces the passage after a half turn from the starting view. The three c
 | [Archive reader](site/archive.js) | Resolves room manifests, recording IDs, source information and media files from the browser. |
 | [Listening demo](demo/README.md) | Runs separately with `npm start`. Uses generated prints and music so movement and proximity tests can run without the archive. |
 
-[gallery.py](gallery.py) runs offline. It reads the original catalogue and four matrices, then writes a 1,361-row [plan](site/gallery.json). [REPRODUCE.md](REPRODUCE.md) pins the models, inputs, preprocessing and commands. The site needs only the plan and the installation ZIP. The original CLIP experiment remains in [replay.py](replay.py).
+### What the encoders decide
+
+[Python builds the plan](gallery.py) before publication. The model weights and full feature matrices stay outside the browser. At runtime the client reads ranks, comparison IDs and transcript preferences. The [reproduction guide](REPRODUCE.md) gives the checkpoint revisions, preprocessing and commands.
+
+| Offline comparison | Output used in the museum |
+| --- | --- |
+| DINOv2 Small image against image, 384 dimensions | Visual neighbours, including the image choice at the table |
+| SigLIP 2 Base/16 image against image, 768 dimensions | A second ranking for the walls. The placement algorithm adds the two image **ranks** after checking shared features. |
+| SigLIP 2 catalogue title against other images | A separate title search. Only the starting print contributes text. |
+| SigLIP 2 image against printed transcript excerpts | A preferred passage when several listening stations already cover the print. The selector can override it. |
+
+Each comparison uses dot products of unit vectors within one model’s space. The two encoders never need to agree on coordinates. The plan combines their rankings and keeps the local feature matches, frame order and dates as separate evidence.
+
+The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on recordings with CLIP on captions. The published walk needs neither model to play a recording.
 
 ## From a room plan to a frame
 
-[Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. Only that last part of the lighting needs to change with the film.
+[Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. This lets the reflection follow the projector without baking a new room for every frame.
+
+### How a voice moves through a doorway
+
+[acoustics.js](walk/acoustics.js) traces a path from the listener to the source through the openings. It uses the first leg to pan the sound and the total path length to set delay and attenuation. A detour around a wall or an obstruction from a cabinet reduces transmission and lowers the cutoff of a low-pass filter. Short delays approximate reflections from the floor and ceiling.
+
+Turning in place changes stereo balance. Stepping behind the wall can make the same voice quieter and less distinct. These are acoustic approximations for the virtual rooms. The archive preserves the original channel and clip identity.
 
 ## One step through a doorway
 
@@ -49,15 +68,32 @@ The order starts with 5930. Eleven sound anchors stay fixed. Within a catalogue 
 
 [mission.js](walk/mission.js) associates catalogue IDs with broad event bounds, reviewed comparisons and subject rules. Each clip has its own tape interval (±2.5 s), printed turn onset (±1 s), source page and channel. A museum clock comparison reports before, within, after or uncertain. Exposure times remain null. The projector advances independently.
 
-An inscribed print retains its passage. Elsewhere [contact.js](walk/contact.js) tries unheard audio first, merging known copies across channels. The remaining priorities are a reviewed frame link, a station subject before a fallback, a tape inside the event window, a passage shared with the facing print and finally the SigLIP 2 transcript preference. Only approved candidates enter the comparison. The selection tests in [gallery.mjs](tests/gallery.mjs) run against the finished site.
+[missionIndex](walk/mission.js) builds a list of eligible passages per print from eleven station lists and additional reviewed comparisons. An inscribed station always keeps its own passage. Elsewhere the following priorities apply in order, with each one breaking ties left by the last.
+
+1. Prefer an unheard cut. [contact.js](walk/contact.js) treats reviewed copies on parallel channels as the same exchange.
+2. Prefer a comparison reviewed for this frame, then a station’s subject link, then a fallback.
+3. Prefer a tape interval that falls entirely within the catalogue event window, including clock uncertainty.
+4. Prefer a passage that also applies to the facing print.
+5. Use the SigLIP 2 preference among eligible station passages. Equal choices keep their original order.
+
+For example, with **5370** facing **5371** and no listening history, one eligible passage precedes the photograph’s event window and the other follows it. Neither wins on time. The transcript preference chooses the passage about Earth. [Run the comparison with and without that preference](REPRODUCE.md#which-recording-plays-beside-a-print).
+
+Selection and playback are separate. The gallery waits for a visitor to linger for 900 ms at a lifted pair or 1.25 seconds by a station before starting a request. [The built-site test](tests/gallery.mjs) checks the choices before playback.
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
 
 ## From image vectors to three dimensions
 
-[The layout experiment](layout_experiment.py) makes two independent comparisons against the same image-only ranking. In the gallery it uses [mount centres in metres](geometry.py). In the film’s point cloud it uses Euclidean distances along three principal axes fitted to centred unit vectors. Projecting onto three axes changes which photographs appear close. We draw the links using the full vectors, then move the photographs from the cloud to their installed positions.
+The current film and the earlier tour use different encoders. Both draw neighbour links from the full image vectors. A point’s final position comes from its mount in the gallery.
 
-For the original CLIP experiment the layout script writes aggregate results for five neighbourhood sizes and one count per mount to [layout.json](site/layout.json). The [pair counter](coverage_pairs.py) computes unions of reachable pairs. The paper’s wall and projection reproduce the film. Its coverage figure and [catalogue](https://muratcankoylan.github.io/soundings/paper/#casebook) read the current plan. [build.py](site/build.py) generates `cases.json` directly from the mounted rows and deploys `plan.access` as `access.json`. The original [access file](site/access.json) is retained for replay.
+| View | Input | Variance in three principal components | Source |
+| --- | --- | ---: | --- |
+| [Research film](docs/research-film.md) and opening animation | DINOv2 Small, 384 dimensions | 28.6% | [Projection and mount coordinates](site/projection.json) |
+| [Original tour](docs/film.md) and the paper’s historical wall comparison | CLIP, 512 dimensions | 41.5% | [Neighbourhood measurements](site/layout.json) |
+
+[gallery.py](gallery.py) centres the unit DINOv2 vectors, projects them onto the first three principal axes and saves each frame ID with its mount and two full-space neighbours. [build.py](site/build.py) checks the frame order and adds the crop coordinates for the contact sheet. [projection.js](site/projection.js) animates the transition once. Readers who prefer reduced motion see the gallery still.
+
+[The earlier layout experiment](layout_experiment.py) measured how many CLIP neighbours survived in three dimensions and on the original walls. The [case catalogue](https://muratcankoylan.github.io/soundings/paper/#casebook) and [coverage figure](https://muratcankoylan.github.io/soundings/paper/#coverage) use the current plan. The build generates `cases.json` from the mounted rows and serves `plan.access` as `access.json`. The repository’s [site/access.json](site/access.json) preserves the original results.
 
 ## Public website
 
@@ -65,7 +101,7 @@ For the original CLIP experiment the layout script writes aggregate results for 
 
 [The listening experiment](https://muratcankoylan.github.io/soundings/paper/#listening) and the walkable listening room import the same [synthesizer](demo/score.js). One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the published film, the subtitle track and a [radio chart](site/bands.json).
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the original tour, two subtitle tracks and a [radio chart](site/bands.json).
 
 ### The connected museum
 
@@ -79,7 +115,7 @@ The [question resolver](site/questions.js) runs in the browser. Press **Escape**
 
 The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `./illustrations/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
-Opening the figure leaves the paused scene in its tab. The installation serves an illustrated paper, a PDF and the [captioned film](docs/film.md). The [film viewer](site/film.js) requests the film from GitHub Releases only when a reader opens it. Opening a chapter stops the synthesized preview. Closing the viewer stops the transfer and returns focus to the link that opened it. The trailer camera follows an edited path through the installation. Its soundtrack shortens the interval between the alarm and Houston’s reply. Use the archive clock for comparisons. The public demo has no dependency on either publication.
+Opening the figure leaves the paused scene in its tab. The [film viewer](site/film.js) streams from GitHub Releases when a reader opens a film. The homepage and paper header select the [current experiment](docs/research-film.md). The paper’s historical figure links open the [earlier tour](docs/film.md) at the corresponding timestamps. Each cut has its own chapters, notes, credits and subtitles. Closing the viewer stops the transfer and returns focus to the link that opened it.
 
 ## Integrity, interruption and replay
 

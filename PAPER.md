@@ -4,7 +4,9 @@
 
 [Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others.
 
-I wanted to know whether an image search could help me decide which photographs to hang together. Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). A shadow fills the foreground. There’s a sliver of gold at the upper right. Which picture would help you work out what it is?
+Building the rooms meant making two decisions for each print. What should hang beside it? And if you stop to listen, which voice should you hear?
+
+Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). A shadow fills the foreground. There’s a sliver of gold at the upper right. Which picture would help you work out what it is?
 
 <!-- exhibit -->
 
@@ -93,15 +95,15 @@ Both overlap and DINOv2 helped decide the order. These counts tell me what I put
 
 ## From 512 dimensions to three
 
-The [one-minute film](https://muratcankoylan.github.io/soundings/#tour) shows the original CLIP gallery. I’ve kept its map and projection here so you can check what the film shows. For each print I compared the ten closest images in CLIP with the ten nearest print centres in metres. The two lists shared **2.46 pictures on average**. Frame 5930 kept none of its ten neighbours. Frame 5931 kept two.
+In my [first gallery](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md), CLIP described every photograph with 512 coordinates. How much of that neighbourhood could I keep on two walls? For each print I compared the ten closest images in CLIP with the ten nearest print centres in metres. The two lists shared **2.46 pictures on average**. Frame 5930 kept none of its ten neighbours. Frame 5931 kept two.
 
 <!-- wall -->
 
 ### The projection in the film
 
-The cloud of photographs in the [tour](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md) shows another way to build the gallery. Principal component analysis finds directions along which the image vectors vary most. I subtracted the mean vector and kept the first three directions as spatial axes. Together they account for 41.5% of the variance.
+I also tried placing each picture at a point in space. I subtracted the mean vector and used principal component analysis to find the three directions along which the CLIP vectors varied most. Those axes capture 41.5% of the variance.
 
-Each line in the film connects neighbours in the original 512 dimensions. A long line shows a pair that the projection pulled apart. Try changing the number of neighbours from ten to one.
+In the original tour, each line connects neighbours in CLIP’s full 512 dimensions. A long line shows a pair that the projection pulled apart. Try changing the number of neighbours from ten to one.
 
 <!-- comparison -->
 
@@ -111,6 +113,8 @@ Each line in the film connects neighbours in the original 512 dimensions. A long
 | 10 | 3,349 / 13,610 (24.6%) | 3,889 / 13,610 (28.6%) |
 
 If you want to find the very closest match, the walls did better. If you’re looking for any of the ten closest, the projection kept more of them. At 1,020 mounts several prints tied for closest. Choosing the lowest mount number gave 24.0%. Choosing uniformly among ties would give 23.3% on average.
+
+At 35 seconds in the [current research film](https://github.com/muratcankoylan/soundings/blob/main/docs/research-film.md), you can see the same transition with the new gallery. Each point starts in a projection of a 384-dimensional DINOv2 vector and lands on its assigned mount. The first three axes capture 28.6% of the variance. The identical percentage in the table above is a coincidence. It counts neighbours retained by the earlier CLIP projection.
 
 ## What the next frame revealed
 
@@ -137,7 +141,7 @@ In *The Photographs*, the display case cycles through three pictures beside each
 
 <!-- coverage -->
 
-The current cases cover **246 pairs**. Adding the next number brings 71 more into reach. The two independent searches add no further pairs because their first choices already appear in the cases.
+The current cases cover **246 pairs**. Adding the next number brings 71 more into reach. The image and title searches add no further pairs because their first choices already appear in the cases. I left out the table’s geometry view because it lets you browse the very links I was testing for.
 
 | Choice | Distinct pairs | Starting prints with a hit |
 |---|---:|---:|
@@ -169,9 +173,13 @@ The time printed next to a call is **mission elapsed time**, counted from launch
 
 Take 5930 again. “Watch your shadow out there” appears at 102:44:04 on [scan 317](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=317). The HR1.15 cut starts at 102:44:04.800. The clip comes from the descent, hours before the moonwalk. Look for the three separate pieces of evidence when you stop at a print. Even a radio call inside the photograph’s event window can’t tell us when the shutter opened.
 
-Eleven listening stations keep their original passages. For other prints the [radio selector](https://github.com/muratcankoylan/soundings/blob/main/walk/mission.js) favours unheard passages, individually reviewed links and then subject matches. It considers the event window and the picture facing yours. For 131 photographs with several eligible station passages, SigLIP 2 can break a remaining tie by comparing the photograph with the printed words. It never searches the entire radio archive for a plausible sentence.
+Eleven listening stations keep their original passages. For other prints the [radio selector](https://github.com/muratcankoylan/soundings/blob/main/walk/mission.js) favours unheard passages, individually reviewed links and then subject matches. It considers the event window and the picture facing yours. I embedded the eleven stations’ printed passages with the same SigLIP 2 text encoder I used for the catalogue titles. For 131 photographs with several eligible station passages, the closest passage in that shared image and text space can break a remaining tie.
 
-When I reset the listening history for every print and disabled just that tie-break, the chosen recording changed for **13 of the 131**. For example, [5370](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=36&frame=5370) shows Earth through a window. The choice shifted from a remark about having a window to look out of to the line about seeing Earth through the front window. In a [separate check](https://github.com/muratcankoylan/soundings/blob/main/tests/gallery.mjs), ignoring the event window changed seven first choices.
+I ran the selector twice for each print, with a fresh listening history each time. Turning on the tie-break changed the recording for **13 of the 131**.
+
+[Frame 5370](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=36&frame=5370) shows Earth through a spacecraft window. Without the tie-break, the selector chose “Yes. They finally gave me a window to look out.” With it, the choice was “Got the Earth right out our front window.” That second call fits the view, but it came more than a day after the latest possible date for the photograph. [Try both choices](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md#which-recording-plays-beside-a-print).
+
+In a [separate check](https://github.com/muratcankoylan/soundings/blob/main/tests/gallery.mjs), ignoring the event window changed seven first choices.
 
 Across the gallery, **632 photographs** have at least one radio link, up from 580. The choices draw on 37 cuts, including three pairs of channels carrying the same speech. The rest of the museum has its own listening programme.
 
@@ -287,4 +295,4 @@ The [architecture](https://github.com/muratcankoylan/soundings/blob/main/ARCHITE
 
 The Earth remark is on printed page 311 of the [air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). NASA Johnson Space Center provided the [recordings](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav), digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
 
-[Download the film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) (89 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip) (30 MB ZIP). [Film notes and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).
+[Download the research film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4) (83 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research-screening.zip) (22 MB ZIP). [Research film notes](https://github.com/muratcankoylan/soundings/blob/main/docs/research-film.md) · [Original CLIP tour and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).

@@ -11,15 +11,34 @@ The packs include the mounted cuts. Across 52 channels and 260 selected mission 
 
 [Collection credits](museum/CREDITS.md) include the sources for the seven opening-room exhibits also retained in Git with their [file hashes](museum/checksums.json). The separate [listening room](demo/README.md) generates three prints and a score in the browser.
 
-The [research film](docs/film.md) and the credited screening package are separate downloads on the [0.3.0 release](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0). They show edited excerpts from the installation.
+The [research film](docs/research-film.md) and its credited screening package are attached to [release 0.4.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.4.0). The film shows the updated gallery on `main`. The source ZIP for that tag predates the new layout. The [original tour](docs/film.md) remains available on [release 0.3.0](https://github.com/muratcankoylan/soundings/releases/tag/v0.3.0).
 
 The [MIT license](LICENSE) covers the original software. No separate redistribution license has been selected for the paper or derived research data. Original recordings, images and third-party dependencies retain their own terms.
 
 ## Current installation
 
-Use [REPRODUCE.md](REPRODUCE.md) to build the DINOv2 and SigLIP 2 matrices. The source [plan](site/gallery.json) and the [archive](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) are enough to build the site. [gallery.py](gallery.py) records each array digest, original row order, ranks, case companions, the transcript preferences and reachability totals. The [four-print example](examples/pairs.json) and optional research packet below describe the earlier experiment.
+Use [REPRODUCE.md](REPRODUCE.md) to build the DINOv2 and SigLIP 2 matrices. The site uses the checked-in [gallery plan](site/gallery.json) and [projection](site/projection.json) with the [installation pack](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11). A normal site build needs no model weights. [gallery.py](gallery.py) records each array digest, original row order, ranks, case companions, the transcript preferences and reachability totals. The [four-print example](examples/pairs.json) and optional research packet below describe the earlier experiment.
 
-Running `npm run pages` also checks the installed scans, cases and [radio choices](tests/gallery.mjs). With a fresh listener at each first pair, 632 prints have a recording. Of those, 372 recordings fall within the broad event bounds, 135 precede them and 125 follow them. None of the 1,361 exposures has a precise timestamp. Repeating the choices without SigLIP 2 preferences changes 13, and separately disabling the timing preference changes seven. Neither count measures accuracy.
+### What the audio counts describe
+
+| Count | Unit and scope |
+| ---: | --- |
+| 167,300 | Playable radio excerpts across the archive, including noise and repeated transmissions |
+| 67,348 | Archive intervals labelled as speech |
+| 41,853 | Cuts eligible for playback after the six chapters |
+| 632 | Photographs with at least one radio candidate in the gallery |
+| 37 | Distinct cuts linked to those prints, representing 34 exchanges after merging three reviewed channel pairs |
+| 11 | Printed passages at fixed listening stations, each encoded as a SigLIP 2 text vector |
+
+These counts refer to overlapping sets and different units. A recording can play beside many photographs. Silero detected speech and Whisper supplied machine captions for search. The [eleven text inputs](embed_text.py) come from the printed mission transcript. The resulting vectors describe the words on the page. They carry no acoustic features from the speaker’s voice.
+
+[The selection test](tests/gallery.mjs) takes each print’s first companion and resets the listening history. Of 632 print selections, 372 choose a recording within the event bounds, 135 before and 125 after. Exact shutter times are unknown. Disabling the transcript preference changes 13 choices among 131 prints with multiple station candidates. Separately disabling the timing preference changes seven choices. [Repeat the test on one photograph](REPRODUCE.md#which-recording-plays-beside-a-print).
+
+### How to read the comparison counts
+
+The [current plan](site/gallery.json) stores `access` for four routes. The display case offers three companions, `next` follows the magazine, `image` gives the first DINOv2 match and `mixed` gives the first SigLIP 2 title-to-image match. The field name `mixed` survives from the CLIP layout. Each pair counts once if either photograph leads to the other.
+
+Cases reach 246 verified pairs. Adding the next frame reaches 317. The first image and title results already appear in the cases. The table’s separate geometry mode lets a visitor inspect the stored links directly. Including that mode would give the search methods the answers to the test.
 
 ## Two one-minute trials
 
@@ -35,7 +54,7 @@ I hid the times during retrieval. To score a result, both records had to have a 
 | Gemini Embedding 2 | 35 / 70 | 6 / 18 |
 | Gemini Embedding 2 and wording | 38 / 70 | 8 / 18 |
 
-CLIP used captions and, when present, an image or still. For audio, it saw only the text. Gemini Embedding 2 could take the recording itself. The wording score uses term frequency–inverse document frequency (TF–IDF) on two- to four-character fragments within words. The trials gave the two scores equal weight. The later gallery used 0.77 and 0.23.
+CLIP used captions and, when present, an image or still. For audio, it saw only the text. Gemini Embedding 2 could take the recording itself. The wording score uses term frequency–inverse document frequency (TF–IDF) on two- to four-character fragments within words. The trials gave the two scores equal weight. The first CLIP gallery used 0.77 and 0.23. The current layout combines ranks after checking geometric overlap.
 
 At touchdown, 40 of the 43 hits from CLIP and wording were between speech and printed lines (56 eligible). The other three were between noise and printed lines (14 eligible). Overlap alone says little about the content of the recording. I shuffled the assignments 99 times for each method, with seed 11. On the approach sample no method exceeded the 95th percentile of its own shuffle.
 
@@ -74,15 +93,15 @@ The `ties` check holds the image ranking fixed. `mounts` counts prints where equ
 
 [Figure 3](https://muratcankoylan.github.io/soundings/paper/#comparison) compares the installation to two ways of reassigning the photographs to the same mounts. Both leave AS11-44-6674 at the end. One permutes the other photographs within their assigned subjects, including the example prints. The other permutes them across the entire gallery. We used 256 draws for each condition with NumPy’s default generator seeded at 361. The file gives the mean, minimum and maximum **counts** for each. We reused each permutation across all five values of *k*. The main comparison uses ten neighbours, as in the paper.
 
-The film shows a second arrangement. We normalized the 512 coordinates of each image to unit length, subtracted the across-image mean and kept the three leading principal components. We kept their relative scales. The axes explain 23.70%, 11.22% and 6.57% of the variance. To measure neighbourhoods, we ranked the other points by Euclidean distance in that 3D space before the camera projection. The same index rule breaks ties. At ten neighbours, 3,889 of 13,610 directed links survived. The JSON field `projection.retained` gives those counts by neighbourhood size. `projection.variance` gives fractions of total centred variance.
+The [original CLIP tour](docs/film.md) shows a second arrangement. We normalized the 512 coordinates of each image to unit length, subtracted the across-image mean and kept the three leading principal components. We kept their relative scales. The axes explain 23.70%, 11.22% and 6.57% of the variance. To measure neighbourhoods, we ranked the other points by Euclidean distance in that 3D space before the camera projection. The same index rule breaks ties. At ten neighbours, 3,889 of 13,610 directed links survived. The JSON field `projection.retained` gives those counts by neighbourhood size. `projection.variance` gives fractions of total centred variance.
 
 The ordering and the evaluation both depend on image features. This is a test of how well the physical layout preserves image similarity. It does not isolate one step in placement or measure visitor behaviour.
 
-[Figure 5](https://muratcankoylan.github.io/soundings/paper/#coverage) uses [the deployed counts](https://muratcankoylan.github.io/soundings/access.json), the output of [coverage_pairs.py](coverage_pairs.py) on the full gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second count uses those 270 as its denominator.
+[Figure 5](https://muratcankoylan.github.io/soundings/paper/#coverage) uses [the deployed counts](https://muratcankoylan.github.io/soundings/access.json), which [the plan builder](gallery.py) computes with [coverage_pairs.py](coverage_pairs.py) on the current gallery. Each combination counts distinct pairs once across all the selected methods. Only 270 starting prints participate in any of the 516 accepted pairs. The second count uses those 270 as its denominator.
 
 With NumPy installed, `python3 -B -m unittest -v test_layout` checks the calculation on four invented prints, including a permutation that gives a different answer when reversed. The full replay test compares every value in the figure data with a new run when the packet below is present.
 
-The repository file [site/access.json](site/access.json) preserves the counts for the CLIP gallery in the film. Its first case reached 192 pairs. The current cases reach 246.
+The repository file [site/access.json](site/access.json) preserves the counts for the CLIP gallery in the earlier tour. Its first case reached 192 pairs. The current cases reach 246.
 
 ## Optional research inputs
 
@@ -125,8 +144,10 @@ The Earth exchange appears on printed page 311 of the [NASA air-to-ground transc
 
 ## Film and radio figures
 
-The [project page](https://muratcankoylan.github.io/soundings/) uses the gallery still at 27.50 seconds from the [research film](docs/film.md) for its link preview. [Figure 4](https://muratcankoylan.github.io/soundings/paper/#alignment) uses stills at 32.85 and 35.10 seconds. All three omit the letterbox bars. [English subtitles](site/dialogue.vtt) use the release timings. The film streams from Releases when requested.
+The [current film](docs/research-film.md) opens with DINOv2 embeddings. [research.vtt](site/research.vtt) captions its four radio excerpts. The [project page](https://muratcankoylan.github.io/soundings/) and [paper](https://muratcankoylan.github.io/soundings/paper/) animate the [projection coordinates](site/projection.json) using the gallery contact sheet before a reader requests the film.
 
-[Figure 7](https://muratcankoylan.github.io/soundings/paper/#signal) uses the [display values](site/bands.json) from the film. Each of the two 1.568-second traces has 97 Hann windows, 32 ms wide at 16 ms intervals. The twelve columns of each window give log power in ascending 250 Hz bands starting at 250 Hz. We mapped the pooled first and 99th percentiles to 0 and 255 and clipped only for display.
+The [original tour](docs/film.md) supplies the link preview at 27.50 seconds and the two [Figure 4](https://muratcankoylan.github.io/soundings/paper/#alignment) stills at 32.85 and 35.10 seconds. All three omit the letterbox bars. [dialogue.vtt](site/dialogue.vtt) captions that tour’s eight radio excerpts.
+
+[Figure 7](https://muratcankoylan.github.io/soundings/paper/#signal) uses the [display values](site/bands.json) from the original tour. Each of the two 1.568-second traces has 97 Hann windows, 32 ms wide at 16 ms intervals. The twelve columns of each window give log power in ascending 250 Hz bands starting at 250 Hz. We mapped the pooled first and 99th percentiles to 0 and 255 and clipped only for display.
 
 The correlations use the original per-band centred values before display scaling. Alternating bands starting at the lowest set the delay. The others test that same delay. These saved display values cannot reproduce the full 98-cut search.

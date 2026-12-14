@@ -1,4 +1,6 @@
-# The Soundings research film
+# The original Soundings tour
+
+This is the earlier film about the CLIP layout. The [current research film](research-film.md) follows DINOv2 and SigLIP 2 through the updated gallery.
 
 [Download the 1080p film](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.mp4) · [English subtitles](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings.srt) · [720p screening package](https://github.com/muratcankoylan/soundings/releases/download/v0.3.0/Soundings-screening.zip)
 
