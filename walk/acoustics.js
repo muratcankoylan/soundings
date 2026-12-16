@@ -211,6 +211,21 @@ function mechanism(ctx){
     return .23*sin(96,t)+.11*sin(192,t)+.15*sin(48,t)+random()*noiseFade*(.055+.18*pulse)
   })
 }
+// Loose photographic paper. Short creases over a little moving air, or the
+// quicker ticking of a sheet that cannot hold still. Both are generated.
+function paper(ctx,nervous){
+  const random=noise(nervous?40117:6607),rate=ctx.sampleRate,seconds=nervous?1.7:2.9
+  const low=1-Math.exp(-2*Math.PI*(nervous?2100:1500)/rate),decay=Math.exp(-1/((nervous?.0035:.009)*rate))
+  let slow=0,crease=0
+  return generated(ctx,seconds,2,t=>{
+    const n=random()
+    slow+=low*(n-slow)
+    const beat=nervous?13*(1+.18*Math.sin(5.1*t)):62
+    if((random()+1)*.5<beat/rate)crease=Math.min(1,crease+.35+.65*Math.abs(random()))
+    crease*=decay
+    return (n-slow)*(crease+(nervous?0:.045))*Math.min(1,t*25,(seconds-t)*25)
+  })
+}
 function gain(ctx,value=0){
   const n=ctx.createGain();n.gain.value=value;return n
 }
@@ -289,6 +304,21 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     }
     rolling=on
     updateAll(true)
+  }
+  // Moving prints are heard from everywhere around the visitor.
+  let leaves=null
+  function paperwork(sound,nerves){
+    if(dead||!leaves&&sound<.004&&nerves<.004)return
+    leaves??=[false,true].map(nervous=>{
+      const source=ctx.createBufferSource(),level=gain(ctx)
+      source.buffer=paper(ctx,nervous);source.loop=true
+      source.connect(level);level.connect(ambient);source.start()
+      return {source,level}
+    })
+    // All 1,360 at once stay about ten decibels above a footstep, one trembling
+    // print just below it.
+    set(leaves[0].level.gain,.07*Math.min(1,sound)**.8,.06)
+    set(leaves[1].level.gain,.12*Math.min(1,nerves)**.6,.03)
   }
   const motorPosition=vector(motorPoint)
   let running=false,env=true,clean=false,dead=false,spinner=null
@@ -394,12 +424,13 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     for(const src of steps)src.stop()
     for(const v of voices)v.node.dispose()
     if(roller){roller.stop();roller.disconnect()}
+    if(leaves)for(const {source,level} of leaves){source.stop();source.disconnect();level.disconnect()}
     pinch.dispose()
     shaft.dispose()
     for(const n of [feet,ambient,dry,stage,echo,damp])n.disconnect()
     voices.length=0;steps.clear();contacts.clear()
   }
-  return {source,update,motor,capstan,step,snapshot,dispose,
+  return {source,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
     dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean?1:0,.014,ctx.currentTime===0)}},
     environment(flag){if(!dead){env=!!flag;set(ambient.gain,env?1:0,.014,ctx.currentTime===0)}}}
 }

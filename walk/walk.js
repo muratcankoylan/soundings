@@ -14,6 +14,7 @@ import {darkroom} from './room.js'
 import {join} from './crossing.js'
 import {address} from './address.js'
 import {relay} from './relay.js'
+import {asking} from './asking.js'
 import {body} from './body.js'
 import {acoustics} from './acoustics.js'
 
@@ -218,7 +219,7 @@ async function main(){
       continuation.stop()
       stopTape();listening.stop();links.stop();wings.bank.stop();wings.clock.stop();transport.close()
     },
-    local:()=>nearby,play:listening.start,record
+    local:()=>listener,play:listening.start,record
   })
   const room=darkroom(scene,description.layout,media,{state:()=>state,play,listening,recordings:description.recordings})
   const bench=filmBench(T,registry,room,renderer,media,{read,record,
@@ -246,7 +247,7 @@ async function main(){
     narration:()=>!!(continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
     describe(text){caption=text;captions()}})
   const transport=register(wings.clock,{read,issue:interrupted,record,describe(text){caption=text;captions()}})
-  const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,
+  const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>wish.open(),
     reset:()=>walker.reset(),
     interrupt(){
       questions.stop();continuation.stop();stopTape();listening.stop();links.stop()
@@ -264,6 +265,15 @@ async function main(){
   const nearby=pointAnswer({read,record,
     describe(text){caption=text;captions()},
     view:mountView(T,wings,camera,listening,[{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"tape","p":[2.36,1.25,1.62],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"paper0","p":[-4.871,1.24,-3.57],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369922.976,"id":"radio-1-15-369600-5138432","mount":"paper1","p":[-3.869,1.24,-3.57],"sha":"411012d0a8b1d3059b683dbd7d95806a893439788521e4a53eff7d5f06424ecb","start":369921.152,"uncertainty":2.5}],description.panel.voices.voices)})
+  // In The Photographs a typed or spoken word goes to the prints first.
+  const wish=asking({asked:wings.vault.asked,camera,record,hint:annex.hint,running:()=>running,
+    here:()=>!annex.active&&wings.name()==='The Photographs',send:text=>questions.type(text),voice:()=>questions.voice,
+    storage:(()=>{try{return window.localStorage}catch{return null}})()})
+  const listener={get busy(){return nearby.busy},stop:()=>nearby.stop(),
+    async respond(answer,signal,elapsed,status){
+      if(await wish.take(answer)){status('');return true}
+      return nearby.respond(answer,signal,elapsed,status)
+    }}
   // The room alone owns its geometry. The visitor has one foreground exhibit
   // and an explicit question always keeps priority over automatic listening.
   let inbound=false,opening,repeat=null
@@ -353,6 +363,7 @@ async function main(){
     enabled:()=>!el('single').checked&&!el('dry').checked&&
       (wings.name()!=='The Photographs'||!el('still').checked),
     allow:()=>running&&!annex.active&&!current&&!spoken&&!questions.busy&&!nearby.busy&&
+      !wish.typing&&!wings.vault.asked.out&&
       !transport.stats.open&&!activeChannel,
     show(cue){
       el('dispatch').hidden=!cue||el('unmarked').checked
@@ -368,7 +379,7 @@ async function main(){
     if(!running)return
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
-    annex.pause();pause.showModal()
+    annex.pause();wish.pause();pause.showModal()
   }
   function enter(){
     if(running)return
@@ -417,7 +428,7 @@ async function main(){
     el('question').value=''
     const handled=annex.ask(text)
     enter()
-    if(!handled)questions.type(text)
+    if(!handled){wish.defer();questions.type(text)}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
   function paint(now){
@@ -445,7 +456,12 @@ async function main(){
       }
       if(running)bench.update(dt)
       if(running)links.update(camera,here==='The Photographs'&&!guided&&!visits.active&&!visits.pending&&
-        !wings.vault.lifting&&!el('still').checked&&!el('dry').checked)
+        !wings.vault.lifting&&!wings.vault.asked.moving&&!el('still').checked&&!el('dry').checked)
+      if(running){
+        wish.update(dt)
+        const {sound,nerves}=wings.vault.asked.rustle()
+        audio?.paper(sound,nerves)
+      }
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
       renderer.render(scene,camera)
@@ -458,7 +474,7 @@ async function main(){
     requestAnimationFrame(paint)
   }
   const snapshot=()=>({running,first,received,drawn,events:events.slice(),pose:camera.position.toArray(),
-    location,museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,clock:wings.clock.stats,
+    location,museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
     render:{...renderer.info.render},memory:{...renderer.info.memory}})

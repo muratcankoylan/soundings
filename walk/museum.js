@@ -37,7 +37,7 @@ export function boundary(constrain){
   }
 }
 
-export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,running}){
+export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,running,speak=()=>false}){
   const guide=el('guide'),sheet=el('evidence'),input=el('question')
   const baseline=new URLSearchParams(location.search).has('control')
   const seed=location.hash.slice(1)
@@ -137,13 +137,17 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     message('This address now contains your route. Copy it to retrace your walk.',6)
   }
   addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input)return
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input||e.target.id==='word')return
     if(!running()){
       if(e.code==='KeyI'&&!sheet.hidden){e.preventDefault();enter()}
       return
     }
-    if(e.code==='Slash'){
-      e.preventDefault();rest();askRoute=true;input.focus();return
+    // Many keyboards type a slash with Shift and 7.
+    if(e.code==='Slash'||e.key==='/'){
+      e.preventDefault()
+      // The photographs answer in their own room, without stopping the walk.
+      if(!loc&&speak())return
+      rest();askRoute=true;input.focus();return
     }
     if(e.code==='KeyX'){route=null;tipEnds=0;visited=[];arrived=false}
     if(!held&&!local)return
@@ -273,7 +277,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
       guide.hidden=true
     }
   }
-  return {init:audio.init,update,ask,
+  return {init:audio.init,update,ask,hint:message,
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},

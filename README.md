@@ -4,7 +4,7 @@
 
 Soundings is a virtual museum of Apollo 11. I built it to explore how image and text embeddings could guide a walk through the mission archive.
 
-In one room you can hold a second of mission time still and walk between desks to hear what each channel recorded. In another, you can pick up a photograph and compare the picture that looks most like it with the one that best fits its title.
+In one room you can hold a second of mission time still and walk between desks to hear what each channel recorded. In another, you can pick up a photograph and compare the picture that looks most like it with the one that best fits its title. You can also ask that room for *loneliness* and see which photographs come.
 
 I used **DINOv2** and **SigLIP 2** to arrange and compare the photographs, **Blender** to light the opening room, and **Three.js** and **Web Audio** to bring the five rooms into your browser.
 
@@ -24,6 +24,25 @@ Frame **AS11-36-5370** shows Earth through a spacecraft window. Two of its eligi
 The second line fits the picture better. But the crew said it **more than a day after** the latest possible time for this photograph. That’s why the easel shows the tape channel, the transcript page and how the recording relates to the photograph’s date.
 
 Of 131 photographs with several eligible station passages, the transcript comparison changed the first choice for **13**. [Repeat this comparison](REPRODUCE.md#which-recording-plays-beside-a-print) · [Listen to the Earth call on two channels](https://muratcankoylan.github.io/soundings/paper/#tapes)
+
+## What do the photographs make of a word?
+
+Press **/** in *The Photographs* and type one. The prints that fit leave the wall and gather around you.
+
+[![Seven prints gather around the word loneliness. The photographer’s own shadow is in front, with Earth small on either side. A line of text asks, Does it fit?](docs/asking.jpg)](ARCHITECTURE.md#asking-the-photographs)
+
+| You ask for | Who comes |
+| --- | --- |
+| **a footprint** | Three prints of boot marks stop close and hang still. Three more keep their distance and tremble. |
+| **loneliness** | Seven prints, led by the photographer’s own shadow. No picture can prove a feeling, so each one asks *Does it fit?* |
+| **a full moon** | Eleven prints come close. None of their titles says *full moon*, so they ask *Is this it?* |
+| **a ghost** | One print comes halfway, trembles and goes home. *Probably not here.* |
+
+Two models give every print an opinion. **CLIP** looks at the photograph. **BGE** reads its title. The less convinced of the two counts. Each print then compares notes with the eight that look most like it, twelve times over, while you watch. A print is sure only when its title names the thing too.
+
+Near and still means the models and the title agree. It doesn’t mean they’re right. Where they can’t settle a picture, you can. Look at it and nod, or shake your head, and the prints like it think again. Your answers stay in this browser until you choose **Forget them** in the pause menu.
+
+How often is a sure print right? Claude, an AI model, looked at 377 of them. It agreed with **373**, twelve of those on the catalogue’s word alone. In the other four it couldn’t make the thing out. The room is less reliable when it’s only fairly sure. Prints it put between 75% and 90% were right 28 times out of 43. Ask for something from space that Apollo 11 never photographed, such as a rover, and the wrong prints come, because the models measure likeness and not presence. No person has checked these answers yet. [See every answer and both blind tests](DATA.md#what-the-photographs-make-of-a-word)
 
 ## How the museum works
 
@@ -83,6 +102,8 @@ After breaking ties, HR2.28 ranked **80th by text**, **eighth by sound** and **s
 In *Shadow*, face the doorway between the screen and the astronaut’s portrait. Straight ahead is *The Descent*. *The First Step* is on the left and *The Photographs* is on the right. Turn around and follow the brass marks between the receivers to *Investigations*.
 
 Walk with **W A S D** and drag to look around. Exhibits respond as you approach. Hold **C** to crouch or **Space** to look closer. Press **Escape** for the floor plan and infographics. On touchscreens, drag on the left to walk and on the right to turn. Hold the top left corner to pause.
+
+In *The Photographs*, press **/** to ask for a word. You can hold **V** and say it if your browser recognises English on the device. Press **X** or walk away to send the prints home. On touchscreens, tap **Ask for something**.
 
 For the **full museum**, follow the [site build instructions](CONTRIBUTING.md#build-the-website). The build uses a 486 MB [installation pack](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11). Additional radio clips stream on demand. An offline option downloads the packs in advance.
 

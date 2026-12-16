@@ -20,7 +20,7 @@ The plan faces the passage after a half turn from the starting view. The three c
 
 ### What the encoders decide
 
-[Python builds the plan](gallery.py) before publication. The model weights and full feature matrices stay outside the browser. At runtime the client reads ranks, comparison IDs and transcript preferences. The [reproduction guide](REPRODUCE.md) gives the checkpoint revisions, preprocessing and commands.
+[Python builds the plan](gallery.py) before publication. The model weights and full feature matrices stay outside the browser. At runtime the client reads ranks, comparison IDs, transcript preferences and a table of words. The [reproduction guide](REPRODUCE.md) gives the checkpoint revisions, preprocessing and commands.
 
 | Offline comparison | Output used in the museum |
 | --- | --- |
@@ -28,6 +28,7 @@ The plan faces the passage after a half turn from the starting view. The three c
 | SigLIP 2 Base/16 image against image, 768 dimensions | A second ranking for the walls. The placement algorithm adds the two image **ranks** after checking shared features. |
 | SigLIP 2 catalogue title against other images | A separate title search. Only the starting print contributes text. |
 | SigLIP 2 image against printed transcript excerpts | A preferred passage when several listening stations already cover the print. The selector can override it. |
+| CLIP image, and BGE Small catalogue title, against 9,742 words | [What each print makes of a word](#asking-the-photographs). The less convinced of the two counts. |
 
 Each comparison uses dot products of unit vectors within one model’s space. The two encoders never need to agree on coordinates. The plan combines their rankings and keeps the local feature matches, frame order and dates as separate evidence.
 
@@ -56,6 +57,7 @@ Turning in place changes stereo balance. Stepping behind the wall can make the s
 | --- | --- | --- |
 | [Missing voice](walk/lab/missing.js) | A cut from the 98 tapes in The Descent | Its position under caption, clock and sound rankings, then a grouping of possible relays. A close view isolates one trace. |
 | [Twenty-three seconds](walk/lab/seconds.js) | A second of mission time once the visitor steps close | Sideways travel selects a desk, then individual paths at closer range. The four desks give way to a bank of 52 paths. The 23-second printed exchange has a three-second tape tail. |
+| [Asked photographs](walk/flock.js) | The word and the place where the visitor asked for it | Looking at a print brings up its title. A nod or a shaken head changes how sure that print and its lookalikes are, which moves them nearer or farther. Walking away sends every print home. |
 | [Photograph table](walk/lab/shelves.js) | A selected exposure | The companion changes with local feature matches, next frame number, DINOv2 image rank or SigLIP 2 title rank. Crossing the brass line on the way back releases the print. |
 
 ### Building a gallery from the plan
@@ -81,6 +83,33 @@ For example, with **5370** facing **5371** and no listening history, one eligibl
 Selection and playback are separate. The gallery waits for a visitor to linger for 900 ms at a lifted pair or 1.25 seconds by a station before starting a request. [The built-site test](tests/gallery.mjs) checks the choices before playback.
 
 [Investigation questions](walk/lab/investigate.js) use another representation. The browser ranks authored stops by words and character trigrams, checks what the records support and builds a route. It can decline a question. The visitor walks the route using the same controls.
+
+### Asking the photographs
+
+A word typed in *The Photographs* calls prints off the wall. No model runs in the browser. [words.py](words.py) ran CLIP and BGE before publication and packed their opinions of 9,742 words into [one table](site/words.bin) of 1.3 MB. [words.js](walk/words.js) answers from that table, [flock.js](walk/flock.js) moves the prints and [asking.js](walk/asking.js) waits for the word, the nod and the shaken head.
+
+The chance that a print shows a thing comes from six steps.
+
+1. CLIP compares the photograph with the word. BGE compares the museum’s title with *a photograph of* the word. Both scores say how far the word stands out from a fixed sample of ordinary words.
+2. Each print asks its eight closest prints in DINOv2 space, and a closer likeness counts for more. After twelve rounds its opinion is a mix of its own and theirs. The room plays a round every 0.14 seconds. Prints in the crowd turn towards a lookalike while they ask.
+3. The less convinced of the two opinions counts.
+4. A title that names the thing adds certainty. Hand-written rules decide what a title names. The lander’s shadow isn’t the lander, and a flight *from* the Moon isn’t the Moon.
+5. Without such a title the chance stops at 0.89. Two models can share a mistake, and a print counts as sure only from 0.9.
+6. A visitor outranks the models. A yes lifts the print to 0.98 and a no drops it to 0.02. Part of that change applies to the word as a whole. The rest spreads through the prints that look alike.
+
+| What you see | What it means |
+| --- | --- |
+| Up to 1.3 m away and still | A chance of 0.9 or more. The models and the title agree, or a visitor said yes. |
+| 1.3 to 2.3 m away, trembling more with distance | A chance between 0.25 and 0.9. The label asks *Is this it?* |
+| One print that comes halfway and goes home | No print reached 0.25. This one came closest. |
+
+A word such as *loneliness* names nothing you can point at. Only the picture’s opinion counts then. Up to seven prints come, they ask *Does it fit?* and none is sure unless a visitor says yes. Colours skip the models. The table stores how much of each photograph has that colour. Names are answered by the titles alone. No model is asked to recognise anyone. The 37 prints that show somebody recognisable answer only to their titles and to 291 neutral or kind words.
+
+Some requests are declined. *Fake*, *real* and other words that question the landing or vouch for it get the same reply, because looking alike can settle neither. [The word list](DATA.md#what-the-photographs-make-of-a-word) describes what else is missing.
+
+Prints go home when the visitor presses X, walks 4.6 m away, leaves the room or stays still for two minutes. Until they’re back, the display case and its radio wait. No print comes within 0.74 m of the visitor’s head. With reduced motion the chosen prints appear in place, the others dim on the wall and nothing trembles.
+
+Answers stay in local storage under `soundings.words` as a word, a frame and the number of times a visitor said yes and no. The pause menu can save them to a file or forget them. The visit history records that a word was asked. It never records which one.
 
 ## From image vectors to three dimensions
 
@@ -109,7 +138,7 @@ The [walk](walk/walk.js) loads into Shadow with all four passages open. [Six cha
 
 The site serves 1,244 mounted cuts directly. For other cuts, the [reader](site/archive.js) looks up a pack, offset and length by recording ID. It requests those bytes from the dataset. If a server returns the whole pack, the reader slices out the requested interval. [The player](walk/shuttle.js) checks the recording’s SHA-256 before decoding it. A [local build](CONTRIBUTING.md#build-the-website) can serve every pack from the same origin.
 
-The [question resolver](site/questions.js) runs in the browser. Press **Escape** to type a question. In Shadow, The Descent, The First Step and The Photographs, hold **V** to ask aloud when [on-device English recognition](site/browser-address.js) is available. In Investigations, use **/** to type. The browser records the selected route in the visit history and discards the question text.
+The [question resolver](site/questions.js) runs in the browser. Press **Escape** to type a question. In Shadow, The Descent, The First Step and The Photographs, hold **V** to ask aloud when [on-device English recognition](site/browser-address.js) is available. In Investigations, use **/** to type. In The Photographs, **/** [asks the prints for a word](#asking-the-photographs). Requests to hear something, and longer questions with a reviewed recording, still go to the archive. The browser records the selected route in the visit history and discards the question text.
 
 ## Figures and source notes
 
@@ -123,6 +152,6 @@ The installation checks all 1,361 print IDs and SHA-256 digests **in order** bec
 
 [Audio scheduling](walk/lab/audio.js) fetches the running comparison in batches of four. Each change of exhibit invalidates pending work. A late decode cannot start the previous cue. A missing cut leaves a gap. The table also discards textures that arrive after the visitor changes selection. The source view reads a separate ledger keyed by ID.
 
-In the running museum, inspect `window.house.snapshot()` to trace a crossing. Compare `location`, `continuation.playing`, `museum.pinned`, `museum.ids` and `museum.failed`. A scheduled cue establishes what the browser requested. Confirming audible output requires a separate measurement.
+In the running museum, inspect `window.house.snapshot()` to trace a crossing. Compare `location`, `continuation.playing`, `museum.pinned`, `museum.ids` and `museum.failed`. `asked` holds the current word, the print in view and whether the prints are still consulting. A scheduled cue establishes what the browser requested. Confirming audible output requires a separate measurement.
 
 [A recorded walk](walk/lab/trail.js) stores up to 1,800 samples at 10 Hz in the URL fragment. Each sample packs position, viewing angles, zoom, mute and either a held time or a print index into 12 bytes. Leaving the gallery ends recording. A replay needs the same collection order. It contains no audio, question text or complete history of the visit.

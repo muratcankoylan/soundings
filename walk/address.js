@@ -103,5 +103,5 @@ export function address({show,interrupt,play,record,local}){
       stream.getTracks().forEach(t=>t.stop())
     }else if(!request)status('')
   }
-  return {get busy(){return !!(pending||request||session)},held:v=>v?press():release(),type,stop}
+  return {get voice(){return loopback()},get busy(){return !!(pending||request||session)},held:v=>v?press():release(),type,stop}
 }

@@ -1,12 +1,13 @@
 # Rebuild the photograph gallery
 
-There are three ways to check the results, depending on what you have.
+There are four ways to check the results, depending on what you have.
 
 | Check | Required inputs |
 | --- | --- |
 | [Inspect the search results in the film](#why-did-5930-and-5931-end-up-together) | Repository and Python 3.11 or 3.12 |
 | [Change the audio selection for one photograph](#which-recording-plays-beside-a-print) | Built site and Node.js. The four matrices and the full radio packs are unnecessary. |
 | [Recompute embeddings, ranks and wall positions](#1-gather-the-inputs) | Installation ZIP, model weights and Python dependencies |
+| [Rebuild the table that answers a word](#4-rebuild-the-word-table) | The inputs above and two more models |
 
 ## Why did 5930 and 5931 end up together?
 
@@ -131,3 +132,20 @@ The `vectors` field hashes the array contents, excluding NumPy file headers. Flo
 The placement algorithm prioritises known geometric links within mission phases and keeps the eleven radio anchors fixed. A photograph’s title can retrieve an image. A printed line can rank recordings already associated with that photograph by subject. These scores cannot establish a shutter time. The experiment reuses the geometric matches and reviewed radio links supplied with the installation. It does not rediscover those matches from raw scans or transcribe the tapes. Its coverage counts describe what the comparison case can show. Measuring what visitors learn requires a separate test.
 
 The published site reads one reviewed plan for both the article and the museum. If you change it, compare the new rankings and counts first. Regenerate the matching projection in `site/projection.json`. Update the plan digest in [installation.py](site/installation.py), the expectations in [test_gallery.py](test_gallery.py) and [gallery.mjs](tests/gallery.mjs), and any examples affected by the change. Run `npm run pages` to check the rendered edition. The browser verifies the SHA-256 of the installed room, print, table and comparison records before using them.
+
+## 4. Rebuild the word table
+
+[words.py](words.py) writes what each print makes of each word. It needs the installation ZIP, `dino-full.npy` from step 2 and two more models, about 740 MB in total. Put the files of each model in a folder of its own.
+
+| Folder | Files | Pinned source |
+| --- | --- | --- |
+| `data/weights/clip` | `config.json`, `merges.txt`, `preprocessor_config.json`, `pytorch_model.bin`, `special_tokens_map.json`, `tokenizer_config.json`, `vocab.json` | [CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268) |
+| `data/weights/bge` | `config.json`, `model.safetensors`, `special_tokens_map.json`, `tokenizer.json`, `tokenizer_config.json`, `vocab.txt` | [BGE Small v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a) |
+
+```sh
+python words.py data/installation.zip data/weights/clip data/weights/bge data/vectors/dino-full.npy --output data/words.bin
+```
+
+The published table came from Apple silicon (`--device mps`) with Python 3.11.5, torch 2.9.0, transformers 4.54.1, NumPy 1.26.2 and Pillow 12.2.0. The same versions on the processor alone took under two minutes and gave a different SHA-256. Across 600 words no chance moved by more than 0.0014, and no print became sure or stopped being sure. The versions pinned in step 1 haven’t been tried with this script.
+
+To use a new table, copy it to `site/words.bin` and run `python -m unittest -v test_words`. The last test compares its accuracy with [the published counts](DATA.md#how-often-is-the-room-right). The museum refuses a table that doesn’t match the SHA-256 in [photographs.js](walk/photographs.js), so update that line and its entry in [walk-hashes.json](tests/walk-hashes.json) after reviewing the change.

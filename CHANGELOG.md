@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.0 · Photographs that answer
+
+- Ask for a word in *The Photographs*. Press **/** and the prints that fit leave the wall and come to you. Near and still means two models and the title agree. Farther away and trembling means they don’t. Nod or shake your head and the prints that look alike think again. [How the prints decide](ARCHITECTURE.md#asking-the-photographs) · [How often they’re right](DATA.md#how-often-is-the-room-right)
+- **/** now opens the question box however your keyboard types it. On many European keyboards it’s **Shift** and **7**, which did nothing before.
+- A word the photographs don’t know stays unknown. The last word’s prints go home first. [What still goes wrong](DATA.md#how-often-is-the-room-right)
+
 - The [research film](docs/research-film.md) opens with 1,361 DINOv2 embeddings. The project page and paper animate those same points moving to their gallery mounts. The [original CLIP tour](docs/film.md) remains available for the historical figures.
 - Added [two reproducible examples](REPRODUCE.md) that trace the placement of frame 5930 and the choice of a radio recording for frame 5370.
 

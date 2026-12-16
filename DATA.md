@@ -40,6 +40,38 @@ The [current plan](site/gallery.json) stores `access` for four routes. The displ
 
 Cases reach 246 verified pairs. Adding the next frame reaches 317. The first image and title results already appear in the cases. The table’s separate geometry mode lets a visitor inspect the stored links directly. Including that mode would give the search methods the answers to the test.
 
+### What the photographs make of a word
+
+[words.bin](site/words.bin) stores what two models made of every print for 9,742 words. [words.py](words.py) builds it offline and [REPRODUCE.md](REPRODUCE.md#4-rebuild-the-word-table) has the commands. [Asking the photographs](ARCHITECTURE.md#asking-the-photographs) explains how the museum combines the opinions.
+
+| Opinion | Model file | SHA-256 |
+| --- | --- | --- |
+| The photograph | [CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268) `pytorch_model.bin` | `a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f` |
+| Its title | [BGE Small v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a) `model.safetensors` | `3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad` |
+
+[The word list](site/vocabulary.txt) starts from words that both models store as a single token and that the dictionary shipped with macOS contains in some form. Others come from the titles or were added by hand. A question mark follows the 5,880 words that name nothing you can point at, such as *loneliness*, *journey* and *north*. A plus sign follows the 291 that may call up somebody’s portrait. Slurs, insults, sexual words, graphic violence, labels for groups of people and most proper names were left out. So were words that question the landing or vouch for it.
+
+#### How often is the room right?
+
+[judged.json](site/judged.json) holds every answer used here, for 2,009 pairs of a word and a photograph. **Claude, an AI model, gave all of them by eye. No person has checked them.** The thing itself had to be visible. A picture counted as right when it was.
+
+| Test | Chance 0.9 or more | 0.75 to 0.9 | 0.25 to 0.5 | Below 0.25 |
+| --- | ---: | ---: | ---: | ---: |
+| 36 words fixed in advance | 23 of 26 | 12 of 13 | 14 of 52 | 2 of 188 |
+| 36 words drawn at random, first version | **63 of 97** | 28 of 48 | 15 of 41 | 10 of 100 |
+| The same pictures after the corrections below | 62 of 64 | 28 of 43 | 15 of 73 | 10 of 106 |
+| Every word the room can be sure of, up to four prints each | 373 of 377 | | | |
+
+The first two sets were judged blind, before Claude saw a score. The table of that day was right 25 times in 28 when it was sure about the first set. The random set exposed a fault. The first version took a mention for a sighting. *Base* brought every view titled *Tranquility Base*, and *engine* matched *Engineers*. For six words, such as *crescent earth*, both models were sure with no title behind them. The title rules were corrected, 50 words were marked as impossible to point at, and a print can now be sure only when its title names the thing. The third row scores those same pictures again, so it’s no longer a blind test. The last row covers 138 words. Claude knew the room was sure of those prints. Twelve of the 373 rest on the catalogue, because Claude couldn’t tell a telephoto lens, the far side or the landing site from the picture alone.
+
+Five of the sure pictures marked wrong in the first three rows do show the thing at full size. Claude had judged them from thumbnails. The first answers stand.
+
+The middle of the scale promises too much. In the random test, prints given a chance between 0.75 and 0.9 were right 28 times in 43. The room also misses things. The word fitted ten of the 106 pictures it had placed below 0.25. And it can’t know better than its titles. Frame AS11-36-5362 is called *Clouds across Africa*, so the room is sure of it when you ask for Africa. The picture shows the Americas.
+
+Likeness isn’t presence. The room was asked for 24 things from spaceflight and astronomy that Apollo 11 didn’t photograph, such as *rover*, *Mars* and *telescope*. Every one brought at least three prints, and for 12 of them a print reached 0.5 or more. Everyday things fared better: 60 of 63 sent one print or none. The room also drops *no* and *not*, so *no people* brings people. Feelings carry the habits of CLIP’s training pictures. Ask for *freedom* and five of the seven prints show the American flag.
+
+Three weights combine the opinions. A logistic regression on 1,056 other pairs set them at 1.142 for the weaker opinion, 3.239 for a title that names the thing and −2.718 for the offset. Fitting again after the corrections gives 1.22, 3.93 and −2.62. The first weights stayed, because the random test had been read by then. `python3 -B -m unittest -v test_words` recomputes the other three rows from the table as it ships. The row marked first version is a record.
+
 ## Two one-minute trials
 
 The [first experiment](https://muratcankoylan.github.io/soundings/paper/#the-first-experiment) asked whether a search could recover relationships in time. The touchdown sample covers mission elapsed time 102:45:30 to 102:46:30 (51 records). The second sample comes from earlier in the approach, 102:31:00 to 102:32:00 (14 transmissions, 11 stretches of noise, four printed lines and one document).

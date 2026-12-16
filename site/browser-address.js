@@ -89,13 +89,18 @@ export function address({show, interrupt, play, record, local}) {
     catch { session.fail(unheard) }
   }
 
+  // Older engines can accept arbitrary properties while still sending audio
+  // off device. Require the actual API before setting the local-only flag.
+  function recogniser() {
+    const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition
+    return Recognition?.prototype && 'processLocally' in Recognition.prototype &&
+      typeof Recognition.available === 'function' ? Recognition : null
+  }
+
   async function press() {
     stop()
-    const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition
-    // Older engines can accept arbitrary properties while still sending audio
-    // off device. Require the actual API before setting the local-only flag.
-    if (!Recognition?.prototype || !('processLocally' in Recognition.prototype) ||
-        typeof Recognition.available !== 'function') return status(unavailable, 4200)
+    const Recognition = recogniser()
+    if (!Recognition) return status(unavailable, 4200)
     interrupt()
     const session = voice = {
       fail(message) {
@@ -143,5 +148,5 @@ export function address({show, interrupt, play, record, local}) {
     }
   }
 
-  return {get busy() { return !!(voice || request) }, held:value => value ? press() : release(), type, stop}
+  return {get voice() { return !!recogniser() }, get busy() { return !!(voice || request) }, held:value => value ? press() : release(), type, stop}
 }

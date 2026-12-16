@@ -1,0 +1,229 @@
+// Speak to the photographs. A word arrives by keyboard, voice or touch. Where the
+// models are unsure, a nod or a shaken head settles it for the visitor.
+import {SURE} from './words.js'
+
+// At least two quick reversals along one axis, with the other axis quiet.
+// Looking around is slower or wider, and turns back once at most. After an answer
+// the head must come to rest before it can give another.
+export function gesture({swing=.03,limit=.34,seconds=1.5,rest=.3}={}){
+  let seen=[],ready=true
+  function reversals(axis){
+    let start=seen[0][axis],far=start,way=0,turns=0,low=start,high=start
+    for(const sample of seen){
+      const x=sample[axis]
+      low=Math.min(low,x);high=Math.max(high,x)
+      if(!way){if(Math.abs(x-far)>=swing){way=Math.sign(x-far);start=far;far=x}}
+      else if((x-far)*way>0)far=x
+      else if(Math.abs(x-far)>=swing){turns++;way=-way;start=far;far=x}
+    }
+    return {turns,span:high-low}
+  }
+  return {
+    clear(){seen=[];ready=true},
+    update(t,pitch,yaw){
+      seen.push([t,pitch,yaw])
+      while(t-seen[0][0]>(ready?seconds:rest))seen.shift()
+      if(!ready){
+        ready=t-seen[0][0]>rest*.9&&[1,2].every(axis=>{
+          const all=seen.map(sample=>sample[axis])
+          return Math.max(...all)-Math.min(...all)<swing*.5
+        })
+        return null
+      }
+      const up=reversals(1),side=reversals(2)
+      const yes=up.turns>1&&up.span<limit&&side.span<up.span*.6
+      const no=side.turns>1&&side.span<limit&&up.span<side.span*.6
+      if(!yes&&!no)return null
+      seen=[];ready=false
+      return yes?'yes':'no'
+    }
+  }
+}
+
+// Answers stay on this device as word -> frame -> [yes, no]. Nothing else is kept.
+export function memory(storage,key='soundings.words'){
+  let all={}
+  try{
+    const saved=JSON.parse(storage?.getItem(key)??'{}')
+    for(const [word,frames] of Object.entries(saved))for(const [frame,count] of Object.entries(frames))
+      if(Array.isArray(count)&&count.length===2&&count.every(n=>Number.isInteger(n)&&n>=0)&&count[0]+count[1]>0)
+        (all[word]??={})[frame]=count
+  }catch{all={}}
+  const keep=()=>{try{storage?.setItem(key,JSON.stringify(all))}catch{}}
+  return {
+    recall(word,rows){
+      const told=new Map()
+      for(const [frame,count] of Object.entries(Object.hasOwn(all,word)?all[word]:{}))
+        if(rows.has(frame))told.set(rows.get(frame),[...count])
+      return told
+    },
+    save(word,frame,count){
+      if(!Object.hasOwn(all,word))all[word]={}
+      all[word][frame]=[...count];keep()
+    },
+    forget(){all={};keep()},
+    get count(){return Object.values(all).reduce((n,frames)=>n+Object.values(frames).reduce((m,[y,z])=>m+y+z,0),0)},
+    toJSON:()=>all
+  }
+}
+
+// The sign names Y, N and X, so follow the letter a key types. German keyboards
+// swap Y and Z. Without Latin letters, go by where the key sits.
+export const pressed=(e,letter)=>/^[a-z]$/i.test(e.key)?e.key.toLowerCase()===letter:e.code==='Key'+letter.toUpperCase()
+
+const listens=/\b(?:hear|listen|play|sounds?|radio|recordings?|tapes?|said|say|says)\b/i
+
+export function asking({asked,camera,here,running,send,record,hint,voice=()=>false,storage}){
+  const el=id=>document.getElementById(id)
+  const form=el('wish'),input=el('word'),sign=el('named'),said=el('said'),about=el('about')
+  const settle=el('settle'),which=el('which'),invite=el('invite'),kept=el('kept'),tally=el('tally')
+  const touch=matchMedia('(pointer: coarse)').matches
+  const head=gesture(),told=memory(storage)
+  let rows=null,current=null,note='',until=0,clock=0,typing=false,inRoom=0,offered=0,used=false,shown=''
+  const set=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+  function say(text,seconds=3.4){note=text;until=clock+seconds}
+
+  function close(){
+    if(!typing)return
+    typing=false;form.hidden=true;input.value=''
+    asked.tease(null)
+    el('room').focus({preventScroll:true})
+  }
+  // Returns false outside this room, so the same key still opens Pause elsewhere.
+  function open(){
+    if(!here()||!running())return false
+    typing=true;note='';form.hidden=false;sign.hidden=true
+    input.value='';input.focus()
+    void asked.load()
+    return true
+  }
+  input.oninput=()=>{
+    const book=asked.book,query=book?.find(input.value)
+    if(!query?.parts.length||query.parts.some(p=>p.rows&&!p.rows.length)){asked.tease(null);return}
+    const answer=book.ask(query)
+    while(answer.consult());
+    asked.tease(answer.p)
+  }
+  input.onkeydown=e=>{
+    if(e.code==='Escape'){e.preventDefault();e.stopPropagation();close()}
+  }
+  // Dragging to look around must not swallow a half-typed word. A phone hides its
+  // keyboard by blurring the field, so there an empty field closes instead.
+  input.onblur=()=>setTimeout(()=>{
+    if(!typing||!running())return
+    if(!touch)input.focus()
+    else if(!input.value.trim())close()
+  },0)
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const text=input.value.trim()
+    close()
+    if(text)send(text);else asked.rest()
+  }
+  invite.onclick=()=>open()
+
+  // A request to hear something still belongs to the recordings. So does a question
+  // typed in Pause when the archive has a reviewed answer for it.
+  let archive=false
+  async function take({text='',path=[]}){
+    const reviewed=path?.length>0&&(archive||text.trim().split(/\s+/).length>3)
+    archive=false
+    if(!here()||listens.test(text)||reviewed)return false
+    const book=await asked.load()
+    if(!book||!here())return false
+    const query=book.find(text)
+    if(!query)return false
+    used=true
+    // Prints that came for the last word must not seem to answer this one.
+    if(!query.parts.length){
+      current=null;asked.rest()
+      say(query.claim?'Looking alike can’t settle “'+query.heard+'”.':'The photographs don’t know “'+query.heard+'”.',4.5)
+      record('word',{known:false})
+      return true
+    }
+    const missing=query.parts.find(p=>p.rows&&!p.rows.length)
+    if(missing){
+      current=null;asked.rest()
+      const name=query.parts.every(p=>p.rows&&!p.rows.length)?query.heard:missing.word[0].toUpperCase()+missing.word.slice(1)
+      say('No title here mentions “'+name+'”.',4.5)
+      record('word',{known:false})
+      return true
+    }
+    rows??=new Map(asked.frames.map((frame,i)=>[frame,i]))
+    const answer=book.ask(query,told.recall(query.text,rows))
+    if(!asked.call(answer,camera))return false
+    current=answer;note='';head.clear()
+    record('word',{known:true,feeling:answer.feeling})
+    return true
+  }
+  function reply(yes){
+    const print=asked.held
+    if(!current||!print||asked.age<1)return false
+    const result=asked.answer(yes)
+    if(!result)return false
+    told.save(current.text,print.frame,current.told.get(print.index))
+    say((yes?'You said yes.':'You said no.')+(result.moved?' The ones like it are thinking again.':''))
+    record('settled',{frame:print.frame,yes,moved:result.moved})
+    return true
+  }
+  addEventListener('keydown',e=>{
+    if(!running()||!asked.out||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input)return
+    const yes=pressed(e,'y')
+    if(yes||pressed(e,'n')){if(reply(yes))e.preventDefault()}
+    else if(pressed(e,'x'))asked.rest()
+  })
+  for(const button of settle.querySelectorAll('button'))button.onclick=()=>{
+    reply(button.value==='yes');el('room').focus({preventScroll:true})
+  }
+
+  function remember(){
+    const n=told.count
+    kept.hidden=!n
+    set(tally,n===1?'The photographs remember one answer on this device.':'The photographs remember '+n+' answers on this device.')
+  }
+  el('keep').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(told,null,2)],{type:'application/json'}))
+    const link=document.createElement('a')
+    link.href=url;link.download='soundings-answers.json';link.click()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+  el('forget').onclick=()=>{told.forget();remember()}
+
+  function describe(){
+    const print=asked.held,alone=asked.lone>=0
+    if(clock<until)return [note,'']
+    if(!asked.out||!current)return ['','']
+    if(alone)return ['Probably not here.',print&&asked.age>1?'Unless this is it?':'']
+    if(!print||!asked.settled)return ['','']
+    const answers=current.told.get(print.index)
+    const visitors=!answers?'':answers[0]&&answers[1]?'Visitors disagree.':answers[0]?'A visitor said yes.':'A visitor said no.'
+    const open=print.chance<SURE&&!(answers&&!(answers[0]&&answers[1]))
+    return [print.title+(visitors?'  ·  '+visitors:''),open?current.feeling?'Does it fit?':'Is this it?':'']
+  }
+  function update(dt){
+    clock+=dt
+    const inside=here()
+    if(!inside){close();inRoom=0}else inRoom+=dt
+    if(asked.out&&!inside)asked.rest()
+    if(!asked.out&&!asked.moving)current=null
+    invite.hidden=!touch||!inside||typing
+    if(inside&&!used&&!touch&&offered<3&&inRoom>1.6&&inRoom-dt<=1.6){
+      offered++;hint('Ask the photographs for something. Press / and type a word'+(voice()?', or hold V and say it.':'.'),9)
+    }
+    const [line,question]=describe(),name=asked.out&&current?'“'+current.heard+'”':''
+    sign.hidden=typing||!name&&!line
+    set(said,name);set(about,line);set(which,question)
+    settle.hidden=!question
+    document.body.classList.toggle('asking',typing||!sign.hidden)
+    const print=asked.held
+    const move=head.update(clock,camera.rotation.x,camera.rotation.y)
+    // A print the models are sure of asks nothing. A visitor may still say no to it.
+    if(move&&print&&(question||move==='no'&&asked.settled))reply(move==='yes')
+    shown=line
+  }
+  remember()
+  return {open,take,update,defer(){archive=true},pause(){close();remember()},
+    get typing(){return typing},
+    snapshot:()=>({word:current?.text??null,feeling:!!current?.feeling,typing,line:shown,out:asked.out,moving:asked.moving,
+      settled:asked.settled,count:asked.count,lone:asked.lone,held:asked.held,answers:told.count})}
+}

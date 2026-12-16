@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {flock} from '../walk/flock.js'
+
+const N=1360,STEP=1/60,eye=[0,1.64,-20],ahead=[0,0,-1]
+// A plain corridor. Eight rows of prints on each side and the large one at the end.
+function corridor(){
+  const places=[],rows=[]
+  for(const s of [-1,1])for(let i=0;i<N/2;i++){
+    places.push({p:{x:s*3,y:.62+i%8*.43,z:-1.4-Math.floor(i/8)*.52},n:{x:-s,y:0,z:0},width:.383})
+    rows.push({w:1280,h:i%9?1280:960})
+  }
+  places.push({p:{x:0,y:3,z:-46},n:{x:0,y:0,z:1},width:7.89});rows.push({w:1280,h:1280})
+  return {places,rows,edge:s=>s*3}
+}
+const near=new Uint16Array((N+1)*8),weight=new Uint8Array((N+1)*8).fill(90)
+for(let i=0;i<=N;i++)for(let k=0;k<8;k++)near[i*8+k]=(i+k+1)%N
+const book={near,weight,
+  choose:p=>Array.from({length:N},(_,i)=>i).filter(i=>p[i]>=.25).sort((a,b)=>p[b]-p[a]).slice(0,14),
+  closest:p=>p.indexOf(Math.max(...p.subarray(0,N)))}
+function opinion(beliefs,feeling=false){
+  const p=new Float32Array(N+1),told=new Map()
+  for(const [i,v] of Object.entries(beliefs))p[i]=v
+  return {p,told,feeling,settled:true,consult:()=>false,answer(row,yes){
+    p[row]=yes?.98:.02;told.set(row,yes?[1,0]:[0,1])
+    const hops=new Uint8Array(N+1).fill(255);hops[row]=0
+    return hops
+  }}
+}
+const room=options=>flock({...corridor(),book,...options})
+const reach=(air,i,from=eye)=>Math.hypot(air.at[i*3]-from[0],air.at[i*3+1]-from[1],air.at[i*3+2]-from[2])
+function run(air,seconds,{from=eye,gaze=ahead,step=STEP,each=()=>{}}={}){
+  for(let t=0;t<seconds;t+=step){air.update(step,from,gaze);each(t)}
+}
+function wander(air,i,seconds=5){
+  const path=[]
+  run(air,seconds,{each:()=>path.push([...air.at.subarray(i*3,i*3+3)])})
+  const middle=[0,1,2].map(k=>path.reduce((s,a)=>s+a[k],0)/path.length)
+  return Math.sqrt(path.reduce((s,a)=>s+a.reduce((v,x,k)=>v+(x-middle[k])**2,0),0)/path.length)
+}
+
+test('agreement is near and still, doubt is far and restless',()=>{
+  const air=room()
+  air.ask(opinion({300:.97,900:.93,320:.7,1000:.5,340:.3}),eye,ahead)
+  run(air,7)
+  const order=[300,900,320,1000,340],distance=order.map(i=>reach(air,i)),motion=order.map(i=>wander(air,i))
+  for(let k=1;k<order.length;k++)assert.ok(distance[k]>distance[k-1],distance.join(' '))
+  assert.ok(distance[0]<1.2&&distance.at(-1)>2)
+  assert.ok(motion[0]<.0005&&motion[1]<.0005,'a sure print holds still '+motion)
+  assert.ok(motion[2]>.01&&motion[3]>motion[2]&&motion[4]>motion[3],motion.join(' '))
+  for(let i=0;i<N;i++)if(!order.includes(i))assert.ok(reach(air,i)>3,'the others leave the visitor room')
+})
+
+test('a feeling never holds still until a visitor agrees',()=>{
+  const air=room()
+  air.ask(opinion({300:.65},true),eye,ahead)
+  run(air,6)
+  assert.ok(wander(air,300)>.01)
+  assert.equal(air.held,300)
+  air.answer(true);run(air,4)
+  assert.ok(wander(air,300)<.0005)
+})
+
+test('every print returns to exactly the slide it left, and then costs nothing',()=>{
+  const air=room(),before=new Float32Array((N+1)*12),after=before.slice(),tone=before.slice()
+  air.write(before,tone)
+  assert.equal(air.update(STEP,eye,ahead),false)
+  for(const pause of [.4,1.7,6]){
+    air.ask(opinion({300:.97,1000:.5}),eye,ahead)
+    run(air,pause)
+    assert.equal(air.idle,false)
+    air.rest();run(air,14)
+    assert.equal(air.idle,true)
+    assert.equal(air.update(STEP,eye,ahead),false)
+    air.write(after,tone)
+    assert.deepEqual(after,before)
+    assert.ok(tone.subarray(0,N*12).every(v=>v===1))
+  }
+})
+
+test('when nothing fits, one print comes halfway, gives up and all go home',()=>{
+  const air=room()
+  air.ask(opinion({700:.12}),eye,ahead)
+  let closest=Infinity
+  run(air,5,{each:()=>{closest=Math.min(closest,reach(air,700))}})
+  assert.equal(air.lone,700)
+  assert.deepEqual(air.seated,[700])
+  // No print that is unsure may stand nearer than one that is.
+  assert.ok(reach(air,700)>2.1&&reach(air,700)<2.6,'about halfway '+reach(air,700))
+  assert.ok(closest>1)
+  run(air,18)
+  assert.equal(air.out,false)
+  assert.equal(air.idle,true)
+})
+
+test('a visitor can keep the one that tried, or send a print away',()=>{
+  const air=room()
+  air.ask(opinion({700:.12}),eye,ahead);run(air,5)
+  assert.equal(air.held,700)
+  assert.equal(air.answer(true).row,700)
+  run(air,12)
+  assert.equal(air.lone,-1)
+  assert.ok(reach(air,700)<1.25)
+  // Nobody is left once it is refused, so the room settles.
+  air.answer(false);run(air,.5)
+  assert.ok(!air.seated.includes(700))
+  run(air,14)
+  assert.equal(air.out,false)
+  assert.equal(air.idle,true)
+})
+
+test('leaving ends it, pausing at the boundary does not restart it',()=>{
+  const air=room(),steps=[0,2,4,4.5,4.5,4.7,4.5,2,0]
+  air.ask(opinion({300:.97}),eye,ahead);run(air,3)
+  const seen=steps.map(d=>{run(air,.5,{from:[0,1.64,-20+d]});return air.out})
+  assert.deepEqual(seen,[true,true,true,true,true,false,false,false,false])
+})
+
+test('nothing comes within reach of a face, even when the visitor walks into the prints',()=>{
+  for(const step of [1/120,1/60,1/12,.25]){
+    const air=room();let least=Infinity,spot=[0,1.64,-20]
+    air.ask(opinion({300:.97,310:.96,900:.95,905:.6,1000:.5,20:.94,1340:.92}),eye,ahead)
+    run(air,9,{step,from:spot,each:t=>{
+      for(const i of air.seated)least=Math.min(least,reach(air,i,spot))
+      spot[2]=-20-Math.max(0,Math.min(2,(t-5)*1.3))
+    }})
+    assert.ok(air.at.every(Number.isFinite))
+    assert.ok(least>.739,step+' '+least)
+  }
+})
+
+test('prints stay between the walls, above the floor and clear of the end photograph',()=>{
+  for(const z of [-1.5,-20,-44]){
+    const air=room(),from=[2.2,1.64,z]
+    air.ask(opinion({300:.97,310:.96,900:.95,905:.6,1000:.5,20:.94,1340:.3}),from,[0,0,-1])
+    run(air,6,{from})
+    for(let i=0;i<N;i++){
+      const [x,y,depth]=air.at.subarray(i*3,i*3+3)
+      assert.ok(Math.abs(x)<=3.02&&y>.2&&y<4&&depth<-.6&&depth>-47.4,[z,i,x,y,depth].join(' '))
+    }
+  }
+})
+
+test('with reduced motion the chosen prints appear and the rest stay on the wall',()=>{
+  const air=room({reduced:true}),{places}=corridor()
+  air.ask(opinion({300:.97,1000:.5}),eye,ahead);run(air,4)
+  assert.ok(reach(air,300)<1.3&&reach(air,1000)<2.2)
+  for(const i of [0,700,1359])assert.ok(Math.abs(air.at[i*3]-places[i].p.x)<1e-6)
+  air.rest();run(air,3)
+  assert.equal(air.idle,true)
+})

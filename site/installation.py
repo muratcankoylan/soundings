@@ -125,6 +125,18 @@ def gallery_plan():
     return json.loads(content)
 
 
+def word_table(data):
+    """What each photograph makes of each word. Built offline by words.py."""
+    table = (SITE/'words.bin').read_bytes()
+    if b"const WORDS='" + sha256(table).hexdigest().encode() + b"'" not in data['photographs.js']:
+        raise ValueError('Review the new word table, then update its SHA-256 in walk/photographs.js')
+    head = json.loads(table[8:8+int.from_bytes(table[4:8], 'little')])
+    rows = json.loads(data['plates.json'])['rows']
+    if head['frames'] != sha256('\n'.join(row['frame'] for row in rows).encode()).hexdigest():
+        raise ValueError('Rebuild the word table for this gallery order')
+    return table
+
+
 def install(result, vendor, plan):
     data = records()
     parts = json.loads(data.pop('calibration.json'))
@@ -153,6 +165,7 @@ def install(result, vendor, plan):
         data[key] = source.encode()
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()
+    data['words.bin'] = word_table(data)
     if os.environ.get('SOUNDINGS_RADIO'):
         data['archive.js'] = re.sub(rb"^const packs = '[^']+'", b"const packs = './packs/'",
                                     data['archive.js'], count=1, flags=re.M)

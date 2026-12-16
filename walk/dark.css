@@ -45,3 +45,29 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #pause:has(#evidence:not([hidden])){width:min(92vw,760px)}
 #pause:has(#evidence:not([hidden]))>p:not(:last-child){display:none}
 @media(max-width:570px){#guide{padding:8px 12px}#detail{font-size:15px}}
+
+/* A word asked of the photographs. No panel stands between it and the prints. */
+#wish,#named{position:fixed;left:50%;bottom:max(3.4vh,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;margin:0;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000}
+#wish{width:min(92vw,1000px)}
+#named{width:min(92vw,max(66vh,420px));pointer-events:none}
+#named p{margin:0}
+#named::before{content:'';position:absolute;z-index:-1;inset:-5vh -9vh;background:radial-gradient(closest-side,#000000b8,#00000073 55%,#0000)}
+#said,#word{font:400 clamp(27px,4.4vh,60px)/1.2 Georgia,serif;color:#fff7e9}
+#word{width:100%;height:auto;padding:0;background:none;border:0;outline:none;text-align:center;caret-color:#ffcf8e;text-shadow:inherit}
+#word::placeholder{color:#fff7e98c}
+#named #about{font:clamp(16px,2.2vh,30px)/1.35 Georgia,serif;color:#f3e6d2;margin-top:.3em;text-wrap:balance}
+#named #settle{font:clamp(15px,2vh,27px)/1.5 Georgia,serif;color:#ffcf8e;margin-top:.15em}
+#settle button,#invite,#kept button{font:inherit;color:inherit;background:none;border:0;padding:6px 10px;text-shadow:inherit}
+#invite,#kept button{text-decoration:underline;text-decoration-color:#ffcf8e80;text-underline-offset:4px}
+#settle .keys{white-space:nowrap}
+#settle button{pointer-events:auto;color:#e8dccb}
+#settle button:hover,#settle button:focus-visible{color:#fff}
+#settle kbd{font:.82em Menlo,monospace;border:1px solid #e8dccb80;border-radius:3px;padding:0 .4em;margin-right:.45em}
+#settle .how{color:#e8dccb}
+/* Clear of the captions above and below it, and of the answers. */
+#invite{position:fixed;right:max(3vw,env(safe-area-inset-right));top:max(96px,12vh);min-height:44px;font:18px Georgia,serif;color:#fff7e9;text-shadow:0 1px 2px #000,0 0 18px #000}
+#kept{padding:7px 0}
+#kept button{color:#acdcca;text-decoration-color:currentColor}
+.asking #dispatch{display:none}
+.asking #caption{top:3.5%;bottom:auto}
+@media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle kbd,#settle .how{display:none}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}

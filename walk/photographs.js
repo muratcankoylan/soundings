@@ -1,4 +1,7 @@
 // The silver vault. All geometry is in local metres. The host owns the camera.
+import {lexicon} from './words.js'
+import {flock} from './flock.js'
+const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const pi=Math.PI,TWO=pi*2,BAYS=17,LENGTH=2.6,LEAD=1.1
@@ -155,7 +158,10 @@ function batch(T){
           float distance=length(d);
           float veil=1.-exp(-max(0.,distance-4.)*.026);
           float pool=pow(max(0.,cos(1.39*p.z+.035*p.x+1.20*p.y)),6.);
-          vec3 film=texture2D(map,at).rgb;
+          // The back is bare fibre paper. It catches the lamps overhead as a print turns.
+          float fibre=fract(sin(dot(floor(c*vec2(210.,190.)),vec2(12.9898,78.233)))*43758.5453);
+          float lamp=.30+.70*pow(abs(dot(normal,normalize(vec3(.35,.80,.48)))),1.6);
+          vec3 film=gl_FrontFacing?texture2D(map,at).rgb:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
           float matte=mix(.68,1.,smoothstep(0.,.067,edge));
           float falloff=.92-.19*pow(clamp((3.8-p.y)/3.6,0.,1.),2.);
           vec3 plate=film*matte*level*(falloff+.23*pool);
@@ -392,7 +398,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const q=places[i]
     cassette(q.base,q.u,q.n,i===1360?2.29:q.slot-.012,Math.floor(i/40)%2*.003)
   }
-  const skeleton=frame(),prints=contacts.mesh(atlas)
+  const skeleton=frame(),prints=contacts.mesh(atlas,T.DoubleSide)
   // Use the existing lamp channels and metal edges. Only update the
   // instances on a detent. The last relation survives closing the hood.
   const ember=new T.Color(1.7,.203,.044), relay=new T.Color()
@@ -418,7 +424,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const solids=frame(barriers)
   solids.visible=false
   const glass=new T.Mesh(prints.geometry,new T.MeshBasicMaterial({
-    map:atlas,side:T.DoubleSide,color:0x858888,toneMapped:false}))
+    map:atlas,side:T.DoubleSide,color:0x858888,toneMapped:false,vertexColors:true}))
   glass.scale.y=-1
   const end=batch(T)
   end.quad(V(0,4.24,-47.426),V(7.89*large.w/large.h),V(0,7.89),
@@ -548,7 +554,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   let dwell=0
   const look=V()
   function approach(camera,held){
-    if(disposed||!root.visible||observer.z>-.84)return null
+    if(disposed||!root.visible||observer.z>-.84||air&&!air.idle)return null
     const prior=held?.photo?held.index:-1
     const end=1360,step=40
     const hit=(index,distance)=>({id:rows[index].id,index,distance,photo:true,drawer:false,entryX:observer.x,entryZ:observer.z})
@@ -652,6 +658,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     root.updateWorldMatrix(true,false)
     mirror.copy(root.matrixWorld).invert()
     observer.copy(camera.position).applyMatrix4(mirror)
+    if(observer.z<0)void words()
+    drift(dt,camera)
     if(show&&(observer.distanceTo(origin)>3.2||observer.distanceTo(easel.position)>5.6||observer.z>.1))show=false
     if(active===-1)return
     const q=places[active]
@@ -687,7 +695,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     easel.updateWorldMatrix(false,true)
   }
   function pick(ray){
-    if(disposed||!root.visible)return null
+    if(disposed||!root.visible||air&&!air.idle)return null
     const hits=ray.intersectObjects(easel.visible?[prints,solids,back]:[prints,solids],false)
     if(!hits.length||hits[0].point.y<lip)return null
     const h=hits[0],drawer=h.object===back
@@ -714,7 +722,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   function dispose(){
     if(disposed)return
     disposed=true
-    release()
+    release();lookup.abort();for(const i of [...near.keys()])putAway(i)
     const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture])
     root.traverse(o=>{if(o.isMesh){data.add(o.geometry);data.add(o.material);if(o.isInstancedMesh)data.add(o)}})
     for(const d of data)d.dispose()
@@ -725,7 +733,111 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     return q?{id:rows[index].id,point:q.p.clone().applyMatrix4(root.matrixWorld),
       normal:q.n.clone().transformDirection(root.matrixWorld)}:null
   }
-  return {root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value}}
+  // A word calls the prints off the wall. words.bin holds every print's opinion of
+  // every word, so it is fetched once, on the first visit to this room.
+  let air=null,table=null,reading=null
+  const lookup=new AbortController()
+  function words(){
+    return reading??=bytes('./words.bin',WORDS,lookup.signal).then(raw=>{
+      table=lexicon(raw)
+      air=flock({places,rows,book:table,reduced,edge:(s,z)=>{
+        const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
+        return bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
+      }})
+      stats.words=table.size
+      return table
+    }).catch(error=>{reading=null;stats.failures++;stats.lastError=String(error);return null})
+  }
+  const shape=prints.geometry,still=shape.attributes.position.array.slice(),aim=V(),before=V()
+  let resting=true
+  shape.attributes.position.setUsage(T.DynamicDrawUsage);shape.attributes.color.setUsage(T.DynamicDrawUsage)
+  // Contact prints are about 100 pixels wide. One that comes close is replaced by
+  // its photograph, a little in front of the same moving sheet.
+  const near=new Map(),FINE=640
+  let developing=0
+  async function develop(i){
+    const r=rows[i],session=new AbortController(),item={session,mesh:null}
+    near.set(i,item);developing++
+    try{
+      const source=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,session.signal)
+      if(near.get(i)!==item)return
+      const scale=Math.min(1,FINE/Math.max(r.w,r.h)),w=Math.round(r.w*scale),h=Math.round(r.h*scale)
+      const {texture,ctx}=paper(T,w,h),one=batch(T)
+      ctx.imageSmoothingQuality='high';ctx.drawImage(source.image,0,0,w,h)
+      one.quad(V(),V(1),V(0,1),[0,0,w,h],w,h)
+      item.mesh=one.mesh(texture);item.mesh.frustumCulled=false
+      for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
+      root.add(item.mesh)
+    }catch(error){if(!session.signal.aborted){stats.failures++;stats.lastError=String(error)}}
+    finally{developing--}
+  }
+  function putAway(i){
+    const item=near.get(i)
+    if(!item)return
+    near.delete(i);item.session.abort()
+    if(item.mesh){root.remove(item.mesh);item.mesh.material.uniforms.map.value.dispose();item.mesh.material.dispose();item.mesh.geometry.dispose()}
+  }
+  function drift(dt,camera){
+    if(!air)return
+    aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    const turning=before.distanceTo(aim)>.016*Math.max(1,dt*60)
+    before.copy(aim)
+    const moved=air.update(dt,observer.toArray(),aim.toArray(),turning)
+    if(!moved){
+      if(!resting){
+        shape.attributes.position.array.set(still);shape.attributes.color.array.fill(1)
+        shape.attributes.position.needsUpdate=shape.attributes.color.needsUpdate=true
+        for(const i of [...near.keys()])putAway(i)
+        resting=true
+      }
+      return
+    }
+    resting=false
+    const {position,color}=shape.attributes
+    // The end enlargement keeps its own four corners.
+    air.write(position.array,color.array)
+    position.needsUpdate=color.needsUpdate=true
+    // Surest first and two at a time, so that opening them never holds up a frame.
+    const close=new Set(air.seated)
+    for(const i of [...close].sort((a,b)=>air.chance(b)-air.chance(a)))
+      if(developing<2&&near.size<18&&!near.has(i))void develop(i)
+    for(const [i,{mesh}] of near){
+      const o=i*12,d=Math.hypot(air.at[i*3]-observer.x,air.at[i*3+1]-observer.y,air.at[i*3+2]-observer.z)
+      if(!close.has(i)&&d>3.4||!air.out&&d>2.2){putAway(i);continue}
+      if(!mesh)continue
+      const to=mesh.geometry.attributes,a=position.array
+      // Two millimetres toward the viewer, along the sheet's own normal.
+      p.set(a[o+3]-a[o],a[o+4]-a[o+1],a[o+5]-a[o+2]);last.set(a[o+9]-a[o],a[o+10]-a[o+1],a[o+11]-a[o+2])
+      p.cross(last).normalize().multiplyScalar(.002)
+      for(let n=0;n<4;n++){
+        const v=o+n*3
+        to.position.setXYZ(n,a[v]+p.x,a[v+1]+p.y,a[v+2]+p.z)
+        to.color.setXYZ(n,color.array[v],color.array[v],color.array[v])
+      }
+      to.position.needsUpdate=to.color.needsUpdate=true
+    }
+  }
+  function call(answer,camera){
+    if(!air||observer.z>0)return false
+    withdraw()
+    aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    air.ask(answer,observer.toArray(),aim.toArray(),camera.aspect<1)
+    return true
+  }
+  // Plain facts for the words on screen. The title is the museum's own.
+  const asked={call,frames:rows.map(r=>r.frame),
+    load:words,
+    rest(){air?.rest()},
+    tease(p){if(air&&!air.out)air.tease(p)},
+    answer:yes=>air?.answer(yes)??null,
+    rustle:()=>air?.rustle()??{sound:0,nerves:0},
+    get book(){return table},get out(){return !!air?.out},get moving(){return !!air&&!air.idle},
+    get settled(){return !!air?.settled},get age(){return air?.age??0},get lone(){return air?.lone??-1},get count(){return air?.seated.length??0},
+    get held(){
+      const i=air?.held??-1
+      return i<0?null:{index:i,frame:rows[i].frame,title:rows[i].label,chance:air.chance(i)}
+    }}
+  return {asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
 }
 
 // A light-tight roller covers the second mount during a change of print.

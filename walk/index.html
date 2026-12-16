@@ -11,6 +11,7 @@
 <p class="figures">Infographics &nbsp; <a href="/paper/#museum" target="_blank" rel="noopener">Floor plan</a> · <a href="/paper/#access" target="_blank" rel="noopener">Photo pairs</a> · <a href="/paper/#sound" target="_blank" rel="noopener">Radio</a></p>
 <p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use W A S D to walk. Drag to look, or press L for free look. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
 <p class="touch">Drag on the left to walk and on the right to turn. Hold still to look closer. Hold the top left corner to pause.</p>
+<p>In The Photographs, press / and type a word, or hold V and say it. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away, or press X, to send them home.</p>
 <p>Stand by a print in The Photographs. The picture beside it changes twice, six seconds apart. Carry your print through Shadow to Investigations, between the two banks of receivers. Move along the right wall to compare searches. Press I for sources, / to ask about a record or R to trace a walk there.</p>
 <pre id="evidence" hidden></pre>
 <form id="ask"><label for="question">Ask the archive, then press Return</label>
@@ -23,11 +24,15 @@
 <label><input type="checkbox" id="still">Play related radio only beside a photograph</label>
 <label><input type="checkbox" id="quiet">Silence generated footsteps and machinery</label>
 <label><input type="checkbox" id="dry">Listen to the original channel without room effects</label>
+<div id="kept" hidden><span id="tally"></span> <button type="button" id="keep">Save them</button> <button type="button" id="forget">Forget them</button></div>
 <p id="reason" role="status"></p>
 <p>Escape or a tap outside this page resumes the walk.</p>
 </dialog>
 <aside id="dispatch" hidden><div><b id="chapter"></b> <span id="source"></span></div><p id="line"></p></aside>
 <div id="caption" hidden></div>
+<form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>
+<div id="named" hidden><p id="said"></p><p id="about" role="status"></p><p id="settle" hidden><span id="which"></span> <span class="how">Nod, or shake your head.</span> <span class="keys"><button type="button" value="yes"><kbd>Y</kbd>yes</button><button type="button" value="no"><kbd>N</kbd>no</button></span></p></div>
+<button id="invite" type="button" hidden>Ask for something</button>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
 <script type="module" src="./walk.js"></script>
 </body></html>
