@@ -12,6 +12,14 @@ I used **DINOv2** and **SigLIP 2** to arrange and compare the photographs, **Ble
 
 The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,300 playable radio clips**. The recordings cover 260 selected minutes across 52 channels. Several channels can carry the same conversation.
 
+## Follow a photograph across the museum
+
+Press **G** in the [museum](https://muratcankoylan.github.io/soundings/museum/) and type **Show me photographs of the team**. The guide starts towards *The Photographs*. Which team did you mean? Answer **Houston** and three prints come off the wall.
+
+Pick **middle** and ask **Where else is this?** The guide takes you to the same photograph above the tapes in *The Descent*. Try **Can I hear what they heard?** You’ll hear a recording of the crew asking about an alarm. The picture alone can’t tell you who was listening to that channel.
+
+Choose **Directions only** to walk yourself. Move to take over, press **X** to stop, or choose **End** to return to the ordinary exhibits. The public guide understands a [set of requests](walk/guide-intent.js) in English. The [private voice guide](guide-server/README.md) adds conversation using GPT Live 1.2 over WebRTC and GPT 6.3 Astra for ambiguous requests. Both use the same rooms and recordings.
+
 ## What should you hear beside a photograph?
 
 Frame **AS11-36-5370** shows Earth through a spacecraft window. Two of its eligible radio passages mention a window. Which one would you play beside the print?

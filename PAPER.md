@@ -42,6 +42,16 @@ Walk up to **5930** in *The Photographs*. A display case rises with the print on
 
 The browser remembers the catalogue number, AS11-40-5930. That’s frame 5930 from film magazine 40. Cross *Shadow* to the comparison table in *Investigations*. There’s 5930 again. Here you control the choice on the right. Step sideways to switch between the three results from the opening example.
 
+### Following a photograph into another room
+
+If you ask to see “the team”, do you mean the astronauts or the people in Houston? Either answer takes you to the same gallery. That gave me a useful rule for the guide. It can start walking while you decide.
+
+Press **G** and type **Show me photographs of the team**. Try **Houston**. I limited this search to three photographs I could verify in the catalogue. The gallery ranks them using the terms *mission control* and *controllers*. Look at the middle print, S69-39600. Who would you expect to see at Mission Control during the landing? The catalogue identifies members of the Apollo 12 crew watching from Houston.
+
+Choose **middle** and ask **Where else is this?** The print comes with you to *The Descent*. There’s a second copy above the tapes. Now ask **Can I hear what they heard?** You’ll hear the crew request a reading on the 1202 alarm. I can trace that recording to a channel and a transcript page. I can’t tell you from the photograph which channel any one of those people heard.
+
+The [voice experiment](https://github.com/muratcankoylan/soundings/tree/main/guide-server) adds another check. GPT Live 1.2 can ask the museum to show a print. When a request is ambiguous, GPT 6.3 Astra can help choose an action from the current room. The browser reports when the print is actually in view. I wanted the guide to know the difference between setting out for a photograph and standing in front of it.
+
 ### Building the rooms
 
 I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies.

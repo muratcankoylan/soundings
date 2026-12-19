@@ -54,9 +54,9 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
   registry.reels.forEach(({label,ids},i)=>ids.forEach((id,j)=>location.set(id,{
     reel:numbers(i+1),number:numbers(j+1),count:numbers(ids.length),label})))
   const {slip,brass}=room.changer
-  const stats={active:index.origin,selection:index.origin,previous:null,pending:null,
+  const stats={active:index.origin,selection:index.origin,previous:null,pending:null,held:false,
     errors:0,changes:0,posters:0,posterErrors:0,poster:null,fit:[1,1],returnTime:0}
-  let ready=null,err='',pendingImage,timer,candidate=index.lookup(index.origin),path=''
+  let ready=null,err='',pendingImage,timer,candidate=index.lookup(index.origin),path='',guide=null
   function identify(r){
     const label=[r.credit,r.phase+'    /    FRAME TIME UNKNOWN']
     if(r.id===index.origin)return media.filmCredit
@@ -87,6 +87,7 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
       room.objects.identify(label,subject)
       room.rig.thread(texture,fit)
       media.video=texture
+      stats.held=guide?.action==='hold'
       thread(texture.image)
       stats.previous=stats.active
       stats.active=r.id;stats.fit=fit;stats.changes++
@@ -112,7 +113,7 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
     stats.pending=transport.pending?.id??null
     stats.selection=candidate.id
     stats.comparison=comparison(candidate)?.to??null
-    const tag=err||(stats.pending?'THREADING':isLive?'IN GATE':'ON BENCH')
+    const tag=err||(stats.pending?'THREADING':stats.held?'HELD FRAME':isLive?'IN GATE':'ON BENCH')
     c.fillStyle='#171918';c.fillRect(0,0,1024,304)
     c.fillStyle='#0b0b0a';c.fillRect(8,10,380,282)
     // Film perforations frame the actual uncropped representative exposure.
@@ -184,8 +185,82 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
     const work=transport.select(row.id)
     paint()
     work.then(paint,paint)
+    return work
+  }
+  // The decoder and a poster can both be ready while the screen is still
+  // outside the camera. Receipt of a frame requires a draw of the actual gate.
+  function settle(state){
+    const job=guide
+    if(!job?.resolve)return
+    clearTimeout(job.deadline)
+    if(job.draw)room.rig.screen.onAfterRender=job.previous
+    job.draw=null
+    job.resolve({state,shot:job.shot,poster:stats.poster===job.shot})
+    job.resolve=null
+  }
+  function releaseGuide(){
+    if(!guide)return
+    settle('interrupted')
+    guide=null
+    if(stats.held){
+      stats.held=false
+      thread(media.video.image)
+      paint()
+    }
+    if(transport.pending||(!err&&candidate!==transport.active))set(transport.active)
+  }
+  function control(shot,action){
+    if(action==='release'){
+      releaseGuide()
+      return Promise.resolve({state:'released',shot:stats.active})
+    }
+    if(!['play','hold'].includes(action)||!location.has(shot))
+      return Promise.resolve({state:'unavailable',shot:null})
+    settle('interrupted')
+    here=false
+    return new Promise(resolve=>{
+      const job=guide={shot,resolve,action}
+      const fail=()=>{
+        if(job!==guide)return
+        settle('unavailable')
+        // Leave an unsuccessful transfer labelled on the bench. The active
+        // projection and its credit still belong to the previous shot.
+        releaseGuide()
+      }
+      const inGate=stats.active===shot
+      project(index.lookup(shot)).then(ok=>{
+        if(job!==guide)return
+        if(!ok||stats.active!==shot)return fail()
+        const video=media.video.image
+        // For new transfers commit() has already threaded the projector.
+        if(inGate){
+          stats.held=action==='hold'
+          thread(video)
+          paint()
+        }
+        job.position=video.currentTime
+        const screen=room.rig.screen
+        job.previous=screen.onAfterRender
+        job.draw=function(...args){
+          job.previous.apply(this,args)
+          if(!renderer.getRenderTarget?.()&&screen.material.uniforms.film.value===media.video)
+            job.presented=true
+        }
+        screen.onAfterRender=job.draw
+        job.deadline=setTimeout(fail,5000)
+      }).catch(fail)
+    })
+  }
+  function rendered(){
+    if(!guide?.presented||!guide.draw)return
+    guide.presented=false
+    const video=media.video.image
+    if(video.readyState>=2&&!video.seeking&&!video.error&&video.paused===stats.held&&
+       (stats.held||video.currentTime!==guide.position))
+      settle(stats.held?'held':'playing')
   }
   function approach(hit){
+    releaseGuide()
     here=!!hit.projector
     if(!here){project(index.lookup(hit.id));return}
     const link=comparison(transport.active)
@@ -194,7 +269,7 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
     project(row,link?.label)
   }
   function update(dt){
-    if(!here||transport.pending||media.video.image.paused)return
+    if(guide||!here||transport.pending||media.video.image.paused)return
     seconds+=dt
     if(seconds<Math.max(4,err?4:candidate.duration))return
     project(index.lookup(order[next]))
@@ -205,9 +280,10 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
     if(transport.pending||candidate!==transport.active)set(transport.active)
   }
   function close(){
+    settle('interrupted');guide=null
     clearTimeout(timer);pendingImage?.abort()
     transport.stop()
   }
   poster(candidate);paint()
-  return {stats,approach,withdraw,update,close}
+  return {stats,approach,withdraw,update,close,control,rendered,releaseGuide}
 }

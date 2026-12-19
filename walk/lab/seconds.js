@@ -47,14 +47,22 @@ export function seconds(g,kit,data,audio,baseline){
   const link=new T.InstancedMesh(new T.SphereGeometry(.042,8,6),ink('#fff2c6'),52)
   link.frustumCulled=false;g.add(link)
   const cursor=box(g,.012,2.55,.012,0,3.12,.56,ink('#ffeeb8'))
-  const printed=screen(g,10.74,2.38,0,3.13,.48,2340,520,(c,w,h)=>{
+  let marked=false
+  function drawLines(c,w,h){
     c.fillStyle='#0c1416';c.fillRect(0,0,w,h)
     lines.forEach((l,i)=>{
+      if(marked && ['record-line-314-369528-2','record-line-314-369533-3'].includes(l.id)){
+        c.fillStyle=i===3?'#45321d':'#153a35'
+        c.fillRect(0,10+102*i,w,92)
+        c.fillStyle=i===3?amber:mint
+        c.fillRect(0,10+102*i,14,92)
+      }
       label(c,stamp(l.start).slice(0,9),64,55+102*i,44,mint)
       label(c,l.role,498,55+102*i,44,amber)
       label(c,l.text,710,55+102*i,48,paper,'left',1570,'Georgia')
     })
-  })
+  }
+  const printed=screen(g,10.74,2.38,0,3.13,.48,2340,520,drawLines)
   const tags=[]
   screen(g,10.94,.32,0,4.54,.25,2250,70,(c,w,h)=>{
     c.fillStyle='#182424';c.fillRect(0,0,w,h)
@@ -145,7 +153,7 @@ export function seconds(g,kit,data,audio,baseline){
       status.evidence='Air-to-ground transcript PDF '+ref.page+'   '+stamp(ref.start)+'   '+ref.role+'   “'+ref.text+'”\nRecording evidence excluded.'
     }
     link.visible=field.visible=cursor.visible=rail.visible=gleam.visible=!muted
-    const state=muted?'PRINT ONLY':m==='reset'?(t>0?'REWIND':'READY'):m==='flow'?(t>=26?'END':'LIVE'):'HELD'
+    const state=marked?'PAGE 314':muted?'PRINT ONLY':m==='reset'?(t>0?'REWIND':'READY'):m==='flow'?(t>=26?'END':'LIVE'):'HELD'
     rail.position.y=gleam.position.y=baseY+(Math.min(25,t))*dy
     cursor.position.x=xAt(channels.indexOf(select))
     drawTags(select.code)
@@ -190,7 +198,7 @@ export function seconds(g,kit,data,audio,baseline){
       })
       schema.paint((c,w,h)=>{
         c.fillStyle='#191d1c';c.fillRect(0,0,w,h)
-        label(c,muted?'AIR–GROUND TRANSCRIPT ONLY':concurrent?concurrent.name.toUpperCase()+'     /     '+(concurrent.peers.length+1)+' PATHS WITH MATCHING SIGNAL':'1202    /    CREW REPORT TO HOUSTON REPLY     +     3 s TAPE TAIL',w/2,h/2,39,amber,'center',1690)
+        label(c,marked?'PAGE 314     /     REQUEST TO REPLY     + 5 s     /     FIRST 1202 TO REPLY     + 23 s':muted?'AIR–GROUND TRANSCRIPT ONLY':concurrent?concurrent.name.toUpperCase()+'     /     '+(concurrent.peers.length+1)+' PATHS WITH MATCHING SIGNAL':'1202    /    CREW REPORT TO HOUSTON REPLY     +     3 s TAPE TAIL',w/2,h/2,39,amber,'center',1690)
       })
     }
     status.heldSecond=a
@@ -203,5 +211,5 @@ export function seconds(g,kit,data,audio,baseline){
       (m==='hold'?'A D   compare desks    /    W   all 52 paths    /    S   resume':'A D   step through the 52 paths    /    S   return to the desks')
     return status
   }
-  return {update,reset,status}
+  return {update,reset,status,mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
 }

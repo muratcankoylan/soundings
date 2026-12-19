@@ -19,7 +19,7 @@ export function flock({places,rows,book,edge,reduced=false}){
   const make=(n=1)=>new Float32Array(N*n)
   const at=make(3),speed=make(3),home=make(3),wall=make(3),face=make(3),chance=make(4)
   const gone=make(),level=make().fill(1),belief=make(),next=make(),due=make(),start=make(),lean=make(),roll=make(),bow=make().fill(-9)
-  const width=make(),height=make(),seat=new Int16Array(N).fill(-1)
+  const width=make(),height=make(),seat=new Int16Array(N).fill(-1),arrived=new Uint8Array(N)
   let seed=1969
   for(let i=0;i<N;i++){
     const q=places[i],a=rows[i].w/rows[i].h
@@ -34,8 +34,12 @@ export function flock({places,rows,book,edge,reduced=false}){
 
   const inside=(x,z,margin)=>clamp(x,edge(-1,z)+margin,edge(1,z)-margin)
   const place=(k,d,yaw)=>{
+    // Three guided prints fit in one column on a phone. The centre stays in
+    // place when a comparison replaces just its companion.
+    const column=tall&&word?.belief.seats
     const [a,b]=(tall?narrow:wide)[k]
-    const turn=yaw+a*YAW,lift=b*PITCH+.03
+    const turn=column?yaw:yaw+a*YAW
+    const lift=column ? .14+.32*(k===0?0:k===1&&column.length===3?1:-1) : b*PITCH+.03
     return [Math.sin(turn)*Math.cos(lift)*d,Math.sin(lift)*d,-Math.cos(turn)*Math.cos(lift)*d]
   }
   const fits=p=>word.belief.feeling&&p<SURE?1.3+.6*(1-p):1.15+1.53*(1-Math.max(MAYBE,p))
@@ -76,12 +80,26 @@ export function flock({places,rows,book,edge,reduced=false}){
   function ask(answer,camera,direction,portrait=false){
     tall=portrait
     for(let k=0;k<3;k++){eye[k]=camera[k];gaze[k]=direction[k]}
-    if(!out)for(let i=0;i<N;i++){
+    const prior=word
+    const replace=!!prior?.belief.seats
+    if(!out||replace)for(let i=0;i<N;i++){
       const away=Math.abs(home[i*3+2]-eye[2])
       start[i]=clock+away/13+chance[i*4]*Math.min(.9,.15+away*.1)
     }
     out=true;idle=false;hint=null;held=looking=-1;due.fill(0);stirred=clock
     word={belief:answer,eye:eye.slice(),yaw:0,asked:clock,since:clock,beat:clock+1.3,lone:-1,over:null,fresh:true,answered:0}
+    arrived.fill(0)
+    // These are catalogue selections. There is no combined probability,
+    // uncertainty display or fallback candidate. Other prints stay on the wall.
+    if(answer.seats){
+      seat.fill(-1);start.fill(clock);belief.fill(0)
+      answer.seats.forEach((row,k)=>{seat[row]=k})
+      if(replace&&answer.seats[0]===prior.belief.seats[0]){
+        word.eye=prior.eye
+        word.yaw=prior.yaw
+      }else word.yaw=aim(Math.atan2(gaze[0],-gaze[2]),3)
+      return
+    }
     belief.set(answer.p.subarray(0,N))
     settle(true)
     let count=1
@@ -92,13 +110,14 @@ export function flock({places,rows,book,edge,reduced=false}){
   }
   function rest(){
     if(!out)return
+    const guided=!!word.belief.seats
     out=false;word=null;held=looking=-1;seat.fill(-1);due.fill(0)
-    for(let i=0;i<N;i++)start[i]=clock+Math.abs(home[i*3+2]-eye[2])/18+chance[i*4]*.5
+    for(let i=0;i<N;i++)start[i]=guided?clock:clock+Math.abs(home[i*3+2]-eye[2])/18+chance[i*4]*.5
   }
   // While a word is being typed the prints that fit it lean out of their slides.
   function tease(p){hint=p;idle=false}
   function answer(yes){
-    if(!word||held<0)return null
+    if(!word||held<0||word.belief.seats)return null
     const row=held,before=belief.slice(),hops=word.belief.answer(row,yes)
     let moved=0
     for(let i=0;i<N;i++){
@@ -149,11 +168,13 @@ export function flock({places,rows,book,edge,reduced=false}){
   function advance(dt){
     clock+=dt
     let busy=false
-    const doubt=word&&!word.belief.feeling,asking=!!word&&word.fresh&&!word.belief.settled
+    const guided=word?.belief.seats
+    const doubt=word&&!guided&&!word.belief.feeling,asking=!!word&&word.fresh&&!word.belief.settled
     for(let i=0;i<N;i++){
       const o=i*3,r=i*4,seated=word&&(seat[i]>=0||i===word.lone)
       const going=clock>=start[i]
-      if(out){
+      const flying=out&&(!guided||seated)
+      if(flying){
         if(going){
           // The first thing a print does is jump.
           if(!gone[i]){const jump=.6+.7*chance[r];speed[o]+=wall[o]*jump;speed[o+1]+=(chance[r+3]-.5)*.7;speed[o+2]+=wall[o+2]*jump}
@@ -165,12 +186,12 @@ export function flock({places,rows,book,edge,reduced=false}){
       const hx=home[o],hy=home[o+1],hz=home[o+2],nx=wall[o],nz=wall[o+2]
       let x=hx,y=hy,z=hz,k=3.2,c=3.4,top=3.4,light=1,calm=1,shakeX=0,shakeY=0
       // Last stretch home is straight into the slide.
-      if(!out||f<1){
+      if(!flying||f<1){
         const dx=at[o]-hx,dy=at[o+1]-hy,dz=at[o+2]-hz,away=dx*nx+dz*nz
         const aside=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-away*away))
         const step=.32*ease(aside/.5)
         x+=nx*step;z+=nz*step
-        if(!out){k=mix(15,3.4,f);c=mix(7.6,3.4,f);top=Math.max(3.4,1.5*Math.hypot(dx,dy,dz))}
+        if(!flying){k=mix(15,3.4,f);c=mix(7.6,3.4,f);top=Math.max(3.4,1.5*Math.hypot(dx,dy,dz))}
       }
       if(hint&&!out){
         lean[i]+=((hint[i]>=MAYBE?hint[i]:0)-lean[i])*Math.min(1,dt*7)
@@ -197,8 +218,9 @@ export function flock({places,rows,book,edge,reduced=false}){
             // It comes halfway, hesitates and gives up.
             hold=f*ease((u-.3)/1.5)*(1-ease((u-6.2)/1.1));d=FARTHEST+.35*(1-ease((u-.8)/2));pull=.25
           }
-          if(i===held)d-=.07
-          if(word.belief.feeling&&p<SURE)d+=.06*Math.sin(t*.9+chance[r]*6.3)
+          if(!guided&&i===held)d-=.07
+          if(guided){d=tall?1.5:1.15;pull=1}
+          else if(word.belief.feeling&&p<SURE)d+=.06*Math.sin(t*.9+chance[r]*6.3)
           else d+=.15*q*Math.sin(t*(1.9+.6*chance[r])+chance[r+1]*6.3)
           const spot=place(alone?0:seat[i],d,word.yaw)
           let sx=word.eye[0]+spot[0],sy=word.eye[1]+spot[1],sz=clamp(word.eye[2]+spot[2],END+.2,-.95)
@@ -211,6 +233,10 @@ export function flock({places,rows,book,edge,reduced=false}){
           x=mix(x,sx,hold);y=mix(y,sy,hold);z=mix(z,sz,hold)
           k=mix(k,mix(6,12,pull),hold);c=mix(c,mix(4.6,6.8,pull),hold);top=mix(9,17,pull)
           light=mix(light,.8+.34*p+(i===held?.1:0),hold);calm=1-.92*hold
+          if(guided){
+            light=mix(1,1.18,hold);calm=0
+            arrived[i]=f===1&&(reduced||Math.hypot(x-at[o],y-at[o+1],z-at[o+2])<.055)?1:0
+          }
           // Arrive gently. Nothing overshoots its place.
           top=Math.min(top,.5+3.2*Math.hypot(x-at[o],y-at[o+1],z-at[o+2]))
         }
@@ -240,7 +266,7 @@ export function flock({places,rows,book,edge,reduced=false}){
       if(reduced){
         at[o]=seated?x:hx;at[o+1]=seated?y:hy;at[o+2]=seated?z:hz
         speed[o]=speed[o+1]=speed[o+2]=0;gone[i]=seated?1:0
-        if(!seated)light=word?.15+.85*p**1.3:hint?light:1
+        if(!seated)light=word&&!guided ? .15+.85*p**1.3 : hint?light:1
       }else{
         speed[o]+=((x-at[o])*k-speed[o]*c)*dt;speed[o+1]+=((y-at[o+1])*k-speed[o+1]*c)*dt;speed[o+2]+=((z-at[o+2])*k-speed[o+2]*c)*dt
         let v=Math.hypot(speed[o],speed[o+1],speed[o+2])
@@ -291,8 +317,9 @@ export function flock({places,rows,book,edge,reduced=false}){
   }
 
   // Returns false when every print is back in its slide and nothing needs drawing.
-  function update(dt,camera,direction,turning=false){
+  function update(dt,camera,direction,turning=false,portrait=tall){
     if(idle)return false
+    if(word?.belief.seats)tall=portrait
     for(let k=0;k<3;k++){eye[k]=camera[k];gaze[k]=direction[k]}
     if(word){
       let change=0
@@ -330,7 +357,7 @@ export function flock({places,rows,book,edge,reduced=false}){
     if(!idle)for(let i=0;i<N;i++){
       const o=i*3,v=Math.hypot(speed[o],speed[o+1],speed[o+2])
       if(gone[i]>0&&v>.05)sound+=v/(1+(at[o]-eye[0])**2+(at[o+1]-eye[1])**2+(at[o+2]-eye[2])**2)
-      if(word&&!word.belief.feeling&&(seat[i]>=0||i===word.lone)&&belief[i]<SURE)
+      if(word&&!word.belief.seats&&!word.belief.feeling&&(seat[i]>=0||i===word.lone)&&belief[i]<SURE)
         nerves+=Math.max(0,Math.sin(clock*1.15+chance[i*4+2]*6.3))**2*(i===word.lone?1:clamp((SURE-belief[i])/.65,0,1))
     }
     return {sound:Math.min(1,sound/9),nerves:Math.min(1,nerves/3)}
@@ -340,6 +367,8 @@ export function flock({places,rows,book,edge,reduced=false}){
     get idle(){return idle},get out(){return out},get held(){return held},
     get lone(){return word?.lone??-1},get answered(){return word?.answered??0},
     get settled(){return !!word&&(word.belief.settled||!word.fresh)},get age(){return word?clock-word.asked:0},
-    chance:i=>belief[i],
+    get selection(){return word?.belief.seats??null},
+    arrived:i=>!!arrived[i]&&seat[i]>=0,
+    chance:i=>word?.belief.seats?null:belief[i],
     get seated(){const list=[];if(word)for(let i=0;i<N;i++)if(seat[i]>=0||i===word.lone)list.push(i);return list}}
 }

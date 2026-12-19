@@ -55,5 +55,6 @@ export function proximity({nearest,arrive,depart}){
     pending=null
     if(next){active=next;arrive(next)}
   }
-  return {update,get active(){return active},get pending(){return pending}}
+  return {update,reset(){leave();owner=pending=null;elapsed=0},
+    get active(){return active},get pending(){return pending}}
 }

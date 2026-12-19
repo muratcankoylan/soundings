@@ -434,6 +434,11 @@ function material(T,metal,uniforms){
 }
 
 function ribs(T,parent,mat,archive,images){
+  const mounts=new Map()
+  function mount(i,mesh){
+    const {id,frame,hash}=archive.plates[i]
+    mounts.set(id,{id,frame,hash,mesh})
+  }
   const hall=batch(T),{box:B,round:C,rod:R}=hall
   const truss=batch(T),{box:beam,round:bolt,rod:tube}=truss
   const crown=a=>[6.94*Math.sin(a),.74+6.94*Math.cos(a)]
@@ -511,7 +516,7 @@ function ribs(T,parent,mat,archive,images){
       back.box(black,0,-h/2-.278,-.015,2.61,.39,.078,.016)
       for(const x of [-1.07,1.07])back.box(steel,x,-h/2-.097,-.077,.089,.254,.064)
       back.finish(wall,mat,'Suspended print mount')
-      flat(T,wall,texture(T,images[i]),0,0,0,w,h)
+      mount(i,flat(T,wall,texture(T,images[i]),0,0,0,w,h))
       flat(T,wall,label(T,[info.frame+'   /   '+info.credit.split(',')[0].replace('Image courtesy of the Earth Science and Remote Sensing Unit','NASA JSC'),
         info.note,info.when],2.54,.326),0,-h/2-.278,.027,2.54,.326)
     }
@@ -529,7 +534,7 @@ function ribs(T,parent,mat,archive,images){
       B(iron,s*(3.63+j*.219),2.69,-26.55,.093,5.36,.347,.016)
     }
   }
-  flat(T,parent,texture(T,images[0]),0,center,-26.65,w,h)
+  mount(0,flat(T,parent,texture(T,images[0]),0,center,-26.65,w,h))
   B(black,0,-.093,-13.5,3.1,.147,26.99)
   for(let j=0;j<30;j++){
     const z=-.45-j*.9
@@ -564,6 +569,7 @@ function ribs(T,parent,mat,archive,images){
   }
   hall.finish(parent,mat,'Vault and steel aisle')
   truss.finish(parent,mat,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
+  return mounts
 }
 
 function cassettes(T,parent,mat,archive,rows,uniforms){
@@ -958,7 +964,7 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     state[key]={value:['engaged','focus','failure'].includes(key)?-1:0}
   state.adaptation=adaptation
   const mat=material(T,metal,state)
-  ribs(T,root,mat,archive,images)
+  const mounts=ribs(T,root,mat,archive,images)
   const bank=cassettes(T,root,mat,archive,rows,state)
   const indicator=nameplate(T,archive,rows,printed)
   const desk=readingRoom(T,root,mat,paper,indicator)
@@ -1084,7 +1090,7 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     root.clear()
   }
   update(0)
-  return {root,update,constrain,pick,approach,focus,use,stop:leave,
+  return {root,update,constrain,pick,approach,focus,use,stop:leave,mounts,
     localBank(){
       const rows=order.map((r,i)=>({r,p:bank.centres[i].clone().applyMatrix4(root.matrixWorld).toArray()}))
       rows.push({r:archive.alarm,p:new T.Vector3(0,1.21,-24.42).applyMatrix4(root.matrixWorld).toArray(),alarm:true})

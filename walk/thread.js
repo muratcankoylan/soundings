@@ -1,5 +1,5 @@
-// Carry archive identities across rooms. The scene only supplies a confirmed
-// playback or the active easel. No nearest-coordinate guesses across collections.
+// Carry archive identities across rooms. The scene supplies a confirmed
+// playback, active easel, or explicitly selected print in the air.
 import {bank,ink} from './lab/stage.js'
 import {seat} from './lab/missing.js'
 
@@ -19,13 +19,28 @@ export function thread(index,group,wings){
     [.023,.38,.01,.39,0,0],[.023,.38,.01,-.39,0,0]])
   locator.visible=false
   let pinned=null,carried=null,previous,source,alarmHeard=false
+  // A floating print can be many bays from its physical easel. Only accept
+  // a visible selection if it is the same scan on the comparison table.
+  let selected=null
+  function selectPhoto(photo){
+    if(!photo){
+      if(selected!==null)carried=null
+      selected=null
+      return true
+    }
+    const i=prints.get(photo.id)
+    if(i===undefined||atlas.cells[i][0]!==photo.frame||atlas.shelves[i].sha!==photo.sha)return false
+    carried=selected=i
+    return true
+  }
+  if(wings.vault.asked)wings.vault.asked.study={atlas,photo:index.photo,selectPhoto,get selected(){return selected}}
   function observe(room){
     const print=room==='The Photographs'?wings.vault.stats.active?.[0]:null
     const id=print||(room==='The Descent'?wings.bank.stats.playing:null)
     if(id===previous)return source
     previous=id;source=null
     if(!id)return
-    if(print&&prints.has(print)){
+    if(print&&prints.has(print)&&selected===null){
       carried=prints.get(print)
       const p=atlas.shelves[carried],frame=i=>atlas.cells[i][0]
       const row=(k,v)=>k+'   '+(v?frame(v[0]):'No result')
@@ -82,7 +97,7 @@ export function thread(index,group,wings){
     s.evidence+='\n\nFrom The Descent   /   '+label+'. A slot is a display position. Caption scores may tie.'
     s.hint='Blue   ·   '+label+'    /    Walk sideways to change order.'
   }
-  function take(){const v=carried;carried=null;return v}
+  function take(){const v=carried;carried=selected=null;return v}
   return {observe,mark,take,get carried(){return carried},
     get tape(){return pinned?.id},get alarm(){return alarmHeard}}
 }

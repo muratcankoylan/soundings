@@ -124,13 +124,14 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
 
   // A request to hear something still belongs to the recordings. So does a question
   // typed in Pause when the archive has a reviewed answer for it.
-  let archive=false
+  let archive=false,steering=false,request=0
   async function take({text='',path=[]}){
+    const token=++request
     const reviewed=path?.length>0&&(archive||text.trim().split(/\s+/).length>3)
     archive=false
     if(!here()||listens.test(text)||reviewed)return false
     const book=await asked.load()
-    if(!book||!here())return false
+    if(!book||!here()||token!==request||!running())return false
     const query=book.find(text)
     if(!query)return false
     used=true
@@ -158,7 +159,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   }
   function reply(yes){
     const print=asked.held
-    if(!current||!print||asked.age<1)return false
+    if(!current||current.seats||!print||asked.age<1)return false
     const result=asked.answer(yes)
     if(!result)return false
     told.save(current.text,print.frame,current.told.get(print.index))
@@ -170,7 +171,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     if(!running()||!asked.out||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input)return
     const yes=pressed(e,'y')
     if(yes||pressed(e,'n')){if(reply(yes))e.preventDefault()}
-    else if(pressed(e,'x'))asked.rest()
+    else if(pressed(e,'x'))dismiss()
   })
   for(const button of settle.querySelectorAll('button'))button.onclick=()=>{
     reply(button.value==='yes');el('room').focus({preventScroll:true})
@@ -193,6 +194,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     const print=asked.held,alone=asked.lone>=0
     if(clock<until)return [note,'']
     if(!asked.out||!current)return ['','']
+    if(current.seats)return [asked.selectedLabel??'','']
     if(alone)return ['Probably not here.',print&&asked.age>1?'Unless this is it?':'']
     if(!print||!asked.settled)return ['','']
     const answers=current.told.get(print.index)
@@ -210,19 +212,34 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     if(inside&&!used&&!touch&&offered<3&&inRoom>1.6&&inRoom-dt<=1.6){
       offered++;hint('Ask the photographs for something. Press / and type a word'+(voice()?', or hold V and say it.':'.'),9)
     }
-    const [line,question]=describe(),name=asked.out&&current?'“'+current.heard+'”':''
+    const [line,question]=describe(),name=asked.out&&current?(current.seats?current.heard:'“'+current.heard+'”'):''
     sign.hidden=typing||!name&&!line
     set(said,name);set(about,line);set(which,question)
     settle.hidden=!question
     document.body.classList.toggle('asking',typing||!sign.hidden)
     const print=asked.held
-    const move=head.update(clock,camera.rotation.x,camera.rotation.y)
+    const move=!steering&&!current?.seats&&head.update(clock,camera.rotation.x,camera.rotation.y)
     // A print the models are sure of asks nothing. A visitor may still say no to it.
     if(move&&print&&(question||move==='no'&&asked.settled))reply(move==='yes')
     shown=line
   }
+  function dismiss(){
+    ++request
+    asked.rest()
+    current=null;note='';head.clear()
+  }
+  function present(heard,seats){
+    if(typing||!here()||!running())return false
+    const answer={heard,seats,settled:true}
+    if(!asked.call(answer,camera))return false
+    ++request
+    current=answer;used=true;note='';head.clear()
+    return true
+  }
   remember()
-  return {open,take,update,defer(){archive=true},pause(){close();remember()},
+  return {open,take,update,present,dismiss,steer(value){
+      if(steering!==value){head.clear();steering=value}
+    },defer(){archive=true},pause(){++request;close();remember()},
     get typing(){return typing},
     snapshot:()=>({word:current?.text??null,feeling:!!current?.feeling,typing,line:shown,out:asked.out,moving:asked.moving,
       settled:asked.settled,count:asked.count,lone:asked.lone,held:asked.held,answers:told.count})}

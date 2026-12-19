@@ -71,3 +71,44 @@ input{width:18px;height:18px;accent-color:#e4a466}
 .asking #dispatch{display:none}
 .asking #caption{top:3.5%;bottom:auto}
 @media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle kbd,#settle .how{display:none}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}
+
+/* One quiet caption rail. Keep the horizon and every exhibit clear. */
+#guide-open,#companion,#start-guide{color:#fff4df}
+#guide-open,#companion{position:fixed;z-index:4;background:#0b1212ed;border:1px solid #d6bd8966;
+  box-shadow:0 8px 32px #0003;border-radius:4px}
+#guide-open{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));min-height:44px;padding:0 14px;font:17px Georgia,serif;cursor:pointer}
+#guide-open kbd{font:12px monospace;margin-left:9px;color:#edc487}
+#companion{bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(580px,94vw);max-height:75dvh;overflow:auto;padding:6px 16px 10px;border-top:2px solid #f1c587}
+#journey,#guide-ask{display:flex;align-items:center;gap:10px}
+#journey{color:#ead0ab;font:12px/1.3 Menlo,monospace}
+#where{min-width:0;color:#a5e6d1}
+#distance{margin-right:auto;white-space:nowrap}
+#bearing{font-size:21px}
+#guide-answer,#voice-line{font:18px/1.32 Georgia,serif;text-wrap:pretty;margin:.16em 0 .58em}
+#voice-line{color:#bbead8;font-style:italic}
+#voice-line:before{content:'AI   ';font:12px Menlo,monospace;color:#e8c283}
+#guide-ask{border-top:1px solid #c8b68847}
+#companion input{width:100%;height:42px;min-width:0;padding:0 4px;font:16px/1.35 system-ui;background:transparent;color:#fff9ea;border:0}
+#companion input::placeholder{color:#bfbbb3;font-size:14px}
+#companion button,#start-guide{background:none;border:0;padding:4px;cursor:pointer;font:14px/1.25 system-ui;min-height:42px;color:#f6cb87}
+#companion :focus-visible,#guide-open:focus-visible,#start-guide:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#companion button:hover,#guide-open:hover,#start-guide:hover{color:white}
+#companion button{white-space:nowrap}
+#companion #guide-end{color:#fff4df}
+#guide-mic[aria-pressed=true]{color:#9ff2d9}
+#voice-time{font:12px Menlo,monospace;color:#ead0ab}
+#consent{border-top:1px solid #c8b68847;font-size:14px}
+#consent a,#start-guide{color:#acdfcd;text-underline-offset:3px}
+#consent #access-code{width:60%}
+.escorted :is(#guide,#named,#invite,#dispatch){display:none}
+.escorted #caption{top:max(3.5%,env(safe-area-inset-top));bottom:auto}
+@media(max-width:580px){
+  #guide-open kbd{display:none}
+  #companion{padding:3px 9px 4px}
+  #journey,#guide-ask{gap:4px}
+  #journey{font-size:10px}
+  #companion button{font-size:13px;min-height:44px}
+  #guide-answer,#voice-line{font-size:16px}
+  #companion:focus-within{max-height:53dvh}
+}

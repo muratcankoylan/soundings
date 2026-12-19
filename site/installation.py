@@ -62,9 +62,9 @@ def entry(source):
                     '<a href="https://github.com/muratcankoylan/soundings/blob/main/museum/CREDITS.md" '
                     'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Original study')
     source = source.replace(' Hold V to speak in the original rooms.', '')
-    source = change(source, 'Speech stays on this computer. V records only while held, for up to seven seconds.',
-                    'Outside Investigations, hold V to speak for up to seven seconds if your browser supports on-device English recognition. '
-                    'Questions stay on this device.')
+    source = change(source, 'The V shortcut records on this computer only while held, for up to seven seconds.',
+                    'Outside Investigations, hold V for up to seven seconds if your browser supports on-device English recognition. '
+                    'The V shortcut and typed questions stay on this device.')
     return change(source, '<script type="module" src="./walk.js"></script>', '''<script type="module">
 const status = document.getElementById('status')
 function failed() {

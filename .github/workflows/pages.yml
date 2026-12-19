@@ -23,6 +23,11 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+      - name: Test private guide offline
+        working-directory: guide-server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Install the paper formatter and Python test environment
         run: |
           sudo apt-get update

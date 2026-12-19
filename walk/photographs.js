@@ -134,7 +134,7 @@ function batch(T){
       shape.setAttribute(k,new T.Float32BufferAttribute(a,w))
     shape.setIndex(indices)
     return new T.Mesh(shape,new T.ShaderMaterial({
-      side,vertexColors:true,uniforms:{map:{value:map}},
+      side,vertexColors:true,uniforms:{map:{value:map},guideEdge:{value:0}},
       vertexShader:`
         attribute vec2 corner;
         varying vec2 c,at;
@@ -148,6 +148,7 @@ function batch(T){
         }`,
       fragmentShader:`
         uniform sampler2D map;
+        uniform float guideEdge;
         varying vec2 c,at;
         varying vec3 p,d;
         varying float level;
@@ -168,6 +169,7 @@ function batch(T){
           float strip=smoothstep(.945,1.,sin(1.15*p.z+.52*p.x+.29*p.y+normalize(d).x));
           plate+=vec3(.69,.74,.83)*rim*(.028+.145*strip);
           plate+=vec3(.013,.009,.003)*strip*pool;
+          plate+=guideEdge*vec3(1.,.62,.24)*(1.-smoothstep(.004,.014,edge));
           gl_FragColor=vec4(mix(plate,vec3(.048,.069,.08),veil),1.);
           #include <colorspace_fragment>
         }`
@@ -754,7 +756,34 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // Contact prints are about 100 pixels wide. One that comes close is replaced by
   // its photograph, a little in front of the same moving sheet.
   const near=new Map(),FINE=640
+  let viewedBy=null,marked=-1
   let developing=0
+  // Print the archive number on its own slip below the photograph. Attach
+  // it in the moving sheet's coordinates so no part of the scan is covered.
+  const horizontal=V(),vertical=V(),normal=V(),basis=new T.Matrix4()
+  function caption(item,i,pos){
+    if(!air.selection||!air.arrived(i)){
+      if(item.slip)item.slip.visible=false
+      return
+    }
+    if(!item.slip){
+      const {texture,ctx}=paper(T,384,64)
+      ctx.fillStyle='#101918';ctx.fillRect(0,0,384,64)
+      ctx.fillStyle='#fff1d5';ctx.font='bold 42px monospace';ctx.textAlign='center'
+      ctx.fillText(rows[i].frame,192,47,362)
+      item.slip=new T.Mesh(new T.PlaneGeometry(.30,.05),new T.MeshBasicMaterial({map:texture,toneMapped:false}))
+      item.mesh.add(item.slip)
+    }
+    const {slip}=item
+    slip.visible=true
+    slip.material.color.setHex(i===marked?0xffce8f:0xffffff)
+    slip.position.fromBufferAttribute(pos,0)
+    horizontal.fromBufferAttribute(pos,1).sub(slip.position)
+    vertical.fromBufferAttribute(pos,3).sub(slip.position).normalize()
+    slip.position.addScaledVector(horizontal,.5).addScaledVector(vertical,-.032)
+    horizontal.normalize()
+    slip.quaternion.setFromRotationMatrix(basis.makeBasis(horizontal,vertical,normal.crossVectors(horizontal,vertical)))
+  }
   async function develop(i){
     const r=rows[i],session=new AbortController(),item={session,mesh:null}
     near.set(i,item);developing++
@@ -766,23 +795,28 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       ctx.imageSmoothingQuality='high';ctx.drawImage(source.image,0,0,w,h)
       one.quad(V(),V(1),V(0,1),[0,0,w,h],w,h)
       item.mesh=one.mesh(texture);item.mesh.frustumCulled=false
+      item.mesh.onAfterRender=(renderer,scene,camera)=>{
+        if(camera===viewedBy&&!renderer.getRenderTarget())item.drawn=true
+      }
       for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
       root.add(item.mesh)
-    }catch(error){if(!session.signal.aborted){stats.failures++;stats.lastError=String(error)}}
+    }catch(error){if(!session.signal.aborted){item.failed=true;stats.failures++;stats.lastError=String(error)}}
     finally{developing--}
   }
   function putAway(i){
     const item=near.get(i)
     if(!item)return
     near.delete(i);item.session.abort()
+    if(item.slip){item.slip.material.map.dispose();item.slip.material.dispose();item.slip.geometry.dispose()}
     if(item.mesh){root.remove(item.mesh);item.mesh.material.uniforms.map.value.dispose();item.mesh.material.dispose();item.mesh.geometry.dispose()}
   }
   function drift(dt,camera){
     if(!air)return
+    viewedBy=camera
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     const turning=before.distanceTo(aim)>.016*Math.max(1,dt*60)
     before.copy(aim)
-    const moved=air.update(dt,observer.toArray(),aim.toArray(),turning)
+    const moved=air.update(dt,observer.toArray(),aim.toArray(),turning,camera.aspect<1)
     if(!moved){
       if(!resting){
         shape.attributes.position.array.set(still);shape.attributes.color.array.fill(1)
@@ -801,10 +835,13 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const close=new Set(air.seated)
     for(const i of [...close].sort((a,b)=>air.chance(b)-air.chance(a)))
       if(developing<2&&near.size<18&&!near.has(i))void develop(i)
-    for(const [i,{mesh}] of near){
+    for(const [i,item] of near){
+      const {mesh}=item
       const o=i*12,d=Math.hypot(air.at[i*3]-observer.x,air.at[i*3+1]-observer.y,air.at[i*3+2]-observer.z)
       if(!close.has(i)&&d>3.4||!air.out&&d>2.2){putAway(i);continue}
       if(!mesh)continue
+      item.drawn=false
+      mesh.material.uniforms.guideEdge.value=air.selection&&marked===i?1:0
       const to=mesh.geometry.attributes,a=position.array
       // Two millimetres toward the viewer, along the sheet's own normal.
       p.set(a[o+3]-a[o],a[o+4]-a[o+1],a[o+5]-a[o+2]);last.set(a[o+9]-a[o],a[o+10]-a[o+1],a[o+11]-a[o+2])
@@ -815,17 +852,33 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
         to.color.setXYZ(n,color.array[v],color.array[v],color.array[v])
       }
       to.position.needsUpdate=to.color.needsUpdate=true
+      caption(item,i,to.position)
     }
   }
   function call(answer,camera){
     if(!air||observer.z>0)return false
+    if(answer.seats&&(!answer.seats.length||answer.seats.length>3||new Set(answer.seats).size!==answer.seats.length||
+        answer.seats.some(i=>!Number.isInteger(i)||i<0||i>=rows.length-1)))return false
+    marked=-1
     withdraw()
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     air.ask(answer,observer.toArray(),aim.toArray(),camera.aspect<1)
     return true
   }
   // Plain facts for the words on screen. The title is the museum's own.
-  const asked={call,frames:rows.map(r=>r.frame),
+  // A settled lookup can still be crossing the room or waiting for a JPEG.
+  // Report only the moving, decoded quad drawn by the visitor's own camera.
+  const asked={call,frames:rows.map(r=>r.frame),rows,
+    get selection(){return air?.selection??null},
+    display(i){
+      const item=near.get(i)
+      return {failed:!!item?.failed,mesh:item?.drawn&&air.arrived(i)&&root.visible?item.mesh:null}
+    },
+    mark(i){marked=i??-1},
+    get selectedLabel(){
+      const row=air?.selection?.includes(marked)&&rows[marked]
+      return row?row.frame+'   ·   '+row.label:null
+    },
     load:words,
     rest(){air?.rest()},
     tease(p){if(air&&!air.out)air.tease(p)},

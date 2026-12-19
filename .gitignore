@@ -34,3 +34,5 @@ walk/*.json
 !museum/media/1.mp3
 !museum/media/2.mp3
 !museum/media/surface.mp4
+
+/guide-server/.visits/

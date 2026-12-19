@@ -1,0 +1,96 @@
+"""Exercise the actual built museum using its keyboard controls. No paid calls."""
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from walkthrough import ROOT, Handler, OBSERVE
+
+
+def run(page, url):
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('websocket', lambda _: errors.append('unexpected voice connection'))
+    page.goto(url, wait_until='domcontentloaded')
+    page.wait_for_function('window.house && house.snapshot().running', timeout=120000)
+    page.evaluate(OBSERVE)
+    page.keyboard.press('g')
+    assert page.locator('#guide-mic').is_hidden()
+
+    def ask(text):
+        print(text, flush=True)
+        page.fill('#guide-query', text)
+        page.press('#guide-query', 'Enter')
+
+    def wait(predicate):
+        try:
+            page.wait_for_function('''() => {
+                const s=house.snapshot(), g=s.guide, a=g.audio, c=g.catalog, r=g.route
+                return (''' + predicate + ')}', timeout=120000)
+        except Exception:
+            print(page.evaluate('house.snapshot().guide'), errors)
+            raise
+
+    ask('Show me photographs of the team')
+    wait("r.state==='moving'")
+    ask('Houston')
+    wait("c.ready && c.kind==='houston'")
+    ask('Actually the crew')
+    wait("c.ready && c.kind==='crew'")
+    ask('Houston')
+    wait("c.ready && c.kind==='houston'")
+    frames = page.evaluate('house.snapshot().guide.catalog.frames')
+    assert sorted(frames) == ['S69-39600', 'S69-39601', 'S69-39817']
+    ask(['left', 'middle', 'right'][frames.index('S69-39600')])
+    wait("c.held==='S69-39600'")
+    ask('Where else is this?')
+    wait("r.state==='arrived' && c.matched && c.mounted==='S69-39600'")
+    ask('Can I hear what they heard?')
+    wait("a.cue==='request' && a.state==='ended'")
+    ask('What did Houston say?')
+    wait("s.location==='Twenty-three seconds' && a.cue==='reply' && a.state==='ended'")
+    # A slow renderer can present a complete 2 s clip between two driver polls.
+    # Inspect the transport receipts as well as the final state.
+    heard = page.evaluate("""house.snapshot().events.filter(e=>e.type==='guide-tape' &&
+        ['started','ended'].includes(e.id.state)).map(e=>[e.id.state,e.id.cut])""")
+    assert heard == [[state, 'radio-2-13-369000-'+cut] for cut in ('8456192','8535552')
+                     for state in ('started', 'ended')], heard
+    ask('Stay here. Play it again.')
+    wait("s.events.filter(e=>e.type==='guide-tape' && e.id.state==='ended').length===3")
+    ask('Go to The First Step')
+    wait("r.state==='moving'")
+    page.keyboard.down('w')
+    wait("r.state==='cancelled'")
+    page.keyboard.up('w')
+    ask('Compare 5930')
+    wait("c.ready && c.frames.includes('AS11-40-5941')")
+    ask('Use the title')
+    wait("c.ready && c.frames.includes('AS11-37-5502')")
+    ask('Next frame')
+    wait("c.ready && c.frames.includes('AS11-40-5931')")
+    ask('Show me the film')
+    wait("g.last==='playing'")
+    ask('Hold that frame')
+    wait("g.last==='held' && s.paused")
+    ask('Release')
+    wait("g.last==='released' && !s.paused")
+    page.keyboard.press('Escape')
+    wait('!s.running && !g.active && !a.mic')
+    audit = page.evaluate('window.walkAudit')
+    assert not errors and not audit['failures'] and not audit.get('replaced'), (errors, audit)
+    assert audit['maxJump'] < .28 and not audit['overlaps'], audit
+    print(audit)
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+        server.site = ROOT/'_site'
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(channel='chrome', headless=True)
+                try:
+                    run(browser.new_page(viewport={'width': 1080, 'height': 720}),
+                        f'http://127.0.0.1:{server.server_port}/soundings/museum/')
+                finally:
+                    browser.close()
+        finally:
+            server.shutdown()

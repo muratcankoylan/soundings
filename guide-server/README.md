@@ -1,0 +1,61 @@
+# Walk with the guide
+
+Open [Soundings](https://muratcankoylan.github.io/soundings/museum/), press **G** and try the requests below, one at a time. Each one works as text in the public museum. The optional service in this directory adds a live conversation to the same walk.
+
+| Ask | What to look for |
+| --- | --- |
+| Show me photographs of the team → Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
+| Middle → Where else is this? | A small copy travels with you. Brass corners mark the other copy in *The Descent*. Select by position if the order changes. |
+| Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on page 314 in *Investigations*. The photograph cannot establish what those observers heard. |
+| Show me the 1202 timeline | Five seconds separate the printed request and reply. The entire exchange starts earlier. |
+| Compare 5930 → Use the title → Next frame | Keep 5930 in view. The other print changes from 5941 to 5502 to 5931. Look for the line joining a measured point in both scans. |
+| Hear the Earth call → Hear the same sound elsewhere | Compare HR1.15 and HR2.28. The second channel has no machine caption. |
+| Show me the film → Hold that frame → Release | The projector in *Shadow* holds the image while the rest of the room keeps moving. |
+
+**Walk with me** steers through doorways. Move to take over. **Directions only** gives you a bearing and leaves the camera alone. Reduced motion uses directions. Press **G** to put the cursor back in the question field. **Stop** or **X** interrupts an action. **End** releases the microphone and restores ordinary exhibits. Pausing the walk or leaving the page also ends voice.
+
+## Run a private voice visit
+
+1. [Build the full museum](../CONTRIBUTING.md#build-the-website) with Node 22 or newer. Reuse an existing verified installation pack if available. The standalone listening demo does not include this guide.
+2. Make `OPENAI_API_KEY` available to the server process through your environment. Use a project with access to `gpt-live-1.2` and `gpt-6.3-astra`. Keep secrets outside the checkout and the static site.
+3. From the repository root run
+
+```sh
+npm ci --prefix guide-server --ignore-scripts
+npm test --prefix guide-server
+SOUNDINGS_VISITS=1 node guide-server/server.js
+```
+
+4. Open [the loopback museum](http://127.0.0.1:8079/soundings/museum/) in Chrome. Choose **Guide → Voice**, enter the temporary code printed in your terminal and choose **Start voice**. Allow the microphone. Headphones help keep your own speakers out of the conversation. **Mic on** toggles capture. During a tape the microphone is disabled. **End** disconnects even during a tape.
+5. Quit the server with Control-C. Restarting rotates the code. Omitting `SOUNDINGS_VISITS` serves the typed museum alone.
+
+This is a single-machine pilot. Keep it bound to loopback. The short code protects a local session. Internet hosting would require authenticated invitations, a shared admission ledger and separate controls for abuse and billing.
+
+### What gets sent
+
+The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after joining the private service. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). It uses transient transcript fragments, the room, up to three visible frame IDs, focus and action results. There is no webcam or screen capture.
+
+Live handles conversation. A [delegated request](https://developers.openai.com/api/docs/guides/live-delegation) first goes through the English interpreter shared with typed visits. For unclear speech the [director](director.js) can send up to 320 characters and the current exhibit context to Astra. It uses a [restricted output schema](https://developers.openai.com/api/docs/guides/structured-outputs). The browser rejects expired actions. A model can still mishear a request, ask for clarification or speak inaccurately. Check the printed sources in the room.
+
+Both requests use `store: false`. The pilot records visit reservations, elapsed seconds, close status and token counts. It does not save microphone audio, conversations or access codes. See [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. On the public site, pressing **G** starts no voice connection. The separate **V** shortcut uses on-device recognition where available.
+
+### Cost and recovery
+
+- The visit limit is cumulative across restarts, from 1 to 10 in this checkout. Set it to the total number you have budgeted. The server admits one visitor at a time. A five-minute timeout starts before the provider call. Muting does not stop billing.
+- Each attempt reserves a whole slot in `.visits/` before contacting Live, including failed connections. Do not remove these files to restart a visit. A matching `.closed` file records the last known usage. If settlement fails, check provider usage before restarting. Closing the tab during setup can still consume a slot.
+- Each slot carries a **$1 planning allowance**. The service limits duration, disables automatic API retries and allows at most four Astra attempts of up to 384 output tokens each. These are application limits. Check [pricing](https://developers.openai.com/api/docs/pricing) and project usage for actual costs. A process crash or provider disconnect can leave usage unconfirmed.
+- Permission denied, stale credentials or a provider outage leave typing available. If the input has focus, press Escape to leave the guide. Return with **G**.
+
+## Reproduce the checks
+
+```sh
+npm test
+npm test --prefix guide-server
+node tests/gallery.mjs
+python3 -B tests/guide_walk.py
+python3 -B tests/walkthrough.py
+```
+
+The gallery and browser checks need a built site. The last two require Python Playwright and Chrome. They use no paid credentials. The guided walk checks the canvas, room transitions, print identities, two distinct tape events, manual interruption, comparison results and projector state. The server suite simulates replayed events, stale results, disconnection during setup, failed settlement and exhausted admissions.
+
+The live smoke test used prerecorded synthetic microphone input in Chrome. One admission failed before usage could be confirmed. Two sessions closed with confirmed usage, including a three-turn session that reached the 1202 recording. These checks establish a working path. They leave open how often real visitors interrupt successfully in a noisy room or distinguish a recorded voice from the guide. See [the original design and proposed visitor studies](../docs/voice-guide.md) and [the implementation](../ARCHITECTURE.md#following-a-photograph-with-the-guide).

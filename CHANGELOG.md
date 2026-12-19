@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Press **G** to explore the connected museum with a guide. Ask for team photographs, follow a print to its other mount or listen to the 1202 exchange. Switch between assisted walking and directions, or take over mid-walk.
+- Hold frame 5930 in view and compare the closest image, the title search and the next exposure. A line joins a measured point in the two overlapping prints.
+- Added a [private voice pilot](guide-server/README.md) with WebRTC, visible microphone state, playback isolation and a persistent visit limit. The public guide accepts typed requests without an account.
+
 ## 0.5.0 · Photographs that answer
 
 - Ask for a word in *The Photographs*. Press **/** and the prints that fit leave the wall and come to you. Near and still means two models and the title agree. Farther away and trembling means they don’t. Nod or shake your head and the prints that look alike think again. [How the prints decide](ARCHITECTURE.md#asking-the-photographs) · [How often they’re right](DATA.md#how-often-is-the-room-right)

@@ -1,10 +1,24 @@
 import {checked,clamp} from './stage.js'
 
+// Scheduled comparisons share the walk's clock, but bypass its room mixer.
+// Cancel every pending start as a group before giving the guide the floor.
+const holds=new WeakMap()
+export function holdComparisons(context,active){
+  holds.get(context)?.(active)
+}
+
 // One audio clock per visitor. Never fill a missing interval with another tape.
 export function audio(){
   const cache=new Map(),sources=new Set(),buses=[],failures=new Set(),events=[]
   let ctx,ticket=0,key='',liveStart=null,played=0
-  function init(shared){ctx=shared}
+  let held=false
+  function init(shared){
+    ctx=shared
+    holds.set(ctx,flag=>{
+      held=flag
+      if(held)stop()
+    })
+  }
   function get(c){
     if(!ctx)return null
     const id=c.id
@@ -59,7 +73,7 @@ export function audio(){
     played++
   }
   async function cue(name,cuts){
-    if(!ctx||ctx.state!=='running'||name===key)return
+    if(held||!ctx||ctx.state!=='running'||name===key)return
     stop();key=name
     const q=ticket, ready=await Promise.all(cuts.map(x=>get(x.c)))
     if(ticket!==q)return
@@ -68,7 +82,7 @@ export function audio(){
       emit(c,ready[i],bus(pan,1),when+at,offset,Math.min(duration,c.duration-offset)))
   }
   async function run(tracks,met,end,focus){
-    if(!ctx||ctx.state!=='running'||key==='run')return
+    if(held||!ctx||ctx.state!=='running'||key==='run')return
     stop();key='run'
     const q=ticket
     const items=tracks.flatMap((t,i)=>t.clips.filter(c=>c.start+c.duration>met&&c.start<end).map(c=>({c,i})))

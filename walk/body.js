@@ -2,6 +2,7 @@
 // Input changes aim or intent. Only update() writes the pose during a walk.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 const limit = Math.PI / 2 - .016
+const steeringRate = Math.PI / 4
 const keys = new Set(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyL','KeyC','Space',
   'ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
 
@@ -28,6 +29,7 @@ export function body(T, camera, canvas, options = {}) {
   const baseZoom=camera.zoom
   let destroyed=false, enabled=true, reduced=options.reduced ?? motion.matches
   let yaw, pitch, rotationY, rotationX, lens=0, inspecting=false
+  let steering=null,fresh=false
   let speaking=false, padVoice=false, padZoom=false, padMenu=false, armPad=true
   let elapsed=0, stride=0, travel=0, low=0, side=-1, right=false
   let lookX=0, lookY=0, touchX=0, touchY=0, pace=false
@@ -51,7 +53,39 @@ export function body(T, camera, canvas, options = {}) {
     camera.zoom=next
     camera.updateProjectionMatrix()
   }
+  // A route may suggest a direction. The walker still owns speed, clearance,
+  // turning and stride. Stop only the momentum that belonged to the route.
+  function assist(intent) {
+    if(!intent&&steering) {
+      velocity.set(0,0,0)
+      yaw=rotationY
+      pitch=rotationX
+    }
+    steering=intent
+    fresh=!!intent
+  }
+  function takeOver() {
+    if(!steering)return
+    const {cancel}=steering
+    assist(null)
+    cancel()
+  }
+  // Probe the exact floor function with scratch vectors. Testing an endpoint
+  // alone would let an otherwise valid route cut through a case or a door jamb.
+  function passable([x,z],[toX,toZ]) {
+    const n=Math.ceil(Math.hypot(toX-x,toZ-z)*90/speed)
+    const last=new T.Vector3(x,eye,z),next=new T.Vector3()
+    for(let i=1;i<=n;i++) {
+      const u=x+(toX-x)*i/n,v=z+(toZ-z)*i/n
+      next.set(u,eye,v)
+      constrain?.(next,last)
+      if(!(Math.abs(next.x-u)<1e-7&&Math.abs(next.z-v)<1e-7))return false
+      last.copy(next)
+    }
+    return true
+  }
   function clear() {
+    takeOver()
     held.clear()
     for(const id of grips.keys()) {
       if(canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
@@ -91,6 +125,7 @@ export function body(T, camera, canvas, options = {}) {
   }
   function turn(dx,dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+    if(dx||dy)takeOver()
     const gain=sensitivity*baseZoom/camera.zoom
     yaw-=dx*gain
     pitch=clamp(pitch-dy*gain,-limit,limit)
@@ -101,6 +136,7 @@ export function body(T, camera, canvas, options = {}) {
         e.target?.closest?.('input,textarea,select,button,a,[role=dialog],dialog')) return
     e.preventDefault()
     if (e.repeat || held.has(e.code)) return
+    if(e.code!=='KeyV')takeOver()
     held.add(e.code)
     if (e.code==='KeyV') address(true)
     if (e.code==='KeyL') lock()
@@ -122,7 +158,7 @@ export function body(T, camera, canvas, options = {}) {
   listen(canvas,'pointerdown',e=>{
     if (!active()) return
     const touch=e.pointerType==='touch'
-    if (e.button===2) {right=true;return}
+    if (e.button===2) {takeOver();right=true;return}
     if (e.button!==0) return
     if (locked()) return
     const r=canvas.getBoundingClientRect()
@@ -144,6 +180,7 @@ export function body(T, camera, canvas, options = {}) {
     if (!g || !active() || locked()) return
     const dx=e.clientX-g.x, dy=e.clientY-g.y
     if (!g.drag && Math.hypot(dx,dy)<(g.touch?9:4)) return
+    takeOver()
     g.drag=true
     if (g.move && !g.inspect) {
       ;[touchX,touchY]=stick(dx/62,dy/62,.12)
@@ -246,6 +283,11 @@ export function body(T, camera, canvas, options = {}) {
       if(grip.touch&&!grip.corner&&!grip.drag&&elapsed-grip.age>.36)grip.inspect=true
       if(grip.inspect)inspecting=true
     }
+    // Each frame needs a fresh intent. Losing the guide cannot leave the
+    // visitor walking indefinitely with the last requested heading.
+    if(steering&&(!fresh||inspecting||padX||padY||lookX||lookY||touchX||touchY||pace||
+      held.size>Number(held.has('KeyV'))))takeOver()
+    fresh=false
     const target=inspecting?1:0
     // Reverse the same path immediately on release, including short taps.
     lens=reduced?target:clamp(lens+(inspecting?dt:-dt)/.32,0,1)
@@ -253,7 +295,15 @@ export function body(T, camera, canvas, options = {}) {
     const amount=dt*baseZoom/camera.zoom
     yaw+=(down('ArrowLeft')-down('ArrowRight')-lookX)*amount*1.85
     pitch=clamp(pitch+(down('PageUp')-down('PageDown')-lookY)*amount*1.55,-limit,limit)
-    const lag=reduced?0:Math.exp(-dt/.013)
+    if(steering) {
+      const delta=steering.yaw-rotationY
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+      const step=steeringRate*dt
+      const ease=1-Math.exp(-dt/.12)
+      yaw=rotationY+clamp(turn*ease,-step,step)
+      pitch=rotationX+clamp((steering.pitch-rotationX)*ease,-step/2,step/2)
+    }
+    const lag=reduced||steering?0:Math.exp(-dt/.013)
     rotationX=pitch+(rotationX-pitch)*lag
     rotationY=yaw+(rotationY-yaw)*lag
     camera.rotation.set(rotationX,rotationY,0,'YXZ')
@@ -265,7 +315,12 @@ export function body(T, camera, canvas, options = {}) {
     const bend=low*low*(3-2*low)
     const rate=speed*(inspecting ? .29 : crouch ? .54 : hurry ? 1.72 : 1)/Math.max(1,Math.hypot(across,forward))
     const c=Math.cos(rotationY), s=Math.sin(rotationY)
-    const dx=(across*c-forward*s)*rate, dz=(-across*s-forward*c)*rate
+    let dx=(across*c-forward*s)*rate, dz=(-across*s-forward*c)*rate
+    if(steering) {
+      const pace=speed*clamp(steering.pace,0,1)
+      dx=-Math.sin(steering.heading)*pace
+      dz=-Math.cos(steering.heading)*pace
+    }
     travel=0
     camera.position.y=eye
     if(dx || dz || velocity.lengthSq()>1e-9) {
@@ -291,6 +346,7 @@ export function body(T, camera, canvas, options = {}) {
     cleanup.forEach(remove=>remove())
     canvas.style.touchAction=oldTouch
   }
-  return {update,reset,setEnabled,setReduced,dispose,
+  return {update,reset,setEnabled,setReduced,dispose,assist,passable,
+    pose:()=>({x:camera.position.x,z:camera.position.z,yaw:rotationY,pitch:rotationX,reduced}),
     get inspecting(){return inspecting}}
 }

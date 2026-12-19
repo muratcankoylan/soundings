@@ -17,6 +17,7 @@ import {relay} from './relay.js'
 import {asking} from './asking.js'
 import {body} from './body.js'
 import {acoustics} from './acoustics.js'
+import {guide} from './guide.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
@@ -122,7 +123,7 @@ async function main(){
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
   const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
   el('motion').checked=state.reduced
-  let audio,ctx,channel,tape,stock,running=false,started=false,drawn=0
+  let audio,ctx,channel,tape,stock,escort,running=false,started=false,drawn=0
   let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
   let storage
   try{storage=window.sessionStorage}catch{}
@@ -186,10 +187,10 @@ async function main(){
     }).catch(()=>interrupted('A tape could not be decoded.'))
   }
   function projector(){
-    if(!running){film.pause();audio?.motor(false);return}
+    if(!running||bench?.stats.held){film.pause();audio?.motor(false);return}
     const active=film
-    active.play().then(()=>{if(active===film)audio?.motor(running)}).catch(()=>{
-      if(active!==film)return
+    active.play().then(()=>{if(active===film&&!bench?.stats.held)audio?.motor(running)}).catch(()=>{
+      if(active!==film||bench?.stats.held)return
       if(running)interrupted('The film could not start.')
     })
   }
@@ -244,7 +245,7 @@ async function main(){
   }
   const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})
   const links=contacts(wings.vault,description.panel.voices,{read,record,issue:interrupted,memory,
-    narration:()=>!!(continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
+    narration:()=>!!(escort?.active||continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
     describe(text){caption=text;captions()}})
   const transport=register(wings.clock,{read,issue:interrupted,record,describe(text){caption=text;captions()}})
   const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>wish.open(),
@@ -259,7 +260,7 @@ async function main(){
   const walker=body(T,camera,canvas,{
     reduced:state.reduced,constrain:boundary(wings.constrain),
     onStep(p,v,side){audio?.step(p,v,side,wings.floor())},
-    onAddress:value=>{if(!annex.active||!value)questions.held(value)},
+    onAddress:value=>{if(!value||(!annex.active&&!escort?.active))questions.held(value)},
     onPause:rest
   })
   const nearby=pointAnswer({read,record,
@@ -362,7 +363,7 @@ async function main(){
     describe(text){caption=text;captions()},
     enabled:()=>!el('single').checked&&!el('dry').checked&&
       (wings.name()!=='The Photographs'||!el('still').checked),
-    allow:()=>running&&!annex.active&&!current&&!spoken&&!questions.busy&&!nearby.busy&&
+    allow:()=>running&&!escort?.active&&!annex.active&&!current&&!spoken&&!questions.busy&&!nearby.busy&&
       !wish.typing&&!wings.vault.asked.out&&
       !transport.stats.open&&!activeChannel,
     show(cue){
@@ -377,6 +378,7 @@ async function main(){
   walker.setEnabled(false)
   function rest(){
     if(!running)return
+    escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
     annex.pause();wish.pause();pause.showModal()
@@ -397,6 +399,17 @@ async function main(){
         transport.init(ctx,audio)
         tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
+        escort=guide({walker,wish,wings,camera,scene,annex,enter,running:()=>running,
+          room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
+          ctx,audio,read,bench,memory,record,
+          describe(text){spoken=text;captions()},
+          interrupt(){
+            visits.reset();repeat=null
+            questions.stop();nearby.stop();continuation.stop();stopTape()
+            listening.stop();links.stop();wings.bank.stop();wings.clock.stop()
+            transport.close();bench.withdraw()
+            caption=spoken='';captions()
+          }})
         stock=Promise.all(media.tapes.map(bytes=>ctx.decodeAudioData(bytes.slice(0))))
         stock.then(([first])=>{
           // The idle deck shows the waveform of its real cut, with no playhead.
@@ -435,7 +448,10 @@ async function main(){
     const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
     previous=now
     if(running||!started){
-      if(!annex.replay)walker.update(dt)
+      if(!annex.replay){
+        if(escort?.active)escort.before(dt)
+        walker.update(dt)
+      }
       annex.update(dt)
       audio?.update(camera)
       wings.update(dt,now*.001)
@@ -446,7 +462,7 @@ async function main(){
       const p=camera.position
       // A guided answer can itself own the receiver wall. Do not cancel
       // it on the next frame of walking through a neighbouring bay.
-      const guided=questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      const guided=escort?.active||questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
       if(running&&!guided)visits.update(dt,here)
       if(running&&!guided&&repeat&&visits.active===repeat&&walker.inspecting){
         const exact=repeat
@@ -465,6 +481,7 @@ async function main(){
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
       renderer.render(scene,camera)
+      if(escort?.active)escort.after(dt)
       drawn++
       if(!first){
         first=performance.now()-mark
@@ -474,7 +491,7 @@ async function main(){
     requestAnimationFrame(paint)
   }
   const snapshot=()=>({running,first,received,drawn,events:events.slice(),pose:camera.position.toArray(),
-    location,museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
+    location,guide:escort?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
     render:{...renderer.info.render},memory:{...renderer.info.memory}})

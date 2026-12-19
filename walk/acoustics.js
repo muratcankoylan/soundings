@@ -273,7 +273,7 @@ function channel(ctx,dry,bus,late,set,separateOriginal=false){
 export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorPoint=projector}={}){
   const set=controlled(ctx)
   const voices=[],steps=new Set(),contacts=new Map()
-  const stage=gain(ctx,1),dry=gain(ctx),ambient=gain(ctx,1)
+  const stage=gain(ctx,1),dry=gain(ctx),ambient=gain(ctx,1),exhibits=gain(ctx,1)
   // Attenuate active footfalls too. The projector and source channels
   // keep their own levels while the receiver carries an answer.
   const feet=gain(ctx,1),stride=noise(33804)
@@ -282,7 +282,9 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
   echo.normalize=false;echo.buffer=impulse(ctx)
   const damp=ctx.createBiquadFilter()
   damp.type='lowpass';damp.frequency.value=4300
-  echo.connect(damp);damp.connect(stage)
+  // Stop delayed copies of the outgoing recording too. Keep the projector,
+  // paper and footsteps on a separate path.
+  echo.connect(damp);damp.connect(exhibits);exhibits.connect(stage)
   ambient.connect(stage);stage.connect(destination);dry.connect(destination)
   const shaft=channel(ctx,dry,ambient,ambient,set)
   // Synthetic exhibit sound. This branch feeds only the machinery
@@ -321,7 +323,10 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     set(leaves[1].level.gain,.12*Math.min(1,nerves)**.6,.03)
   }
   const motorPosition=vector(motorPoint)
-  let running=false,env=true,clean=false,dead=false,spinner=null
+  let running=false,env=true,guided=false,clean=false,dead=false,spinner=null
+  function roomTone(){
+    if(!dead)set(ambient.gain,env?(guided?.24:1):0,.014,ctx.currentTime===0)
+  }
   let ear=[0,1.64,5],right=[1,0,0],forward=[0,0,-1]
   let last=-Infinity
   function updateAll(force=false){
@@ -366,7 +371,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(!(Number.isFinite(level)&&level>=0&&level<=1&&Number.isFinite(priority)&&priority>=0&&priority<=2))
       throw RangeError('Bad source level or priority')
     const v={id,point:vector(point),level,dryLevel:separateOriginal?1:level,priority,on:false,
-      node:channel(ctx,dry,stage,echo,set,separateOriginal),initial:true}
+      node:channel(ctx,dry,exhibits,echo,set,separateOriginal),initial:true}
     voices.push(v);updateAll(true)
     let released=false
     return {input:v.node.input,original:v.node.original,
@@ -427,10 +432,17 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(leaves)for(const {source,level} of leaves){source.stop();source.disconnect();level.disconnect()}
     pinch.dispose()
     shaft.dispose()
-    for(const n of [feet,ambient,dry,stage,echo,damp])n.disconnect()
+    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits])n.disconnect()
     voices.length=0;steps.clear();contacts.clear()
   }
   return {source,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
-    dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean?1:0,.014,ctx.currentTime===0)}},
-    environment(flag){if(!dead){env=!!flag;set(ambient.gain,env?1:0,.014,ctx.currentTime===0)}}}
+    dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean&&!guided?1:0,.014,ctx.currentTime===0)}},
+    guide(flag){
+      if(dead)return
+      guided=!!flag
+      set(exhibits.gain,guided?0:1,.006)
+      set(dry.gain,clean&&!guided?1:0,.006)
+      roomTone()
+    },
+    environment(flag){env=!!flag;roomTone()}}
 }

@@ -111,6 +111,17 @@ Prints go home when the visitor presses X, walks 4.6 m away, leaves the room or 
 
 Answers stay in local storage under `soundings.words` as a word, a frame and the number of times a visitor said yes and no. The pause menu can save them to a file or forget them. The visit history records that a word was asked. It never records which one.
 
+## Following a photograph with the guide
+
+Press **G** to start a visit. [The panel](walk/guide-panel.js) accepts typed requests on the static site. [The visitor controller](walk/guide.js) owns the current destination, selection, playback and visit history. Both the text and voice paths can request the same [named actions](walk/guide-intent.js). Only the browser resolves those names into objects in the scene.
+
+1. **Find.** “The team” starts a walk to the gallery. “Houston” narrows the results to three reviewed records. [The catalogue](walk/guide-catalog.js) interleaves the gallery’s rankings for *mission control* and *controllers* within that set. Asking for *earthrise* uses the word table across the gallery. Asking to compare 5930 switches to the measured image, title and film sequence results.
+2. **Walk.** [The route](walk/guide-route.js) feeds steering into the same [body](walk/body.js) and collision checks as keyboard movement. Manual input takes priority. In directions mode the route supplies floor marks and a bearing while the visitor moves. A changed destination cancels work waiting at the old one.
+3. **Check.** The travelling print must match the other mount by record, frame number and file digest. For frames 5930 and 5931, the browser projects a measured pair of image coordinates onto the moving prints each frame. The ring stays on the same physical detail as the viewer turns.
+4. **Listen.** [The audio controller](walk/guide-floor.js) suspends automatic exhibits during a guided visit. It verifies a requested cut, waits briefly for the guide to finish speaking, and gates speech and the microphone during playback. A late decode after cancellation cannot start the tape. Ending the guide restores the usual room behaviour.
+
+The optional [voice service](guide-server/README.md) runs on loopback. Live delegates a request to [the director](guide-server/director.js), which tries the same interpreter as typed input. For an unresolved phrase, Astra can select from a list restricted to the current view. Sequence numbers reject duplicate actions. An exhibit revision prevents a late answer selecting an old print. The browser reports movement, visibility and playback separately, so the guide can wait for the right observation before speaking. The service never receives control of the camera, file paths or arbitrary URLs.
+
 ## From image vectors to three dimensions
 
 The current film and the earlier tour use different encoders. Both draw neighbour links from the full image vectors. A point’s final position comes from its mount in the gallery.

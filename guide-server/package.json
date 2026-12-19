@@ -1,0 +1,8 @@
+{
+  "name": "soundings-guide",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.js", "test": "node --test *.test.js" },
+  "dependencies": { "openai": "7.79.0", "ws": "^8.18.3" }
+}

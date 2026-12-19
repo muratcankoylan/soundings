@@ -51,6 +51,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   passage(scene,kit)
   returnWall(foyer,kit,media)
   scene.add(foyer)
+  let guiding=false
   const instruments={
     time:seconds(kit.groups.time,kit,index.time,audio,baseline),
     voice:missing(kit.groups.voice,kit,index.voice,audio,baseline),
@@ -248,7 +249,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
         'Missing voice   ←      1202 alarm   ↑      Photograph   →')
       return
     }
-    const muted=!!(play?.muted??route?.muted)
+    const muted=(guiding&&here==='time')||!!(play?.muted??route?.muted)
     const inst=instruments[here],target=route?.stops[leg]
     if(muted!==quiet){audio.stop();inst.reset(inst.status.t);quiet=muted}
     if(target&&!play){
@@ -278,6 +279,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     }
   }
   return {init:audio.init,update,ask,hint:message,
+    guide(value){guiding=value;audio.stop();instruments.time.mark(value)},
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},
