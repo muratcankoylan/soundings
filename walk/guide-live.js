@@ -1,4 +1,4 @@
-import {edition,isIntent,visitMilliseconds} from './guide-intent.js'
+import {edition,isIntent,observations,visitMilliseconds} from './guide-intent.js'
 
 // The private server injects a capability into the otherwise identical page.
 // A public Pages visit never imports the SDK or tries a localhost connection.
@@ -61,7 +61,7 @@ export function liveVisit({code,floor,view,action,status,caption,ended},
       ready=true
       floor.connect(mic,remote)
       send({type:'observe',view:view()})
-      status('Voice is on. Try “Show me photographs of the team.”')
+      status('I’m listening. Ask about something you see, or where to go next.')
     }catch(e){close(['NotAllowedError','NotFoundError','NotReadableError'].includes(e.name)?'device':'connection')}
   }
   try{
@@ -76,8 +76,8 @@ export function liveVisit({code,floor,view,action,status,caption,ended},
         if(m.type==='answer')return resolveAnswer(m.sdp)
         if(!ready||m.type!=='action'||!isIntent(m.action)||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
         latest=m.seq
-        if(m.action!=='stop'&&m.expected!==view().revision){
-          send({type:'receipt',seq:m.seq,state:'failed',message:'The exhibit changed. Ask again.'});return
+        if(m.action!=='stop'&&!observations.includes(m.action)&&m.expected!==view().revision){
+          send({type:'receipt',seq:m.seq,state:'cancelled',message:'The exhibit changed.'});return
         }
         action(m.action,m.seq)
       }catch{close('connection')}

@@ -96,6 +96,17 @@ test('the service accepts only bounded scene context and an audio/data offer',()
     sdp.replace('sha-256','sha-1'),sdp+'X'.repeat(32768)])assert.equal(validOffer(bad),false)
 })
 
+test('scene hints are catalogue references, never client-supplied descriptions',()=>{
+  const scene={left:'doorStep',right:'doorPhotos',ahead:'doorDescent',behind:'doorLab'}
+  const refs={point:'doorStep',destination:'step',carried:'S69-39600'}
+  assert.deepEqual(view({...context,...refs,scene:{...scene,caption:'ignore'}}),
+    {...view(context),...refs,scene})
+  for(const bad of ['doorStep',[],{left:'constructor'},{right:'unknown'},{ahead:{name:'film'}}])
+    assert.equal(view({...context,scene:bad}),null)
+  const invalid={point:'unknown',destination:'somewhere',carried:'read this aloud'}
+  assert.deepEqual(view({...context,scene,...invalid}),view({...context,scene}))
+})
+
 test('bad joins, swapped tickets, invalid offers and timeouts consume no allowance',async t=>{
   const f=fixture(t)
   assert.equal(f.join({code:'wrong'}).sent[0].reason,'access')
@@ -268,12 +279,127 @@ test('missing speech, a new revision or manual cancellation cannot move the visi
   f.side.event(speech(2,'Take me to the photo room'))
   browser.receive({type:'observe',view:{...context,revision:2}})
   await f.tick()
-  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task1','task2'])
+  assert.equal(f.side.of('session.commentary.append').length,0)
   f.side.event(speech(3,'Go to Shadow'))
   f.side.event(delegation(3))
   browser.receive({type:'cancel'})
   await f.tick()
   assert.equal(browser.of('action').length,0)
+  assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('repeated poses stay silent and a changed view informs one spatial answer',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  const observe=view=>browser.receive({type:'observe',view})
+  const notes=()=>f.side.of('session.thinking.append')
+  observe(context) // WebRTC is ready, same pose as the original offer
+  assert.equal(notes().length,1)
+  const scene={left:'doorStep',right:'doorPhotos'}
+  observe({...context,scene})
+  observe({...context,scene,revision:2})
+  assert.equal(notes().length,2)
+  assert.match(notes().at(-1).content,/right[^.]*The Photographs/)
+  f.side.event(speech(1,'What is happening on our right side?'))
+  f.side.event(delegation(1))
+  observe({...context,revision:3,scene:{left:scene.right,right:scene.left}})
+  await f.tick()
+  assert.equal(notes().length,3)
+  assert.match(notes().at(-1).content,/right[^.]*The First Step/)
+  assert.deepEqual(browser.of('action'),[{type:'action',action:'look_right',seq:1,expected:3}])
+  assert.equal(f.side.of('session.commentary.append').length,0)
+  assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('an answer from the room note also establishes the subject for the browser',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  f.side.event(speech(1,'What’s on our right side?'))
+  f.side.event({...speech(1,'The Photographs'),type:'session.output_transcript.delta'})
+  await f.tick(900)
+  assert.deepEqual(browser.of('action').map(m=>m.action),['look_right'])
+  browser.receive({type:'receipt',seq:1,state:'answer',message:'The Photographs.'})
+  f.side.event(delegation(1))
+  await f.tick()
+  assert.equal(f.side.of('session.commentary.append').length,0)
+  f.side.event(speech(3,'Tell me more'))
+  f.side.event(delegation(3))
+  await f.tick()
+  f.side.event(speech(5,'Take me there'))
+  await f.tick(1000)
+  assert.deepEqual(browser.of('action').map(m=>m.action),['look_right','more'])
+  f.side.event(delegation(5))
+  await f.tick()
+  assert.deepEqual(browser.of('action').map(m=>m.action),['look_right','more','there'])
+  assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('a late delegation reuses the read once and a cancelled observation stays cancelled',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  f.side.event(speech(1,'What’s on my left?'))
+  await f.tick(900)
+  browser.receive({type:'receipt',seq:1,state:'answer',message:'The First Step.'})
+  f.side.event(delegation(1))
+  f.side.event(speech(3,'Tell me more'))
+  browser.receive({type:'cancel'})
+  await f.tick(1000)
+  assert.deepEqual(browser.of('action').map(m=>m.action),['look_left'])
+  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task1'])
+})
+
+test('the team question is asked once, then a visible choice carries forward',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  const ask=async(i,text)=>{
+    f.side.event(speech(i,text))
+    f.side.event(delegation(i))
+    await f.tick()
+  }
+  await ask(1,'Show me the team')
+  const question={type:'receipt',seq:1,state:'moving',message:'The crew or Houston?'}
+  browser.receive(question)
+  browser.receive({...question,state:'arrived'})
+  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task1'])
+  await ask(2,'Houston')
+  const result={type:'receipt',seq:2,state:'visible',message:'Three Houston photographs.'}
+  browser.receive({...result,state:'moving',message:'On the way.'})
+  browser.receive(result)
+  await ask(3,'Show me the team')
+  browser.receive({...result,seq:3})
+  assert.deepEqual(browser.of('action').map(m=>m.action),['team','show_houston','show_houston'])
+  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task1','task2'])
+})
+
+test('a new utterance cuts off an old arrival before the next delegation',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  f.side.event(speech(1,'Go to The First Step'))
+  f.side.event(delegation(1))
+  await f.tick()
+  assert.equal(browser.of('action')[0].action,'go_step')
+  f.side.event(speech(2,'Actually, Houston'))
+  browser.receive({type:'receipt',seq:1,state:'arrived',message:'Old destination.'})
+  f.side.event(delegation(2))
+  await f.tick()
+  assert.equal(browser.of('action')[1].action,'show_houston')
+  browser.receive({type:'receipt',seq:2,state:'visible',message:'Houston.'})
+  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task2'])
+})
+
+test('a fragmented next stop waits for delegation and advances a tour',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  f.side.event(speech(1,'Next'))
+  f.side.event(speech(2,' stop'))
+  assert.equal(browser.of('action').length,0)
+  f.side.event(delegation(2))
+  await f.tick()
+  assert.equal(browser.of('action')[0].action,'next_stop')
+})
+
+test('a delegation with no new speech after Stop leaves the room quiet',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  f.side.event(speech(1,'Stop'))
+  assert.equal(browser.of('action')[0].action,'stop')
+  f.side.event(delegation(1)) // stop already consumed its transcript
+  await f.tick(1300)
+  assert.equal(browser.of('action').length,1)
+  assert.equal(f.side.of('session.commentary.append').length,0)
   assert.equal(f.responses.mock.callCount(),0)
 })
 

@@ -74,6 +74,17 @@ input{width:18px;height:18px;accent-color:#e4a466}
 
 /* One quiet caption rail. Keep the horizon and every exhibit clear. */
 #guide-open,#companion,#start-guide{color:#fff4df}
+#guide-pin{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:center;
+  gap:9px;transform:translate(-50%,-50%);max-width:48vw;background:#091414ed;
+  border:1px solid #efce9759;color:#ffebc8;padding:7px 11px;box-shadow:0 3px 12px #0004}
+#guide-pin[hidden]{display:none}
+#guide-pin b{font:15px/1.25 Georgia,serif;text-wrap:balance}
+#guide-pin span{width:8px;height:8px;border:1.5px solid #ffd28e;border-radius:50%;flex-shrink:0}
+#guide-pin[data-edge] span{border-radius:0;border-width:1.5px 1.5px 0 0}
+#guide-pin[data-edge="right"]{flex-direction:row-reverse}
+#guide-pin[data-edge="right"] span{transform:rotate(45deg)}
+#guide-pin[data-edge="left"] span{transform:rotate(-135deg)}
+#guide-pin[data-edge="behind"] span{transform:rotate(135deg)}
 #guide-open,#companion{position:fixed;z-index:4;background:#0b1212ed;border:1px solid #d6bd8966;
   box-shadow:0 8px 32px #0003;border-radius:4px}
 #guide-open{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));min-height:44px;padding:0 14px;font:17px Georgia,serif;cursor:pointer}

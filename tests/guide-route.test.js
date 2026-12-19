@@ -5,6 +5,7 @@ import * as T from 'three'
 import {body} from '../walk/body.js'
 import {adapter} from '../walk/firststep.js'
 import {createRoute} from '../walk/guide-route.js'
+import {landmarks} from '../walk/guide-map.js'
 import {boundary} from '../walk/museum.js'
 import {wallStops} from '../walk/room.js'
 import {clearShades} from '../walk/shade-clearance.js'
@@ -48,9 +49,9 @@ function visit(x=1.4,z=4.69,constrain=floor){
   return {route,walker,tick,pad,camera,send}
 }
 
-function walk(v,name,dt=1/30){
+function walk(v,name,dt=1/30,point=null){
   const {route,walker,tick}=v
-  assert.ok(route.lead(name,'walk'),name)
+  assert.ok(route.lead(name,'walk',point),name)
   for(let i=0;i<100/dt;i++){
     const p=walker.pose()
     const s=tick(dt)
@@ -153,4 +154,98 @@ test('an unreachable route, unknown command and obstruction during travel fail c
   assert.equal(v.route.snapshot().state,'blocked')
   assert.equal(v.route.lead('shadow','walk'),false)
   assert.equal(v.tick().state,'blocked')
+})
+
+function checkSight(v,point){
+  const sight=v.camera.getWorldDirection(new T.Vector3())
+  const target=new T.Vector3(point.x,point.y,point.z).sub(v.camera.position)
+  assert.ok(sight.angleTo(target)<.03,point.name)
+}
+
+test('approach both sides of Shadow around the desks, including the portrait',()=>{
+  const v=visit()
+  for(const key of ['portrait','screen','prints','papers','deck','projector','receiversEast','receiversWest']){
+    const point=landmarks[key]
+    const p=walk(v,'shadow',1/24,point)
+    assert.ok(Math.hypot(p.x-point.x,p.z-point.z)<4.4,key)
+    checkSight(v,point)
+  }
+})
+
+test('walk to every gallery bay, the end print and all twelve descent mounts, with correct sightlines',()=>{
+  const v=visit()
+  for(let i=1;i<=34;i++){
+    const point=landmarks['bay'+i]
+    const p=walk(v,point.stop,1/24,point)
+    assert.ok(Math.hypot(p.x-point.x,p.z-3.6)<.1,point.name)
+    checkSight(v,point)
+  }
+  const earth=walk(v,'photographs',1/24,landmarks.earthPrint)
+  assert.ok(earth.x>52&&earth.x<54)
+  checkSight(v,landmarks.earthPrint)
+  for(const [id,point] of Object.entries(landmarks)){
+    if(!id.startsWith('wall'))continue
+    const p=walk(v,point.stop,1/24,point)
+    assert.ok(Math.hypot(p.x,p.z-point.z)<.1,id)
+    checkSight(v,point)
+  }
+  const door=walk(v,'shadow',1/24,landmarks.fromDescent)
+  assert.ok(Math.hypot(door.x,door.z-3.6)<.1)
+})
+
+test('enter at the rear dial from the western study and follow either side of the annulus',()=>{
+  const v=visit(-14,18.5)
+  for(const i of [50,24,0,48,2,25,23,51,1]){
+    const point=landmarks['dial'+i]
+    const {x,z}=walk(v,'step',1/15,point)
+    assert.ok(Math.abs(Math.hypot(x+17.6,z-3.6)-6.4)<.1,point.name)
+    assert.ok(Math.hypot(x-point.x,z-point.z)<1.7,point.name)
+    checkSight(v,point)
+  }
+  const p=walk(v,'shadow',1/15,landmarks.fromStep)
+  assert.ok(Math.hypot(p.x,p.z-3.6)<.1)
+})
+
+test('a new reference in the same room replaces the old stop, forged coordinates never start a route',()=>{
+  const v=visit(12,3.6)
+  const point=landmarks.bay12
+  assert.equal(v.route.lead('photographs','walk',{...point}),false)
+  assert.equal(v.route.lead('step','walk',point),false)
+  assert.equal(v.route.face({x:1,z:0,y:3}),false)
+  assert.equal(v.tick().state,'idle')
+  assert.ok(v.route.lead('photographs','walk',point))
+  for(let i=0;i<150;i++)v.tick()
+  const p=walk(v,'photographs',1/30,landmarks.bay3)
+  assert.ok(Math.abs(p.x-landmarks.bay3.x)<.1)
+  checkSight(v,landmarks.bay3)
+  v.route.lead('photographs','walk',point)
+  v.send('keydown',{code:'KeyD'})
+  assert.equal(v.tick().state,'cancelled')
+})
+
+test('a face request rotates in place, yields immediately to manual control and respects reduced motion',()=>{
+  const v=visit(0,3.6)
+  assert.ok(v.route.face(landmarks.doorStep))
+  for(let i=0;i<300&&v.route.snapshot().state==='turning';i++){
+    const start=v.walker.pose()
+    v.tick()
+    const end=v.walker.pose()
+    assert.ok(Math.abs(end.yaw-start.yaw)<=Math.PI/240+1e-6)
+    assert.equal(end.x,0)
+    assert.equal(end.z,3.6)
+  }
+  assert.equal(v.route.snapshot().state,'arrived')
+  checkSight(v,landmarks.doorStep)
+  assert.ok(v.route.face(landmarks.portrait))
+  v.send('blur')
+  assert.equal(v.tick().state,'cancelled')
+  assert.ok(v.route.face(landmarks.doorPhotos))
+  v.walker.setReduced(true)
+  assert.equal(v.tick().state,'cancelled')
+  const start=v.walker.pose()
+  assert.equal(v.route.face(landmarks.portrait),false)
+  assert.ok(v.route.lead('step','walk',landmarks.dial50))
+  assert.equal(v.tick().state,'pointing')
+  assert.ok(v.route.snapshot().distance>20)
+  assert.deepEqual(v.walker.pose(),start)
 })

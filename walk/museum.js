@@ -279,6 +279,15 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     }
   }
   return {init:audio.init,update,ask,hint:message,
+    inspect(ray,centre){
+      if(loc==='time')return instruments.time.inspect(ray)
+      if(loc==='photo')return instruments.photo.inspect(ray)
+      if(loc==='voice'&&centre&&held?.inspect){
+        const row=index.voice.rows.find(r=>r.id===held.inspect)
+        if(row)return {kind:'tape',row}
+      }
+      return null
+    },
     guide(value){guiding=value;audio.stop();instruments.time.mark(value)},
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},

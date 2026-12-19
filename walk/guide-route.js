@@ -1,3 +1,5 @@
+import {landmarks} from './guide-map.js'
+
 // World metres (x,z). A stop has a walking position and a viewing direction.
 // Looking down the lens corresponds to yaw zero and negative Z.
 const hub=[0,3.6],passage=[0,10.3],landing=[0,18.5]
@@ -22,26 +24,73 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const heading=([x,z],[u,v])=>Math.atan2(x-u,z-v)
 const distance=(p,path)=>path.reduce((n,q,i)=>n+gap(i?path[i-1]:p,q),0)
 
+const mapped=new Set(Object.values(landmarks))
+// Viewing positions in the clear strips between Shadow's four desks.
+const shadowViews=new Map([
+  [landmarks.portrait,[4.38,-3.55]],[landmarks.prints,[4.97,-.32]],
+  [landmarks.papers,[-4.37,-2.05]],[landmarks.screen,[-2.16,-2.7]],
+  [landmarks.deck,[2.36,2.94]],[landmarks.projector,[-4.35,1.78]],
+  [landmarks.receiversEast,[4.47,5.8]],[landmarks.receiversWest,[-4.47,5.8]]
+])
+const clockAngle=([x,z])=>Math.atan2(z-3.6,x+17.6)
+const ring=a=>[-17.6+6.4*Math.cos(a),3.6+6.4*Math.sin(a)]
+function viewFrom(p,point){
+  const target=[point.x,point.z]
+  return {yaw:heading(p,target),pitch:Math.atan2(point.y-1.64,Math.max(.1,gap(p,target)))}
+}
+
+// A mount is a sightline, never a walkable destination. Stand opposite it
+// in the aisle. Portals keep their normal arrival on the far side.
+function stopFor(name,point){
+  if(!point)return stops[name]
+  const {room,x,z}=point
+  let at
+  if(shadowViews.has(point))at=shadowViews.get(point)
+  else if(name==='shadow')return stops.shadow
+  else if(room==='The Photographs')at=[point===landmarks.earthPrint?x-2.5:x,3.6]
+  else if(room==='The First Step')at=ring(clockAngle([x,z]))
+  else if(room==='The Descent')at=[0,Math.max(-30,z)]
+  else return stops[name]
+  return {at,point,...viewFrom(at,point)}
+}
+
 // The First Step is an annulus. Chords shorter than 30 degrees stay outside
 // the 5.12 m instrument even on the side opposite the door.
-function clockExit(x,z){
-  const a=Math.atan2(z-3.6,x+17.6)
-  const n=Math.ceil(Math.abs(a)/(Math.PI/6))
-  return Array.from({length:n+1},(_,i)=>{
-    const t=n?a*(1-i/n):0
-    return [-17.6+6.4*Math.cos(t),3.6+6.4*Math.sin(t)]
-  })
+function clockArc(from,to){
+  const delta=wrap(to-from)
+  const n=Math.max(1,Math.ceil(Math.abs(delta)/(Math.PI/6)))
+  return Array.from({length:n+1},(_,i)=>ring(from+delta*i/n))
+}
+
+// Drop needless turns, but only when the actual floor allows the shortcut.
+function connect(p,nodes,clear){
+  const path=[]
+  while(nodes.length){
+    const i=nodes.findLastIndex(q=>clear(p,q))
+    if(i<0)return null
+    p=nodes[i]
+    path.push(p)
+    nodes.splice(0,i+1)
+  }
+  return path
 }
 
 function routeFrom(p,goal,clear){
   if(clear(p,goal))return [goal]
   const [x,z]=p
-  const inward=goal[1]===18.5?[passage,landing,goal]:[goal]
+  // The western study in Investigations also lies west of x=-8.
+  const toClock=goal[0]<-8&&goal[1]<13.52
+  if(toClock&&x< -8&&z<13.52){
+    return connect(p,[...clockArc(clockAngle(p),clockAngle(goal)),goal],clear)
+  }
+  const inward=toClock?[...clockArc(0,clockAngle(goal)),goal]:
+    goal[1]===18.5?[passage,landing,goal]:
+    goal!==hub&&Math.abs(goal[0])<8&&Math.abs(goal[1])<8?[[0,goal[1]],goal]:[goal]
   let outward
   if(z>13.52)outward=[landing,passage]
   else if(z>7.26&&Math.abs(x)<=1.26)outward=[]
   else if(x>8)outward=[[x,3.6]]
-  else if(x< -8)outward=clockExit(x,z)
+  else if(x< -8)outward=clockArc(clockAngle(p),0)
   else if(z< -8)outward=[[0,z]]
   else{
     // From between Shadow's desks, try the central aisle and the two
@@ -56,19 +105,11 @@ function routeFrom(p,goal,clear){
       .find(path=>[...path,hub].every((q,i)=>clear(i?path[i-1]:p,q)))
     if(!outward)return null
   }
-  const nodes=[...outward,hub,...inward],path=[]
-  // Drop needless turns, but only when the actual floor also allows the shortcut.
-  while(nodes.length){
-    const i=nodes.findLastIndex(q=>clear(p,q))
-    if(i<0)return null
-    p=nodes[i]
-    path.push(p)
-    nodes.splice(0,i+1)
-  }
-  return path
+  return connect(p,[...outward,hub,...inward],clear)
 }
 
 export function createRoute({body}){
+  let aim,stop
   let destination=null,state='idle',path=[],bearing=0,remaining=0
   let anchor,progress,elapsed=0,retried=false
   const snapshot=()=>({destination,state,bearing,distance:remaining,
@@ -81,10 +122,20 @@ export function createRoute({body}){
   function cancel(){
     if(state!=='idle')end('cancelled')
   }
+  // Only the local map can supply a point. Use the same turn limit and
+  // immediate manual takeover as a walk, with zero forward input.
+  function face(point){
+    if(!mapped.has(point)||body.pose().reduced)return false
+    body.assist(null)
+    aim=point
+    state='turning';destination=null;remaining=0
+    update(0)
+    return true
+  }
   function plan(p,yaw){
     anchor=p
     elapsed=0
-    const goal=stops[destination].at
+    const goal=stop.at
     path=routeFrom(p,goal,body.passable)
     if(path)return true
     remaining=gap(p,goal)
@@ -92,13 +143,16 @@ export function createRoute({body}){
     end('blocked')
     return false
   }
-  function lead(name,mode){
+  function lead(name,mode,point=null){
     if(typeof name!=='string'||!Object.hasOwn(stops,name)||!['walk','point'].includes(mode))return false
+    if(point!==null&&(!mapped.has(point)||point.stop!==name))return false
     const {x,z,yaw,reduced}=body.pose()
     const next=mode==='point'||reduced?'pointing':'moving'
-    if(destination===name&&state===next)return true
+    if(destination===name&&state===next&&aim===point)return true
     body.assist(null)
     destination=name
+    aim=point
+    stop=stopFor(name,point)
     state=next
     retried=false
     if(!plan([x,z],yaw))return false
@@ -106,9 +160,17 @@ export function createRoute({body}){
     return true
   }
   function update(dt){
+    if(state==='turning'){
+      const {x,z,yaw,pitch,reduced}=body.pose()
+      if(reduced)return cancel()
+      const {yaw:direction,pitch:tilt}=viewFrom([x,z],aim)
+      bearing=wrap(yaw-direction)
+      if(Math.abs(bearing)<.02&&Math.abs(pitch-tilt)<.02)return end('arrived')
+      body.assist({heading:direction,yaw:direction,pace:0,pitch:tilt,cancel})
+      return
+    }
     if(state!=='moving'&&state!=='pointing')return
     const {x,z,yaw,pitch,reduced}=body.pose(),p=[x,z]
-    const stop=stops[destination]
     if(reduced&&state==='moving'){
       body.assist(null)
       state='pointing'
@@ -121,10 +183,13 @@ export function createRoute({body}){
     }
     const next=path[0],d=gap(p,next)
     const there=path.length===1&&d<=(walking?.07:.75)&&body.passable(p,next)
-    const forward=there?stop.yaw:heading(p,next)
+    // The walker brakes within 7 cm. Recompute the final bearing at the
+    // actual eye position so that a neighbouring dial can't take the focus.
+    const view=there&&stop.point?viewFrom(p,stop.point):stop
+    const forward=there?view.yaw:heading(p,next)
     remaining=distance(p,path)
     bearing=wrap(yaw-forward)
-    if(there&&(!walking||Math.abs(bearing)<.015&&Math.abs(pitch-stop.pitch)<.015)){
+    if(there&&(!walking||Math.abs(bearing)<.015&&Math.abs(pitch-view.pitch)<.015)){
       end('arrived')
       return
     }
@@ -150,7 +215,7 @@ export function createRoute({body}){
       }
     }else elapsed=0
     body.assist({heading:forward,yaw:forward+turn,pace,
-      pitch:path.length===1&&d<1.6?stop.pitch:0,cancel})
+      pitch:path.length===1&&d<1.6?view.pitch:0,cancel})
   }
-  return {lead,cancel,update,snapshot}
+  return {lead,face,cancel,update,snapshot}
 }

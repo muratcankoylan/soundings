@@ -36,6 +36,7 @@
 <button id="invite" type="button" hidden>Ask for something</button>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
 <button type="button" id="guide-open" hidden aria-keyshortcuts="G" aria-expanded="false" aria-controls="companion">Guide <kbd>G</kbd></button>
+<div id="guide-pin" hidden aria-hidden="true"><span></span><b></b></div>
 <section id="companion" hidden aria-label="Museum guide">
   <div id="journey"><span id="where"></span><span id="bearing" aria-hidden="true">↑</span><span id="distance"></span>
     <button type="button" id="guide-mode">Walk with me</button>
@@ -50,7 +51,7 @@
     <button type="button" id="guide-mic" hidden>Voice</button>
   </form>
   <form id="consent" hidden>
-    <p>Voice uses one paid visit of up to five minutes. Your microphone goes to OpenAI. The AI guide uses your words and exhibit IDs to guide this walk. No camera. Choose End to disconnect.</p>
+    <p>Voice starts one paid visit of up to five minutes. OpenAI receives microphone audio, room and exhibit names, which way exhibits lie, and guide results. No camera or screen capture. End disconnects.</p>
     <p>OpenAI may retain data for abuse monitoring for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">Data controls</a></p>
     <input id="access-code" type="password" autocomplete="off" aria-label="Private access code" placeholder="Access code" maxlength="64" required>
     <button type="submit">Start voice</button>

@@ -11,6 +11,22 @@ export function rankAt(u,v){
   if(col<0||col>=17||row<0)return -1
   return (row*17+col)*2+(u>0?1:0)
 }
+export const tile={width:.121,height:.096,z:.27}
+// Near the racks the prints have settled in DINOv2 order. Invert the
+// installation transform once per request instead of testing 1,361 meshes.
+export function contactRank(ray,world){
+  const inverse=new T.Matrix4().copy(world).invert()
+  const eye=ray.ray.origin.clone().applyMatrix4(inverse)
+  const dir=ray.ray.direction.clone().transformDirection(inverse)
+  if(dir.z>=0)return -1
+  const t=(tile.z-eye.z)/dir.z
+  if(t<ray.near||t>ray.far)return -1
+  const x=eye.x+t*dir.x,y=eye.y+t*dir.y
+  const rank=rankAt(x,y)
+  if(rank<0)return -1
+  const [u,v]=slot(rank)
+  return Math.abs(u-x)<=tile.width/2&&Math.abs(v-y)<=tile.height/2?rank:-1
+}
 export const linkAt=(edge,count)=>clamp(Math.floor((2.75-edge)*count/1.99),0,Math.max(0,count-1))
 
 export function shelves(g,kit,atlas){
@@ -143,5 +159,13 @@ export function shelves(g,kit,atlas){
     status.picked=picked
     if(prev&&!desk.visible)retire()
   }
-  return {reset,update}
+  function panelAt(ray){
+    if(!desk.visible)return -1
+    const hit=ray.intersectObjects(panels.filter(p=>p.visible),false)[0]
+    return hit?panels.indexOf(hit.object):-1
+  }
+  function contactAt(ray){
+    return rows[order[contactRank(ray,g.matrixWorld)]]?.id
+  }
+  return {reset,update,panelAt,contactAt}
 }

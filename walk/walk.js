@@ -399,7 +399,7 @@ async function main(){
         transport.init(ctx,audio)
         tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
-        escort=guide({walker,wish,wings,camera,scene,annex,enter,running:()=>running,
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,
           describe(text){spoken=text;captions()},

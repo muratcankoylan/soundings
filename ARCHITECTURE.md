@@ -122,6 +122,18 @@ Press **G** to start a visit. [The panel](walk/guide-panel.js) accepts typed req
 
 The optional [voice service](guide-server/README.md) runs on loopback. Live delegates a request to [the director](guide-server/director.js), which tries the same interpreter as typed input. For an unresolved phrase, Astra can select from a list restricted to the current view. Sequence numbers reject duplicate actions. An exhibit revision prevents a late answer selecting an old print. The browser reports movement, visibility and playback separately, so the guide can wait for the right observation before speaking. The service never receives control of the camera, file paths or arbitrary URLs.
 
+### Which way is right?
+
+The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pairs a place to look with a place to stand. In *The First Step* the face of a dial is 4.8 metres from the centre of the drum. The walking target is on a circle of radius 6.4 metres. Points along the arc pass through the same floor checks as an ordinary walk.
+
+“On my right” asks for a direction. The browser rotates the offsets of nearby landmarks into the visitor’s frame of reference. It ranks candidates in four sectors by angle, elevation and distance. It excludes lines through the drum and the folds of the photograph walls. A marker on the edge of the screen can point to a door outside the view. These are approximate bearings. A desk or another object can still get in the way.
+
+“What am I looking at?” asks about a surface. [The reader](walk/guide-focus.js) casts a ray into the current room. On the comparison table it checks which exposure is visible at the moving join. In the contact sheet it inverts the rack transform and checks the bounds of the individual print. When it can’t identify a print, the guide can still give a bearing to a nearby landmark.
+
+[The conversation](walk/guide-story.js) keeps the subject, the last direction, facts already used and the next stop in a story for this visit. Asking for directions can select a nearby door while keeping a more distant destination. Turning updates the bearings without losing that destination. Asking for a new exhibit changes the subject. Ending the visit clears the history.
+
+Live sometimes answers a question from a recent room description without delegating it. After 850 milliseconds without another transcript fragment or a delegation, the director can send a read-only observation to the browser. This keeps “there” meaningful. A late delegation reuses that result. Steering, print selection and playback still require an explicit action. One delegated request can produce several progress events, but at most one spoken result from the director.
+
 ## From image vectors to three dimensions
 
 The current film and the earlier tour use different encoders. Both draw neighbour links from the full image vectors. A point’s final position comes from its mount in the gallery.

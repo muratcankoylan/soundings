@@ -52,6 +52,14 @@ Choose **middle** and ask **Where else is this?** The print comes with you to *T
 
 The [voice experiment](https://github.com/muratcankoylan/soundings/tree/main/guide-server) adds another check. GPT Live 1.2 can ask the museum to show a print. When a request is ambiguous, GPT 6.3 Astra can help choose an action from the current room. The browser reports when the print is actually in view. I wanted the guide to know the difference between setting out for a photograph and standing in front of it.
 
+### What counts as “there”?
+
+In one voice test I asked what was on my right. The guide named the door to *The Photographs*. I said “Tell me more” and it started explaining a computer alarm. When I asked it to take me there, it had lost the door altogether.
+
+The voice had enough information to answer the first question by itself. The browser never learned which exhibit we were talking about. I changed the guide so a question about a direction also sets a reference in the room. The marker fades after eight seconds. The reference lasts until we change subjects, leave the room or end the visit.
+
+Try “Turn toward it”. The door is straight ahead now. Say “Take me there” and you’ll walk through it. Ask what’s on your right again and you’ll get a different answer. The browser works out directions from a map of 141 landmarks. For a particular print it traces a line from your viewpoint to the surface of the picture.
+
 ### Building the rooms
 
 I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies.

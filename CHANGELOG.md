@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The guide can point out nearby exhibits, identify a print in the centre of your view and remember what “there” means after you turn. Try **What am I missing?** in *Shadow*. Follow **Give me a tour** with **Next chapter** when you’re ready to move on.
+
 - Press **G** to explore the connected museum with a guide. Ask for team photographs, follow a print to its other mount or listen to the 1202 exchange. Switch between assisted walking and directions, or take over mid-walk.
 - Hold frame 5930 in view and compare the closest image, the title search and the next exposure. A line joins a measured point in the two overlapping prints.
 - Added a [private voice pilot](guide-server/README.md) with WebRTC, visible microphone state, playback isolation and a persistent visit limit. The public guide accepts typed requests without an account.

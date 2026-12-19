@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {smooth,clamp,label,box,ink,amber,mint,paper,plane,texture,screen} from './stage.js'
 
-import {shelves,slot} from './shelves.js'
+import {shelves,slot,tile} from './shelves.js'
 import {nearest} from './investigate.js'
 
 export const modeAt=x=>x< -2?'mixed':x< -.55?'image':x<.37?'anchor':'geometry'
@@ -41,7 +41,7 @@ function register(g,a,b,photo,baseline){
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`})
-  plane(g,2.04*.95625*scale,1.54*scale,...point(.51,.39),.4,mat)
+  const scans=plane(g,2.04*.95625*scale,1.54*scale,...point(.51,.39),.4,mat)
   const dots=new T.Group();g.add(dots)
   const loc=new T.Vector3(),H=new T.Matrix3().set(...ha)
   const marks=new T.InstancedMesh(new T.RingGeometry(.011,.017,15),ink(amber),photo.points.length)
@@ -51,19 +51,38 @@ function register(g,a,b,photo,baseline){
     marks.setMatrixAt(i,m.makeTranslation(...point(loc.x/loc.z,loc.y/loc.z),.43))
   })
   marks.instanceMatrix.needsUpdate=true;dots.add(marks)
-  return (fraction,ties)=>{
+  function update(fraction,ties){
     uniforms.frontier.value=.29+fraction*1.26
     uniforms.alignment.value=clamp(fraction*1.7)
     dots.visible=!baseline&&ties
   }
+  // A hit on the glass can be transparent, or on either side of a moving
+  // seam. Use the shader's actual homographies and current reveal fraction.
+  function sample(ray){
+    const hit=ray.intersectObjects([scans],false)[0]
+    if(!hit)return null
+    return exposure(hit.uv,uniforms,photo)
+  }
+  return {update,sample}
+}
+export function exposure(uv,uniforms,photo){
+  const x=-.51+uv.x*2.04,y=1.16-uv.y*1.54
+  function inside(map){
+    const p=new T.Vector3(x,y,1).applyMatrix3(map.value)
+    return p.x/p.z>=0&&p.x/p.z<=1&&p.y/p.z>=0&&p.y/p.z<=1
+  }
+  const a=inside(uniforms.leftMap)
+  const b=inside(uniforms.rightMap)&&x<=uniforms.frontier.value
+  if(a&&(!b||x<.64-.27*uniforms.alignment.value))return photo.a.id
+  return b?photo.b.id:null
 }
 function racks(g,atlas,map){
-  const geometry=new T.PlaneGeometry(.121,.096)
+  const geometry=new T.PlaneGeometry(tile.width,tile.height)
   const uv=[],slots=[[],[]]
   atlas.cells.forEach(([frame,[x,y,w,h]],i)=>{
     uv.push(x/atlas.side,1-(y+h)/atlas.side,w/atlas.side,h/atlas.side)
     atlas.ranks[i].forEach((r,k)=>{
-      slots[k].push([...slot(r),.27])
+      slots[k].push([...slot(r),tile.z])
     })
   })
   geometry.setAttribute('crop',new T.InstancedBufferAttribute(new Float32Array(uv),4))
@@ -132,7 +151,7 @@ export async function panorama(g,kit,data,baseline){
     const u=Math.max(smooth((x+2.65)/1.3),Math.abs(x)>3.03?smooth((4.31-z)/.69):0)
     field.visible=!scanning
     rank(u)
-    glass(f,x>.36&&x<1.7)
+    glass.update(f,x>.36&&x<1.7)
     cursor.visible=f>0&&f<1
     cursor.position.x=point(.29+f*1.26,0)[0]
     candidate.visible=x<-.55&&!scanning
@@ -169,5 +188,13 @@ export async function panorama(g,kit,data,baseline){
     if(status.comparison)candidate.visible=false
     return status
   }
-  return {status,update,reset(){prev='';library?.reset()}}
+  function inspect(ray){
+    let id
+    if(status.comparison)id=status.ids[library.panelAt(ray)]
+    else if(!field.visible)id=library?.contactAt(ray)
+    else if(candidate.visible&&ray.intersectObjects([companion],false).length)id=status.ids[1]
+    else id=glass.sample(ray)
+    return id?{kind:'photo',id}:null
+  }
+  return {status,update,inspect,reset(){prev='';library?.reset()}}
 }

@@ -12,9 +12,11 @@ I used **DINOv2** and **SigLIP 2** to arrange and compare the photographs, **Ble
 
 The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,300 playable radio clips**. The recordings cover 260 selected minutes across 52 channels. Several channels can carry the same conversation.
 
-## Follow a photograph across the museum
+## Walk with the guide
 
-Press **G** in the [museum](https://muratcankoylan.github.io/soundings/museum/) and type **Show me photographs of the team**. The guide starts towards *The Photographs*. Which team did you mean? Answer **Houston** and three prints come off the wall.
+Press **G** in the [museum](https://muratcankoylan.github.io/soundings/museum/) and type **What’s on our right?** From the starting position, the guide marks the door to *The Photographs*. Try **Tell me more**, then **Turn toward it**. The door is now straight ahead. **Take me there** walks through it.
+
+You can also ask **Show me photographs of the team**. The guide starts towards the gallery while you decide which team you meant. Answer **Houston** and three prints come off the wall.
 
 Pick **middle** and ask **Where else is this?** The guide takes you to the same photograph above the tapes in *The Descent*. Try **Can I hear what they heard?** You’ll hear a recording of the crew asking about an alarm. The picture alone can’t tell you who was listening to that channel.
 

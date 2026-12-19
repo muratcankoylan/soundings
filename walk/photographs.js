@@ -870,6 +870,13 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // Report only the moving, decoded quad drawn by the visitor's own camera.
   const asked={call,frames:rows.map(r=>r.frame),rows,
     get selection(){return air?.selection??null},
+    // The drawer interaction returns the anchor for either panel. A sight
+    // line must distinguish it from the companion currently on the right.
+    easelPrint(ray){
+      if(!easel.visible||!stats.active)return null
+      const hit=ray.intersectObjects(pages,false)[0]
+      return hit?stats.active[pages.indexOf(hit.object)]:null
+    },
     display(i){
       const item=near.get(i)
       return {failed:!!item?.failed,mesh:item?.drawn&&air.arrived(i)&&root.visible?item.mesh:null}

@@ -5,6 +5,30 @@ import {rooms} from './guide-intent.js'
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
 
+// A side of the room can be off-screen. Keep the label at that edge
+// until the landmark enters the frame. Reproject while the visitor turns.
+function pointer(camera,bar){
+  const pin=el('guide-pin'),p=new T.Vector3()
+  return target=>{
+    if(!target){pin.hidden=true;return}
+    p.set(target.x,target.y,target.z).applyMatrix4(camera.matrixWorldInverse)
+    const back=p.z>=0,side=p.x<0?'left':'right'
+    const behind=back&&Math.abs(p.x)<p.z*.8
+    if(!back)p.applyMatrix4(camera.projectionMatrix)
+    const edge=behind?'behind':back||Math.abs(p.x)>1?side:''
+    if(edge){if(pin.dataset.edge!==edge)pin.dataset.edge=edge}
+    else if(pin.hasAttribute('data-edge'))pin.removeAttribute('data-edge')
+    write(pin.lastElementChild,target.name)
+    pin.hidden=false
+    const w=pin.offsetWidth/2+16,h=pin.offsetHeight/2+12
+    const x=innerWidth*(edge?edge==='behind'?.5:edge==='left'?0:1:(p.x+1)*.5)
+    const bottom=bar.getBoundingClientRect().top-h
+    const y=edge?innerHeight*.43:innerHeight*(1-p.y)*.5-42
+    pin.style.left=Math.round(Math.max(w,Math.min(innerWidth-w,x)))+'px'
+    pin.style.top=Math.round(Math.max(h,Math.min(bottom,y)))+'px'
+  }
+}
+
 // Three brass inlays sit on the actual floor, aligned to the next walkable
 // segment. The depth test keeps the marks behind exhibits and walls.
 function bearing(scene,camera){
@@ -35,6 +59,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   const say=text=>write(el('guide-answer'),text)
   const focus=()=>el('room').focus({preventScroll:true})
   const draw=bearing(scene,camera)
+  const showPoint=pointer(camera,bar)
   let mode=null,live=null,timer
   open.hidden=false;mic.hidden=!pilotAvailable()
   function caption(text){
@@ -58,14 +83,14 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.enter(mode);annex.guide(true)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
     document.body.classList.add('escorted')
-    say(mode==='point'?'I’ll point the way. You control the walk. Try “Show me photographs of the team.”':
-      'Ask for a room or a photograph. Move to take over, or press X to stop.')
+    say(mode==='point'?'I’ll point the way. You control the walk.':
+      'We can look around from here or walk together. Move to take over.')
     query.focus({preventScroll:true})
   }
   function end(){
     if(!floor.active)return
     live?.close();live=null
-    tour.leave();annex.guide(false);draw(null)
+    tour.leave();annex.guide(false);draw(null);showPoint(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
     document.body.classList.remove('escorted')
     query.value=access.value='';caption('');focus()
@@ -129,10 +154,12 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   },true)
   function update(){
     const r=route.snapshot(),s=floor.snapshot()
-    const prompt=r.waypoint?'Change destination or ask about the room':
+    const point=tour.marker()
+    showPoint(point)
+    const prompt=point?'Tell me more · Take me there':r.waypoint?'Ask about something as we pass':
       room()===rooms.photographs?'Try “Where else is this?” or “Compare 5930”':
       room()===rooms.descent?'Try “Can I hear what they heard?”':
-      room()===rooms.alarm?'Try “Play it again”':'Show me photographs of the team'
+      room()===rooms.alarm?'Tell me the story of the alarm':'What’s on our right?'
     if(query.placeholder!==prompt)query.placeholder=prompt
     draw(r)
     write(el('where'),r.waypoint?rooms[r.destination]??rooms.descent:room())

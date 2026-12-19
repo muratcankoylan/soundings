@@ -4,6 +4,10 @@ Open [Soundings](https://muratcankoylan.github.io/soundings/museum/), press **G*
 
 | Ask | What to look for |
 | --- | --- |
+| What’s happening on our right? → Tell me more → Take me there | From the initial view, the right door leads to *The Photographs*. Ask about the left once you arrive. |
+| What am I missing? → Turn toward it → What am I looking at? | Start in *Shadow*. Look for the photographer reflected in Aldrin’s visor in frame 5903. |
+| Which way to The missing voice? → Take me there | From the photo gallery the marker picks out the first door. The walk continues through *Shadow* to the study. |
+| Tell me about the alarm → Go on → Give me a tour → Next chapter | Each “Go on” adds a detail. Each “Next chapter” advances one stop, leaving time to listen. |
 | Show me photographs of the team → Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
 | Middle → Where else is this? | A small copy travels with you. Brass corners mark the other copy in *The Descent*. Select by position if the order changes. |
 | Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on page 314 in *Investigations*. The photograph cannot establish what those observers heard. |
@@ -13,6 +17,8 @@ Open [Soundings](https://muratcankoylan.github.io/soundings/museum/), press **G*
 | Show me the film → Hold that frame → Release | The projector in *Shadow* holds the image while the rest of the room keeps moving. |
 
 **Walk with me** steers through doorways. Move to take over. **Directions only** gives you a bearing and leaves the camera alone. Reduced motion uses directions. Press **G** to put the cursor back in the question field. **Stop** or **X** interrupts an action. **End** releases the microphone and restores ordinary exhibits. Pausing the walk or leaving the page also ends voice.
+
+When three photographs float in front of you, **the one on the right** selects a print. **What’s on my right?** describes the room. A marker at the edge of the screen points towards something outside your view. You can turn to check. Read about [how the bearings work](../ARCHITECTURE.md#which-way-is-right).
 
 ## Run a private voice visit
 
@@ -33,7 +39,9 @@ This is a single-machine pilot. Keep it bound to loopback. The short code protec
 
 ### What gets sent
 
-The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after joining the private service. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). It uses transient transcript fragments, the room, up to three visible frame IDs, focus and action results. There is no webcam or screen capture.
+The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after joining the private service. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The guide uses transient transcript fragments, the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, and action results. Coordinates stay in the browser. There is no webcam or screen capture.
+
+The [voice instructions](director.js) follow the [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting). Scene changes update context quietly. A spoken answer can interrupt an earlier one. Asking about a direction alone cannot start a walk or a recording. The computer alarm story draws on [NASA’s account of the landing](https://www.nasa.gov/missions/apollo/apollo-11/wide-awake-on-the-sea-of-tranquillity/) and the [printed times](../PAPER.md#walking-through-23-seconds).
 
 Live handles conversation. A [delegated request](https://developers.openai.com/api/docs/guides/live-delegation) first goes through the English interpreter shared with typed visits. For unclear speech the [director](director.js) can send up to 320 characters and the current exhibit context to Astra. It uses a [restricted output schema](https://developers.openai.com/api/docs/guides/structured-outputs). The browser rejects expired actions. A model can still mishear a request, ask for clarification or speak inaccurately. Check the printed sources in the room.
 
@@ -58,4 +66,6 @@ python3 -B tests/walkthrough.py
 
 The gallery and browser checks need a built site. The last two require Python Playwright and Chrome. They use no paid credentials. The guided walk checks the canvas, room transitions, print identities, two distinct tape events, manual interruption, comparison results and projector state. The server suite simulates replayed events, stale results, disconnection during setup, failed settlement and exhausted admissions.
 
-The live smoke test used prerecorded synthetic microphone input in Chrome. One admission failed before usage could be confirmed. Two sessions closed with confirmed usage, including a three-turn session that reached the 1202 recording. These checks establish a working path. They leave open how often real visitors interrupt successfully in a noisy room or distinguish a recorded voice from the guide. See [the original design and proposed visitor studies](../docs/voice-guide.md) and [the implementation](../ARCHITECTURE.md#following-a-photograph-with-the-guide).
+The first voice checks used prerecorded synthetic microphone input in Chrome. One admission failed before usage could be confirmed. Two sessions closed with confirmed usage, including a three-turn session that reached the 1202 recording.
+
+In a later check, the voice identified the door on the right but lost it on “Tell me more”. After the [fix for direct answers](../ARCHITECTURE.md#which-way-is-right), the same four utterances led through the door to *The Photographs*. The final question about the left picked out bay 2 and the crater floor in frame 5955. A separate run followed the visor clue to AS11-40-5903. All three spatial sessions closed with confirmed usage. These are individual runs. They leave open how often visitors interrupt successfully in a noisy room or distinguish a recorded voice from the guide. See [the original design and proposed visitor studies](../docs/voice-guide.md).

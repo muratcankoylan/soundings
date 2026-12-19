@@ -29,6 +29,30 @@ def run(page, url):
             print(page.evaluate('house.snapshot().guide'), errors)
             raise
 
+    # Ask from the opening pose, using the same commands the voice tools send.
+    # Changing the view must leave the visitor's feet where they started.
+    wait("g.active && s.location==='Shadow'")
+    origin = page.evaluate('house.snapshot().pose')
+    answer = page.locator('#guide-answer')
+    ask('What’s happening on our right side?')
+    assert 'The Photographs' in answer.inner_text()
+    assert page.evaluate('house.snapshot().guide.point') == 'doorPhotos'
+    ask('What is on my left?')
+    first = answer.inner_text()
+    assert 'The First Step' in first and '52' in first, first
+    ask('Tell me more')
+    second = answer.inner_text()
+    assert second != first and 'dial' in second and '52' not in second, second
+    assert page.evaluate('house.snapshot().guide.point') == 'doorStep'
+    ask('Turn toward it')
+    wait("r.state==='arrived' && g.scene.ahead==='doorStep'")
+    turned = page.evaluate('house.snapshot().pose')
+    assert all(abs(turned[i]-origin[i]) < .01 for i in (0, 2)), (origin, turned)
+    assert page.evaluate('house.snapshot().guide.scene.right') == 'doorDescent'
+    ask('Take me there')
+    wait("r.state==='arrived' && r.destination==='step' && s.location==='The First Step'")
+    assert page.evaluate('house.snapshot().pose[0]') < -8
+
     ask('Show me photographs of the team')
     wait("r.state==='moving'")
     ask('Houston')
@@ -43,6 +67,9 @@ def run(page, url):
     wait("c.held==='S69-39600'")
     ask('Where else is this?')
     wait("r.state==='arrived' && c.matched && c.mounted==='S69-39600'")
+    ask('What am I looking at?')
+    title = page.evaluate('house.snapshot().guide.catalog.detail')
+    assert title and title in answer.inner_text() and 'S69-39600' in answer.inner_text(), answer.inner_text()
     ask('Can I hear what they heard?')
     wait("a.cue==='request' && a.state==='ended'")
     ask('What did Houston say?')
@@ -72,6 +99,15 @@ def run(page, url):
     wait("g.last==='held' && s.paused")
     ask('Release')
     wait("g.last==='released' && !s.paused")
+    ask('What am I missing?')
+    assert 'visor' in answer.inner_text(), answer.inner_text()
+    page.locator('#guide-pin').wait_for(state='visible', timeout=5000)
+    ask('Turn toward it')
+    wait("r.state==='arrived' && g.scene.ahead==='portrait'")
+    ask('Take me there')
+    wait("r.state==='arrived' && g.scene.ahead==='portrait' && s.pose[2] < -3")
+    ask('What am I looking at?')
+    assert 'AS11-40-5903' in answer.inner_text(), answer.inner_text()
     page.keyboard.press('Escape')
     wait('!s.running && !g.active && !a.mic')
     audit = page.evaluate('window.walkAudit')

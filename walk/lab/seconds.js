@@ -211,5 +211,14 @@ export function seconds(g,kit,data,audio,baseline){
       (m==='hold'?'A D   compare desks    /    W   all 52 paths    /    S   resume':'A D   step through the 52 paths    /    S   return to the desks')
     return status
   }
-  return {update,reset,status,mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
+  function inspect(ray){
+    if(!printed.mesh.visible)return null
+    const hit=ray.intersectObjects([printed.mesh],false)[0]
+    if(!hit)return null
+    // The scale, row spacing and gutters are those of drawLines above.
+    const y=(1-hit.uv.y)*520-10
+    const line=lines[Math.floor(y/102)]
+    return line&&y%102<=92?{kind:'transcript',line}:null
+  }
+  return {update,reset,status,inspect,mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
 }
