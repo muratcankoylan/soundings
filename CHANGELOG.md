@@ -2,13 +2,21 @@
 
 ## Unreleased
 
+- Choose Gleam or Delta before starting a voice visit. Ask the guide to pause, resume, hand back steering, put the photographs away or disconnect.
+- The [voice harness](docs/voice-harness.md) routes clear controls through Decisions and sends contextual requests to Astra. The browser confirms arrival and print visibility separately.
+- Doorway signs and spoken directions share a map. Asking to see the first steps brings up three photographs. Asking for the room with 52 clocks leads to *The First Step*.
+
+- Open **Radio** to hear the crew request a reading on 1202, Houston’s reply or two cuts from the Earth exchange. The room programme stays audible under the guide. Each selected recording plays on its own.
+- Resume an interrupted walk even when another photograph comes into view. The guide receives the paused destination and the channel playing when you start a question.
+- The loopback service supports [private test traces](guide-server/README.md#reviewing-a-local-test) with timestamped dialogue, tool decisions and playback events. Shared invitations use the aggregate visit ledger.
+
 - Ask **Show me what you see** for measured labels. A light on the floor follows the path to any of 1,361 prints. **Show me the connections** compares the image search, title search, adjacent frame and gallery pairing. **Why that one?** shows the ranks.
 
 - The guide can point out nearby exhibits, identify a print in the centre of your view and remember what “there” means after you turn. Try **What am I missing?** in *Shadow*. Follow **Give me a tour** with **Next chapter** when you’re ready to move on.
 
 - Press **G** to explore the connected museum with a guide. Ask for team photographs, follow a print to its other mount or listen to the 1202 exchange. Switch between assisted walking and directions, or take over mid-walk.
 - Hold frame 5930 in view and compare the closest image, the title search and the next exposure. A line joins a measured point in the two overlapping prints.
-- Added a [private voice pilot](guide-server/README.md) with WebRTC, visible microphone state, playback isolation and a persistent visit limit. The public guide accepts typed requests without an account.
+- Hosts can enable [one-use voice invitations](guide-server/README.md#invite-a-visitor) with a separate, capped service. A question during a walk leaves the original photograph request in progress. The typed guide works without a code.
 
 ## 0.5.0 · Photographs that answer
 

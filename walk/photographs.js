@@ -756,7 +756,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // Contact prints are about 100 pixels wide. One that comes close is replaced by
   // its photograph, a little in front of the same moving sheet.
   const near=new Map(),FINE=640
-  let viewedBy=null,marked=-1
+  let viewedBy=null,marked=-1,roles
   let developing=0
   // Print the archive number on its own slip below the photograph. Attach
   // it in the moving sheet's coordinates so no part of the scan is covered.
@@ -766,13 +766,20 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       if(item.slip)item.slip.visible=false
       return
     }
+    const role=roles?.[air.selection.indexOf(i)]
     if(!item.slip){
       const {texture,ctx}=paper(T,384,64)
-      ctx.fillStyle='#101918';ctx.fillRect(0,0,384,64)
-      ctx.fillStyle='#fff1d5';ctx.font='bold 42px monospace';ctx.textAlign='center'
-      ctx.fillText(rows[i].frame,192,47,362)
+      item.label={texture,ctx}
       item.slip=new T.Mesh(new T.PlaneGeometry(.30,.05),new T.MeshBasicMaterial({map:texture,toneMapped:false}))
       item.mesh.add(item.slip)
+    }
+    if(item.role!==role||!item.printed){
+      const {ctx,texture}=item.label
+      ctx.fillStyle='#101918';ctx.fillRect(0,0,384,64)
+      ctx.fillStyle='#fff1d5';ctx.font='bold 42px monospace';ctx.textAlign='center'
+      ctx.fillText(role?role+' · '+rows[i].frame.split('-').at(-1):rows[i].frame,192,47,362)
+      texture.needsUpdate=true
+      item.role=role;item.printed=true
     }
     const {slip}=item
     slip.visible=true
@@ -780,7 +787,9 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     slip.position.fromBufferAttribute(pos,0)
     horizontal.fromBufferAttribute(pos,1).sub(slip.position)
     vertical.fromBufferAttribute(pos,3).sub(slip.position).normalize()
-    slip.position.addScaledVector(horizontal,.5).addScaledVector(vertical,-.032)
+    const scale=horizontal.length()/(places[i].width*Math.min(1,rows[i].w/rows[i].h))
+    slip.scale.setScalar(scale)
+    slip.position.addScaledVector(horizontal,.5).addScaledVector(vertical,-.032*scale)
     horizontal.normalize()
     slip.quaternion.setFromRotationMatrix(basis.makeBasis(horizontal,vertical,normal.crossVectors(horizontal,vertical)))
   }
@@ -860,6 +869,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     if(answer.seats&&(!answer.seats.length||answer.seats.length>3||new Set(answer.seats).size!==answer.seats.length||
         answer.seats.some(i=>!Number.isInteger(i)||i<0||i>=rows.length-1)))return false
     marked=-1
+    roles=answer.roles
     withdraw()
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     air.ask(answer,observer.toArray(),aim.toArray(),camera.aspect<1)

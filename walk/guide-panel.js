@@ -2,7 +2,7 @@ import {createPath} from './guide-path.js'
 import {createVision} from './guide-vision.js'
 import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
-import {rooms} from './guide-intent.js'
+import {rooms,intent} from './guide-intent.js'
 
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
@@ -31,7 +31,7 @@ function pointer(camera,bar){
   }
 }
 
-export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault}){
+export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault,voiceTransport}){
   const open=el('guide-open'),bar=el('companion'),query=el('guide-query'),mic=el('guide-mic')
   const clock=el('voice-time')
   const consent=el('consent'),access=el('access-code'),line=el('voice-line'),switcher=el('guide-mode')
@@ -40,17 +40,55 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   const draw=createPath(scene,camera,reduced)
   const vision=createVision({camera,room,read,vault,bar})
   const showPoint=pointer(camera,bar)
-  let mode=null,live=null,timer
-  open.hidden=false;mic.hidden=!pilotAvailable()
+  const radio=el('guide-radio'),radioButton=el('radio-menu'),roomSound=el('room-sound')
+  const tapes=[...radio.querySelectorAll('[data-tape]')]
+  function menu(show){
+    radio.hidden=!show
+    radioButton.setAttribute('aria-expanded',String(show))
+    if(show){consent.hidden=true;access.value=''}
+  }
+  function execute(action,seq,preview=false){
+    live?.diagnostic({origin:seq?'live':'panel',action})
+    if(preview)return tour.execute(action,seq,true)
+    if(action==='end_visit'){
+      // close() ends the control stream, so acknowledge while it is still live.
+      if(seq)live?.receipt(seq,'answer','Closing the guide. You can stay in the museum.')
+      return end()
+    }
+    if(action==='walk_on'||action==='walk_off'){
+      if(action==='walk_off'||!reduced())preferred=action==='walk_on'?'walk':'point'
+      updateMode()
+      const message=reduced()?'Reduced motion is on. I’ll point the way.':
+        mode==='point'?'Auto-walk is off. You control the walk.':'Auto-walk is on. Move to take over.'
+      say(message)
+      if(seq)live?.receipt(seq,'answer',message)
+      else live?.observe()
+      return
+    }
+    if(action==='recordings')menu(true)
+    else if(action.startsWith('go_'))menu(false)
+    tour.execute(action,seq)
+  }
+  const currentView=()=>({...tour.view(),reduced:!!reduced()})
+  let mode=null,preferred='walk',live=null,timer,lastDebug=''
+  el('trace-notice').hidden=!document.querySelector('meta[name="soundings-test-trace"]')
+  const service=pilotAvailable()
+  open.hidden=false;mic.hidden=!service
+  if(service?.shared){
+    write(el('voice-invite'),'Your code covers one AI voice visit of up to five minutes.')
+    access.placeholder='Invitation code'
+    access.setAttribute('aria-label','Invitation code')
+  }
   function caption(text){
     clearTimeout(timer);line.hidden=!text;write(line,text)
     if(text)timer=setTimeout(()=>caption(''),5000)
   }
   function updateMode(){
-    if(reduced())mode='point'
-    switcher.disabled=reduced()
-    switcher.title='Change how the guide moves'
-    write(switcher,mode==='point'?'Directions only':'Walk with me')
+    mode=reduced()?'point':preferred
+    switcher.disabled=!!reduced()
+    switcher.title=reduced()?'Reduced motion is on':mode==='walk'?'Switch to directions only':'Let the guide walk for you'
+    switcher.setAttribute('aria-pressed',String(mode==='walk'))
+    write(switcher,mode==='point'?'Auto-walk off':'Auto-walk on')
     tour.mode(mode)
   }
   function begin(){
@@ -58,7 +96,6 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(document.pointerLockElement)document.exitPointerLock()
     wish.pause()
     if(!running())enter()
-    mode??=reduced()?'point':'walk'
     updateMode()
     tour.enter(mode);annex.guide(true)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
@@ -69,6 +106,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   }
   function end(){
     if(!floor.active)return
+    menu(false)
     live?.close();live=null
     tour.leave();annex.guide(false);draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
@@ -80,7 +118,12 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     live?.cancel();caption('');tour.execute('stop');focus()
   }
   open.onclick=el('start-guide').onclick=begin
-  switcher.onclick=()=>{mode=mode==='point'?'walk':'point';updateMode();focus()}
+  switcher.onclick=()=>{execute(mode==='point'?'walk_on':'walk_off');focus()}
+  radioButton.onclick=()=>{menu(radio.hidden);focus()}
+  roomSound.onclick=()=>{execute(floor.snapshot().background?'radio_off':'radio_on');live?.observe();focus()}
+  for(const button of tapes)button.onclick=()=>{
+    execute('hear_'+button.dataset.tape);focus()
+  }
   el('guide-end').onclick=end
   el('interrupt').onclick=interrupt
   el('guide-ask').onsubmit=e=>{
@@ -88,28 +131,33 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     const text=query.value.trim()
     if(!text)return
     live?.cancel();floor.hush();caption('')
-    tour.ask(text);query.value='';focus()
+    const action=intent(text,tour.view())||'clarify'
+    execute(action);query.value='';focus()
   }
   mic.onclick=()=>{
     if(live?.ready){floor.mute(!floor.snapshot().muted);focus();return}
     if(live){live.close();return}
+    menu(false)
     consent.hidden=!consent.hidden
     if(!consent.hidden)access.focus()
+    else access.value=''
   }
   consent.onsubmit=e=>{
     e.preventDefault()
     if(live||!floor.active)return
     const code=access.value.trim()
+    if(!code){access.focus();return}
     access.value='';consent.hidden=true;focus()
     say('Checking access…')
-    live=liveVisit({code,floor,view:tour.view,action:tour.execute,status:say,caption,ended(reason){
+    lastDebug=''
+    live=liveVisit({code,voice:el('guide-speaker').value,floor,view:currentView,action:execute,status:say,caption,ended(reason){
       live=null
-      tour.stop();floor.leave()
-      if(!bar.hidden)floor.enter()
-      say(({device:'Microphone unavailable.',access:'Check your private access code.',limit:'The voice allowance is used up.',
-        expired:'The five-minute session has ended.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is unavailable right now.'})[reason]||
+      tour.stop();floor.disconnect()
+      say(({device:'Microphone unavailable.',access:service.shared?'Check the invitation code. It may have expired or already been used.':'Check your private access code.',
+        limit:'All voice visits have been used. You can still type here.',version:'Reload the museum to update the guide.',
+        expired:'The five-minute session has ended.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
         'Voice disconnected. You can still type here.')
-    }})
+    }},voiceTransport)
   }
   tour.link(()=>live?.observe(),(...args)=>live?.receipt(...args))
   window.addEventListener('pagehide',end)
@@ -134,11 +182,24 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   },true)
   function update(){
     const r=route.snapshot(),s=floor.snapshot()
+    if(s.active&&switcher.disabled!==!!reduced())updateMode()
+    if(!radio.hidden){
+      write(roomSound,s.background?'Room radio on':'Room radio off')
+      roomSound.setAttribute('aria-pressed',String(!!s.background))
+      for(const b of tapes)b.toggleAttribute('data-active',s.owner==='archive'&&b.dataset.tape===s.cue)
+    }
+    if(live?.testing){
+      const state={mode,route:r.state,room:room(),paused:tour.paused,
+        remaining:r.waypoint?Math.ceil(r.distance):null,owner:s.owner,state:s.state,channel:s.channel,cut:s.cut,
+        mic:s.mic,muted:s.muted,speaking:s.speaking,background:s.background,radioLevel:s.radioLevel,broadcast:s.broadcast}
+      const stamp=JSON.stringify(state)
+      if(stamp!==lastDebug){live.diagnostic(state);lastDebug=stamp}
+    }
     const point=tour.marker()
     const view=tour.visual()
     vision.draw(view)
     showPoint(point)
-    const prompt=point?'Tell me more · Take me there':r.waypoint?'How far to go?':
+    const prompt=tour.paused?'Continue the walk':point?'Tell me more · Take me there':r.waypoint?'How far to go?':
       view.links&&view.ranks?'Back to the starting print':
       view.links&&view.relation?'Why that one?':
       view.links?'Take me to the title match':

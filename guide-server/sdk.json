@@ -1,0 +1,10 @@
+[
+  "live/webrtc.mjs",
+  "lib/live/webrtc.mjs",
+  "lib/webrtc/connection.mjs",
+  "lib/webrtc/data-channel.mjs",
+  "lib/webrtc/errors.mjs",
+  "lib/webrtc/subscriptions.mjs",
+  "core/error.mjs",
+  "internal/errors.mjs"
+]

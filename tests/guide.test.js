@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {intent,isIntent,subjects} from '../walk/guide-intent.js'
-import {liveVisit} from '../walk/guide-live.js'
+import {intent,isIntent,subjects,acceptsViewChange,candidates} from '../walk/guide-intent.js'
+import {endpoint,liveVisit} from '../walk/guide-live.js'
 import {lexicon} from '../walk/words.js'
 import {selectPrints} from '../walk/guide-catalog.js'
 import {visit} from '../walk/guide.js'
@@ -39,6 +39,102 @@ test('a request about listeners in an unrelated photo cannot trigger the alarm t
   assert.match(message,/can’t verify a tape/)
 })
 
+test('requests for photographs invoke retrieval instead of a room, a lecture or a replay',()=>{
+  const ctx={room:'The Photographs',frames:[],sight:{frame:'AS11-40-5903'}}
+  for(const [words,expected] of [
+    ['Show me the photos','show_related'],
+    ['Use embeddings','show_related'],
+    ['Use embeddings and bring me the closest photos','show_related'],
+    ['Show me photographs that look like that one','show_related'],
+    ['Can you bring me the image and title matches?','show_related'],
+    ['Show me other photographs like this','show_related'],
+    ['Find me the most similar images','show_related'],
+    ['Find me the most similar images to this one','show_related'],
+    ['Use embeddings to bring me frame 5903','bring_5903'],
+    ['Bring me frame 5903','bring_5903'],
+    ['Show me photo 5903','bring_5903'],
+    ['Float AS11-40-5903 in front of me','bring_AS11-40-5903'],
+    ['Show me five nine oh three','bring_5903'],
+    ['Show S69-39601','bring_S69-39601'],
+    ['Take us to frame 5903','locate_5903'],
+    ['Show me 1202','go_alarm'],
+    ['Show me 5930 and 5931','clarify'],
+    ['Show me pictures of the crew','show_crew'],
+    ['Show me some related images','show_related'],
+    ['Can you bring me the closest photographs?','show_related'],
+    ['More like this one','show_related'],
+    ['Bring the pictures to me','show_related'],
+    ['Use the embeddings to find pictures like this','show_related'],
+    ['Bring up the most similar images in front of me','show_related'],
+    ['Show me the connections','links'],
+    ['Take me to the nearest image','image_peer'],
+    ['Bring me floating photographs of Earth','show_earth'],
+    ['Use the image embeddings to show us the lunar module','show_lunar module'],
+    ['Show me photos of the flag using embeddings','show_flag'],
+    ['Float a few photos of the lunar surface in front of us','show_surface'],
+    ['Can you bring the crew photos over here?','show_crew'],
+    ['Show me the team again','team'],
+    ['Bring me photos of the team on the ground','show_houston'],
+    ['Show me Earthrise again','show_earthrise'],
+    ['How do you use the embeddings?','why'],
+    ['I saw a photo of the crew','clarify'],
+    ['Don’t show me similar photographs','refuse'],
+    ['Show me photos of a rover','refuse'],
+    ['Instead show me pictures of the craters','show_craters']
+  ]){
+    assert.equal(intent(words,ctx),expected,words)
+    assert.ok(isIntent(expected))
+  }
+  for(const invalid of ['bring_','bring_5930 and 5931','bring_../../','bring_AS11-40-5903x','bring_123456'])
+    assert.ok(!isIntent(invalid))
+  assert.equal(intent('What about the crew?',{...ctx,kind:'related'}),'show_crew')
+  assert.equal(intent('How about the ground team?',{...ctx,kind:'crew'}),'show_houston')
+  assert.equal(intent('No people',{...ctx,kind:'team'}),'refuse')
+  assert.equal(intent('No, the crew',{...ctx,kind:'team'}),'show_crew')
+})
+
+test('a follow-up about a crew print cannot silently open the fixed 5930 comparison',()=>{
+  const ctx={room:'The Photographs',kind:'crew',frames:['AS11-36-5396'],focus:'AS11-36-5396'}
+  for(const text of ['Compare this one','Show me similar images for this one',
+    'Bring up the most similar images by using the embeddings','Compare the titles'])
+    assert.equal(intent(text,ctx),'show_related',text)
+  assert.equal(intent('Can you show me how these were picked?',ctx),'why')
+  assert.equal(intent('What about the next frame?',ctx),'next_exposure')
+  assert.equal(intent('Compare 5930',ctx),'show_image')
+  assert.ok(candidates(ctx).includes('show_related'))
+  assert.ok(!candidates(ctx).some(a=>['show_image','show_next','show_title'].includes(a)))
+})
+
+test('walking, directions, resuming a route and resuming the projector are distinct',()=>{
+  for(const words of ['Take me to the embeddings room','Walk us to the image embedding gallery',
+    'Take me to the hall of embeddings','Can we visit the photo room?', 'Can you take me back to the vector space?']){
+    assert.equal(intent(words),'go_photographs',words)
+  }
+  assert.equal(intent('Where is the embedding room?'),'way_photographs')
+  assert.equal(intent('Walk me through this room'),'follow_story')
+  assert.equal(intent('Take us around the museum'),'follow_story')
+  for(const words of ['Resume','Continue','Let’s continue','Keep going','Continue the tour','Pick up where we left off',
+    'Continue where we left off','Keep walking','Can we keep walking?','Keep walking from here',
+    'Can you continue to guide me?', 'Continue walking me through the museum']){
+    assert.equal(intent(words,{paused:true}),'resume_walk',words)
+  }
+  assert.ok(isIntent('resume_walk'))
+  assert.equal(intent('Resume our walk'),'resume_walk')
+  assert.equal(intent('Resume the film',{paused:true}),'release')
+  assert.equal(intent('Continue the tour'),'next_stop')
+  assert.equal(intent('Keep going'),'more')
+  assert.equal(intent('Stop, continue the tour',{paused:true}),'stop')
+  assert.equal(intent('Don’t continue',{paused:true}),'refuse')
+})
+
+test('a new view invalidates placement-dependent actions but keeps absolute destinations and subjects',()=>{
+  for(const action of ['go_photographs','bring_5903','locate_5903','show_crew','team','show_earth','look_ahead','stop'])
+    assert.ok(acceptsViewChange(action),action)
+  for(const action of ['there','left','resume_walk','show_related','links','show_next','show_title','play','again',
+    'go_elsewhere','bring_nope','show_unknown','locate_123','constructor',null])
+    assert.ok(!acceptsViewChange(action),action)
+})
+
 test('every guide subject retrieves real records via the installed word table',()=>{
   const file=name=>readFileSync(new URL('../site/'+name,import.meta.url))
   const bytes=file('words.bin')
@@ -73,7 +169,8 @@ test('the latest subject wins, interaction is in place, stale loads cannot publi
   const tour=visit({route,catalog,floor,room:()=>room,display:text=>answer=text})
   tour.enter('walk')
   tour.ask('Show me photos of the team')
-  assert.match(answer,/Houston/)
+  assert.equal(tour.view().kind,'team')
+  assert.equal(tour.view().destination,'photographs')
   tour.ask('Houston')
   assert.equal(trips,1)
   room='The Photographs';state='arrived'
@@ -90,6 +187,20 @@ test('the latest subject wins, interaction is in place, stale loads cannot publi
   assert.equal(tour.snapshot().last,'cancelled')
 })
 
+test('a preview cannot steer, play audio, replace a trip or fetch outside a clear gallery position',()=>{
+  let room='Shadow',space=true
+  const tour=visit({room:()=>room,route:{spaceForPrints:()=>space},floor:{snapshot:()=>({owner:'guide'})}})
+  const refused=[]
+  tour.link(null,(id,state)=>refused.push([id,state]))
+  tour.execute('show_crew',1,true)
+  room='The Photographs'
+  tour.execute('go_alarm',2,true)
+  tour.execute('play',3,true)
+  space=false
+  tour.execute('team',4,true)
+  assert.deepEqual(refused,[1,2,3,4].map(i=>[i,'cancelled']))
+})
+
 test('close during microphone grant stops a late track without negotiating',async()=>{
   let release,stopped=0,count=0
   const link={send(){},close(){},readyState:1}
@@ -102,4 +213,83 @@ test('close during microphone grant stops a late track without negotiating',asyn
   await tick()
   assert.equal(count,1);assert.equal(stopped,1)
   assert(!live.ready)
+})
+
+test('Live accepts a named search across a glance, never across a local takeover',async t=>{
+  const sent=[],actions=[]
+  let transcript,caption,terminal,micStopped=0,peerClosed=0
+  const socket={readyState:1,send:data=>sent.push(JSON.parse(data)),close(){}}
+  const receive=event=>socket.onmessage({data:JSON.stringify(event)})
+  const mic={addEventListener(){},stop(){micStopped++}}
+  class Peer{
+    peerConnection={addTrack(){},addEventListener(){}}
+    on(type,fn){
+      if(type==='session.output_transcript.delta')transcript=fn
+      if(type==='session.closed')terminal=fn
+    }
+    onConnectionEvent(){}
+    connect({exchangeSdp}){return exchangeSdp('offer')}
+    close(){peerClosed++}
+  }
+  let revision=1
+  const live=liveVisit({code:'demo',floor:{connect(){},snapshot:()=>({owner:'guide'})},view:()=>({revision}),
+    caption(text){caption=text},status(){},ended(){},action:(name,seq)=>actions.push([name,seq])},
+    {socket:()=>socket,sdk:async()=>({OpenAILiveWebRTC:Peer}),
+      capture:async()=>({getAudioTracks:()=>[mic],getTracks:()=>[mic]})})
+  t.after(()=>live.close())
+  socket.onopen()
+  receive({type:'ticket',ticket:'ticket'})
+  await tick()
+  assert.equal(sent.at(-1).type,'offer')
+  receive({type:'answer',sdp:'answer'})
+  await tick()
+  assert.ok(live.ready)
+  const say=delta=>transcript({delta,start_ms:40,end_ms:80})
+  say('That frame.')
+  say('The visual match')
+  assert.equal(caption,'That frame. The visual match')
+  say(' is next to the source. Look at the direction of the light across the floor of the cabin.')
+  assert.ok(caption.length<=96&&caption.endsWith('the cabin.'))
+  const issue=(seq,action,expected=revision)=>receive({type:'action',seq,action,expected})
+  revision++
+  issue(1,'show_earth',1)
+  issue(1,'show_earth',1)
+  issue(2,'show_related',1)
+  assert.deepEqual(actions,[['show_earth',1]])
+  assert.equal(sent.at(-1).state,'cancelled')
+  live.cancel()
+  live.cancel()
+  assert.deepEqual(sent.slice(-2),[{type:'cancel'},{type:'cancel'}])
+  issue(3,'go_photographs')
+  receive({type:'cancelled'})
+  issue(4,'show_crew')
+  assert.equal(actions.length,1)
+  receive({type:'cancelled'})
+  issue(5,'bring_5903')
+  assert.deepEqual(actions,[['show_earth',1],['bring_5903',5]])
+  issue(6,'progress')
+  live.receipt(5,'visible','The prints arrived.')
+  assert.equal(sent.at(-1).seq,5)
+  live.close()
+  assert.equal(micStopped,1)
+  assert.equal(peerClosed,0)
+  terminal()
+  assert.equal(peerClosed,1)
+  assert.equal(sent.filter(m=>m.type==='end').length,1)
+})
+
+test('the visitor can only join the explicitly configured service in a secure top-level page',()=>{
+  const shared={hostname:'museum.example.org',host:'museum.example.org',protocol:'https:'}
+  const local={hostname:'127.0.0.1',host:'127.0.0.1:8079',protocol:'http:'}
+  const origin='https://voice.example.org'
+  assert.deepEqual(endpoint(origin,shared,true,true),{url:'wss://voice.example.org/visit',shared:true})
+  assert.deepEqual(endpoint('loopback',local,true,true),{url:'ws://127.0.0.1:8079/visit',shared:false})
+  for(const bad of [undefined,'','loopback','http://voice.example.org',origin+'/path',origin+'?code=x',
+    'https://voice.localhost','https://192.168.0.1','https://a@voice.example.org',origin+':8443']){
+    assert.equal(endpoint(bad,shared,true,true),null)
+  }
+  assert.equal(endpoint(origin,shared,true,false),null)
+  assert.equal(endpoint(origin,shared,false,true),null)
+  assert.equal(endpoint(origin,local,true,true),null)
+  assert.equal(endpoint('loopback',{...shared,protocol:'http:'},true,true),null)
 })

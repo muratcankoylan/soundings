@@ -251,9 +251,11 @@ async function main(){
   const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>wish.open(),
     reset:()=>walker.reset(),
     interrupt(){
-      questions.stop();continuation.stop();stopTape();listening.stop();links.stop()
+      questions.stop();stopTape();listening.stop();links.stop()
+      if(!escort?.active)continuation.stop()
       wings.bank.stop();wings.clock.stop();transport.close();repeat=null
-      caption='';captions()
+      if(!continuation.stats.playing)caption=''
+      captions()
     }})
   wings.prime()
   let location=wings.name()
@@ -363,8 +365,10 @@ async function main(){
     describe(text){caption=text;captions()},
     enabled:()=>!el('single').checked&&!el('dry').checked&&
       (wings.name()!=='The Photographs'||!el('still').checked),
-    allow:()=>running&&!escort?.active&&!annex.active&&!current&&!spoken&&!questions.busy&&!nearby.busy&&
-      !wish.typing&&!wings.vault.asked.out&&
+    // The guide holds the lab's comparison players and manages radio gain.
+    // Routes and floating photographs leave the underlying programme intact.
+    allow:()=>running&&(escort?.active||(!annex.active&&!wings.vault.asked.out))&&
+      !current&&!spoken&&!questions.busy&&!nearby.busy&&!wish.typing&&
       !transport.stats.open&&!activeChannel,
     show(cue){
       el('dispatch').hidden=!cue||el('unmarked').checked
@@ -401,14 +405,15 @@ async function main(){
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
         escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
-          ctx,audio,read,bench,memory,record,
+          ctx,audio,read,bench,memory,record,radio:continuation,
           describe(text){spoken=text;captions()},
           interrupt(){
             visits.reset();repeat=null
-            questions.stop();nearby.stop();continuation.stop();stopTape()
+            questions.stop();nearby.stop();stopTape()
             listening.stop();links.stop();wings.bank.stop();wings.clock.stop()
             transport.close();bench.withdraw()
-            caption=spoken='';captions()
+            if(!continuation.stats.playing)caption=''
+            spoken='';captions()
           }})
         stock=Promise.all(media.tapes.map(bytes=>ctx.decodeAudioData(bytes.slice(0))))
         stock.then(([first])=>{
@@ -481,7 +486,7 @@ async function main(){
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
       renderer.render(scene,camera)
-      if(escort?.active)escort.after(dt)
+      if(running)escort?.after(dt)
       drawn++
       if(!first){
         first=performance.now()-mark

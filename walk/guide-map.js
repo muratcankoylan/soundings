@@ -1,8 +1,10 @@
+import {doors} from './guide-doors.js'
+import {rooms} from './guide-intent.js'
 // Metres in the shared scene, after the transforms in crossing.js and museum.js.
 // Positions are points to look at. The corresponding stop is a safe place to
 // walk to, often quite different (e.g. the centre of a photograph on a wall).
-const shadow='Shadow',vault='The Photographs',clock='The First Step',bank='The Descent'
-const passage='Investigations',alarm='Twenty-three seconds',tapes='The missing voice',photo='Beyond the photograph'
+const {shadow,photographs:vault,step:clock,descent:bank,alarm,tapes,overlap:photo}=rooms
+const passage=doors.doorLab.name
 const hall=[alarm,tapes,photo]
 const records=Object.create(null)
 const areas=new Map()
@@ -246,6 +248,20 @@ function clear(x,z,p){
   return true
 }
 
+// A lintel is above its walking target. Read the sign only where the
+// centre ray meets its face, keeping side bearings at eye level.
+export function facingSign(key,{x,y=1.64,z,yaw,pitch=0}){
+  const sign=doors[key]
+  if(!sign)return false
+  const normalX=Math.sin(sign.yaw),normalZ=Math.cos(sign.yaw)
+  const dx=x-sign.x,dz=z-sign.z,front=dx*normalX+dz*normalZ
+  const angle=yaw-sign.yaw,cos=Math.cos(angle)
+  if(front<=0||cos<=0)return false
+  const across=dx*normalZ-dz*normalX-front*Math.tan(angle)
+  const up=y+front*Math.tan(pitch)/cos-sign.y
+  return Math.abs(across)<=sign.width/2&&Math.abs(up)<=sign.height/2
+}
+
 // Compass sectors relative to the visitor, not a claim of pixel visibility.
 // In Three's Y-up frame positive yaw turns towards -X. Pitch only changes
 // what we're looking at, so looking down leaves both side bearings stable.
@@ -258,6 +274,11 @@ export function survey({x,y=1.64,z,yaw,pitch=0,room}={}){
   for(const key of candidates){
     const p=landmarks[key],dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
     if(d<.08||!clear(x,z,p))continue
+    if(facingSign(key,{x,y,z,yaw,pitch})){
+      scores.ahead=-Infinity
+      result.ahead=key
+      continue
+    }
     const right=c*dx-s*dz,forward=-s*dx-c*dz
     const lateral=Math.abs(right),axial=Math.abs(forward)
     const side=lateral>axial?(right>0?'right':'left'):(forward>0?'ahead':'behind')

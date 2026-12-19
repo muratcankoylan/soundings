@@ -149,3 +149,85 @@ test('with reduced motion the chosen prints appear and the rest stay on the wall
   air.rest();run(air,3)
   assert.equal(air.idle,true)
 })
+
+// A guide receipt depends on every enlarged print being in view. Check
+// all four corners, a little stricter than the inset probes in the gallery.
+const seats=[15,654,1300]
+const direction=(yaw,pitch)=>[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)]
+function framed(air,from,yaw,pitch,portrait){
+  const gaze=direction(yaw,pitch),right=[Math.cos(yaw),0,Math.sin(yaw)],up=direction(yaw,pitch+Math.PI/2)
+  const xyz=new Float32Array(N*12)
+  air.write(xyz,xyz.slice())
+  const tan=Math.tan((portrait?74:60)*Math.PI/360)
+  for(const i of seats){
+    assert.ok(air.arrived(i),'print '+i+' is still in flight')
+    for(let corner=0;corner<4;corner++){
+      const p=from.map((v,k)=>xyz[i*12+corner*3+k]-v)
+      const dot=v=>p[0]*v[0]+p[1]*v[1]+p[2]*v[2]
+      assert.ok(Math.abs(dot(right))<tan*(portrait ? .46 : 1.6)*dot(gaze),'outside horizontal frame')
+      assert.ok(Math.abs(dot(up))<tan*dot(gaze),'outside vertical frame')
+    }
+  }
+}
+
+test('a step during the guided lift repositions all three prints without losing the walk-away origin',()=>{
+  for(const portrait of [false,true]){
+    const air=room()
+    air.ask({seats,settled:true},eye,ahead,portrait)
+    const from=eye.slice()
+    run(air,1.5,{from,each:t=>{from[0]=.8*t;from[2]=eye[2]-.6*t}})
+    run(air,5,{from})
+    framed(air,from,0,0,portrait)
+    run(air,3,{from:eye})
+    framed(air,eye,0,0,portrait)
+    air.update(STEP,[0,eye[1],eye[2]-4.7],ahead)
+    assert.equal(air.out,false)
+  }
+})
+
+test('the guide delivers into a tilted view by the wall and leaves room to inspect a companion',()=>{
+  for(const reduced of [false,true])for(const portrait of [false,true]){
+    const air=room({reduced})
+    const from=[1.93,1.64,-19],yaw=Math.PI/2,pitch=.52,gaze=direction(yaw,pitch)
+    air.ask({seats,settled:true},from,ahead,portrait)
+    run(air,6,{from,gaze})
+    framed(air,from,yaw,pitch,portrait)
+    const before=air.at.slice()
+    run(air,1,{from,gaze:portrait?direction(yaw,pitch-.18):direction(yaw+.42,pitch)})
+    assert.equal(air.held,portrait?seats[2]:seats[1])
+    for(const i of seats){
+      assert.ok(air.at[3*i]<2.85,'clear of the glass')
+      assert.ok([...air.at.subarray(3*i,3*i+3)].every((x,k)=>Math.abs(x-before[3*i+k])<.01),'remains in place')
+    }
+  }
+})
+
+test('a guided delivery can catch a walker before the walk-away rule takes effect',()=>{
+  const air=room(),from=eye.slice()
+  air.ask({seats,settled:true},from,ahead)
+  run(air,4,{from,each:t=>{from[2]=eye[2]-t*1.68}})
+  run(air,1,{from})
+  framed(air,from,0,0,false)
+  run(air,3,{from,each:t=>{from[2]=eye[2]-(t+4)*1.68}})
+  assert.equal(air.out,false)
+})
+
+test('requesting a print again after turning around brings it back into view',()=>{
+  const air=room({reduced:true})
+  air.ask({seats,settled:true},eye,ahead)
+  run(air,.5)
+  const gaze=direction(Math.PI,0)
+  run(air,.5,{gaze})
+  air.ask({seats,settled:true},eye,gaze)
+  run(air,.5,{gaze})
+  framed(air,eye,Math.PI,0,false)
+})
+
+test('crossing the gallery threshold always dismisses an incoming selection',()=>{
+  const air=room(),door=[0,1.64,-1.7]
+  air.ask({seats,settled:true},door,ahead)
+  run(air,.6,{from:door})
+  air.update(STEP,[0,1.64,.2],ahead)
+  assert.equal(air.out,false)
+  assert.deepEqual(air.seated,[])
+})

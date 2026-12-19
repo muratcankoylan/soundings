@@ -8,13 +8,13 @@ import {investigate} from './lab/investigate.js'
 import {pathRecord} from './lab/trail.js'
 
 import {passage} from './passage.js'
+import {galleryNames as names} from './guide-doors.js'
 import {thread} from './thread.js'
 import {returnWall} from './return.js'
 import {example} from './example.js'
 
 const el=id=>document.getElementById(id)
 const clock=()=>performance.now()/1000
-const names={time:'Twenty-three seconds',voice:'The missing voice',photo:'Beyond the photograph',passage:'Investigations'}
 const origin=24.6, threshold=7.26, landing=13.52, clearance=1.26
 const inGallery=p=>p.z>landing
 const inPassage=p=>p.z>threshold&&Math.abs(p.x)<=clearance

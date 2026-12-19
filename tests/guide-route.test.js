@@ -88,6 +88,35 @@ test('approach the door from behind an instrument, behind a desk or deep in an a
   }
 })
 
+test('keep a short first leg if rounding the corner early would cross a wall light',()=>{
+  for(const mode of ['point','walk']){
+    const v=visit(6.93,-2.2)
+    assert.ok(v.route.lead('photographs',mode))
+    let p=[6.93,-2.2]
+    for(const q of v.route.snapshot().waypoints){
+      assert.ok(v.walker.passable(p,q),JSON.stringify({mode,p,q}))
+      p=q
+    }
+    if(mode==='walk')walk(v,'photographs')
+  }
+})
+
+test('a short manual sidestep can put the tape desk across the pointing line',()=>{
+  const v=visit(0,2.08)
+  assert.ok(v.route.lead('photographs','point'))
+  const direct=v.route.snapshot().waypoint
+  assert.deepEqual(direct,[12,3.6])
+  v.send('keydown',{code:'KeyW'})
+  for(let i=0;i<15;i++)v.tick()
+  v.send('keyup',{code:'KeyW'})
+  const {x,z}=v.walker.pose()
+  const {waypoint,state}=v.tick(0)
+  assert.equal(state,'pointing')
+  assert.ok(2.08-z<.65)
+  assert.equal(v.walker.passable([x,z],direct),false)
+  assert.ok(v.walker.passable([x,z],waypoint))
+})
+
 test('pointing gives a relative bearing without moving or redirecting the visitor',()=>{
   const {route,walker,tick,send}=visit(0,3.6)
   tick()
@@ -139,6 +168,32 @@ test('stop, manual controls and loss of focus cancel assistance in the same tick
     assert.equal(v.tick().state,'cancelled')
     assert.ok(Math.abs(v.walker.pose().x-x)<.003)
     assert.equal(v.tick().state,'cancelled')
+  }
+})
+
+test('restart the walk to a specific bay after the visitor steps aside in The Photographs',()=>{
+  for(const touch of [false,true]){
+    const v=visit(12,3.6),point=landmarks.bay16
+    assert.ok(v.route.lead('photographs','walk',point))
+    for(let i=0;i<240;i++)v.tick()
+    const initial=v.walker.pose()
+    assert.ok(initial.x>14)
+    if(touch){
+      v.send('pointerdown',{button:0,pointerId:1,pointerType:'touch',clientX:80,clientY:240})
+      v.send('pointermove',{pointerId:1,clientX:148,clientY:240})
+    }else v.send('keydown',{code:'KeyD'})
+    for(let i=0;i<36;i++)assert.equal(v.tick().state,'cancelled')
+    if(touch)v.send('pointercancel',{pointerId:1})
+    else v.send('keyup',{code:'KeyD'})
+    const moved=v.walker.pose()
+    assert.ok(moved.z-initial.z>.6)
+    assert.ok(v.route.lead('photographs','walk',point))
+    assert.deepEqual(v.walker.pose(),moved)
+    assert.equal(v.route.snapshot().distance,Math.hypot(moved.x-point.x,moved.z-3.6))
+    const arrived=walk(v,'photographs',1/24,point)
+    assert.ok(Math.abs(arrived.x-point.x)<.1)
+    checkSight(v,point)
+    walk(v,'shadow')
   }
 })
 

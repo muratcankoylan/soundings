@@ -27,7 +27,10 @@ OBSERVE = """() => {
     if (visitor !== window.house || canvas !== document.querySelector('#room')) audit.replaced = true
     if (s.location !== audit.rooms.at(-1)) audit.rooms.push(s.location)
     if (prior) audit.maxJump = Math.max(audit.maxJump, Math.hypot(s.pose[0]-prior[0],s.pose[2]-prior[2]))
-    if (m.loc && (s.continuation.playing || s.continuation.pending)) audit.overlaps++
+    const a = s.guide?.audio
+    const foreground = a?.owner === 'archive' || a?.state === 'loading' || m.audio
+    if ((s.continuation.playing || s.continuation.pending) &&
+        (foreground || (m.loc && !s.guide?.active))) audit.overlaps++
     const issue = s.bank.lastError || s.clock.error || s.vault.lastError || m.failed?.[0]
     if (issue && !audit.failures.includes(issue)) audit.failures.push(issue)
     prior = s.pose
@@ -148,6 +151,11 @@ def walk(page, base):
         drag(quarter)
         move('w', 0, 12)
         capture('03-photographs', 'The Photographs')
+        # A visitor can enter without activating the guide. Wait for actual
+        # decoded quads on screen, then replace them with a native search.
+        wait("s.guide.catalog.ready && s.guide.catalog.kind==='related'")
+        intro = page.evaluate("house.snapshot().guide.catalog.frames")
+        assert sorted(intro) == ['AS11-37-5502', 'AS11-40-5930', 'AS11-40-5941'], intro
         # A word brings the prints that fit it. X sends every print home.
         page.keyboard.press('/')
         page.keyboard.type('footprint')
