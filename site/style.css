@@ -38,8 +38,11 @@ h1 em{display:block;font-weight:400;letter-spacing:-.05em}
 .watch svg{color:var(--sand)}
 .watch span{font:12px var(--mono);color:#bbc9bf}
 .about{background:var(--bone);color:var(--ink)}
-.about .wrap{display:grid;grid-template-columns:40% 1fr;gap:6%;padding:clamp(48px,5vw,80px) 0}
-.about h2{font-size:clamp(30px,3vw,40px)}
+.about .wrap{display:grid;grid-template-columns:44% 1fr;gap:6%;align-items:center;padding:clamp(48px,5vw,80px) 0}
+.about .entrances,.entrances img{display:block;margin:0;width:100%;height:auto}
+.about h2{font-size:clamp(30px,3vw,40px);margin-bottom:16px}
+.about kbd{font:600 .75em var(--mono);padding:.08em .34em;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px}
+.about p+p{margin-top:.7em}
 .about p{font-size:clamp(18px,1.55vw,20px);max-width:32em}
 .about a{display:inline-flex;gap:12px;align-items:center;margin-top:12px;min-height:44px;color:var(--copper);font-weight:550}
 .about a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -76,6 +79,7 @@ footer span a{text-decoration:underline;text-underline-offset:3px}
  #tour .door{font-size:15px;min-height:48px;gap:13px;padding:0 15px}
  .watch{font-size:14px;gap:7px}
  .about .wrap{grid-template-columns:1fr;gap:18px;padding:38px 0 28px}
+ .about .entrances{order:2}
  footer .wrap{flex-direction:column;align-items:flex-start;padding:26px 0}
 }
 @media(max-width:475px){

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The guide lights the next doorway on your route. Look up from *Shadow* to see 52 rays above *The First Step* and every gallery print above *The Photographs*. [How the signs work](ARCHITECTURE.md#lighting-the-next-doorway)
+
 - Choose Gleam or Delta before starting a voice visit. Ask the guide to pause, resume, hand back steering, put the photographs away or disconnect.
 - The [voice harness](docs/voice-harness.md) routes clear controls through Decisions and sends contextual requests to Astra. The browser confirms arrival and print visibility separately.
 - Doorway signs and spoken directions share a map. Asking to see the first steps brings up three photographs. Asking for the room with 52 clocks leads to *The First Step*.

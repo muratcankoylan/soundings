@@ -9,8 +9,9 @@ import re
 
 REPO = 'https://github.com/muratcankoylan/soundings'
 FIGURES = {
-    'museum': ('01', '702', 'Floor plan', 'Turn around in Shadow to face the passage to Investigations.'),
-    'access': ('06', '240', 'First layout', 'How many overlapping pairs each choice reached before the gallery changed.'),
+    'museum.svg': ('01', 1080, 702, 'Floor plan', 'Turn around in Shadow to face the passage to Investigations.'),
+    'doorways.jpg': ('01b', 1740, 972, 'Opposite walls of Shadow', 'Look for Earth above the entrance on the right, then again at the far end of the aisle.'),
+    'access.svg': ('06', 1080, 240, 'First layout', 'How many overlapping pairs each choice reached before the gallery changed.'),
 }
 
 
@@ -35,12 +36,12 @@ BOOKMARKS = {
 
 
 def diagram(match):
-    key, alt = match.groups()
-    number, height, title, caption = FIGURES[key]
-    url = f'../docs/{key}.svg'
-    return f'''<figure id="{key}">
+    filename, alt = match.groups()
+    number, width, height, title, caption = FIGURES[filename]
+    url = f'../docs/{filename}'
+    return f'''<figure id="{Path(filename).stem}">
 <a class="enlarge" aria-label="Enlarge figure {number}. {alt}" href="{url}">
-<img width="1080" height="{height}" alt="{alt}" src="{url}">
+<img width="{width}" height="{height}" alt="{alt}" src="{url}" loading="lazy">
 <span aria-hidden="true">Enlarge <b>↗</b></span></a>
 <figcaption><span>Fig. {number}</span> <strong>{title}.</strong> {caption}</figcaption>
 </figure>'''
@@ -103,8 +104,8 @@ def render(source: str, tables: dict) -> str:
     title, edition = opening.groups()
     body = body[opening.end():].rstrip().removesuffix('</section>')
     body = re.sub(r'<a href="([^"]+)"', external, body)
-    body = re.sub(r'<p><img src="docs/([a-z]+)\.svg" alt="([^"]+)"\s*/?></p>', diagram, body)
-    if sorted(re.findall(r'<img [^>]*src="([^"]+)"', body)) != sorted(f'../docs/{k}.svg' for k in FIGURES):
+    body = re.sub(r'<p><img src="docs/([a-z]+\.(?:svg|jpg))" alt="([^"]+)"\s*/?></p>', diagram, body)
+    if sorted(re.findall(r'<img [^>]*src="([^"]+)"', body)) != sorted(f'../docs/{k}' for k in FIGURES):
         raise ValueError('Review the paper illustrations')
     if body.count('<p>TITLE-SPLIT</p>') != 1:
         raise ValueError('Expected one radio theme breakdown')

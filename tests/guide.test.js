@@ -32,6 +32,11 @@ test('first walk, correction and grounded alternatives',()=>{
   assert(!isIntent('constructor'))
 })
 
+test('the two requests on the homepage lead to opposite doors even after visiting the dials',()=>{
+  assert.equal(intent('Go to The First Step',{room:'Shadow',frames:[]}), 'go_step')
+  assert.equal(intent('Show me the first steps.',{room:'The First Step',frames:[]}), 'show_first_steps')
+})
+
 test('a request about listeners in an unrelated photo cannot trigger the alarm tape',()=>{
   let message
   const tour=visit({catalog:{snapshot:()=>({carried:'AS11-36-5396'})},display:text=>message=text})
