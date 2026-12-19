@@ -40,7 +40,7 @@
 <div id="guide-pin" hidden aria-hidden="true"><span></span><b></b></div>
 <section id="companion" hidden aria-label="Museum guide">
   <div id="journey"><span id="where"></span><span id="bearing" aria-hidden="true">↑</span><span id="distance"></span>
-    <button type="button" id="guide-mode">Walk with me</button>
+    <button type="button" id="guide-mode">Auto-walk on</button>
     <button type="button" id="interrupt" aria-keyshortcuts="X">Stop</button>
     <button type="button" id="guide-end">End</button></div>
   <div id="guide-answer" role="status"></div>
@@ -48,14 +48,28 @@
   <form id="guide-ask">
     <input id="guide-query" aria-label="Ask the guide" enterkeyhint="send" maxlength="200" autocomplete="off" placeholder="Show me photographs of the team" required>
     <button type="submit">Ask</button>
+    <button type="button" id="radio-menu" aria-controls="guide-radio" aria-expanded="false">Radio</button>
     <span id="voice-time" role="timer" aria-label="Voice time remaining" hidden></span>
     <button type="button" id="guide-mic" hidden>Voice</button>
   </form>
+  <section id="guide-radio" aria-label="Radio recordings" hidden>
+    <div><span>Listen here</span><button id="room-sound" type="button" aria-pressed="true">Room radio on</button></div>
+    <div class="guide-cuts">
+      <button type="button" data-tape="request">1202 alarm <small>2.56 s</small></button>
+      <button type="button" data-tape="reply">Houston’s reply <small>2.24 s</small></button>
+      <button type="button" data-tape="earth">Earth in the window <small>2.94 s</small></button>
+      <button type="button" data-tape="echo">Possible relay <small>2.98 s</small></button>
+    </div>
+  </section>
   <form id="consent" hidden>
-    <p>Voice starts one paid visit of up to five minutes. OpenAI receives microphone audio, room and exhibit names, directions, distance left, recent frame numbers and guide results. No camera or screen capture. End disconnects.</p>
+    <p id="trace-notice" hidden>This local test saves the conversation transcript, guide decisions, room changes and playback events on this computer. It does not save audio.</p>
+    <p><strong id="voice-invite">Talk with the AI guide for up to five minutes.</strong> OpenAI receives your microphone audio, recent conversation and exhibit details, including directions, distances, frame numbers and results. Your camera stays off. Choose End to disconnect.</p>
     <p>OpenAI may retain data for abuse monitoring for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">Data controls</a></p>
-    <input id="access-code" type="password" autocomplete="off" aria-label="Private access code" placeholder="Access code" maxlength="64" required>
-    <button type="submit">Start voice</button>
+    <label class="guide-speaker">Guide voice
+      <select id="guide-speaker"><option value="gleam">Gleam</option><option value="delta">Delta</option></select>
+    </label>
+    <div class="access"><input id="access-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Access code" placeholder="Access code" maxlength="64" required>
+    <button type="submit">Start voice</button></div>
   </form>
 </section>
 <script type="module" src="./walk.js"></script>

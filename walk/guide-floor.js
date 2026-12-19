@@ -86,15 +86,37 @@ function incoming(ctx,remote) {
   }
 }
 
-export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory}) {
+export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory,radio}) {
   let active = false, mic = null, remote = null, voice = null, muted = false
   let current = null, last = null, state = 'idle', cue = null, cut = null
   let speaking = false, closed = false, quietFrom = null, lastSample = 0, micAfter = 0
   let film = null, filmTicket = 0
+  let radioOn = true, duckUntil = 0
+
+  // The continuous programme is already normalised per cut. Keep it audible
+  // between turns, lower under an open mic and lower again during narration.
+  // Only an explicit tape request takes exclusive use of the speakers.
+  function mixRadio() {
+    if (!radio) return
+    if (speaking && !closed) duckUntil = ctx.currentTime + .28
+    const gain = ctx.currentTime < duckUntil ? .09 : mic || remote ? .32 : .62
+    radio.level(!active ? 1 : !radioOn || current ? 0 : gain)
+  }
+  function background(enabled) {
+    if (!active || !radio || typeof enabled !== 'boolean') return false
+    radioOn = enabled
+    mixRadio()
+    const status = snapshot()
+    record('guide-radio',status)
+    return status.background
+  }
 
   function snapshot() {
+    const background = radioOn && !!radio?.enabled()
     return {
       active, owner:!active ? 'walk' : current?.node ? 'archive' : 'guide',
+      background, broadcast:background ? radio.stats.broadcast : null,
+      radioLevel:background ? radio.stats.level : 0,
       state, cue, cut:cut?.id??null, channel:cut?.channel??null, start:cut?.start??null,
       duration:cut?.duration??null, uncertainty:cut ? 2.5 : null, line:cut?.line??null,
       mic:!!mic?.enabled, muted, speaking:speaking && !closed, film
@@ -117,6 +139,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     interrupt()
     holdComparisons(ctx,true)
     audio?.guide(true)
+    mixRadio()
     // The longest outgoing exhibit fade lasts 82 ms.
     micAfter = ctx.currentTime + .09
   }
@@ -139,6 +162,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
       remote = nextRemote
       quietFrom = null
     }
+    mixRadio()
     return true
   }
   function hush() {
@@ -165,10 +189,14 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
         memory?.save()
       }
       describe('')
-      hush()
+      // The gate was closed before playback. Credit quiet samples collected
+      // during the tape so an immediate follow-up can open it again.
+      if (quietFrom !== null && now-lastSample <= voiceGap && now-quietFrom >= voiceGap)
+        closed = false
       micAfter = now + .09
       capture()
     }
+    mixRadio()
     job.resolve(report(next))
   }
   function announce(job) {
@@ -216,6 +244,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     const t = ctx.currentTime
     capture()
     speaking = voice?.speaking()??false
+    mixRadio()
     // A long render stall or a suspended tab cannot certify a quiet gap.
     if (speaking || t-lastSample > voiceGap) quietFrom = null
     if (!speaking) quietFrom ??= t
@@ -263,6 +292,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     return new Promise(resolve=>{
       const job = current = {resolve,cue,cut,controller:new AbortController()}
       job.deadline = setTimeout(()=>{if (current === job) finish('unavailable')},10000)
+      mixRadio()
       report('loading')
       void prepare(job)
     })
@@ -275,27 +305,36 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     film = result
     return result
   }
-  function stop() {
+  function stop(hushVoice=true) {
     if (!active) return
-    hush()
+    if (hushVoice) hush()
     finish('interrupted')
     filmTicket++
     bench.releaseGuide()
     film = null
   }
+  // A failed or expired voice connection can return to the same typed walk.
+  // Keep the visitor's radio choice and last confirmed tape until End.
+  function disconnect() {
+    voice?.close()
+    mic?.stop()
+    voice = remote = mic = quietFrom = null
+    muted = speaking = closed = false
+    duckUntil = 0
+    mixRadio()
+  }
   function leave() {
     if (!active) return
     stop()
     active = false
-    voice?.close()
-    mic?.stop()
-    voice = remote = mic = film = last = cue = cut = null
-    muted = speaking = closed = false
+    radioOn = true
+    disconnect()
+    film = last = cue = cut = null
     state = 'idle'
     audio?.guide(false)
     holdComparisons(ctx,false)
   }
-  return {enter,connect,listen,project,stop,hush,leave,update,snapshot,
+  return {enter,connect,disconnect,listen,project,stop,hush,leave,update,snapshot,background,
     get active(){return active},
     mute(value){muted = !!value;capture()},
     rendered(){if (active) bench.rendered()}

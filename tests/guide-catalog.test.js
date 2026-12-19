@@ -22,11 +22,43 @@ test('guided groups rank only their eligible catalogue entries using the publish
     const {seats}=selectPrints(kind,book,rows)
     assert.deepEqual(seats.map(i=>rows[i].frame),frames)
   }
-  for(const text of ['team','no people','Michael Collins','rover','constructor'])
+  assert.deepEqual(selectPrints('team',book,rows).seats.map(i=>rows[i].frame),[crew[0],houston[1],houston[0]])
+  for(const text of ['no people','Michael Collins','rover','constructor'])
     assert.equal(selectPrints(text,book,rows),null)
   const sparse=rows.slice()
   sparse[at(houston[0])]=null
   assert.deepEqual(selectPrints('houston',book,sparse).seats.map(i=>rows[i].frame),houston.slice(1))
+})
+
+test('first steps retrieves three distinct details without claiming the instant of first contact',()=>{
+  const rank=term=>{
+    const answer=book.ask(book.find(term))
+    while(answer.consult());
+    return rows[book.choose(answer.p,answer.feeling,1)[0]].frame
+  }
+  // The phrase alone retrieves a rendezvous photo. The ladder alone
+  // retrieves a commemorative plaque rather than a person descending.
+  assert.equal(rank('first step'),'AS11-44-6629')
+  assert.equal(rank('ladder'),'AS11-40-5897')
+  const result=selectPrints('first_steps',book,rows)
+  const frames=result.seats.map(i=>rows[i].frame)
+  assert.deepEqual(frames,['AS11-40-5866','AS11-40-5878','AS11-40-5880'])
+  assert.deepEqual(frames,['astronaut ladder','footprint','boot'].map(rank))
+  assert.deepEqual(result.roles,['Ladder','Boot print','Boot'])
+  assert.match(result.note,/separate exposures/i)
+  assert.match(result.note,/none shows Armstrong’s first step/i)
+})
+
+test('first steps reranks within each reviewed set and fails closed if a detail is missing',()=>{
+  const sparse=rows.slice()
+  sparse[at('AS11-40-5866')]=null
+  sparse[at('AS11-40-5878')]=null
+  const result=selectPrints('first_steps',book,sparse)
+  assert.deepEqual(result.seats.map(i=>sparse[i].frame),['AS11-40-5867','AS11-40-5877','AS11-40-5880'])
+  sparse[at('AS11-40-5880')]=null
+  assert.equal(selectPrints('first_steps',book,sparse),null)
+  const incomplete={...book,find:q=>book.find(q==='astronaut ladder'?'ladder':q)}
+  assert.equal(selectPrints('first_steps',incomplete,rows),null)
 })
 
 function study(){

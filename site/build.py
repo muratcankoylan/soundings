@@ -4,6 +4,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 import json
+import os
 import re
 
 from paper import render
@@ -55,7 +56,44 @@ def wall_map(report):
     </div>'''
 
 
+def voice_origin():
+    origin = os.environ.get('SOUNDINGS_VOICE_ORIGIN', '')
+    if not origin:
+        return ''
+    # Accept only a canonical origin. A URL parser may silently drop controls,
+    # normalize hostnames, or accept credentials and ports in the authority.
+    host = origin.removeprefix('https://')
+    labels = host.split('.')
+    if (host == origin or len(host) > 253 or len(labels) < 2 or labels[-1] == 'localhost'
+            or not re.fullmatch('[a-z]{2,63}', labels[-1])
+            or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in labels)):
+        raise ValueError('SOUNDINGS_VOICE_ORIGIN must be an HTTPS origin like https://voice.example.org')
+    return origin
+
+
+def add_voice(assets, origin):
+    if not origin:
+        return
+    page = assets['museum/index.html']
+    if page.count(b'<head>') != 1 or b'voice-pilot' in page:
+        raise ValueError('Review the museum voice configuration')
+    guide = ROOT / 'guide-server'
+    sdk = guide / 'node_modules/openai'
+    pin = json.loads((guide / 'package-lock.json').read_bytes())['packages']['node_modules/openai']['version']
+    if json.loads((sdk / 'package.json').read_bytes())['version'] != pin:
+        raise ValueError('Run npm ci --ignore-scripts in guide-server to install the pinned SDK')
+    # Share the loopback server's allowlist. No other server files go to Pages.
+    for name in json.loads((guide / 'sdk.json').read_bytes()):
+        if not re.fullmatch(r'(?:[a-z0-9-]+/)+[a-z0-9-]+\.mjs', name):
+            raise ValueError('Invalid browser SDK path')
+        assets['museum/sdk/' + name] = (sdk / name).read_bytes()
+    assets['museum/sdk/LICENSE'] = (sdk / 'LICENSE').read_bytes()
+    meta = f'<meta name="voice-pilot" content="{origin}">'.encode('ascii')
+    assets['museum/index.html'] = page.replace(b'<head>', b'<head>' + meta)
+
+
 def files():
+    origin = voice_origin()
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'listening.js', 'lunar.js', 'style.css', 'figures.js',
                  'film.js', 'film.css', 'projection.js', 'research.vtt', 'dialogue.vtt', 'bands.json', 'layout.json']:
@@ -83,6 +121,7 @@ def files():
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
+    add_voice(result, origin)
     rows = json.loads(result['museum/plates.json'])['rows']
     points = json.loads((SITE/'projection.json').read_bytes())
     if len(points) != 1361 or [p[0] for p in points] != [row['frame'] for row in rows]:

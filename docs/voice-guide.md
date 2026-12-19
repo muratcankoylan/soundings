@@ -1,6 +1,8 @@
 # Walking through Soundings with a voice
 
-Design and implementation plan · 18 December 2026 · [v0.5.0, 70679d1](https://github.com/muratcankoylan/soundings/tree/70679d1cb24bb69fb267eaabbfc364435b12378f)
+[Current guide and results](voice-harness.md) · [Run the guide](../guide-server/README.md)
+
+Original design proposal · 18 December 2026 · [v0.5.0, 70679d1](https://github.com/muratcankoylan/soundings/tree/70679d1cb24bb69fb267eaabbfc364435b12378f)
 
 **The first thing I want to try is following a photograph through the museum.** You pick out a face in a picture from Houston. The guide helps you find the same photograph on another wall. A question about what someone heard takes you to a tape and then to the desks where you can listen for yourself.
 

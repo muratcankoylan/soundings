@@ -4,18 +4,22 @@ import {createFloor} from '../walk/guide-floor.js'
 import {filmBench} from '../walk/print.js'
 import {audio as comparisons} from '../walk/lab/audio.js'
 import {missionIndex} from '../walk/mission.js'
+import {broadcast} from '../walk/radio.js'
+import {script} from '../walk/script.js'
+import {history} from '../walk/programme.js'
 
 const flush = ()=>new Promise(resolve=>setImmediate(resolve))
 const track = ()=>({kind:'audio',enabled:true,stop(){this.readyState='ended'}})
 const samples = new Float32Array([.4,-.1,.06])
 function fixture(t,options={}) {
   const starts=[], heard=[], notes=[], gains=[], reads=[], receipts=[], room=[]
-  const connect=()=>({connect(){},disconnect(){this.closed=true}})
+  const connect=()=>({connect(next){this.next=next},disconnect(){this.closed=true}})
   const ctx={
     currentTime:0,state:'running',sampleRate:48000,destination:{},volume:0,
     createGain(){
       const gain={value:0,ramps:[],cancelScheduledValues(){},
         setValueAtTime(x){this.value=x},
+        setTargetAtTime(x){this.value=x},
         linearRampToValueAtTime(x,at){this.value=x;this.ramps.push([x,at])}}
       gains.push(gain)
       return {...connect(),gain}
@@ -30,6 +34,7 @@ function fixture(t,options={}) {
       return connect()
     },
     async decodeAudioData(duration) {
+      if (duration.byteLength) duration=duration.seconds
       return {numberOfChannels:1,duration:duration+.1,getChannelData:()=>samples}
     }
   }
@@ -53,12 +58,167 @@ function fixture(t,options={}) {
   const tick=time=>{ctx.currentTime=time;floor.update()}
   const lab=comparisons()
   lab.init(ctx)
+  options.radio?.init(ctx)
   floor.enter()
   if (options.voice) floor.connect(mic,remote)
   t.after(()=>floor.leave())
   tick(.11)
   return {ctx,floor,lab,tick,mic,remote,starts,heard,gains,reads,notes,receipts,room}
 }
+
+// From the checked shuttle boundary onward this exercises the real programme,
+// player, signal routing and cancellation path with a controllable audio clock.
+function programme(enabled=()=>true) {
+  let pending
+  const head={
+    async seek(code,start) {
+      const r=script.find(r=>r.channel.startsWith(code+' ') && r.start===start)
+      return this.current={id:r.id,desk:r.channel,start,clipSeconds:r.duration,playable:true,retained:true}
+    },
+    async open() {
+      pending=new AbortController()
+      const record=this.current
+      const rights={record:record.id,channel:record.desk,playable:true,uncertainty:2.5}
+      return {record,signal:pending.signal,rights,bytes:{byteLength:1,seconds:record.clipSeconds}}
+    },
+    stop(){pending?.abort()}
+  }
+  return broadcast({head,enabled,allow:()=>true,memory:history(null),links:{},listening:{},
+    wings:{bank:{stats:{}},clock:{stats:{}}},show(){},record(){},describe(){},
+    read:async()=>{throw Error('Only the reviewed cuts are available')}})
+}
+
+test('a typed guide keeps the radio, respects visitor settings and resets its own switch on End',async t=>{
+  let allowed=false
+  const radio=programme(()=>allowed)
+  const {floor,tick,starts,ctx}=fixture(t,{radio})
+  tick(1.2)
+  assert.equal(floor.background(true),false)
+  radio.update()
+  assert.equal(radio.stats.pending,null)
+  allowed=true
+  radio.update()
+  await flush()
+  const {id,chapter,channel}=script[0]
+  assert.deepEqual(floor.snapshot().broadcast,{id,channel,title:chapter})
+  const mix=starts[0].node.next.next.next
+  assert.equal(mix.next,ctx.destination)
+  assert.ok(mix.gain.value>0 && mix.gain.value<1)
+  assert.equal(mix.gain.value,floor.snapshot().radioLevel)
+  tick(1.5)
+  assert.equal(floor.background(false),false)
+  assert.equal(mix.gain.value,0)
+  assert.equal(floor.snapshot().broadcast,null)
+  assert.ok(starts[0].node.stopAt<=1.51)
+  tick(4)
+  radio.update()
+  assert.equal(radio.stats.pending,null)
+  assert.equal(floor.background(true),true)
+  tick(4.5)
+  radio.update()
+  assert.ok(radio.stats.pending)
+  floor.background(false)
+  await flush()
+  assert.equal(starts.length,1)
+  floor.leave()
+  assert.equal(mix.gain.value,1)
+  floor.enter()
+  assert.equal(floor.snapshot().background,true)
+})
+
+test('Live ducks radio under speech, navigation preserves the answer, a requested tape plays alone',async t=>{
+  const radio=programme()
+  const {floor,tick,ctx,starts,gains,mic}=fixture(t,{voice:true,radio})
+  tick(1.2)
+  radio.update()
+  await flush()
+  const mix=starts[0].node.next.next.next.gain, voice=gains[2]
+  const bed=mix.value
+  assert.equal(floor.snapshot().broadcast.id,script[0].id)
+  assert.ok(bed>0 && bed<1)
+  ctx.volume=.08
+  tick(1.3)
+  floor.stop(false)
+  assert.equal(voice.value,1)
+  assert.ok(mix.value>0 && mix.value<bed)
+  assert.equal(mic.enabled,true)
+  ctx.volume=0
+  tick(1.44)
+  assert.ok(mix.value<bed)
+  tick(1.55)
+  tick(1.68)
+  assert.equal(mix.value,bed)
+  const tape=floor.listen('reply')
+  assert.equal(mix.value,0)
+  assert.equal(floor.snapshot().broadcast,null)
+  await flush()
+  tick(1.71)
+  assert.equal(floor.snapshot().owner,'archive')
+  assert.equal((await tape).state,'started')
+  assert.ok(starts[0].node.stopAt<starts[1].at)
+  assert.equal(mic.enabled,false)
+  for(let i=18;i<=39;i++) {
+    tick(i/10)
+    radio.update()
+    assert.equal(radio.stats.pending,null)
+  }
+  tick(3.95)
+  starts[1].node.onended()
+  assert.equal(mix.value,bed)
+  ctx.volume=.08
+  tick(4.05)
+  assert.equal(voice.value,1)
+  assert.equal(mic.enabled,true)
+  tick(4.35)
+  radio.update()
+  await flush()
+  assert.ok(floor.snapshot().broadcast)
+  assert.ok(mix.value>0 && mix.value<bed)
+})
+
+test('radio recovers from an unavailable or interrupted cut and never overrides an explicit off',async t=>{
+  const radio=programme()
+  const {floor,ctx}=fixture(t,{radio})
+  ctx.decodeAudioData=async()=>{throw Error('decode failed')}
+  assert.equal((await floor.listen('earth')).state,'unavailable')
+  assert.ok(radio.stats.level>0)
+  const pending=floor.listen('request')
+  assert.equal(radio.stats.level,0)
+  floor.stop()
+  assert.equal((await pending).state,'interrupted')
+  assert.ok(radio.stats.level>0)
+  floor.background(false)
+  assert.equal((await floor.listen('reply')).state,'unavailable')
+  assert.equal(radio.stats.level,0)
+})
+
+test('disconnecting voice preserves the typed walk, radio choice and last confirmed recording',async t=>{
+  const radio=programme()
+  const {floor,tick,room,remote,mic}=fixture(t,{radio,voice:true})
+  floor.background(false)
+  const tape=floor.listen('request')
+  await flush()
+  tick(.25)
+  tick(.36)
+  tick(.4)
+  assert.equal(floor.snapshot().owner,'archive')
+  assert.equal((await tape).state,'started')
+  floor.stop()
+  floor.disconnect()
+  assert.equal(mic.readyState,'ended')
+  assert.equal(remote.readyState,'ended')
+  assert.equal(floor.active,true)
+  assert.deepEqual(room,['stop',true])
+  assert.equal(floor.snapshot().background,false)
+  assert.equal(radio.stats.level,0)
+  tick(.6)
+  const replay=floor.listen('again')
+  await flush()
+  tick(.67)
+  assert.equal((await replay).cue,'request')
+  floor.leave()
+  assert.equal(radio.stats.level,1)
+})
 
 test('original request and reply have separate clocks, captions and terminal receipts',async t=>{
   const {floor,tick,heard,notes,receipts,starts,reads,lab,room}=fixture(t)

@@ -8,11 +8,15 @@ const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const opening=/^(?:(?:please|can|could|you|show|find|bring|give|me|us|i|want|would|like|to|see|look|looking|for|where|is|are|there|do|have|any|some|something|anything|with|about|a|an|the|my) |(?:pictures?|photos?|photographs?|images?|prints?) of )+/
 const small=new Set('a an the of in on at with and or to for from by my your his her their our its it is are was were be this that these those there here me you i we they us he she some any please'.split(' '))
 
-function unpack(buffer){
+export function wordTableHeader(buffer){
   const view=new DataView(buffer)
   if(view.getUint32(0)!==0x574f5244)throw Error('Expected a word table')
-  const start=8+view.getUint32(4,true),kinds={int8:Int8Array,uint8:Uint8Array,uint16:Uint16Array,float32:Float32Array}
-  const head=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,start-8)))
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,view.getUint32(4,true))))
+}
+
+function unpack(buffer){
+  const head=wordTableHeader(buffer)
+  const start=8+new DataView(buffer).getUint32(4,true),kinds={int8:Int8Array,uint8:Uint8Array,uint16:Uint16Array,float32:Float32Array}
   const arrays=Object.fromEntries(Object.entries(head.arrays).map(([name,[kind,offset,shape]])=>
     [name,new kinds[kind](buffer,start+offset,shape.reduce((a,b)=>a*b,1))]))
   return {head,...arrays}
@@ -57,6 +61,23 @@ export function lexicon(buffer){
     if(!parts.length)return {text:asked,heard:asked,parts}
     // Show the visitor what was understood, and nothing that was not.
     return {text:parts.map(p=>p.word).join(' '),heard:lost?parts.map(title).join(', '):heard.join(' '),parts}
+  }
+
+  // A guide can rank only records that support every requested subject.
+  // Names have explicit rows. A pixel colour can narrow a catalogue search
+  // but can't establish what object has that colour.
+  function supports(query,i){
+    let subject=false
+    for(const {word,rows} of query.parts){
+      if(Object.hasOwn(head.colours,word)){
+        if(t.colour[head.colours[word]*N+i]<128)return false
+      }else{
+        const listed=rows?rows.includes(i):head.said[word]?.includes(t.title[i])
+        if(!listed)return false
+        subject=true
+      }
+    }
+    return subject
   }
 
   // A colour was measured from the pixels. Any other word gets two opinions,
@@ -208,5 +229,5 @@ export function lexicon(buffer){
     for(let i=0;i<WALL;i++)if(p[i]>0&&(best<0||p[i]>p[best]))best=i
     return best
   }
-  return {find,ask,choose,closest,near:t.near,weight:t.weight,size:words.length}
+  return {find,supports,ask,choose,closest,near:t.near,weight:t.weight,size:words.length}
 }

@@ -19,7 +19,7 @@ export function flock({places,rows,book,edge,reduced=false}){
   const make=(n=1)=>new Float32Array(N*n)
   const at=make(3),speed=make(3),home=make(3),wall=make(3),face=make(3),chance=make(4)
   const gone=make(),level=make().fill(1),belief=make(),next=make(),due=make(),start=make(),lean=make(),roll=make(),bow=make().fill(-9)
-  const width=make(),height=make(),seat=new Int16Array(N).fill(-1),arrived=new Uint8Array(N)
+  const width=make(),height=make(),scale=make().fill(1),seat=new Int16Array(N).fill(-1),arrived=new Uint8Array(N)
   let seed=1969
   for(let i=0;i<N;i++){
     const q=places[i],a=rows[i].w/rows[i].h
@@ -34,13 +34,51 @@ export function flock({places,rows,book,edge,reduced=false}){
 
   const inside=(x,z,margin)=>clamp(x,edge(-1,z)+margin,edge(1,z)-margin)
   const place=(k,d,yaw)=>{
-    // Three guided prints fit in one column on a phone. The centre stays in
-    // place when a comparison replaces just its companion.
-    const column=tall&&word?.belief.seats
     const [a,b]=(tall?narrow:wide)[k]
-    const turn=column?yaw:yaw+a*YAW
-    const lift=column ? .14+.32*(k===0?0:k===1&&column.length===3?1:-1) : b*PITCH+.03
+    const turn=yaw+a*YAW,lift=b*PITCH+.03
     return [Math.sin(turn)*Math.cos(lift)*d,Math.sin(lift)*d,-Math.cos(turn)*Math.cos(lift)*d]
+  }
+  // Freeze the bearing once the prints can be looked at in turn. The
+  // delivery point continues to track a sidestep or a change in eye height.
+  function arrange(){
+    const seats=word.belief.seats
+    if(!word.framed){
+      word.yaw=Math.atan2(gaze[0],-gaze[2])
+      word.pitch=clamp(Math.asin(clamp(gaze[1],-1,1)),-1.08,1.08)
+    }
+    const sin=Math.sin(word.yaw),cos=Math.cos(word.yaw)
+    const directions=seats.map((_,k)=>{
+      // The primary print stays centred. On a phone put two companions
+      // above and below it, or a single companion below.
+      const row=k===0?0:k===1&&seats.length===3?1:-1
+      const pitch=word.pitch+(tall ? .14+.32*row : .03)
+      const turn=tall?0:wide[k][0]*YAW
+      const front=Math.cos(pitch)*Math.cos(turn),right=Math.sin(turn)
+      return [front*sin+right*cos,Math.sin(pitch)*Math.cos(turn),right*sin-front*cos]
+    })
+    // A full-size fan can intersect the case when facing a print close up.
+    // Bring the whole set nearer at the same angular size, down to arm's reach.
+    const radius=tall?1.5:1.15
+    let d=radius
+    const clear=([x,y,z])=>{
+      const X=eye[0]+x*d,Z=eye[2]+z*d
+      return eye[1]+y*d>.34&&Z>END&&(Z<-.48||Math.abs(X)<1.25)&&X===inside(X,Z,.29)
+    }
+    while(d>.80&&!directions.every(clear))d=Math.max(.80,d-.025)
+    word.scale=d/radius
+    word.targets=directions.map(([x,y,z],k)=>{
+      const Z=Math.max(END,eye[2]+z*d)
+      const point=[inside(eye[0]+x*d,Z,.24),Math.max(.34,eye[1]+y*d),Z]
+      // On final approach use a moving reference frame. Otherwise the
+      // damped spring lags a walking visitor by nearly a metre. Leave large
+      // jumps (e.g. rotating a phone) to the normal flight and avoidance.
+      const previous=word.targets?.[k],o=3*seats[k]
+      if(!reduced&&previous&&Math.hypot(point[0]-previous[0],point[1]-previous[1],point[2]-previous[2])<.24){
+        const follow=ease((3-Math.hypot(at[o]-eye[0],at[o+1]-eye[1],at[o+2]-eye[2]))/1.5)
+        for(let j=0;j<3;j++)at[o+j]+=follow*(point[j]-previous[j])
+      }
+      return point
+    })
   }
   const fits=p=>word.belief.feeling&&p<SURE?1.3+.6*(1-p):1.15+1.53*(1-Math.max(MAYBE,p))
   // Face the way the visitor faces. Turn only as far as the walls require.
@@ -94,10 +132,14 @@ export function flock({places,rows,book,edge,reduced=false}){
     if(answer.seats){
       seat.fill(-1);start.fill(clock);belief.fill(0)
       answer.seats.forEach((row,k)=>{seat[row]=k})
-      if(replace&&answer.seats[0]===prior.belief.seats[0]){
-        word.eye=prior.eye
+      // Preserve a shared anchor while studying its companion. If the
+      // visitor turned away, bring a fresh request into the new view.
+      if(replace&&prior.framed&&answer.seats[0]===prior.belief.seats[0]&&
+          Math.cos(Math.atan2(gaze[0],-gaze[2])-prior.yaw)>.82&&Math.abs(gaze[1]-Math.sin(prior.pitch))<.5){
+        word.framed=true
         word.yaw=prior.yaw
-      }else word.yaw=aim(Math.atan2(gaze[0],-gaze[2]),3)
+        word.pitch=prior.pitch
+      }
       return
     }
     belief.set(answer.p.subarray(0,N))
@@ -157,7 +199,7 @@ export function flock({places,rows,book,edge,reduced=false}){
     for(let i=0;i<N;i++){
       if(seat[i]<0&&i!==word.lone)continue
       const x=at[i*3]-eye[0],y=at[i*3+1]-eye[1],z=at[i*3+2]-eye[2],d=Math.hypot(x,y,z)
-      const angle=Math.acos(clamp((x*gaze[0]+y*gaze[1]+z*gaze[2])/d,-1,1)),size=.5*width[i]/d
+      const angle=Math.acos(clamp((x*gaze[0]+y*gaze[1]+z*gaze[2])/d,-1,1)),size=.5*width[i]*scale[i]/d
       if(d<3&&angle<size+.07&&angle-size<least){least=angle-size;best=i}
     }
     if(held>=0&&seat[held]<0&&held!==word.lone)held=-1
@@ -183,6 +225,8 @@ export function flock({places,rows,book,edge,reduced=false}){
       }
       else if(going)gone[i]=Math.max(0,gone[i]-dt/1.3)
       const f=ease(gone[i]),p=belief[i]
+      if(guided&&seated)scale[i]=mix(1,word.scale,reduced?1:f)
+      else if(scale[i]!==1)scale[i]=reduced||scale[i]>.999?1:mix(scale[i],1,dt*7)
       const hx=home[o],hy=home[o+1],hz=home[o+2],nx=wall[o],nz=wall[o+2]
       let x=hx,y=hy,z=hz,k=3.2,c=3.4,top=3.4,light=1,calm=1,shakeX=0,shakeY=0
       // Last stretch home is straight into the slide.
@@ -219,12 +263,16 @@ export function flock({places,rows,book,edge,reduced=false}){
             hold=f*ease((u-.3)/1.5)*(1-ease((u-6.2)/1.1));d=FARTHEST+.35*(1-ease((u-.8)/2));pull=.25
           }
           if(!guided&&i===held)d-=.07
-          if(guided){d=tall?1.5:1.15;pull=1}
+          if(guided)pull=1
           else if(word.belief.feeling&&p<SURE)d+=.06*Math.sin(t*.9+chance[r]*6.3)
           else d+=.15*q*Math.sin(t*(1.9+.6*chance[r])+chance[r+1]*6.3)
-          const spot=place(alone?0:seat[i],d,word.yaw)
-          let sx=word.eye[0]+spot[0],sy=word.eye[1]+spot[1],sz=clamp(word.eye[2]+spot[2],END+.2,-.95)
-          sx=inside(sx,sz,.34);sy=clamp(sy,.42,3.7)
+          let sx,sy,sz
+          if(guided)[sx,sy,sz]=word.targets[seat[i]]
+          else{
+            const spot=place(alone?0:seat[i],d,word.yaw)
+            sz=clamp(word.eye[2]+spot[2],END+.2,-.95)
+            sx=inside(word.eye[0]+spot[0],sz,.34);sy=clamp(word.eye[1]+spot[1],.42,3.7)
+          }
           if(doubt&&!reduced){
             const burst=Math.max(0,Math.sin(t*1.15+chance[r+2]*6.3))**2*(alone?1:q)
             shakeX=(Math.sin(t*23+chance[r]*9)+.6*Math.sin(t*37))*burst;shakeY=Math.sin(t*27+chance[r+1]*9)*burst
@@ -325,12 +373,20 @@ export function flock({places,rows,book,edge,reduced=false}){
       let change=0
       for(let k=0;k<3;k++){change+=Math.abs(last[k]-eye[k])+Math.abs(last[k+3]-gaze[k]);last[k]=eye[k];last[k+3]=gaze[k]}
       if(change>.002)stirred=clock
-      // Walking away ends the conversation. So does two minutes without moving.
-      if(Math.hypot(eye[0]-word.eye[0],eye[2]-word.eye[2])>LEAVE||eye[2]>.1||clock-stirred>120)rest()
+      // A distant print can spend four seconds in flight. Extend the
+      // walk-away radius only during delivery and never through the doorway.
+      const leaving=Math.hypot(eye[0]-word.eye[0],eye[2]-word.eye[2])>LEAVE
+      const inFlight=word.belief.seats&&!word.framed&&clock-word.asked<5
+      if((leaving&&!inFlight)||eye[2]>.1||clock-stirred>120)rest()
+      else if(word.belief.seats){
+        if(leaving)word.eye=eye.slice()
+        arrange()
+      }
     }
     const n=Math.max(1,Math.ceil(dt*45))
     let busy=false
     for(let i=0;i<n;i++){if(word)think();busy=advance(dt/n)}
+    if(word?.belief.seats?.every(i=>arrived[i]))word.framed=true
     look(turning)
     if(!busy)idle=true
     return true
@@ -342,7 +398,7 @@ export function flock({places,rows,book,edge,reduced=false}){
       const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l
       const m=Math.hypot(nz,nx)||1,rx=nz/m,rz=-nx/m
       const ux=ny*rz,uy=nz*rx-nx*rz,uz=-ny*rx
-      const c=Math.cos(roll[i])*.5,s=Math.sin(roll[i])*.5,w=width[i],h=height[i]
+      const c=Math.cos(roll[i])*.5,s=Math.sin(roll[i])*.5,w=width[i]*scale[i],h=height[i]*scale[i]
       const ax=(rx*c+ux*s)*w,ay=uy*s*w,az=(rz*c+uz*s)*w,bx=(ux*c-rx*s)*h,by=uy*c*h,bz=(uz*c-rz*s)*h
       for(let n=0;n<4;n++){
         const a=n===1||n===2?1:-1,b=n>1?1:-1,v=(i*4+n)*3

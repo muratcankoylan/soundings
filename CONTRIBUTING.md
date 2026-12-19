@@ -16,6 +16,20 @@ Open [the listening room](http://127.0.0.1:8077/demo/). Walk forward through bot
 
 The [demo](demo/README.md) shares movement, proximity and level logic with the [museum](ARCHITECTURE.md). Keep fixtures generated locally. If a change needs a new browser asset, add its path to the explicit list in [serve.js](serve.js) and test the route alongside a refused request.
 
+## Change the guide
+
+Run these offline checks from the repository root after installing the main dependencies.
+
+```sh
+npm ci --ignore-scripts --prefix guide-server
+npm test --prefix guide-server
+python3 -B -m unittest -v test_voice_build
+```
+
+A new control needs a [named intent](walk/guide-intent.js), a browser handler and a test for what happens when the visitor moves or changes their mind. Add it to [Decisions](guide-server/decisions.js) only if one turn and the control state are enough to identify it. Test a mention or a quotation alongside the direct request. See [the voice harness](docs/voice-harness.md) and [browser checks](guide-server/README.md#reproduce-the-checks).
+
+Use invented dialogue and example IDs in fixtures. Keep access codes, microphone recordings, visit ledgers and local traces outside the repository. When reporting a missed action, include the room, the expected action and the browser outcome. Omit credentials and personal details.
+
 ## Check a numerical change
 
 [The pair counter](coverage_pairs.py) uses only the Python standard library. For all public Python tests, use Python 3.11 or 3.12 and the pinned NumPy version.

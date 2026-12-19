@@ -5,11 +5,11 @@ import {randomBytes} from 'node:crypto'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import OpenAI from 'openai'
+import {localTraces} from './trace.js'
 import {pilot,allowance} from './pilot.js'
 
 const here=fileURLToPath(new URL('.',import.meta.url))
-const sdk=new Set(['live/webrtc','lib/live/webrtc','lib/webrtc/connection','lib/webrtc/data-channel',
-  'lib/webrtc/errors','lib/webrtc/subscriptions','core/error','internal/errors'].map(p=>'/sdk/'+p+'.mjs'))
+const sdk=new Set(JSON.parse(readFileSync(join(here,'sdk.json'),'utf8')).map(p=>'/sdk/'+p))
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',mjs:'application/javascript',
   webm:'video/webm',mp4:'video/mp4',mp3:'audio/mpeg',json:'application/json',svg:'image/svg+xml',
   jpg:'image/jpeg',png:'image/png',woff2:'font/woff2',vtt:'text/vtt'}
@@ -36,7 +36,8 @@ export function serve({port=8079,site=resolve(here,'../_site'),service}){
       res.setHeader('X-Content-Type-Options','nosniff')
       res.setHeader('Cache-Control','no-store')
       if(service&&file===join(base,'museum/index.html')){
-        return res.end(readFileSync(file,'utf8').replace('<head>','<head><meta name="voice-pilot" content="loopback">'))
+        const test=service.testing?'<meta name="soundings-test-trace" content="local">':''
+        return res.end(readFileSync(file,'utf8').replace('<head>','<head><meta name="voice-pilot" content="loopback">'+test))
       }
       const {size}=statSync(file)
       const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
@@ -69,8 +70,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(process.env.SOUNDINGS_VISITS){
     const code=randomBytes(6).toString('hex')
     const client=new OpenAI({maxRetries:0,baseURL:'https://api.openai.com/v1',logLevel:'off'})
-    const reserve=allowance(resolve(here,'.visits'),Number(process.env.SOUNDINGS_VISITS))
-    service=pilot({client,reserve,code})
+    // An operator may assign an independently prepaid local test batch.
+    const batch=process.env.SOUNDINGS_TEST_BATCH||''
+    if(batch&&!/^[a-z0-9-]{1,64}$/.test(batch))throw Error('Invalid test batch name')
+    const reserve=allowance(resolve(here,'.visits',batch),Number(process.env.SOUNDINGS_VISITS))
+    const traces=process.env.SOUNDINGS_TRACE_DIR?localTraces(process.env.SOUNDINGS_TRACE_DIR):null
+    service=pilot({client,reserve,code,traces})
     console.log('Private access code (expires when you quit)',code)
   }
   const server=serve({port,service})
