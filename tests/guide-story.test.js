@@ -106,6 +106,21 @@ test('a second request for a detail picks a different exhibit in Shadow',()=>{
   assert.equal(s.target('there'),'prints')
 })
 
+test('an already aligned arrival cannot overwrite an immediate question on the next frame',()=>{
+  let answer,state='idle'
+  const route={lead(){state='moving';return true},face(){return true},snapshot:()=>({state})}
+  const v=visit({route,room:()=>'Shadow',pose:()=>start,display:t=>answer=t,
+    read:()=>({kind:'photo',name:'AS11-40-5903',detail:'Aldrin'}),
+    catalog:{snapshot:()=>empty,stop(){},update(){}},floor:{stop(){}}})
+  v.ask('What am I missing?')
+  v.ask('Take me there')
+  state='arrived'
+  v.after(.016)
+  v.ask('What am I looking at?')
+  v.after(.016)
+  assert.match(answer,/AS11-40-5903/)
+})
+
 test('a question while walking cannot replace the destination, steer or play media',()=>{
   let dest,mode,target,answer
   const route={lead(d,m,p){dest=d;mode=m;target=p;return true},snapshot:()=>({state:'moving'})}

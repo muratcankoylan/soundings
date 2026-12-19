@@ -93,7 +93,12 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
       const target=landmarks[task.point]
       if(target.room===room()){
         thread.indicate(task.point)
-        if(mode==='walk'&&route.face(target)){turning={id:task.point,seq};return}
+        // An aisle stop already faces its exhibit. A no-op turn must
+        // settle now, or its next frame can overwrite a fresh question.
+        if(mode==='walk'&&route.face(target)&&route.snapshot().state==='turning'){
+          turning={id:task.point,seq}
+          return
+        }
         return report(seq,'arrived',thread.place(task.point))
       }
     }
@@ -176,7 +181,7 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
       if(action==='there'||action.startsWith('visit_'))return go(target.stop,null,seq,false,id)
       reset()
       thread.indicate(id)
-      if(mode==='point'||!route.face(target))return answer(thread.place(id))
+      if(mode==='point'||!route.face(target)||route.snapshot().state!=='turning')return answer(thread.place(id))
       turning={id,seq}
       return report(seq,'moving','Turning toward '+target.name+'.')
     }
