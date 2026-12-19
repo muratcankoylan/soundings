@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createAtlas} from '../walk/guide-atlas.js'
+import {relatedPrints} from '../walk/guide-catalog.js'
 
 const load=file=>JSON.parse(readFileSync(new URL('../site/'+file+'.json',import.meta.url)))
 const projection=load('projection')
@@ -96,6 +97,26 @@ test('case partner, nearest photograph and nearest title are independent choices
   }
   assert.equal(atlas.neighbour({...p},'match'),null)
   assert.equal(atlas.neighbour(p,'toString'),null)
+})
+
+test('every comparison lifts exactly the distinct movable source and first-ranked neighbours',()=>{
+  const vault=fixture(),atlas=createAtlas(vault)
+  const counts={2:0,3:0}
+  for(const [i,row] of vault.asked.rows.entries()){
+    const source=atlas.find(row.frame)
+    const result=relatedPrints(atlas,source)
+    const record=gallery.rows[gallery.order[i]]
+    const expected=[...new Set([i,inverse[record.visual[0]],inverse[record.title[0]]])].filter(slot=>slot!==1360)
+    assert.deepEqual(result.seats,expected,row.frame)
+    assert.equal(result.roles.length,expected.length)
+    counts[result.seats.length]++
+  }
+  assert.deepEqual(counts,{2:21,3:1340})
+  const p=atlas.find('5903')
+  assert.deepEqual(relatedPrints(atlas,p).seats.map(i=>projection[i][0]),['AS11-40-5903','AS11-40-5951','AS11-37-5515'])
+  assert.equal(relatedPrints(atlas,{...p}),null)
+  vault.asked.study.atlas.shelves[p.index].image[2]=7
+  assert.equal(relatedPrints(atlas,p),null)
 })
 
 test('a missing study, changed scan, rank or search method never falls back to another comparison',()=>{

@@ -112,9 +112,21 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #voice-time{font:12px Menlo,monospace;color:#ead0ab}
 #consent{border-top:1px solid #c8b68847;font-size:14px}
 #consent a,#start-guide{color:#acdfcd;text-underline-offset:3px}
-#consent #access-code{width:60%}
+#consent p{margin:10px 0;line-height:1.4}
+#consent .guide-speaker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+#guide-speaker{font:inherit;color:#bbead8;background:#101919;border:1px solid #c8b68888;border-radius:3px;min-height:40px;padding:0 12px;min-width:118px}
+#consent strong{display:block;font-weight:500;margin-bottom:6px;color:#f6d7a7}
+#consent .access{display:flex;align-items:center;gap:10px;padding:3px 0}
+#consent #access-code{flex:1;border:1px solid #c8b68888;border-radius:3px;padding:0 9px}
+#consent button{background:#f6cb87;color:#101919;font-weight:600;padding-inline:15px;border-radius:3px}
+#consent button:hover{background:#ffe3b6;color:#101919}
 .escorted :is(#guide,#named,#invite,#dispatch){display:none}
 .escorted #caption{top:max(3.5%,env(safe-area-inset-top));bottom:auto}
+/* Keep the voice caption below the floating prints. The exhibit result
+   remains a status for assistive technology and returns after speech. */
+.asking #companion:has(#voice-line:not([hidden])) #guide-answer{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.asking #voice-line{font-size:16px}
 /* Keep the walking line visible and controls in one place throughout the visit. */
 @media(min-width:1000px){
   #companion{left:max(22px,env(safe-area-inset-left));width:min(520px,44vw);transform:none}
@@ -127,4 +139,20 @@ input{width:18px;height:18px;accent-color:#e4a466}
   #companion button{font-size:13px;min-height:44px}
   #guide-answer,#voice-line{font-size:16px}
   #companion:focus-within{max-height:53dvh}
+  /* Voice setup needs both the disclosure and the start control on screen. */
+  #companion:has(#consent:not([hidden])){max-height:calc(100dvh - max(18px,env(safe-area-inset-bottom)) - max(12px,env(safe-area-inset-top)))}
+  #companion:has(#consent:not([hidden])) #guide-answer{display:none}
+  #consent p{margin:6px 0}
+  #guide-speaker{scroll-margin-bottom:62px}
 }
+
+#guide-radio{border-top:1px solid #c8b68847;padding-bottom:6px}
+#guide-radio>div:first-child{display:flex;align-items:center;justify-content:space-between;font-family:Georgia,serif}
+#guide-radio .guide-cuts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#guide-radio .guide-cuts button{display:flex;align-items:center;justify-content:space-between;text-align:left;
+  white-space:normal;background:#fff5cd0a;color:#fff4df;border:1px solid #c8b68847;padding:6px 9px;gap:4px}
+#guide-radio .guide-cuts button:hover,#guide-radio button[data-active]{border-color:#9ff2d9}
+#guide-radio small{font:11px Menlo,monospace;color:#a5e6d1;white-space:nowrap}
+#guide-radio button[aria-pressed=true],#radio-menu[aria-expanded=true]{color:#a5e6d1}
+#trace-notice{color:#f6d7a7}
+@media(max-width:470px){#guide-radio small{display:none}#guide-ask{gap:2px}#guide-ask input{flex:1}}

@@ -5,7 +5,7 @@ import {visit} from '../walk/guide.js'
 
 test('voice and keyboard share a bounded catalogue address, distinct from a comparison or an alarm',()=>{
   for(const [request,expected] of [
-    ['Find frame five nine three zero','locate_5930'],['Show me fifty nine thirty','locate_5930'],
+    ['Find frame five nine three zero','locate_5930'],['Show me fifty nine thirty','bring_5930'],
     ['Can you take me to frame 59 30?','locate_5930'],['I want to see frame 5930','locate_5930'],
     ['Locate AS11-40-5882A','locate_AS11-40-5882A'],['Find S69-39601','locate_S69-39601'],
     ['Tell me about print 5930','info_5930'],['Where is frame 5930?','info_5930'],
@@ -135,4 +135,15 @@ test('an explicit turn releases the old reference and hiding labels does not can
   f.arrive()
   assert.equal(f.tour.visual().selected,null)
   assert.equal(f.tour.view().sight.frame,'AS11-40-5930')
+})
+
+test('sustained focus makes rank-one peers available without opening or moving the chart',()=>{
+  const f=setup()
+  const {sight}=f.tour.view()
+  assert.deepEqual(sight.peers,{source:f.rows[0].frame,image:f.rows[3].frame,title:f.rows[4].frame,
+    next:f.rows[1].frame,points:41})
+  assert.equal(sight.anchor,undefined)
+  assert.equal(f.dest,undefined)
+  f.look(3)
+  assert.equal(f.tour.view().sight.peers,undefined)
 })

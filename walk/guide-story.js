@@ -1,4 +1,5 @@
-import {landmarks,survey} from './guide-map.js'
+import {doors as plaques} from './guide-doors.js'
+import {landmarks,survey,facingSign} from './guide-map.js'
 import {rooms} from './guide-intent.js'
 
 // Each thread starts with something a visitor can find, then crosses to a
@@ -55,7 +56,7 @@ const contextStory=(room,kind,cue)=>{
   if(['image','title','next','overlap'].includes(kind)||room===rooms.overlap)return 'photo'
   if(kind==='crew')return 'cabin'
   if(['houston','controllers'].includes(kind))return 'crew'
-  if(room===rooms.step||kind==='footprint')return 'step'
+  if(room===rooms.step||kind==='footprint'||kind==='first_steps')return 'step'
   if(room===rooms.tapes||['earth','echo'].includes(cue)||['home','earth','earthrise','window'].includes(kind))return 'earth'
   if(room===rooms.photographs)return 'photo'
   if(room===rooms.shadow&&!cue)return 'shadow'
@@ -161,6 +162,12 @@ export function story({room,pose,read}){
     return [hit.name,hit.detail].filter(Boolean).join(' · ')
   }
   function examine(side,photoOnly=false){
+    const gate=side==='ahead'&&target(side)
+    if(!photoOnly&&gate&&facingSign(gate,pose())){
+      const {name,detail}=plaques[gate]
+      indicate(gate)
+      return name+' · '+detail.replace(/ +/g,' ')+'. '+line(gate,landmarks[gate].facts,'')
+    }
     const hit=read(room(),side)
     if(hit&&(!photoOnly||hit.kind==='photo')){
       return identify(hit,target(side),side)

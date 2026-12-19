@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {subjects} from './guide-intent.js'
+import {subjects,isSearch} from './guide-intent.js'
+import {searchPrints} from './guide-search.js'
 
 // Membership comes from the reviewed catalogue. Order comes from the same
 // search used in the room, including its restrictions on recognisable people.
@@ -9,8 +10,38 @@ const groups={
   controllers:['Flight controllers',['controllers'],controllers],
   crew:['Inside the spacecraft',['crew'],['AS11-36-5291','AS11-36-5393','AS11-36-5396']]
 }
+// A literal search for “first step” leads to an orbital rendezvous. Retrieve
+// one detail from each of three distinct sets of Magazine 40 exposures.
+const firstSteps=[
+  ['Ladder','astronaut ladder',['AS11-40-5866','AS11-40-5867','AS11-40-5868']],
+  ['Boot print','footprint',['AS11-40-5877','AS11-40-5878','AS11-40-5879']],
+  ['Boot','boot',['AS11-40-5880']]
+]
+
+function reviewedRanks(book,rows,words,frames){
+  const q=book.find(words)
+  if(!q?.parts.length||q.text!==words||q.claim)return []
+  const answer=book.ask(q)
+  while(answer.consult());
+  const scores=answer.p.map((p,i)=>frames.includes(rows[i]?.frame)?p:0)
+  return book.choose(scores,answer.feeling)
+}
 
 export function selectPrints(kind,book,rows,study){
+  if(isSearch(kind))return searchPrints(kind.slice(7),book,rows)
+  if(kind==='first_steps'){
+    const seats=firstSteps.map(([,words,frames])=>reviewedRanks(book,rows,words,frames)[0])
+    if(seats.includes(undefined))return null
+    return {label:'First steps on the Moon',seats,roles:firstSteps.map(([role])=>role),
+      note:'Look at the astronaut coming down the ladder, then compare the boot with the mark in the dust. These are separate exposures. None shows Armstrong’s first step.'}
+  }
+  // Give an ambiguous team request a useful first view. Each seat has
+  // to pass the same reviewed group search as a subsequent narrow query.
+  if(kind==='team'){
+    const seats=['crew','controllers','houston'].map(group=>selectPrints(group,book,rows)?.seats[0])
+    if(seats.includes(undefined)||new Set(seats).size!==3)return null
+    return {label:'Flight crew and Houston',seats}
+  }
   if(subjects.includes(kind)){
     const q=book.find(kind)
     if(q?.claim||q?.text!==kind||q.parts.length!==1)return null
@@ -21,15 +52,7 @@ export function selectPrints(kind,book,rows,study){
   }
   if(Object.hasOwn(groups,kind)){
     const [label,words,frames]=groups[kind]
-    const eligible=new Set(frames)
-    const lists=words.map(word=>{
-      const q=book.find(word)
-      if(q?.parts.length!==1||q.text!==word||q.claim)return []
-      const answer=book.ask(q)
-      while(answer.consult());
-      const scores=answer.p.map((p,i)=>eligible.has(rows[i]?.frame)?p:0)
-      return book.choose(scores,answer.feeling)
-    })
+    const lists=words.map(word=>reviewedRanks(book,rows,word,frames))
     const seats=new Set()
     for(let rank=0;rank<frames.length;rank++)for(const list of lists)
       if(list[rank]!=null)seats.add(list[rank])
@@ -54,6 +77,22 @@ export function selectPrints(kind,book,rows,study){
   const pair=photo.points[0]
   if(pair?.length!==4||pair.some(x=>!Number.isFinite(x)||x<0||x>1))return null
   return {label:kind==='next'?'Next on the roll':count+' shared points',seats:[a,b],pair}
+}
+
+// The end-wall enlargement stays where it is. When the two searches
+// agree, lift a single copy and keep both decisions on its label.
+export function relatedPrints(atlas,source){
+  if(!source||atlas.byId(source.id)!==source)return null
+  const image=atlas.neighbour(source,'image'),title=atlas.neighbour(source,'title')
+  if(!image||!title||atlas.evidence(source,image)?.image!==1||atlas.evidence(source,title)?.title!==1)return null
+  const prints=[...new Set([source,image,title])]
+  const movable=prints.filter(p=>p.index!==1360)
+  const roles=movable.map(p=>p===source?'Source':p===image&&p===title?'Image + title':p===image?'DINOv2':'SigLIP 2')
+  const short=p=>p.frame.split('-').at(-1)
+  const note=image===title?'Both searches chose '+short(image)+' for '+short(source)+'.':
+    'For '+short(source)+', DINOv2 chose '+short(image)+' by image. SigLIP 2 chose '+short(title)+' by catalogue title.'
+  return {label:'Image and title matches for '+short(source),seats:movable.map(p=>p.index),roles,
+    note:note+(prints.length!==movable.length?' Frame 6674 stays on the end wall.':'')}
 }
 
 export function matchingMount(row,mounts){
@@ -154,7 +193,7 @@ function travel(scene,camera,row,wall,atlas){
   }}
 }
 
-export function createCatalog({asking,photos,descent,camera,scene}){
+export function createCatalog({asking,photos,descent,camera,scene,atlas}){
   const gallery=photos.asked,rows=gallery.rows
   let kind=null,request=0,selection=null,shown=[],failed=[],locked=null,held=null,copy=null,matched=false,line
   const wallFor=row=>matchingMount(row,descent.mounts)
@@ -173,13 +212,13 @@ export function createCatalog({asking,photos,descent,camera,scene}){
     if(selection&&gallery.selection===selection.seats)asking.dismiss()
     clear();release()
   }
-  async function present(name,signal){
+  async function present(name,signal,source){
     const ticket=++request
     if(signal?.aborted)return false
-    const book=await gallery.load()
+    const book=gallery.book??await gallery.load()
     if(!book||signal?.aborted||ticket!==request)return false
-    const result=selectPrints(name,book,rows,gallery.study)
-    if(!result||!asking.present(result.label,result.seats))return false
+    const result=name==='related'?relatedPrints(atlas,source):selectPrints(name,book,rows,gallery.study)
+    if(!result||!asking.present(result.label,result.seats,result.roles))return false
     clear();release()
     kind=name;selection=result
     return true
@@ -234,7 +273,7 @@ export function createCatalog({asking,photos,descent,camera,scene}){
   }
   function snapshot(){
     const target=shown.find(s=>s.row.frame===held)?.row??copy?.row
-    return {kind,ready:!!selection&&shown.length===selection.seats.length,
+    return {kind,ready:!!selection&&shown.length===selection.seats.length,note:selection?.note,
       frames:shown.map(s=>s.row.frame),held,failed:[...failed],carried:copy?.row.frame??null,
       matched,mounted:matched?copy.row.frame:null,detail:target?.label??null}
   }

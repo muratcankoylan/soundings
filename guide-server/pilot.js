@@ -1,24 +1,40 @@
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {randomUUID,timingSafeEqual} from 'node:crypto'
 import {SidebandWS} from 'openai/resources/live/sideband/ws'
-import {director,session,view} from './director.js'
-import {edition,visitMilliseconds} from '../walk/guide-intent.js'
+import {liveEvent,browserEvent} from './trace.js'
+import {director,sessionFor,view} from './director.js'
+import {guideVoices,edition,visitMilliseconds} from '../walk/guide-intent.js'
 
 // Each slot consumes a whole prepaid allowance, even after a crash. Exclusive
 // creation prevents a second server or a restart from reusing an admission.
-export function allowance(directory,limit){
-  if(!Number.isInteger(limit)||limit<1||limit>10)throw Error('Choose 1–10 prepaid visits')
+export function allowance(directory,limit,{requireSettled=false}={}){
+  if(!Number.isInteger(limit)||limit<1||limit>20)throw Error('Choose 1–20 prepaid visits')
   mkdirSync(directory,{recursive:true,mode:0o700})
-  return ()=>{
+  // Public hosts fail closed after a crash or an unverified provider bill.
+  // Never start a second shared process against an active ledger.
+  function available(){
+    let free=false
     for(let i=1;i<=limit;i++){
       const name=join(directory,String(i))
-      try{writeFileSync(name+'.reserved',JSON.stringify({time:Date.now(),edition,usd:1}),{flag:'wx',mode:0o600,flush:true})}
+      if(!existsSync(name+'.reserved'))free=true
+      else if(requireSettled){
+        if(!existsSync(name+'.closed')||JSON.parse(readFileSync(name+'.closed','utf8')).verified!==true)return false
+      }
+    }
+    return free
+  }
+  function reserve(){
+    if(requireSettled&&!available())throw Error('allowance')
+    for(let i=1;i<=limit;i++){
+      const name=join(directory,String(i))
+      try{writeFileSync(name+'.reserved',JSON.stringify({time:Date.now(),edition,usd:2}),{flag:'wx',mode:0o600,flush:true})}
       catch(e){if(e.code==='EEXIST')continue;throw e}
       return usage=>writeFileSync(name+'.closed',JSON.stringify(usage),{flag:'wx',mode:0o600,flush:true})
     }
     throw Error('allowance')
   }
+  return Object.assign(reserve,{available})
 }
 export function validOffer(sdp){
   if(typeof sdp!=='string'||sdp.length>32768||!sdp.startsWith('v=0'))return false
@@ -26,34 +42,67 @@ export function validOffer(sdp){
   return m.join(',')==='application,audio'&&/^a=fingerprint:sha-256 /im.test(sdp)&&/^a=sendrecv\s*$/m.test(sdp)
 }
 const attach=(api,id)=>new SidebandWS(api,{session_id:id},{handshakeTimeout:7000,reconnect:null})
+const accountingGrace=5000
 
-export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds}){
+export function pilot({client,reserve,code,invites,traces,connect=attach,life=visitMilliseconds}){
+  if(invites&&traces)throw Error('Guest visits cannot record test traces')
+  if(invites?code!==undefined:typeof code!=='string'||!code.length)throw Error('Choose one form of access')
+  const eligible=invites?invites.eligible:value=>typeof value==='string'&&Buffer.byteLength(value)===Buffer.byteLength(code)&&
+    timingSafeEqual(Buffer.from(value),Buffer.from(code))
   let busy=false,disabled=false,shutdown
   function accept(socket){
-    let side,brain,started=false,closing=false,final=false,settle,ticket,offer=false
+    let log
+    let side,brain,started=false,closing=false,final=false,settle,ticket,invitation,offer=false
     let seconds=0,reason='closed',watchdog,timeout,deadline,heartbeat,alive=true
+    let accountingDeadline,accountingTimer,liveVerified=false
     const tokens=new Map()
-    let dispatched=0
-    const send=body=>{if(socket.readyState===1)socket.send(JSON.stringify(body))}
+    // Only aggregate, bounded routing categories survive settlement.
+    // Never include an exhibit id, caption, transcript, or camera pose.
+    const routing={}
+    const trace=key=>{routing[key]=(routing[key]??0)+1;log?.('routing',{key})}
+    const decisions=[]
+    let dispatched=0,decisionCount=0,voice=guideVoices[0]
+    const send=body=>{
+      if(body.type==='action')log?.('tool.dispatch',body)
+      if(socket.readyState===1)socket.send(JSON.stringify(body))
+    }
+    // The director stops immediately. A dispatched request can still report
+    // usage after Live closes. Hold this admission until that bill is final.
+    function settleUsage(expired=false){
+      if(!final||!settle)return
+      const incomplete=dispatched-tokens.size+decisionCount-decisions.length
+      const remaining=accountingDeadline-Date.now()
+      if(incomplete&&!expired&&remaining>0){
+        accountingTimer??=setTimeout(()=>settleUsage(true),remaining)
+        return
+      }
+      clearTimeout(accountingTimer)
+      const write=settle
+      settle=null
+      const verified=liveVerified&&incomplete===0
+      try{write({verified,seconds,reason,responses:[...tokens.values()],...(incomplete?{incomplete}:{}),
+        ...(decisions.length?{decisions}:{}),
+        ...(Object.keys(routing).length?{routing:{...routing}}:{})})}
+      catch{disabled=true;console.error('Usage write failed. Further admissions disabled.')}
+      log?.('visit.settled',{verified,seconds,reason,dispatched,decisionCount,incomplete,routing})
+      if(!verified)disabled=true
+      busy=false;shutdown=null
+    }
     function finish(verified=false){
       if(final)return
-      final=true;closing=true
+      final=true;closing=true;liveVerified=verified
+      accountingDeadline??=Date.now()+accountingGrace
       for(const t of [watchdog,timeout,deadline,heartbeat])clearTimeout(t)
       brain?.close()
-      if(settle){
-        const incomplete=dispatched-tokens.size
-        if(incomplete)verified=false
-        try{settle({verified,seconds,reason,responses:[...tokens.values()],...(incomplete?{incomplete}:{})})}
-        catch{disabled=true;console.error('Usage write failed. Further admissions disabled.')}
-        if(!verified)disabled=true
-        busy=false;shutdown=null
-      }
+      settleUsage()
       side?.close()
       socket.close()
     }
     function close(why){
       if(closing)return
       closing=true;reason=why
+      log?.('visit.closing',{why})
+      accountingDeadline??=Date.now()+accountingGrace
       if(why==='provider')disabled=true
       brain?.close()
       send({type:'end',reason:why})
@@ -66,19 +115,49 @@ export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds
     }
     async function start(sdp,context){
       if(busy||disabled)return close('busy')
-      try{settle=reserve()}catch{return close('limit')}
+      try{
+        if(invites){
+          if(reserve.available&&!reserve.available())return close('limit')
+          if(!invites.consume(invitation))return close('access')
+          invitation=null
+        }
+        settle=reserve()
+      }catch{return close('limit')}
       busy=true;shutdown=()=>close('shutdown')
       timeout=setTimeout(()=>close('expired'),life)
-      brain=director({client,send,tell:body=>side.send(body),fail:close,planning:()=>dispatched++,
+      brain=director({client,send,trace,log,tell:body=>{
+        log?.('live.context',body)
+        side.send(body)
+      },fail:close,planning:()=>dispatched++,
+        // Decisions has no response ID. One completion per dispatch keeps
+        // late and out-of-order usage independent of the foreground turn.
+        decisionMeter(){
+          decisionCount++
+          let done=false
+          return (usage,rejected=false)=>{
+            if(!settle||done)return
+            done=true
+            const pair=[usage?.input_tokens,usage?.output_tokens]
+            if(rejected)decisionCount--
+            else if(pair.every(n=>Number.isSafeInteger(n)&&n>=0))decisions.push(pair)
+            settleUsage()
+          }
+        },
         usage:r=>{
-          if(r.id&&Number.isSafeInteger(r.usage?.input_tokens)&&Number.isSafeInteger(r.usage?.output_tokens))
-            tokens.set(r.id,[r.usage.input_tokens,r.usage.output_tokens])
+          if(!settle||typeof r?.id!=='string'||!r.id||tokens.has(r.id))return
+          const {input_tokens:input,output_tokens:output}=r.usage??{}
+          if(![input,output].every(n=>Number.isSafeInteger(n)&&n>=0))return
+          tokens.set(r.id,[input,output])
+          settleUsage()
         }})
       let result
       try{
+        const session=sessionFor(context,voice)
+        log?.('live.open',{edition,voice,context,model:session.model,instructions:session.instructions})
         result=await client.live.create({session,transport:{type:'webrtc',sdp}},{maxRetries:0,timeout:18000})
         side=connect(client,result.session.id)
       }catch(err){
+        log?.('live.error',{stage:result?'attach':'create',status:err.status})
         const denied=[401,403,429].includes(err.status)
         console.warn('Live admission failed',result?'attach':'create',err.status??'network',
           err.constructor.name,String(err.code||err.cause?.code||'').replace(/[^a-z0-9_]/gi,'').slice(0,60))
@@ -86,15 +165,17 @@ export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds
       }
       side.on('error',e=>{
         if(closing)return
+        log?.('live.error',{stage:'sideband',code:e.error?.error?.code})
         console.warn('Sideband closed',String(e.error?.error?.code||'transport').replace(/[^a-z0-9_]/gi,'').slice(0,60))
         close('connection')
       })
       side.on('close',()=>{if(!final){close('connection');finish(false)}})
       side.on('event',e=>{
         if(final)return
+        if(log)liveEvent(log,e)
         if(Number.isFinite(e.usage?.seconds))seconds=Math.max(seconds,e.usage.seconds)
         if(e.type==='session.closed'){
-          send({type:'end',reason})
+          if(!closing)send({type:'end',reason})
           return finish(e.session?.id===result.session.id&&Number.isFinite(e.usage?.seconds)&&e.usage.seconds===seconds)
         }
         if(closing)return
@@ -102,7 +183,7 @@ export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds
           if(e.session?.id!==result.session.id||typeof result.transport?.sdp!=='string')return close('connection')
           started=true;clearTimeout(deadline)
           send({type:'answer',sdp:result.transport.sdp})
-          brain.observe(context)
+          brain.observe(context,true)
         }else if(started)brain.event(e)
       })
       if(closing){closing=false;close(reason)}
@@ -115,18 +196,32 @@ export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds
     },10000)
     socket.on('close',()=>close('gone'))
     socket.on('error',()=>close('connection'))
+    // A broken client cannot flood the sideband with scene observations.
+    let credit=60,updated=Date.now()
     socket.on('message',(bytes,binary)=>{
       if(closing)return
       try{
+        if(invites){
+          const now=Date.now()
+          credit=Math.min(60,credit+(now-updated)*.02)-1
+          updated=now
+          if(credit<0)return close('protocol')
+        }
         const m=JSON.parse(bytes.toString())
         if(!m||binary||bytes.length>(m.type==='offer'?40000:2048))return close('protocol')
         if(m.type==='end')return close('visitor')
         if(m.type==='join'&&!ticket&&!offer){
           if(disabled||busy)return close('busy')
           if(m.edition!==edition)return close('version')
-          if(typeof m.code!=='string'||Buffer.byteLength(m.code)!==Buffer.byteLength(code)||
-            !timingSafeEqual(Buffer.from(m.code),Buffer.from(code)))return close('access')
-          ticket=randomUUID();return send({type:'ticket',ticket})
+          if(!eligible(m.code))return close('access')
+          if(m.voice!==undefined&&!guideVoices.includes(m.voice))return close('protocol')
+          voice=m.voice??guideVoices[0]
+          if(invites){
+            if(reserve.available&&!reserve.available())return close('limit')
+            invitation=m.code
+          }
+          if(traces)log=traces()
+          ticket=randomUUID();return send({type:'ticket',ticket,...(log?{debug:true}:{})})
         }
         if(m.type==='offer'&&!offer&&ticket&&ticket===m.ticket&&validOffer(m.sdp)&&view(m.view)){
           offer=true;ticket=null
@@ -134,13 +229,22 @@ export function pilot({client,reserve,code,connect=attach,life=visitMilliseconds
           return
         }
         if(started){
-          if(m.type==='observe'&&view(m.view))return brain.observe(view(m.view))
+          if(m.type==='diagnostic'&&log)return browserEvent(log,m)
+          if(m.type==='observe'&&view(m.view)){
+            const next=view(m.view)
+            log?.('browser.view',next)
+            return brain.observe(next)
+          }
           if(m.type==='receipt')return brain.receipt(m)
-          if(m.type==='cancel')return brain.cancel()
+          if(m.type==='cancel'){
+            log?.('browser.takeover')
+            brain.cancel()
+            return send({type:'cancelled'})
+          }
         }
         close('protocol')
       }catch{close('protocol')}
     })
   }
-  return {accept,stop(){disabled=true;shutdown?.()}}
+  return {accept,testing:!!traces,stop(){disabled=true;shutdown?.()}}
 }

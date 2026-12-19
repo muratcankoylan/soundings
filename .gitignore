@@ -23,6 +23,7 @@ walk/*.json
 !docs/frames.jpg
 !docs/alignment.jpg
 !docs/asking.jpg
+!docs/first-steps.jpg
 /_site/
 
 # Files listed in museum/checksums.json
@@ -36,3 +37,4 @@ walk/*.json
 !museum/media/surface.mp4
 
 /guide-server/.visits/
+/.work/

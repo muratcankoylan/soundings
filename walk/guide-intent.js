@@ -1,6 +1,7 @@
-// Shared with the private voice service. Commands are a closed vocabulary.
+// Shared with the voice service. Commands are a closed vocabulary.
 // A request can name an exhibit, never a coordinate, a URL or a media source.
-export const edition='apollo-guide-3'
+export const edition='apollo-guide-8'
+export const guideVoices=['gleam','delta']
 export const visitMilliseconds=5*60*1000
 export const rooms=Object.freeze({
   photographs:'The Photographs', descent:'The Descent', shadow:'Shadow', step:'The First Step',
@@ -10,15 +11,17 @@ export const rooms=Object.freeze({
 export const subjects=['earthrise','earth','moon','surface','craters','lunar module','horizon',
   'shadow','flag','sun','window','loneliness','home','ocean','reflection','footprint',
   'visor','ladder','launch','clouds','orbit']
-export const series=['houston','crew','controllers','image','title','next','overlap',...subjects]
+export const series=['houston','crew','controllers','first_steps','image','title','next','overlap',...subjects]
 export const sides=['left','right','ahead','behind']
-export const observations=['marks','mark_left','mark_right','mark_ahead','passed','progress','explain_match','survey','inspect','more','heard','layout','other_side','notice','story','alarm_story','photo_story','earth_story',
+export const listening=['hear_request','hear_reply','hear_earth','hear_echo','radio_on','radio_off']
+export const controls=['pause_walk','walk_on','walk_off','dismiss_prints','end_visit']
+export const observations=['recordings','marks','mark_left','mark_right','mark_ahead','passed','progress','explain_match','survey','inspect','more','heard','layout','other_side','notice','story','alarm_story','photo_story','earth_story',
   ...Object.keys(rooms).map(r=>'way_'+r),
   ...sides.map(s=>'look_'+s),'print_left','print_right']
 export const actions=Object.freeze([
   'scan','unscan','return_passed','mount','next_exposure','prev_exposure','partner','overlapping',
-  'image_peer','title_peer','links','origin',
-  ...observations,'there','turn_there','follow_story','next_stop',
+  'image_peer','title_peer','links','origin','resume_walk','show_related',
+  ...observations,...listening,...controls,'there','turn_there','follow_story','next_stop',
   ...sides.flatMap(s=>['turn_'+s,'visit_'+s]),
   ...Object.keys(rooms).map(r=>'go_'+r),...series.map(s=>'show_'+s),
   'team','detail','left','middle','right','carry','match','why','another','back','stop','stay',
@@ -26,9 +29,28 @@ export const actions=Object.freeze([
 ])
 export const isFrame=value=>typeof value==='string'&&/^(?:AS11-\d\d-\d{4}|AS11-40-5882A|S69-\d{5}|USN-A11-SPLASH)$/.test(value)
 const address=value=>isFrame(value)||/^(?:\d{4,5}|5882A)$/.test(value)
+export const isSearch=value=>typeof value==='string'&&value.length<=55&&/^search_[a-z]+(?: [a-z]+){0,2}$/.test(value)
 export const isIntent=value=>typeof value==='string'&&(actions.includes(value)||
+  isSearch(value)||
   value.startsWith('locate_')&&address(value.slice(7))||
+  value.startsWith('bring_')&&address(value.slice(6))||
   value.startsWith('info_')&&address(value.slice(5)))
+// A turn can change the centred print while a delegated request is in flight.
+// Explicit destinations and named searches still refer to the same records.
+// A relative choice such as "similar to this" is tied to the view. Resuming
+// a walk is tied to one particular pause, even as different prints pass by.
+export function routeKey(action,view){
+  if(action==='resume_walk'&&view?.paused&&Number.isSafeInteger(view.pauseId))return 'pause-'+view.pauseId
+  if((action==='another'||action==='back')&&view?.room)return 'room-'+view.room
+  return null
+}
+const absoluteSearches=['houston','crew','controllers','first_steps',...subjects].map(name=>'show_'+name)
+export const isPrintRequest=action=>isIntent(action)&&(
+  ['show_related','links','team'].includes(action)||absoluteSearches.includes(action)||action.startsWith('bring_')||isSearch(action))
+export const acceptsViewChange=action=>isIntent(action)&&(action==='stop'||observations.includes(action)||listening.includes(action)||
+  (controls.includes(action)&&action!=='dismiss_prints')||
+  action.startsWith('go_')||action.startsWith('locate_')||action.startsWith('bring_')||
+  action==='team'||absoluteSearches.includes(action)||isSearch(action))
 const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
 
 // Speech may arrive as "59 30", four individual digits or two pairs.
@@ -55,8 +77,51 @@ function printAddress(s){
   return address(id)?id:null
 }
 
+// Resolve photo requests before narrative, spatial and playback keywords.
+// “In front of me” and “again” often describe the prints, not a direction
+// or a recording. Keep subject names within the reviewed search vocabulary.
+function photoRequest(request,ctx){
+  const cmd=request.match(/^(show|see|find|search for|bring(?: up)?|float|lift|pull up|fetch|give|display)(?: me| us)? (.+)$/)
+  if(!cmd){
+    if(/^(?:use (?:the |your )?(?:image )?embeddings?|more like (?:this|that)(?: one)?|(?:similar|related) (?:photos|images|pictures|prints|photographs))$/.test(request))return 'show_related'
+    return
+  }
+  const query=cmd[2].replace(/(?: (?:again|over here|closer|to me|to us|in the air|in front of (?:me|us)|(?:(?:by )?using|with) (?:the |your )?(?:image |photo )?embeddings?))+$/,'')
+    .replace(/^(?:(?:a few|some|a|an|the|those|these|my|more|other|three|floating) )+/,'')
+    .replace(/\b(?:photographs?|photos?|pictures?|images?|prints?|shots?)\b/g,'photo')
+  const picture=/\bphoto\b/.test(query)
+  const target=query.replace(/^photo(?: of| with)?(?: the)?(?: |$)/,'').replace(/ photo$/,'')
+  if(!target&&picture){
+    if(ctx.room===rooms.photographs||/\b(?:floating|bring|float|lift|embeddings?)\b/.test(request))return 'show_related'
+    return 'go_photographs'
+  }
+  if(/^(?:(?:something |visually |most )?(?:similar|closest|nearest|related)(?: three)?|embeddings?|visual matches)$/.test(target)||
+     /^(?:(?:that look |similar photo )?like |(?:most |visually )?(?:similar|related)(?: photo)? (?:to|for) )(?:this|that)(?: one)?$/.test(target)||
+     query==='photo and title matches'||
+     picture&&/^(?:this|that)(?: one)?$/.test(target))return 'show_related'
+  const names={'lunar surface':'surface','moon surface':'surface','lunar lander':'lunar module',
+    'earth rise':'earthrise','crater':'craters','shadows':'shadow','footprints':'footprint','rocket launch':'launch'}
+  const subject=Object.hasOwn(names,target)?names[target]:target
+  if(subjects.includes(subject))return 'show_'+subject
+  if(/^(?:(?:team|people) (?:on (?:the )?(?:ground|earth)|in houston)|ground team|houston|mission control)$/.test(target))return 'show_houston'
+  if(/^(?:crew|flight crew|crew members|astronauts?|cabin|spacecraft|team in space)$/.test(target))return 'show_crew'
+  if(/^(?:flight )?controllers?$/.test(target))return 'show_controllers'
+  if(/^(?:team|people)$/.test(target))return 'team'
+}
+
 function trackingIntent(s,ctx){
-  const request=s.replace(/^(?:(?:please|could you|can you|would you|lets|id like to|i want to|now) )+/,'').replace(/ please$/,'')
+  const request=s.replace(/^(?:(?:please|could you|can you|could we|can we|would you|lets|let us|id like to|i would like to|i want to|now) )+/,'').replace(/ please$/,'')
+    .replace(/^(?:use|using|with) (?:the |your )?(?:image |photo )?embeddings?(?: search)? (?:to |and )?(?=show|bring|float|find|lift|pull)/,'')
+  if(/^(?:resume|continue|keep) (?:(?:the |our )?(?:walk|route|journey)|walking)(?: from here)?$/.test(request)||
+     ctx.paused&&/^(?:continue to (?:guide|walk)|(?:keep|continue) (?:guiding|walking)) (?:me|us)(?: through (?:the |this )?(?:museum|room|gallery))?(?: from here)?$/.test(request)||
+     ctx.paused&&/^(?:resume|continue|keep going|go on|(?:pick up|continue|resume) (?:from )?where we left off|(?:resume|continue) (?:our |the )?tour)$/.test(request))return 'resume_walk'
+  if(/^(?:(?:go|head|walk|(?:walk|guide|take|lead|bring) (?:us|me)) (?:back )?(?:to|into) |visit |enter )?(?:the )?(?:photo room|photo gallery|photograph gallery)$/.test(request))return 'go_photographs'
+  if(/^(?:walk|take|guide|lead) (?:me|us) (?:through|around) (?:this |the )?(?:room|museum|gallery)(?: from here)?$/.test(request))return 'follow_story'
+  if(/^(?:(?:yeah|yes) )?(?:lets |let us )?(?:see|show(?: me| us)?|bring(?: me| us)?|look at) (?:photos? of |photographs of )?(?:the |his |their |armstrongs )?first steps?(?: on the moon)?$/.test(request))return 'show_first_steps'
+  const followup=ctx.kind==='related'||ctx.kind==='team'||series.includes(ctx.kind)
+  const photo=photoRequest(followup?request.replace(/^(?:how about|what about|and) /,'show '):request,ctx)
+  if(photo)return photo
+  if(followup&&/^(?:show (?:me |us )?)?how (?:are |were )?(?:these|they|the (?:photos|photographs|prints)) (?:are |were )?(?:chosen|picked|selected|ranked)$/.test(request))return 'why'
   const comparison=ctx.sight?.anchor
   if(/\b(?:marks?|marked|marking|tagged|labels?|labelled|labeled|highlighted|highlight|reticle)\b/.test(request)&&/^(?:what|which|where|who|read|describe|explain|tell|whats|whos)/.test(request)){
     const side=request.match(/\b(left|right|middle|centre|center|ahead)\b/)?.[1]
@@ -75,14 +140,16 @@ function trackingIntent(s,ctx){
     if(id)return 'info_'+id
     if(/^\d/.test(info[1]))return 'clarify'
   }
-  const number=request.match(/^(?:find|see|show(?: me| us)?|walk (?:me |us )?to|go to|take (?:me|us) to|lead (?:me|us) to|locate|visit) (?:the )?(?:(?:exposure|frame|photo|photograph|print|picture) (?:number )?)?(.+)$/)
+  const number=request.match(/^(show(?: me| us)?|bring(?: up)?(?: me| us)?|float|lift|pull up|find|see|walk (?:me |us )?to|go to|take (?:me|us) to|lead (?:me|us) to|locate|visit) (?:the )?(?:(exposure|frame|photo|photograph|image|print|picture) (?:number )?)?(.+)$/)
   if(number){
-    const id=printAddress(number[1])
-    if(id&&(id!=='1202'||/frame|photo|print|picture/.test(request)))return 'locate_'+id
-    if(/\b(?:frame|photo|photograph|print|picture) (?:number )?\d/.test(request))return 'clarify'
+    const [,verb,label,words]=number
+    const lift=/^(?:show|bring|float|lift|pull)/.test(verb)
+    const id=printAddress(words.replace(/ (?:to me|to us|over here|in front of (?:me|us))$/,''))
+    if(id&&(id!=='1202'||label))return (lift?'bring_':'locate_')+id
+    if(label&&/^\d/.test(words)||/\b\d{4,5}\b.*\b\d{4,5}\b/.test(words))return 'clarify'
   }
   if(/^(?:show(?: me| us)? |trace |draw |compare )?(?:the |its |all )?(?:connections|neighbours|neighbors|linked prints|related (?:prints|photos|photographs)|matches|relationships)(?: (?:to|for|of) (?:this|it|that|this print))?$/.test(request)||/^(?:how (?:are these|is this) (?:connected|related)|what connects (?:them|these)|what is this connected to)$/.test(request))return 'links'
-  const to=request.replace(/^(?:take (?:me|us) to|go to|walk (?:me |us )?to|find|show(?: me| us)?|follow|visit|bring (?:me|us) to|try|use) /,'')
+  const to=request.replace(/^(?:take (?:me|us) to|go to|walk (?:me |us )?to|find|show(?: me| us)?|follow|visit|bring (?:me|us) to|try|use|what about|how about) /,'')
     .replace(/^(?:go|take me|take us) back to /,'back to ').replace(/^(?:its|that|this|the) /,'')
   if(comparison){
     if(/^(?:title|caption|text)$/.test(to))return 'title_peer'
@@ -96,6 +163,7 @@ function trackingIntent(s,ctx){
   if(/^(?:(?:dino(?: v?2|v2| two| v two)?|nearest visual|closest visual|nearest image|visual|image) (?:match|neighbou?r)|dino(?: ?v?2| v two| two)?)$/.test(to))return 'image_peer'
   if(/^(?:title match|nearest title|caption match|sig ?lip(?: 2| two)?(?: match)?)$/.test(to))return 'title_peer'
   if(/^(?:paired print|partner|companion print|linked print)$/.test(to))return 'partner'
+  if(/^(?:nearest|closest|most similar) (?:image|photograph|picture|photo|print)$/.test(to))return 'image_peer'
   if(/^(?:geometric match|overlapping (?:print|frame|photograph|image))$/.test(to))return 'overlapping'
   if((ctx.sight?.tracking||ctx.sight?.frame)&&!ctx.frames?.length&&/^next (?:picture|frame|print|photograph)$/.test(to))return 'next_exposure'
 }
@@ -123,14 +191,33 @@ function spatial(s,ctx){
 export function intent(text,ctx={}){
   let s=clean(String(text).slice(0,320))
   if(!s)return 'clarify'
+  if(/^(?:please )?(?:end|finish|close) (?:the |our |this )?(?:visit|guide|voice session|tour)$/.test(s))return 'end_visit'
+  if(/^(?:turn )?auto ?walk on$/.test(s))return 'walk_on'
+  if(/^(?:turn )?auto ?walk off$/.test(s))return 'walk_off'
+  if(/^(?:please )?pause (?:our |the )?walk$/.test(s))return 'pause_walk'
+  if(/^(put (the |these )?(photographs|pictures|photos|prints) away|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
+  if(/^(?:please )?(?:turn off|mute|stop|silence) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_off'
+  if(/^(?:please )?(?:turn on|unmute|start|resume|bring back) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_on'
+  if(/^(?:list|show me|what|which|can you list|what can i listen to|what can i hear)\b/.test(s)&&
+    /\b(recordings|audio clips|radio clips|tapes|channels|can i (?:hear|listen to))\b/.test(s))return 'recordings'
+  if(/^(?:(?:please|can you|could you|let me|lets|can i|i want to) )*(?:play|listen to|hear)\b/.test(s)&&
+    !/\b(dont|not|never|without|they heard|they hear|film|video|movie|recordings|again|rooms?|photographs?)\b/.test(s)){
+    if(/\b(other channel|echo|relay|hr2 28)\b/.test(s))return 'hear_echo'
+    if(/\b(earth|window|hr1 15)\b/.test(s))return 'hear_earth'
+    if(/\b(houston|reply|response|answer)\b/.test(s))return 'hear_reply'
+    if(/\b(radio|recording|tape|alarm|1202|request)\b/.test(s))return 'hear_request'
+  }
   if(/^(?:please )?dismiss (?:the )?(?:labels|overlay|connections)$/.test(s))return 'unscan'
   if(/\b(stop|cancel|enough|nevermind|never mind|dismiss|quiet)\b/.test(s.replace(/\bnext stop\b/g,'')))return 'stop'
   if(/\b(stay|wait|dont move|hold still)\b/.test(s))return /again|replay/.test(s)?'again':'stay'
   // Only a clear correction can replace a negation. A passing reference is
   // insufficient authority for movement, even with a planner enabled.
-  s=s.split(/\b(?:actually|i meant|i mean|instead show me)\b/).at(-1).trim()
+  s=s.split(/\b(?:actually|i meant|i mean|instead(?= show me))\b/).at(-1).trim()
+  s=s.replace(/\b(?:(?:image |photo |vector )?embeddings?|vector|image|picture) (?:room|gallery|space|hall)\b/g,'photo room')
+    .replace(/\b(?:room|gallery|hall) of embeddings\b/g,'photo room')
   s=s.replace(/^(?:(?:oh |all )?right (?!side|hand|now|there|one|print|photo)|okay |ok |hey |so |well |um |uh )+/,'')
-  if(ctx.kind==='team'||/^no (?:the )?(?:other side|opposite side|one on the (?:left|right))$/.test(s))s=s.replace(/^(?:no|yes) /,'')
+  if(ctx.kind==='team'&&/^(?:no|yes) (?:the )?(?:crew|controllers|houston|ones on the ground)$/.test(s)||
+    /^no (?:the )?(?:other side|opposite side|one on the (?:left|right))$/.test(s))s=s.replace(/^(?:no|yes) /,'')
   if(/\b(no|never|not|dont|without|except|avoid|exclude|collins|rover|nobody|all three|everyone together|three together)\b/.test(s))return 'refuse'
   const tracking=trackingIntent(s,ctx)
   if(tracking)return tracking
@@ -171,7 +258,7 @@ export function intent(text,ctx={}){
   if(/\b(replay|again|repeat that)\b/.test(s))return 'again'
   if(/\b(go back|take me back|undo|previous room)\b/.test(s))return 'back'
   if(/\b(another room|another gallery|next room|somewhere else|surprise me)\b/.test(s))return 'another'
-  if(/\b(how do|how did|why|embedding|similarity|model)\b/.test(s))return 'why'
+  if(/\b(how do|how did|why|embeddings?|similarity|model)\b/.test(s))return 'why'
   if(/\b(what is|tell me about|explain|how does|who is|where is|where are|tell me more)\b/.test(s))return 'detail'
   if(/\b(beyond the photograph)\b/.test(s)&&/\b(go|visit|take|walk)\b/.test(s))return 'go_overlap'
   if(/\b(i saw|i liked|i visited|reminds me|i remember|talked about|we saw|i watched|i heard)\b/.test(s))return 'clarify'
@@ -188,14 +275,17 @@ export function intent(text,ctx={}){
   if(/\b(release|resume|continue the film)\b/.test(s))return 'release'
   if(/\b(film|footage|movie|video|in motion|project)\b/.test(s)&&(/\b(show|play|watch|see|start|roll|project)\b/.test(s)||/^(the )?(film|video|movie)$/.test(s)))return 'play'
   if(/\b(where else|take me to (?:the )?(?:other|same)|find (?:it|this|that|the original)|other wall|follow (this|that)|carry|bring (?:it|this) with)\b/.test(s))return 'carry'
-  if(/\b(point out|show me the match|line up|trace|draw|register the|mark (?:it|the))\b/.test(s))return 'match'
+  // The fixed 5930 exhibit is a separate study. A generic follow-up
+  // should never replace an active gallery subject with that example.
+  const current=hasGallerySubject(ctx)&&!/\b593[01]\b/.test(s)
+  if(/\b(point out|show me the match|line up|trace|draw|register the|mark (?:it|the))\b/.test(s))return current?'links':'match'
   if(/\b(left|first one|first print|top one|top print|top)\b/.test(s))return 'left'
   if(/\b(middle|center|centre|second one)\b/.test(s))return 'middle'
   if(/\b(right|last one|third one|bottom one|bottom print|bottom)\b/.test(s))return 'right'
-  if(/\b(next (?:one|image|print|frame|picture|photograph)|roll|sequence|5931)\b/.test(s))return 'show_next'
-  if(/\b(title|titles|caption|captions|text)\b/.test(s))return 'show_title'
-  if(/\b(overlap|geometry|panorama|stitch)\b/.test(s))return 'show_overlap'
-  if(/\b(whole image|image only|visual match|compare|5930|nearest|similar|closest)\b/.test(s))return 'show_image'
+  if(/\b(next (?:one|image|print|frame|picture|photograph)|roll|sequence|5931)\b/.test(s))return current?'next_exposure':'show_next'
+  if(/\b(title|titles|caption|captions|text)\b/.test(s))return current?'show_related':'show_title'
+  if(/\b(overlap|geometry|panorama|stitch)\b/.test(s))return current?'links':'show_overlap'
+  if(/\b(whole image|image only|visual match|compare|5930|nearest|similar|closest)\b/.test(s))return current?'show_related':'show_image'
   if(/\b(interesting|detail|details|tell me|about|looking at|explain|who|what is|whats|that one|read)\b/.test(s))return 'detail'
   const request=/^(?:(?:ok|okay|please|now|lets|can you|could you|would you|i want to|id like to|i would like to|i want) )*(?:show|find|see|visit|walk|bring|take|open|head|look|go|lead|lets go|move|give|explore|point|follow)\b/.test(s)
   const target=s.replace(/^(?:(?:ok|okay|please|can|could|would|you|i|want|like|to|see|show|me|find|us|pictures?|photographs?|photos?|images?|of|a|the|some) )+/,'').replace(/ please$/,'')
@@ -216,6 +306,11 @@ export function intent(text,ctx={}){
   return null
 }
 
+function hasGallerySubject(ctx){
+  return ctx.room===rooms.photographs&&!['image','title','overlap','next'].includes(ctx.kind)&&
+    !!(ctx.frames?.length||ctx.sight?.anchor||ctx.sight?.frame||ctx.sight?.tracking)
+}
+
 // Restrict discretionary interpretation to plausible actions at this stop.
 // The service may always ask a question instead of moving the visitor.
 export function candidates(ctx){
@@ -225,7 +320,9 @@ export function candidates(ctx){
     if(ctx.sight.anchor)can.push('explain_match')
   }
   if(ctx.kind==='team')can.push('show_houston','show_crew','show_controllers')
-  if(ctx.frames?.length)can.push('left','middle','right','carry','show_image','show_title','show_next')
+  if(ctx.frames?.length)can.push('left','middle','right','carry')
+  if(hasGallerySubject(ctx))can.push('show_related')
+  else if(ctx.frames?.length)can.push('show_image','show_title','show_next')
   if(ctx.room===rooms.descent||ctx.room===rooms.alarm)can.push('request','reply')
   if(ctx.room===rooms.tapes)can.push('earth','echo')
   if(ctx.room===rooms.shadow)can.push('play')

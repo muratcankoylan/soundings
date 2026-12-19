@@ -10,14 +10,13 @@ function stamp(t){
 
 // A documentary channel in the listener's ear. The exhibit speakers keep
 // their world positions and take priority. The mix never overlaps them.
-export function broadcast({read,record,memory,allow,links,listening,wings,enabled,show,describe}){
+export function broadcast({read,record,memory,allow,links,listening,wings,enabled,show,describe,head=shuttle(read)}){
   const score=itinerary(script,memory,deskNames,Math.floor(Math.random()*2147483647))
-  const head=shuttle(read)
-  const stats={started:0,complete:0,interrupted:0,missed:0,failed:0,playing:null,pending:null,
+  const stats={started:0,complete:0,interrupted:0,missed:0,failed:0,playing:null,pending:null,broadcast:null,level:1,
     reviewed:script.length,candidates:0,position:memory.state.cursor,chapter:null,archive:0}
-  let ctx,bus,current=null,epoch=0,due=0,expires=0,started=0,hold=0,fetching=false,retry=0
+  let ctx,bus,mix,current=null,epoch=0,due=0,expires=0,started=0,hold=0,fetching=false,retry=0
   function free(){
-    return enabled()&&allow()&&!listening.busy&&!links.busy&&
+    return stats.level>0&&enabled()&&allow()&&!listening.busy&&!links.busy&&
       !wings.bank.stats.pending&&!wings.bank.stats.playing&&!wings.clock.stats.pending&&!wings.clock.stats.playing
   }
   function hide(){hold=0;show(null)}
@@ -29,7 +28,7 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     if(heard)score.commit(r,true)
     if(natural)stats.complete++
     else stats.interrupted++
-    stats.playing=null;stats.position=memory.state.cursor
+    stats.playing=stats.broadcast=null;stats.position=memory.state.cursor
     record(natural?'story-end':'story-cut',{id:r.id,seconds:player.stats.seconds,heard})
     current=null
     describe('')
@@ -47,6 +46,17 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     head.stop();player.halt()
     hide()
     due=ctx.currentTime+1.75
+  }
+  // Duck downstream of per-cut loudness correction, so a new cut cannot
+  // undo the guide mix. A requested tape also cancels outstanding reads.
+  function level(value){
+    const previous=stats.level
+    if(value===previous)return
+    stats.level=value
+    if(!ctx)return
+    mix.gain.setTargetAtTime(value,ctx.currentTime,value < previous ? .012 : .16)
+    if(value===0)stop()
+    else if(previous===0)due=ctx.currentTime+.32
   }
   const player=pickup(head,{
     output(){
@@ -93,6 +103,7 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
       if(!ok||player.stats.uncertainty!==2.5)throw Error('Unverified cue')
       if(!free()){stop();return}
       started=ctx.currentTime;stats.pending=null;stats.playing=r.id
+      stats.broadcast={id:r.id,channel:r.channel,title:r.chapter}
       stats.started++;stats.chapter=r.chapter
       if(r.phrase!=null)stats.archive++
       const clock=stamp(r.start)
@@ -100,7 +111,7 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
       describe(r.channel+' · '+clock+' ±2.5 s · '+r.id+
         (r.phrase!=null&&cue.caption?' · Machine caption · '+cue.caption:''))
       record('story',{id:r.id,channel:r.channel,start:r.start,duration:r.duration,
-        chapter:r.chapter,gain:stats.gain,kind:r.index!=null?'reviewed':'archive',phrase:r.phrase})
+        chapter:r.chapter,gain:stats.gain,level:stats.level,kind:r.index!=null?'reviewed':'archive',phrase:r.phrase})
     }catch{
       if(ticket===epoch)unavailable(r)
     }
@@ -109,7 +120,7 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     if(!ctx)return
     const t=ctx.currentTime
     if(hold&&t>hold)hide()
-    if(!enabled()){if(current||hold)stop();return}
+    if(!stats.level||!enabled()){if(current||hold)stop();return}
     if(ctx.state!=='running')return
     if(!stats.candidates&&!fetching&&t>=retry)void load()
     if(!free()){
@@ -127,12 +138,15 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     ctx=context
     const input=ctx.createGain()
     input.gain.value=0
-    input.connect(ctx.destination)
+    mix=ctx.createGain()
+    mix.gain.value=stats.level
+    input.connect(mix)
+    mix.connect(ctx.destination)
     bus={input,active(){},balance(samples){
       stats.gain=balance(samples)
       input.gain.value=stats.gain
     }}
     due=ctx.currentTime+1.1
   }
-  return {stats,stop,init,update}
+  return {stats,stop,init,update,level,enabled}
 }

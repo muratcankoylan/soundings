@@ -31,6 +31,23 @@ function comparison(ctx,v,vault,width,top,limit,describe){
     if(!group.labels.includes(label))group.labels.push(label)
     groups.set(point,group)
   }
+  // In a narrow view the prints stack vertically. The top print already
+  // shows its method, so reserve the header for the next exposure.
+  if(v.floating&&(width<innerHeight||limit<420)){
+    for(const {point,labels} of groups.values())describe.push(labels.join(', ')+' '+point.frame)
+    const next=v.links.find(link=>link.mode==='next')?.point
+    if(!next)return top
+    const text='Next on the roll · '+short(next)+(next===v.links.find(link=>link.mode==='match')?.point&&
+      v.anchor.reason==='overlap'?' · '+v.anchor.support+' matched points':'')
+    ctx.font=mono
+    const span=Math.min(width-24,Math.ceil(ctx.measureText(text).width)+24)
+    ctx.fillStyle=ink
+    ctx.fillRect((width-span)/2,top,span,24)
+    ctx.fillStyle=ivory;ctx.textAlign='center'
+    ctx.fillText(text,width/2,top+16,span-14)
+    ctx.textAlign='left'
+    return top+30
+  }
   const count=groups.size,col=Math.min(124,Math.floor((width-24)/count))
   const extra=v.ranks&&limit-top>192?49:0
   const size=Math.min(74,col-19,limit-top-77-extra)
@@ -115,6 +132,7 @@ export function createVision({camera,room,read,vault,bar}){
     const target=v?.approach??v?.selected
     if(!v||!v.links&&!v.scanning&&!target){
       if(!canvas.hidden)canvas.hidden=true
+      if(previous)canvas.removeAttribute('aria-label')
       previous='';hits=[];labels=[];area=null
       return
     }
@@ -133,7 +151,7 @@ export function createVision({camera,room,read,vault,bar}){
         range:point.distanceTo(camera.position).toFixed(1),hit})
     }
     const key=JSON.stringify([w,h,dpr,limit,marks.map(m=>[m.x,m.y,m.range,m.hit.id]),
-      v.anchor?.id,v.ranks,v.relation,target?.id])
+      v.anchor?.id,v.ranks,v.relation,target?.id,v.floating])
     if(previous===key)return
     previous=key
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){

@@ -127,8 +127,21 @@ export function createSight({room,read,atlas}){
     if(fact<reference.facts.length)return reference.facts[fact++]
     return 'That’s all I can verify for this print. The catalogue entry is '+reference.frame+'.'
   }
+  // The same atlas that powers the chart can answer a question before the
+  // visitor opens it. A passing glance never changes the chart's source.
+  function comparison(){
+    const source=anchor??current
+    if(!source)return null
+    const image=atlas.neighbour(source,'image'),title=atlas.neighbour(source,'title')
+    if(!image||!title)return null
+    const next=atlas.neighbour(source,'next')
+    const points=next&&atlas.evidence(source,next)?.points
+    return {source:source.frame,image:image.frame,title:title.frame,
+      ...(next?{next:next.frame,...(points?{points}:{})}:{})}
+  }
   function view(distance){
-    return {frame:current?.frame??null,last:previous()?.frame??null,tracking:approach?.frame??reference?.frame??null,
+    const peers=comparison()
+    return {...(peers?{peers}:{}),frame:current?.frame??null,last:previous()?.frame??null,tracking:approach?.frame??reference?.frame??null,
       ...(anchor?{anchor:anchor.frame}:{}),
       scanning,distance:distance>0?Math.min(250,Math.ceil(distance)):null}
   }

@@ -2,11 +2,9 @@
 
 [**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
 
-Soundings is a virtual museum of Apollo 11. I built it to explore how image and text embeddings could guide a walk through the mission archive.
+Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
-In one room you can hold a second of mission time still and walk between desks to hear what each channel recorded. In another, you can pick up a photograph and compare the picture that looks most like it with the one that best fits its title. You can also ask that room for *loneliness* and see which photographs come.
-
-I used **DINOv2** and **SigLIP 2** to arrange and compare the photographs, **Blender** to light the opening room, and **Three.js** and **Web Audio** to bring the five rooms into your browser.
+The museum has five connected rooms. You can explore on your own or ask the guide to take you somewhere, bring photographs into view and play a recording where you’re standing. **Press G to try the typed guide.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
 
 [![Inside the photograph gallery, two banks of prints curve towards a photograph of Earth. Enter the museum.](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/museum/)
 
@@ -14,17 +12,30 @@ The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,30
 
 ## Walk with the guide
 
-Press **G** in the [museum](https://muratcankoylan.github.io/soundings/museum/) and type **What’s on our right?** From the starting position, the guide marks the door to *The Photographs*. Try **Tell me more**, then **Turn toward it**. The door is now straight ahead. **Take me there** walks through it.
+In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guide** and type **Show me the first steps**. There’s a room called *The First Step*, but it holds 52 clocks. To show you the photographs, the guide walks the other way.
 
-Try **Show me what you see**. Small marks identify exhibits and give their distance from you. Ask **What’s marked on the right?** or **Hide labels**.
+[![A boot, a ladder and a footprint float in front of the gallery walls. Read how the guide selected them.](docs/first-steps.jpg)](docs/voice-harness.md)
 
-For a quick experiment, ask **Find frame 5930** and follow the light along the floor. **Show me the connections** puts the photograph beside the first result from each search. Try **Take me to the visual match**, **Take me to the title match**, then **Next frame**. You’ll end up at 5931. Ask **Why that one?** to see where it ranked in both searches and how many points the two scans share.
+*Three separate exposures from magazine 40. Left to right, NASA frames AS11-40-5880, 5866 and 5878. None shows the instant Armstrong stepped onto the Moon.*
 
-You can also ask **Show me photographs of the team**. The guide starts towards the gallery while you decide which team you meant. Answer **Houston** and three prints come off the wall.
+| Try this next | What to look for |
+| --- | --- |
+| **Show me photographs of the team** → **Houston** | The cabin view gives way to people at the consoles and visitors watching the landing. |
+| **Find frame 5930** → **Show me the connections** | Compare the closest visual match with the result for the catalogue title. **Next frame** follows the film roll instead. |
+| **What’s on my right?** → **Turn toward it** | The guide uses your current position and the direction you’re facing. |
+| **Play the Earth call** | The recording plays here. Open **Radio** to hear a possible relay on a second channel. |
 
-Pick **middle** and ask **Where else is this?** The guide takes you to the same photograph above the tapes in *The Descent*. Try **Can I hear what they heard?** You’ll hear a recording of the crew asking about an alarm. The picture alone can’t tell you who was listening to that channel.
+Move to take over a walk. **Continue the walk** resumes from your new position. **X** cancels the route. **End** closes the guide and leaves you in the museum.
 
-Choose **Directions only** to walk yourself. Move to take over, press **X** to stop, or choose **End** to return to the ordinary exhibits. The public guide understands a [set of requests](walk/guide-intent.js) in English. The [private voice guide](guide-server/README.md) adds conversation using GPT Live 1.2 over WebRTC and GPT 6.3 Astra for ambiguous requests. Both use the same rooms and recordings.
+### How voice changes the walk
+
+You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.
+
+GPT Live 1.2 carries the conversation over WebRTC. Decisions checks for a single clear action. GPT 6.3 Astra handles requests that need the recent conversation or evidence from the room. The Three.js scene decides when the walk has ended or the prints are actually visible.
+
+The typed guide runs in the browser without an API key. For voice, [run the service](guide-server/README.md#run-a-private-voice-visit) or use a [host invitation](guide-server/README.md#invite-a-visitor). Choose **Gleam** or **Delta** before connecting. The host pays for API usage.
+
+[Inside the voice harness and five test visits](docs/voice-harness.md) · [Guide controls](guide-server/README.md) · [How the guide sees the room](ARCHITECTURE.md#which-way-is-right)
 
 ## What should you hear beside a photograph?
 
@@ -52,9 +63,9 @@ Press **/** in *The Photographs* and type one. The prints that fit leave the wal
 | **a full moon** | Eleven prints come close. None of their titles says *full moon*, so they ask *Is this it?* |
 | **a ghost** | One print comes halfway, trembles and goes home. *Probably not here.* |
 
-Two models give every print an opinion. **CLIP** looks at the photograph. **BGE** reads its title. The less convinced of the two counts. Each print then compares notes with the eight that look most like it, twelve times over, while you watch. A print is sure only when its title names the thing too.
+The **/** experiment uses a separate pair of models. CLIP scores the image and BGE scores its title. The lower score sets the starting point. Over twelve rounds, each photograph updates its score using its eight closest visual neighbours. A high-confidence match also needs support from the catalogue title.
 
-Near and still means the models and the title agree. It doesn’t mean they’re right. Where they can’t settle a picture, you can. Look at it and nod, or shake your head, and the prints like it think again. Your answers stay in this browser until you choose **Forget them** in the pause menu.
+The most confident matches settle close to you. If you disagree, look at a print and nod or shake your head. The nearby results change too. Your answers stay in this browser until you choose **Forget them** in the pause menu.
 
 How often is a sure print right? Claude, an AI model, looked at 377 of them. It agreed with **373**, twelve of those on the catalogue’s word alone. In the other four it couldn’t make the thing out. The room is less reliable when it’s only fairly sure. Prints it put between 75% and 90% were right 28 times out of 43. Ask for something from space that Apollo 11 never photographed, such as a rover, and the wrong prints come, because the models measure likeness and not presence. No person has checked these answers yet. [See every answer and both blind tests](DATA.md#what-the-photographs-make-of-a-word)
 

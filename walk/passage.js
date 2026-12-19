@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {bank,plane,screen,fade,ink,label,paper,amber,mint} from './lab/stage.js'
+import {doors} from './guide-doors.js'
 
 // World coordinates. The ruler is a scale of printed mission time. Its
 // spacing has no bearing on the rate at which a visitor crosses the hall.
@@ -14,8 +15,19 @@ const events=[
   [23,'GO','CC']
 ]
 
-function inscription(group,z,rotation,name,places){
-  const face=screen(group,4.04,.63,0,4.34,z,2020,315,(c,w,h)=>{
+function inscription(group,key,iron,brass){
+  const {x,y,z,yaw,name,detail,width,height}=doors[key]
+  const dx=Math.round(Math.sin(yaw)),dz=Math.round(Math.cos(yaw))
+  // Reuse the existing metal batches, including on the two east-west lintels.
+  function mount(batch,w,h,d,depth){
+    batch.push([dx?d:w,h,dx?w:d,x-dx*depth,y,z-dz*depth])
+  }
+  mount(brass,width+.074,height+.068,.096,.064)
+  mount(iron,width+.02,height+.024,.027,.015)
+  const scale=width<4?.6:1
+  const face=screen(group,width,height,x,y,z,2020*scale,315*scale,c=>{
+    c.scale(scale,scale)
+    const w=2020,h=315
     const enamel=c.createLinearGradient(0,0,0,h)
     enamel.addColorStop(0,'#202e2b')
     enamel.addColorStop(.76,'#0f1919')
@@ -23,9 +35,10 @@ function inscription(group,z,rotation,name,places){
     c.fillStyle=enamel;c.fillRect(0,0,w,h)
     c.lineWidth=3;c.strokeStyle='#a17d47';c.strokeRect(14,13,w-28,h-26)
     label(c,name,w/2,109,139,paper,'center',1820,'Georgia,serif')
-    label(c,places,w/2,237,53,amber,'center',1835)
+    label(c,detail,w/2,237,53,amber,'center',1835)
   })
-  face.mesh.rotation.y=rotation
+  face.mesh.name=key
+  face.mesh.rotation.y=yaw
 }
 
 function ruler(group,side){
@@ -108,19 +121,22 @@ export function passage(scene,kit){
       if(sign<0)glow.rotation.y=Math.PI
     }
   }
-  for(const [z,sign] of [[7.58,-1],[13.55,1]]){
+  for(const key of Object.keys(doors))inscription(group,key,iron,brass)
+  for(const {z,y,yaw} of [doors.doorLab,doors.fromLab]){
+    const sign=Math.cos(yaw)
     // Shallow bronze shoulders carry the projecting sign back to the wall.
-    brass.push([4.114,.698,.068,0,4.34,z-sign*.049])
-    iron.push([4.06,.654,.027,0,4.34,z-sign*.015])
     for(const s of [-1,1]){
       iron.push([.198,3.96,.265,s*1.66,1.98,z-sign*.176])
       brass.push([.036,3.92,.052,s*1.59,1.96,z-sign*.041],
-                 [.105,.263,.45,s*1.714,4.34,z-sign*.3])
+                 [.105,.263,.45,s*1.714,y,z-sign*.3])
       light.push([.009,3.80,.026,s*1.567,1.99,z-sign*.03])
     }
   }
-  inscription(group,7.58,Math.PI,'Investigations','←  MISSING VOICE     /     1202     /     PHOTOGRAPH  →')
-  inscription(group,13.55,0,'Shadow','←  FIRST STEP     /     DESCENT     /     PHOTOGRAPHS  →')
+  // Clear the transcript above The Descent and the light ring in The First Step.
+  for(const s of [-1,1]){
+    brass.push([.072,.17,.23,s*1.155,3.58,-6.55],
+               [.24,.15,.073,-9.45,3.3,3.6+s*1.21])
+  }
   bank(group,kit.stone,stone)
   bank(group,kit.black,iron)
   bank(group,kit.brass,brass)

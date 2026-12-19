@@ -117,7 +117,7 @@ export function createRoute({body,atlas}){
   let aim,stop
   let destination=null,state='idle',path=[],bearing=0,remaining=0
   let waypoints=emptyPath
-  let anchor,progress,elapsed=0,retried=false
+  let anchor,checked,progress,elapsed=0,retried=false
   function snapshot(){
     const active=state==='moving'||state==='pointing'
     return {destination,state,bearing,distance:remaining,
@@ -143,6 +143,7 @@ export function createRoute({body,atlas}){
   }
   function plan(p,yaw){
     anchor=p
+    checked=null
     elapsed=0
     const goal=stop.at
     path=routeFrom(p,goal,body.passable)
@@ -157,7 +158,11 @@ export function createRoute({body,atlas}){
     end('blocked')
     return false
   }
-  function lead(name,mode,point=null){
+  function spaceForPrints(){
+    const {x,z,yaw,pitch}=body.pose()
+    return x>=9.5&&Math.abs(pitch)<1&&body.passable([x,z],[x-.45*Math.sin(yaw),z-.45*Math.cos(yaw)])
+  }
+  function lead(name,mode,point=null,makeSpace=false){
     if(typeof name!=='string'||!Object.hasOwn(stops,name)||!['walk','point'].includes(mode))return false
     if(point!==null&&(!trusted(point)||point.stop!==name))return false
     const {x,z,yaw,reduced}=body.pose()
@@ -166,7 +171,10 @@ export function createRoute({body,atlas}){
     body.assist(null)
     destination=name
     aim=point
-    stop=stopFor(name,point)
+    if(makeSpace&&name==='photographs'&&!point){
+      const aisle=Math.max(10,Math.min(53,x))
+      stop={at:[aisle,3.6],yaw:aisle>51?Math.PI/2:-Math.PI/2,pitch:0}
+    }else stop=stopFor(name,point)
     state=next
     retried=false
     if(!plan([x,z],yaw))return false
@@ -190,11 +198,17 @@ export function createRoute({body,atlas}){
       state='pointing'
     }
     const walking=state==='moving'
-    if(!walking&&gap(anchor,p)>.65&&!plan(p,yaw))return
-    while(path.length>1&&gap(p,path[0])<(walking?.12:.65)){
-      path.shift()
-      waypoints=Object.freeze(waypoints.slice(1))
-      elapsed=0
+    if(!checked||checked[0]!==x||checked[1]!==z){
+      // A small sidestep can put a desk across the pointing line. Check
+      // only when the feet move, and keep even a short leg around a corner
+      // until the next leg clears the actual floor from this position.
+      if(!walking&&checked&&(gap(anchor,p)>.65||!body.passable(p,path[0]))&&!plan(p,yaw))return
+      while(path.length>1&&gap(p,path[0])<(walking?.12:.65)&&body.passable(p,path[1])){
+        path.shift()
+        waypoints=Object.freeze(waypoints.slice(1))
+        elapsed=0
+      }
+      checked=p
     }
     const next=path[0],d=gap(p,next)
     const there=path.length===1&&d<=(walking?.07:.75)&&body.passable(p,next)
@@ -232,5 +246,5 @@ export function createRoute({body,atlas}){
     body.assist({heading:forward,yaw:forward+turn,pace,
       pitch:path.length===1&&d<1.6?view.pitch:0,cancel})
   }
-  return {lead,face,cancel,update,snapshot}
+  return {lead,face,cancel,update,snapshot,spaceForPrints}
 }

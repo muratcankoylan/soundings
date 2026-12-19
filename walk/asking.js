@@ -228,9 +228,9 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     asked.rest()
     current=null;note='';head.clear()
   }
-  function present(heard,seats){
+  function present(heard,seats,roles){
     if(typing||!here()||!running())return false
-    const answer={heard,seats,settled:true}
+    const answer={heard,seats,roles,settled:true}
     if(!asked.call(answer,camera))return false
     ++request
     current=answer;used=true;note='';head.clear()

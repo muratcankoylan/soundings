@@ -32,6 +32,17 @@ def run(page, url):
     # Ask from the opening pose, using the same commands the voice tools send.
     # Changing the view must leave the visitor's feet where they started.
     wait("g.active && s.location==='Shadow'")
+    wait("a.background && a.broadcast && a.broadcast.id===s.continuation.playing && a.radioLevel>0")
+    assert page.locator('#trace-notice').is_hidden()
+    ask('What recordings can we listen to?')
+    page.locator('#guide-radio').wait_for(state='visible', timeout=5000)
+    assert page.locator('[data-tape]').count() == 4
+    page.click('#room-sound')
+    wait('!a.background && !a.radioLevel && !s.continuation.playing')
+    page.click('#room-sound')
+    wait('a.background && a.radioLevel>0')
+    page.click('#radio-menu')
+    assert page.locator('#guide-radio').is_hidden()
     origin = page.evaluate('house.snapshot().pose')
     answer = page.locator('#guide-answer')
     marks = page.locator('#guide-vision')
@@ -64,10 +75,36 @@ def run(page, url):
 
     ask('Show me photographs of the team')
     wait("r.state==='moving'")
+    page.keyboard.down('w')
+    wait("g.paused==='photographs'")
+    page.wait_for_timeout(350)
+    page.keyboard.up('w')
+    ask('Continue')
+    wait("!g.paused && r.state==='moving'")
+    wait("c.ready && c.kind==='team' && g.last==='visible'")
+    assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
+        'AS11-36-5396', 'S69-39600', 'S69-39817']
     ask('Houston')
+    wait("s.asked.out && c.kind==='houston'")
+    start = page.evaluate('house.snapshot().pose')
+    page.keyboard.down('w')
+    wait('s.pose[0] > '+str(start[0]+.8))
+    page.keyboard.up('w')
     wait("c.ready && c.kind==='houston'")
+    assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
     ask('Actually the crew')
     wait("c.ready && c.kind==='crew'")
+    assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
+    wait("c.held==='AS11-36-5396'")
+    ask('Show me similar photographs')
+    ask('Photographs')
+    wait("c.ready && c.kind==='related' && g.anchor==='AS11-36-5396'")
+    ask('Take me to the embeddings room')
+    ask('Why these photographs?')
+    assert all(number in answer.inner_text() for number in ('5396', '5390', '5529')), answer.inner_text()
+    assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
+        'AS11-36-5390', 'AS11-36-5396', 'AS11-37-5529']
+    assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
     ask('Houston')
     wait("c.ready && c.kind==='houston'")
     frames = page.evaluate('house.snapshot().guide.catalog.frames')
@@ -124,10 +161,22 @@ def run(page, url):
     wait("r.state==='arrived' && g.sight.frame==='AS11-40-5930'")
     ask('Show me the connections')
     wait("g.anchor==='AS11-40-5930' && document.querySelector('#guide-vision').ariaLabel?.includes('DINOv2')")
+    wait("c.ready && c.kind==='related' && g.last==='visible'")
+    assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
+        'AS11-37-5502', 'AS11-40-5930', 'AS11-40-5941']
     strip = marks.get_attribute('aria-label')
     assert all(value in strip for value in ('5930','5941','5502','5931','41 pts')), strip
     ask('Take me to the visual match')
-    wait("r.state==='arrived' && g.sight.frame==='AS11-40-5941'")
+    wait("r.state==='moving' && g.sight.tracking==='AS11-40-5941'")
+    # Leave the route after the comparison has already started inside the gallery.
+    page.keyboard.down('d')
+    wait("g.paused==='photographs'")
+    before = page.evaluate('house.snapshot().pose')
+    wait("Math.hypot(s.pose[0]-("+str(before[0])+"),s.pose[2]-("+str(before[2])+")) > .35")
+    page.keyboard.up('d')
+    ask('Please continue the walk')
+    wait("!g.paused && r.state==='arrived' && g.sight.frame==='AS11-40-5941'")
+    assert page.evaluate("house.snapshot().guide.anchor") == 'AS11-40-5930'
     ask('What did we just pass?')
     assert page.evaluate('house.snapshot().guide.sight.last') in answer.inner_text()
     ask('Take me to the title match')
@@ -141,6 +190,14 @@ def run(page, url):
     wait("r.state==='arrived' && g.sight.frame==='AS11-40-5930'")
     ask('Hide labels')
     marks.wait_for(state='hidden', timeout=5000)
+    ask('Bring me frame 5903')
+    wait("c.ready && c.kind==='related' && g.anchor==='AS11-40-5903'")
+    assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
+        'AS11-37-5515', 'AS11-40-5903', 'AS11-40-5951']
+    page.click('#radio-menu')
+    page.click('[data-tape=earth]')
+    wait("a.cue==='earth' && a.state==='ended' && a.radioLevel>0 && c.ready && g.anchor==='AS11-40-5903'")
+    page.click('#radio-menu')
     page.keyboard.press('Escape')
     wait('!s.running && !g.active && !a.mic')
     wait('!g.sight.frame && !g.sight.last && !g.sight.tracking && !g.anchor')

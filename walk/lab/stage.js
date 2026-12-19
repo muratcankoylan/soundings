@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {galleryNames} from '../guide-doors.js'
 export const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 export const smooth=u=>{u=clamp(u);return u*u*(3-2*u)}
 export const amber='#ffcc80', mint='#9ce6ce', paper='#fff2dc'
@@ -76,10 +77,10 @@ export async function architecture(scene,hashes){
     bank(scene,brass,rows)
   }
   const groups={}
-  const titles={voice:['01','The missing voice','102:38:20    /    98 CUTS'],time:['02','Twenty-three seconds','102:38:30  —  102:38:53'],photo:['03','Beyond the photograph','MAGAZINE 40 S    /    EVA']}
+  const titles={voice:['01','102:38:20    /    98 CUTS'],time:['02','102:38:30  —  102:38:53'],photo:['03','MAGAZINE 40 S    /    EVA']}
   for(const [name,x] of Object.entries(fields)){
     const g=new T.Group();scene.add(g);g.position.x=x;groups[name]=g
-    const [num,title,tag]=titles[name]
+    const [num,tag]=titles[name]
     box(g,13,7,.25,0,3,-.24,stone)
     box(g,11.56,4.98,.28,0,2.98,.04,black)
     box(g,11.4,4.8,.06,0,2.98,.185,ink(0x091312))
@@ -99,7 +100,7 @@ export async function architecture(scene,hashes){
     screen(g,11.15,.61,0,4.96,.246,2400,132,c=>{
       c.fillStyle='#101b1b';c.fillRect(0,0,2400,132)
       label(c,num,26,62,43,amber)
-      label(c,title,165,63,81,paper,'left',1380,'Georgia,serif')
+      label(c,galleryNames[name],165,63,81,paper,'left',1380,'Georgia,serif')
       label(c,tag,2360,70,38,mint,'right',755)
     })
     for(let j=0;j<5;j++){
