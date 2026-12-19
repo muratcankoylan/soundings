@@ -32,10 +32,10 @@
 </header>
 <main id="main">
   <div class="lead">
-    <img data-projection class="gallery" src="./docs/cover.jpg" alt="Walls of photographs curve around the visitor. A photograph of Earth hangs at the far end." width="1600" height="800" fetchpriority="high">
+    <img data-projection class="gallery" src="./docs/cover.jpg" alt="Illuminated reels hang above an aisle of photographs leading to a view of Earth." width="1600" height="800" fetchpriority="high">
     <div class="wrap">
       <h1>A walk through <em>the Apollo 11 archive</em></h1>
-      <p class="dek">Walk through 1,361 Apollo&nbsp;11 photographs and listen to the crew talking to Houston. Press G and ask the guide, “Show me what you see.”</p>
+      <p class="dek">Soundings is a virtual museum of 1,361 Apollo&nbsp;11 photographs and recordings of the crew talking to Houston. I used two image models to help decide which prints to hang side by side.</p>
       <div id="tour">
         <a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a>
         <a class="watch" data-film="0" data-research href="https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4">
@@ -47,9 +47,13 @@
   </div>
   <section class="about">
     <div class="wrap">
-      <h2>Why I built Soundings</h2>
+      <a class="entrances" href="./paper/#reading-the-doorways">
+        <img src="./docs/doorways.jpg" width="1740" height="972" loading="lazy" alt="How the signs work. The First Step has a clock above its door. The Photographs has a fan of contact prints.">
+      </a>
       <div>
-        <p>I wanted to see what an image search would hang beside a photograph of the Moon. In frame 5930, a sliver of gold catches the light. DINOv2 finds a similar shadow. SigLIP 2 follows the title. The next frame on the roll shows where the gold came from.</p>
+        <h2>Which door leads to the first steps?</h2>
+        <p>Open <strong>Guide</strong> or press <kbd>G</kbd>. Type “Go to The First Step” and follow the light to 52 dials, one for each radio channel.</p>
+        <p>Now try “Show me the first steps.” Across the hall, three photographs lift off the wall. You’ll see a boot, a ladder and a footprint. None shows the moment Armstrong stepped onto the Moon.</p>
         <a href="./paper/">Read the interactive paper <span aria-hidden="true">→</span></a>
       </div>
     </div>

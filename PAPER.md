@@ -74,6 +74,16 @@ Look down while the projector runs. The light on the wood comes from two texture
 
 The gallery has a different problem. You can see hundreds of photographs at once, but you need the grain of the print you’re inspecting. The browser starts with a [single contact sheet](https://github.com/muratcankoylan/soundings/blob/main/walk/photographs.js) of small images and fetches detailed ones as you approach. Move on before a pair arrives and the next pair takes priority.
 
+### Reading the doorways
+
+From the middle of *Shadow*, can you tell what’s in a room before you can read its name? I tried three designs for the signs. I used [Taste’s MCP server](https://docs.tastelabs.com/ai-tools/mcp) and [design skills](https://docs.tastelabs.com/ai-tools/skills) to look through Apollo exhibition graphics, museum signs and late-1990s record sleeves. I liked the streaks of light on the sleeves, but they looked much the same above every door.
+
+![Two entrances in Shadow. A fan of amber rays marks The First Step. Strips of photographs surround Earth above The Photographs.](docs/doorways.jpg)
+
+I kept the light and let the contents of each room give it a shape. Above *The First Step*, each ray stands for one of the 52 dials. Across the room, each pair of strips holds the 40 photographs from one bay. That accounts for 1,360 prints. The last one, Earth, hangs alone at the end of the aisle.
+
+In *The Photographs*, ask the guide to take you to *Investigations*. The first doorway to light up leads back to *Shadow*. As you cross the room, the light moves to the entrance you need next.
+
 ## How the image search works
 
 Two people looking at 5930 might ask quite different questions. Where else does a shadow fall across the soil like that? Can you show me Eagle’s shadow? I wanted to let you try both searches on the same print.

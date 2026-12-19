@@ -122,3 +122,45 @@ test('duplicates and hairpins do not create spikes or reverse the winding of a t
   assert.ok(Math.abs(position.getX(2))<.001&&Math.abs(position.getZ(2)+2)<.001)
   assert.ok(position.array.every(Number.isFinite))
 })
+
+test('only the next doorway lights up, then hands off at the opposite end of the passage',()=>{
+  const {camera,draw,mesh,preference}=setup()
+  const lamp=mesh.getObjectByName('Guide · next threshold')
+  preference.reduced=true
+  camera.position.set(0,1.64,3.6)
+  const route={state:'moving',waypoint:[0,18.5]}
+  draw(route)
+  assert.ok(lamp.visible && lamp.material.depthTest && !lamp.material.depthWrite)
+  close([lamp.position.z],[7.58-.045])
+  camera.position.z=8.5
+  draw(route)
+  close([lamp.position.z],[13.18-.045])
+  draw({...route,paused:true})
+  assert.equal(lamp.visible,false)
+  draw({waypoint:[0,3.6]})
+  close([lamp.position.z],[8+.045])
+  camera.position.set(0,1.64,18.5)
+  draw({waypoints:[[0,3.6],[12,3.6]]})
+  close([lamp.position.z],[13.55+.045])
+  draw({state:'arrived'})
+  assert.equal(lamp.visible,false)
+})
+
+test('a turn lights the right door, a near miss or a short same-room walk lights none',()=>{
+  const {camera,draw,mesh}=setup()
+  const lamp=mesh.getObjectByName('Guide · next threshold')
+  draw({waypoints:[[0,3.6],[12,3.6]]})
+  assert.ok(lamp.visible)
+  close(lamp.position.toArray().filter((_,i)=>i!==1),[7.76-.045,3.6])
+  draw({waypoint:[10,0]})
+  assert.equal(lamp.visible,false)
+  camera.position.set(21,1.64,3.6)
+  draw({waypoint:[0,3.6]})
+  assert.equal(lamp.visible,false) // Beyond the visible 12 m of floor.
+  camera.position.x=17
+  draw({waypoint:[0,3.6]})
+  assert.ok(lamp.visible)
+  close([lamp.position.x],[8.33+.045])
+  draw({waypoint:[16,3.6]})
+  assert.equal(lamp.visible,false)
+})

@@ -93,6 +93,12 @@ For the radio archive, **Silero** located speech and **Whisper** generated searc
 
 [Architecture and source map](ARCHITECTURE.md) · [Archive and measurement details](DATA.md) · [Model weights and reproduction](REPRODUCE.md)
 
+### Designing the doorways with Taste
+
+[![Two doors in Shadow. A clock face marks The First Step. A fan of contact prints marks The Photographs.](docs/doorways.jpg)](https://muratcankoylan.github.io/soundings/paper/#reading-the-doorways)
+
+I used [Taste’s MCP server](https://docs.tastelabs.com/ai-tools/mcp) and [skills](https://docs.tastelabs.com/ai-tools/skills) to study museum signs, Apollo graphics and record sleeves. The [drawing code](walk/room-print.js) takes its material from the rooms. Count the amber rays and you get 52 radio dials. Look closely at the other arch and you’ll find all 1,361 photographs. You can [build the museum](CONTRIBUTING.md#build-the-website) without a Taste account.
+
 ## What changed on the walls?
 
 The [research film](docs/research-film.md) follows a sliver of gold at the edge of frame **5930**. DINOv2 finds a similar shadow. SigLIP 2 finds an image that fits the title. The next exposure, **5931**, shows the whole lunar module. The two photographs share 41 matching points. They used to hang 7.87 metres apart. Now they’re 45 centimetres apart.

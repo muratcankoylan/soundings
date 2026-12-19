@@ -48,7 +48,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const index=JSON.parse(new TextDecoder().decode(catalog))
   const trail=pathRecord(seed==='example'?example:seed,index.atlas.previous)
   const kit=await architecture(foyer,index.hashes)
-  passage(scene,kit)
+  passage(scene,kit,wings.vault.drawContact)
   returnWall(foyer,kit,media)
   scene.add(foyer)
   let guiding=false

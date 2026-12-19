@@ -20,6 +20,7 @@ walk/*.json
 *.key
 *.log
 !docs/cover.jpg
+!docs/doorways.jpg
 !docs/frames.jpg
 !docs/alignment.jpg
 !docs/asking.jpg

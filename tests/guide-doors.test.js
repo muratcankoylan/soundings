@@ -24,12 +24,17 @@ test('door plaques face the approach, clear the walker and sit in front of their
   globalThis.document={createElement(){
     const words=[]
     const ctx={createLinearGradient:gradient,createRadialGradient:gradient,fillRect(){},scale(){},
-      strokeRect(){},fillText(text){words.push(text)}}
+      save(){},restore(){},translate(){},rotate(){},beginPath(){},arc(){},clip(){},stroke(){},fill(){},
+      moveTo(){},lineTo(){},strokeRect(){},fillText(text){words.push(text)}}
     return {words,getContext:()=>ctx}
   }}
   t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document})
   const metal=new MeshBasicMaterial()
-  const group=passage(new Group(),{oak:metal,stone:metal,brass:metal,black:metal,strip:metal})
+  const frames=[]
+  const group=passage(new Group(),{oak:metal,stone:metal,brass:metal,black:metal,strip:metal},
+    (c,index)=>frames.push(index))
+  assert.equal(frames.at(-1),1360)
+  assert.deepEqual(frames.sort((a,b)=>a-b),Array.from({length:1361},(_,i)=>i))
   // The Descent adds its own lintel behind Shadow's wall in ribs().
   // Include its full depth, offset by the room origin in crossing.js.
   const lintel=new Mesh(new BoxGeometry(3.1,4.42,.171),metal)

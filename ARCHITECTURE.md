@@ -146,6 +146,14 @@ The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pai
 
 [The conversation](walk/guide-story.js) keeps the subject, the last direction, facts already used and the next stop in a story for this visit. Asking for directions can select a nearby door while keeping a more distant destination. Turning updates the bearings without losing that destination. Asking for a new exhibit changes the subject. Ending the visit clears the history.
 
+### Lighting the next doorway
+
+The [floor light](walk/guide-path.js) follows the first 12 metres of the route. For each segment, it checks which sign planes the visitor would cross from the front, within 1.5 metres of the centre of the opening. The first crossing along the path wins. This matters in the passage to *Investigations*, where there are signs facing both ways. One depth-tested plane lights the selected opening. Pausing, stopping or arriving hides it. Reduced motion holds the floor light steady.
+
+The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded [contact sheet and end-wall print](walk/photographs.js) as the gallery. Each of 34 bays contributes two strips of 20 prints. The larger image in the centre is AS11-44-6674. The sign draws once when the room loads and adds no selectable copies or image requests. [Taste](https://docs.tastelabs.com/ai-tools/mcp) supplied visual references during design. The build and the running museum use only the local renderer and collection assets.
+
+[Door tests](tests/guide-doors.test.js) check that every print appears exactly once in the arch. [Route tests](tests/guide-path.test.js) check both travel directions, a turn, a near miss and when the light should switch off.
+
 ### Following the same print across searches
 
 The [print index](walk/guide-atlas.js) joins each catalogue ID to its permanent mount in the gallery. A short number works only if it identifies one print. For a model result the index checks the catalogue ID, scan digest, query method and rank against the study. For a neighbouring exposure it looks up the adjacent number in the same magazine. A gap ends that sequence. The gallery’s companion can also come from a measured overlap, which has its own point count.

@@ -17,10 +17,10 @@ function place(room,key,stop,name,x,y,z,...facts){
 
 // Shadow. The desk cards and wall enlargements show different kinds of evidence.
 place(shadow,'doorPhotos','photographs','the door to The Photographs',8,1.72,3.6,
-  'There are 1,361 prints in there. Two of them used to hang on opposite walls.',
-  'One shows a shadow. The next shows the lander. A patch of ground ties them together.')
+  'That arch holds all 1,361 photographs. Each pair of strips is one bay. The Earth in the middle hangs at the far end of the aisle.',
+  'Two frames used to hang on opposite walls. One shows a shadow, the next shows the lander. A patch of ground ties them together.')
 place(shadow,'doorStep','step','the door to The First Step',-8,1.72,3.6,
-  'Through that opening, 52 dials follow the minute of Armstrong’s first step.',
+  'Each ray above the door stands for one of the 52 dials inside. They follow the minute of Armstrong’s first step.',
   'The red dial is a good place to start. The paper above it gives the same time twice.')
 place(shadow,'doorDescent','descent','the entrance to The Descent',0,1.8,-7.6,
   'The aisle runs between two rows of tapes under photographs from Houston and the spacecraft.',
