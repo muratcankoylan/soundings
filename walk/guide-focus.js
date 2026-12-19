@@ -16,7 +16,7 @@ function tape(row){
     row.match?'The signal resembles the reference tape. Several channels can carry a single conversation.':null)
 }
 
-// Read only when the visitor asks. Location and orientation alone can’t identify
+// Location and orientation alone can’t identify
 // one of 1,361 prints. Each room tests just its own exhibit surfaces.
 export function createFocus({wings,camera,annex,shadow}){
   const ray=new T.Raycaster()
@@ -28,19 +28,21 @@ export function createFocus({wings,camera,annex,shadow}){
   // per record. Collect only those tagged surfaces once, after installation.
   const contacts=[]
   clock.root.traverse(o=>{if(o.userData.study)contacts.push(o)})
-  let recordings,desks
+  let recordings,desks,distance
 
   function descent(){
     if(!bank.root.visible)return null
     const hit=bank.pick(ray)
     const wall=ray.intersectObjects([...walls.keys()].filter(m=>m.visible),false)[0]
     if(hit&&(!wall||hit.distance<=wall.distance)){
+      distance=hit.distance
       // Bank ordering can change. The picker resolves the current sleeve to
       // a stable tape ID before this lookup.
       recordings??=new Map(bank.localBank().map(({r})=>[r.id,r]))
       return tape(recordings.get(hit.id))
     }
     if(!wall)return null
+    distance=wall.distance
     const mount=walls.get(wall.object),row=photos.get(mount.id)
     return row&&matchingMount(row,bank.mounts)===mount?print(row):null
   }
@@ -50,10 +52,12 @@ export function createFocus({wings,camera,annex,shadow}){
     const hit=clock.pick(ray)
     const sheet=ray.intersectObjects(contacts.filter(m=>m.visible),false)[0]
     if(sheet&&(!hit||sheet.distance<hit.distance)){
+      distance=sheet.distance
       const record=sheet.object.userData.study[Math.floor(sheet.faceIndex/2)]
       return print(photos.get(record?.id))
     }
     if(!hit?.id)return null
+    distance=hit.distance
     if(hit.transcript)return receipt('transcript',hit.transcript,'Page 377',
       'This is the printed transcript of the first step. The companion tape is on channel HR1.03.')
     desks??=new Map(clock.localDesks().map(({r})=>[r.code,r]))
@@ -67,12 +71,13 @@ export function createFocus({wings,camera,annex,shadow}){
   function opening(){
     const hit=shadow.pick(ray)
     if(!hit)return null
+    distance=hit.distance
     const {id}=hit
     if(hit.relay){
       const stop=shadow.listening.localReceivers.find(s=>s.key===id)?.s
       return stop?receipt('tape',stop.audio,stop.title,stop.interpretation):null
     }
-    if(id==='film')return receipt('film',id,'The projector',
+    if(id==='film')return receipt('film',id,'Projected film',
       'The film and the radio ran on separate clocks. The words you hear can come from a different moment.')
     if(id==='portrait')return print(photos.get('record-photo-as11-40-5903'))
     if(id==='compare'){
@@ -91,14 +96,15 @@ export function createFocus({wings,camera,annex,shadow}){
     return null
   }
 
-  return function read(room,side='ahead'){
-    if(!Object.hasOwn(probes,side))return null
+  function cast(room,x,y,probe=false){
+    distance=null
     camera.updateMatrixWorld()
     ray.near=camera.near
     ray.far=camera.far
-    ray.setFromCamera({x:probes[side],y:0},camera)
+    ray.setFromCamera({x,y},camera)
     if(annex.active){
-      const hit=annex.inspect(ray,side==='ahead')
+      const hit=annex.inspect(ray,x===0&&y===0,probe)
+      distance=hit?.distance
       if(hit?.kind==='photo')return print(photos.get(hit.id))
       if(hit?.kind==='tape')return tape(hit.row)
       if(hit?.kind==='transcript'){
@@ -110,6 +116,7 @@ export function createFocus({wings,camera,annex,shadow}){
     if(room===rooms.photographs){
       if(vault.asked.moving)return null
       const hit=vault.pick(ray)
+      distance=hit?.distance
       const id=hit?.drawer?vault.asked.easelPrint(ray):hit?.id
       return id?print(photos.get(id)):null
     }
@@ -118,4 +125,14 @@ export function createFocus({wings,camera,annex,shadow}){
     if(room===rooms.shadow)return opening()
     return null
   }
+  function read(room,side='ahead'){
+    return Object.hasOwn(probes,side)?cast(room,probes[side],0):null
+  }
+  // A selected recording alone tells us nothing about the point on the wall.
+  read.probe=(room,x,y)=>{
+    const hit=cast(room,x,y,true)
+    if(!hit||!Number.isFinite(distance)||distance<=0)return null
+    return {hit,point:ray.ray.at(distance,new T.Vector3())}
+  }
+  return read
 }

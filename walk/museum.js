@@ -279,10 +279,14 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     }
   }
   return {init:audio.init,update,ask,hint:message,
-    inspect(ray,centre){
+    inspect(ray,centre,probe=false){
       if(loc==='time')return instruments.time.inspect(ray)
       if(loc==='photo')return instruments.photo.inspect(ray)
-      if(loc==='voice'&&centre&&held?.inspect){
+      if(loc==='voice'&&(probe||centre&&held?.inspect)){
+        // A scan can label any visible trace. Spoken answers stay with the
+        // centre trace isolated by the listening instrument, even on a turn.
+        const hit=instruments.voice.inspect(ray)
+        if(probe||hit?.row.id===held.inspect)return hit
         const row=index.voice.rows.find(r=>r.id===held.inspect)
         if(row)return {kind:'tape',row}
       }

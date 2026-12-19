@@ -5,6 +5,7 @@ import * as T from 'three'
 import {body} from '../walk/body.js'
 import {adapter} from '../walk/firststep.js'
 import {createRoute} from '../walk/guide-route.js'
+import {createAtlas} from '../walk/guide-atlas.js'
 import {landmarks} from '../walk/guide-map.js'
 import {boundary} from '../walk/museum.js'
 import {wallStops} from '../walk/room.js'
@@ -27,7 +28,7 @@ const floor=boundary((p,q)=>{
   else shadow(p,q)
 })
 
-function visit(x=1.4,z=4.69,constrain=floor){
+function visit(x=1.4,z=4.69,constrain=floor,atlas){
   const camera=new T.PerspectiveCamera()
   camera.position.set(x,1.64,z)
   const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget()
@@ -38,7 +39,7 @@ function visit(x=1.4,z=4.69,constrain=floor){
   Object.assign(canvas,{ownerDocument:doc,style:{},setPointerCapture(){},hasPointerCapture:()=>false,
     getBoundingClientRect:()=>({left:0,top:0,width:800})})
   const walker=body(T,camera,canvas,{constrain,reduced:false})
-  const route=createRoute({body:walker})
+  const route=createRoute({body:walker,atlas})
   function tick(dt=1/60){
     route.update(dt)
     walker.update(dt)
@@ -248,4 +249,48 @@ test('a face request rotates in place, yields immediately to manual control and 
   assert.equal(v.tick().state,'pointing')
   assert.ok(v.route.snapshot().distance>20)
   assert.deepEqual(v.walker.pose(),start)
+})
+
+test('a route can only use points from its own atlas and faces the correct row across both walls',()=>{
+  const projection=JSON.parse(readFileSync(new URL('../site/projection.json',import.meta.url)))
+  const rows=projection.map(([frame])=>({frame,id:'print-'+frame,label:frame}))
+  const vault={asked:{rows},point(i){
+    const [,,,,x,y,z]=projection[i]
+    return {id:rows[i].id,point:{x,y,z}}
+  }}
+  const atlas=createAtlas(vault),v=visit(0,3.6,floor,atlas)
+  const fake={...atlas.find(5930),x:9}
+  for(const point of [fake,createAtlas(vault).find(5930)]){
+    assert.equal(v.route.lead('photographs','walk',point),false)
+    assert.equal(v.route.face(point),false)
+  }
+  for(const i of [0,7,8,106,657,680,687,1358,1360]){
+    const point=atlas.find(rows[i].frame)
+    const p=walk(v,'photographs',1/24,point)
+    const stopX=point.x-(i===1360?2.5:0)
+    assert.ok(Math.hypot(p.x-stopX,p.z-3.6)<.1)
+    checkSight(v,point)
+  }
+  assert.ok(v.route.face(atlas.find('USN-A11-SPLASH')))
+  assert.equal(v.tick().state,'turning')
+  v.route.cancel()
+  assert.deepEqual(v.route.snapshot().waypoints,[])
+})
+
+test('route drawings receive immutable copies that advance only at a waypoint',()=>{
+  const v=visit(0,3.6)
+  assert.ok(v.route.lead('step','point',landmarks.dial50))
+  const original=v.route.snapshot().waypoints
+  assert.ok(original.length>1)
+  assert.deepEqual(v.tick().waypoint,original[0])
+  assert.equal(v.tick().waypoints,original)
+  assert.throws(()=>{original[0][0]=50},TypeError)
+  assert.throws(()=>original.shift(),TypeError)
+  assert.ok(v.route.lead('step','walk',landmarks.dial50))
+  const moving=v.tick().waypoints
+  for(let i=0;i<700&&v.route.snapshot().waypoints===moving;i++)v.tick()
+  assert.deepEqual(v.route.snapshot().waypoints,moving.slice(1))
+  assert.deepEqual(moving,original)
+  v.route.cancel()
+  assert.deepEqual(v.route.snapshot().waypoints,[])
 })

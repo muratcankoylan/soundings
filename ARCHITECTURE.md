@@ -132,6 +132,16 @@ The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pai
 
 [The conversation](walk/guide-story.js) keeps the subject, the last direction, facts already used and the next stop in a story for this visit. Asking for directions can select a nearby door while keeping a more distant destination. Turning updates the bearings without losing that destination. Asking for a new exhibit changes the subject. Ending the visit clears the history.
 
+### Following the same print across searches
+
+The [print index](walk/guide-atlas.js) joins each catalogue ID to its permanent mount in the gallery. A short number works only if it identifies one print. For a model result the index checks the catalogue ID, scan digest, query method and rank against the study. For a neighbouring exposure it looks up the adjacent number in the same magazine. A gap ends that sequence. The gallery’s companion can also come from a measured overlap, which has its own point count.
+
+The [sight controller](walk/guide-sight.js) samples the centre of the view at most about six times a second and waits at least 240 ms before remembering a new print. A direct question can read the surface immediately. The last sustained view, the subject of a question, the starting print for a comparison and the destination can all be different. Image and title searches keep the comparison fixed. Repeating “Next frame” steps along the roll. Leaving a room on foot releases the comparison. None of these references survives the visit.
+
+“Show me what you see” turns on [labels](walk/guide-vision.js). Candidate rays pass through the centre, the sides and projected landmarks. A label needs a measured surface hit. The browser reprojects that point between samples and checks it again on a question about a label. It draws at most three marks, so a missing label says little about what else is in view. The comparison uses crops from the same contact sheet as the wall. When two methods return one photograph, they share a column.
+
+The [floor light](walk/guide-path.js) follows the first 12 metres of the remaining route. The depth buffer hides it behind furniture. Reduced motion gives a steady line and leaves steering to the visitor. After a Pages build, `node tests/guide-mounts.mjs` walks to every mount in display order and checks the centre ray against the actual gallery mesh. The browser test covers a shorter route through the connected rooms.
+
 Live sometimes answers a question from a recent room description without delegating it. After 850 milliseconds without another transcript fragment or a delegation, the director can send a read-only observation to the browser. This keeps “there” meaningful. A late delegation reuses that result. Steering, print selection and playback still require an explicit action. One delegated request can produce several progress events, but at most one spoken result from the director.
 
 ## From image vectors to three dimensions

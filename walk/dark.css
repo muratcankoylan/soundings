@@ -74,6 +74,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
 
 /* One quiet caption rail. Keep the horizon and every exhibit clear. */
 #guide-open,#companion,#start-guide{color:#fff4df}
+#guide-vision{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #guide-pin{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:center;
   gap:9px;transform:translate(-50%,-50%);max-width:48vw;background:#091414ed;
   border:1px solid #efce9759;color:#ffebc8;padding:7px 11px;box-shadow:0 3px 12px #0004}
@@ -114,6 +115,10 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #consent #access-code{width:60%}
 .escorted :is(#guide,#named,#invite,#dispatch){display:none}
 .escorted #caption{top:max(3.5%,env(safe-area-inset-top));bottom:auto}
+/* Keep the walking line visible and controls in one place throughout the visit. */
+@media(min-width:1000px){
+  #companion{left:max(22px,env(safe-area-inset-left));width:min(520px,44vw);transform:none}
+}
 @media(max-width:580px){
   #guide-open kbd{display:none}
   #companion{padding:3px 9px 4px}

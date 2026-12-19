@@ -60,6 +60,10 @@ The voice had enough information to answer the first question by itself. The bro
 
 Try “Turn toward it”. The door is straight ahead now. Say “Take me there” and you’ll walk through it. Ask what’s on your right again and you’ll get a different answer. The browser works out directions from a map of 141 landmarks. For a particular print it traces a line from your viewpoint to the surface of the picture.
 
+There’s a harder version of this problem on the gallery wall. Suppose you’re facing one picture and ask about the one on your left. In an early test, “Tell me more” went back to the picture in the middle. The guide had taken the direction of the camera as a change of subject, even though the camera hadn’t moved.
+
+I now keep track of those two pictures separately. A third can matter too. Say “Find frame 5930”, then “Show me the connections”. You can walk over to the closest image and ask for the title match from there. Both searches still start at 5930. If the second search started from the picture you’d just walked to, you’d be comparing two different questions.
+
 ### Building the rooms
 
 I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies.
@@ -85,6 +89,8 @@ For the second, [SigLIP 2 Base/16](https://huggingface.co/google/siglip2-base-pa
 | 5941 · Shadow beside rocks | 1 | 3 |
 | 5502 · Eagle’s shadow | 14 | 1 |
 | 5931 · The next frame | 725 | 292 |
+
+You can check these ranks in the room. After “Show me the connections”, ask for “Next frame”, then “Why that one?” The two rows beneath each print give its position among the other 1,360 photographs. A rank of 1 means it came first.
 
 The next exposure fell well down both lists. A comparison of whole images can miss the few pixels that explain the photograph. So the case in *The Photographs* starts with a different question. **Can I line up part of this print with another one?**
 

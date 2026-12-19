@@ -14,19 +14,22 @@ export function rankAt(u,v){
 export const tile={width:.121,height:.096,z:.27}
 // Near the racks the prints have settled in DINOv2 order. Invert the
 // installation transform once per request instead of testing 1,361 meshes.
-export function contactRank(ray,world){
+function contactHit(ray,world){
   const inverse=new T.Matrix4().copy(world).invert()
   const eye=ray.ray.origin.clone().applyMatrix4(inverse)
-  const dir=ray.ray.direction.clone().transformDirection(inverse)
-  if(dir.z>=0)return -1
+  // One metre of the world ray in local coordinates. Keeping its length
+  // makes the parameter t a world distance even under a scaled parent.
+  const dir=ray.ray.at(1,new T.Vector3()).applyMatrix4(inverse).sub(eye)
+  if(dir.z>=0)return null
   const t=(tile.z-eye.z)/dir.z
-  if(t<ray.near||t>ray.far)return -1
+  if(!Number.isFinite(t)||t<ray.near||t>ray.far)return null
   const x=eye.x+t*dir.x,y=eye.y+t*dir.y
   const rank=rankAt(x,y)
-  if(rank<0)return -1
+  if(rank<0)return null
   const [u,v]=slot(rank)
-  return Math.abs(u-x)<=tile.width/2&&Math.abs(v-y)<=tile.height/2?rank:-1
+  return Math.abs(u-x)<=tile.width/2&&Math.abs(v-y)<=tile.height/2?{rank,distance:t}:null
 }
+export const contactRank=(ray,world)=>contactHit(ray,world)?.rank??-1
 export const linkAt=(edge,count)=>clamp(Math.floor((2.75-edge)*count/1.99),0,Math.max(0,count-1))
 
 export function shelves(g,kit,atlas){
@@ -159,13 +162,16 @@ export function shelves(g,kit,atlas){
     status.picked=picked
     if(prev&&!desk.visible)retire()
   }
-  function panelAt(ray){
-    if(!desk.visible)return -1
+  function panelAt(ray,ids){
+    if(!desk.visible)return null
     const hit=ray.intersectObjects(panels.filter(p=>p.visible),false)[0]
-    return hit?panels.indexOf(hit.object):-1
+    const id=hit&&ids[panels.indexOf(hit.object)]
+    return id?{id,distance:hit.distance}:null
   }
   function contactAt(ray){
-    return rows[order[contactRank(ray,g.matrixWorld)]]?.id
+    const hit=contactHit(ray,g.matrixWorld)
+    const id=hit&&rows[order[hit.rank]]?.id
+    return id?{id,distance:hit.distance}:null
   }
   return {reset,update,panelAt,contactAt}
 }

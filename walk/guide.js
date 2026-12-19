@@ -2,6 +2,8 @@ import {rooms,series,intent,isIntent,observations} from './guide-intent.js'
 import {story} from './guide-story.js'
 import {landmarks} from './guide-map.js'
 import {createFocus} from './guide-focus.js'
+import {createAtlas} from './guide-atlas.js'
+import {createSight,compareCaption,connection} from './guide-sight.js'
 import {createRoute} from './guide-route.js'
 import {createCatalog} from './guide-catalog.js'
 import {createFloor} from './guide-floor.js'
@@ -33,14 +35,16 @@ const played={
   earth:'Listen for the words “front window”. That’s where the crew could see Earth.',
   echo:'This cut has no machine caption. The similar sound could be a relay of the same exchange.'
 }
-const help='Ask what’s to either side, look straight at a print, or say “Give me a tour”. You can take over at any time.'
+const help='Try “Show me what you see”, “Find frame 5930”, then “Show me the connections”. Move to take over.'
+const peers={next_exposure:'next',prev_exposure:'previous',partner:'match',overlapping:'match',image_peer:'image',title_peer:'title',origin:'origin'}
 const labels=['shadow','photographs','descent','alarm','tapes','overlap','step']
 const control=(r)=>r.state==='moving'||r.state==='pointing'||r.state==='turning'
 
 // The route and the work waiting at its end have different lifetimes.
 // Changing a subject in the aisle replaces just the latter.
-export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
+export function visit({route,catalog,floor,room,display,atlas,visible=()=>[],pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
   const thread=story({room,pose,read})
+  const sight=createSight({room,read,atlas})
   let previousTeam,viewAge=0,lastScene='',misses=0,turning
   let trip,work,kind=null,selection=null,revision=0,prior='',mode='walk',current='shadow'
   let last='',cue=null,observer,receipt,mediaJob,film=false
@@ -48,6 +52,7 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
   function view(){
     const c=catalog.snapshot()
     return {room:room(),frames:c.frames,focus:c.held,kind:kind??c.kind,cue,revision,
+      ...(atlas?{sight:sight.view(route.snapshot().distance)}:{}),
       scene:thread.here(),point:thread.selection(),destination:trip?.stop??null,carried:c.carried??null}
   }
   function report(seq,state,text){
@@ -56,15 +61,16 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     if(seq)receipt?.(seq,state,text)
   }
   function reset(){
+    if(sight.target)sight.drop()
     prior='';revision++;work?.abort();work=null;trip=mediaJob=turning=null
     route.cancel();catalog.steer(false)
   }
   function stop(all=true){
     reset()
-    if(all){catalog.stop();floor.stop();selection=kind=null;film=false;thread.clear()}
+    if(all){catalog.stop();floor.stop();selection=kind=null;film=false;thread.clear();sight.drop();sight.scan(false)}
   }
   function leave(){
-    thread.end();previousTeam=turning=null;misses=0;lastScene=''
+    thread.end();sight.clear();previousTeam=turning=null;misses=0;lastScene=''
     stop();history.length=0;visited.clear();cue=null;current='shadow';prior='';last=''
     floor.leave()
   }
@@ -88,6 +94,9 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     if(signal.aborted)return
     if(current!==dest){history.push(current);current=dest}
     visited.add(dest)
+    if(task.print){
+      return report(seq,'arrived',sight.arrive(catalog.snapshot(),mode==='walk'))
+    }
     if(operation==='team')return report(seq,'arrived','Both crews are in the catalogue. We can stay here while you look.')
     if(task.point){
       const target=landmarks[task.point]
@@ -128,8 +137,10 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     }
     report(seq,'arrived',description[dest]??description.descent)
   }
-  function go(dest,operation,seq,keep=false,point=null){
+  function go(dest,operation,seq,keep=false,point=null,print=null,method=null){
     if(!Object.hasOwn(rooms,dest)&&!Object.values(wall).includes(dest))return
+    if(print)sight.start(print,method)
+    else sight.drop()
     work?.abort();thread.clear();turning=null
     work=new AbortController()
     mediaJob=null
@@ -140,12 +151,16 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
       selection=null
     }
     kind=operation==='team'||series.includes(operation)?operation:null
-    trip={seq,operation,stop:dest,point,signal:work.signal,phase:'walking'}
-    if(!route.lead(dest,mode,landmarks[point])){trip=null;return report(seq,'blocked','The way is blocked. Step into the aisle and try again.')}
+    trip={seq,operation,stop:dest,point,print,signal:work.signal,phase:'walking'}
+    if(!route.lead(dest,mode,print??landmarks[point])){
+      sight.drop();trip=null
+      return report(seq,'blocked','The way is blocked. Step into the aisle and try again.')
+    }
     const r=route.snapshot()
     if(operation==='team')return report(seq,control(r)?r.state:'answer','The crew in the spacecraft, or the people in Houston?')
-    const exhibit=landmarks[point]
+    const exhibit=print??landmarks[point]
     const toward=exhibit?.room===roomFor(dest)?exhibit.name:roomFor(dest)
+    if(method&&control(r))return report(seq,r.state,connection(sight.anchor,method,print))
     if(control(r))report(seq,r.state,(r.state==='pointing'?'Follow the arrow toward ':'On the way to ')+toward+'.')
   }
   function execute(action,seq){
@@ -157,6 +172,76 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     if(action==='stay'){stop(false);return answer('We’ll stay here.')}
     if(action==='refuse')return answer('I can’t verify that request in these prints. I can show separate cabin views or the controllers in Houston.')
     if(action==='help')return answer(help)
+    if(action==='progress'){
+      const r=route.snapshot()
+      if(!trip||!r.waypoint)return answer('We’re in '+room()+'. There’s no walk in progress.')
+      return answer('About '+Math.ceil(r.distance)+' metres to '+(trip.print?.frame??landmarks[trip.point]?.name??roomFor(trip.stop))+'.')
+    }
+    if(action==='explain_match'||action==='why'&&sight.anchor)
+      return answer(sight.explain()??'Choose a photograph and ask to see its connections first.')
+    if(action==='marks'||action.startsWith('mark_')){
+      const marks=visible()
+      if(!marks.length)return answer('No labels in view. Try “Show me what you see” while facing an exhibit.')
+      if(action==='marks')return answer('From left to right, '+marks.map(m=>m.hit.name).join(', ')+'.')
+      const side=action.slice(5)
+      const mark=side==='left'?marks[0]:side==='right'?marks.at(-1):
+        marks.reduce((a,b)=>Math.abs(a.x)<Math.abs(b.x)?a:b)
+      if(side==='left'&&mark.x>=0||side==='right'&&mark.x<=0||side==='ahead'&&Math.abs(mark.x)>.32)
+        return answer('I can’t see a label there.')
+      const {hit,point}=mark
+      const p=hit.kind==='photo'&&atlas.byId(hit.id)
+      if(p&&room()===rooms.photographs){
+        thread.clear();sight.select(p)
+        return answer(p.frame+' · '+p.detail)
+      }
+      if(!sight.target)sight.select(null)
+      let nearest=null,best=Infinity
+      for(const [id,t] of Object.entries(landmarks)){
+        if(t.room!==room()||t.stop==='shadow'&&room()!==rooms.shadow||id.startsWith('door'))continue
+        const d=point.distanceToSquared(t)
+        if(d<best){best=d;nearest=id}
+      }
+      return answer(thread.identify(hit,nearest,side))
+    }
+    if(action==='scan'||action==='unscan'){
+      sight.scan(action==='scan')
+      return answer(action==='scan'?'Each mark shows the distance to an exhibit. Try “What’s marked on the right?”':'Labels off.')
+    }
+    if(action==='passed'||action==='return_passed'){
+      const p=sight.last
+      if(!p)return answer('I haven’t had a clear look at a previous photograph yet.')
+      if(action==='return_passed')return go('photographs',null,seq,false,null,p)
+      thread.clear()
+      sight.select(p)
+      return answer('The last print in focus was '+p.frame+' · '+p.detail)
+    }
+    if(action.startsWith('locate_')||action.startsWith('info_')){
+      const p=atlas?.find(action.slice(action.indexOf('_')+1))
+      if(!p)return answer('I can’t find a unique print with that number in this gallery.')
+      if(action.startsWith('info_')){
+        thread.clear()
+        sight.select(p)
+        return answer(p.frame+' · '+p.detail+'. In The Photographs. '+p.location)
+      }
+      return go('photographs',null,seq,false,null,p)
+    }
+    if(atlas&&(action==='mount'||action==='links'||Object.hasOwn(peers,action))){
+      const method=peers[action]
+      const p=action==='origin'?sight.anchor:method&&sight.anchor?sight.source(c,method):
+        atlas.byId(thread.photo())??sight.source(c,method)
+      if(!p)return answer('Face a photograph or name a frame first. Try “Find frame 5930”.')
+      if(action==='mount')return go('photographs',null,seq,false,null,p)
+      sight.compare(p)
+      if(action==='links')return answer(compareCaption(sight))
+      if(action==='overlapping'&&p.reason!=='overlap')
+        return answer('The gallery has no verified overlap for '+p.frame+'.')
+      const next=action==='origin'?p:atlas.neighbour(p,method)
+      if(!next)return answer('There’s no verified '+({next:'next frame number',previous:'previous frame number',
+        title:'title result',image:'image result',match:'paired print'}[method])+' for '+p.frame+' in this installation.')
+      return go('photographs',null,seq,false,null,next,method)
+    }
+    if(action==='there'&&sight.reference)return go('photographs',null,seq,false,null,sight.reference)
+    if(action==='more'&&sight.reference)return answer(sight.more())
     if(action==='clarify'){
       if(misses++===0)return answer('I couldn’t match that to an exhibit here in '+room()+'.')
       return answer(thread.describe('survey',view()))
@@ -172,14 +257,36 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     }
     if(action==='heard')return answer(cue?played[cue]:'We haven’t played a recording together yet.')
     if(action==='inspect'&&c.frames.length&&c.held)return answer(c.held+' · '+c.detail)
-    if(observations.includes(action))return answer(thread.describe(action,view()))
+    if(atlas&&room()===rooms.photographs&&['inspect','look_ahead','detail','print_left','print_right'].includes(action)&&!c.frames.length){
+      const side=action.startsWith('print_')?action.slice(6):'ahead'
+      const p=side==='ahead'?sight.inspect(c):atlas.byId(read(room(),side)?.id)
+      if(p){
+        thread.clear()
+        sight.select(p)
+        return answer(p.frame+' · '+p.detail)
+      }
+    }
+    if(observations.includes(action)){
+      if(!sight.target&&action!=='layout'&&action!=='survey')sight.select(null)
+      return answer(thread.describe(action,view()))
+    }
     if(action==='there'||action.startsWith('turn_')||action.startsWith('visit_')){
       const side=action==='there'?'there':action.split('_')[1]
+      const print=action==='turn_there'&&room()===rooms.photographs&&sight.reference
+      if(print){
+        reset();sight.select(print)
+        if(mode==='walk'&&route.face(print)&&route.snapshot().state==='turning'){
+          turning={print,seq}
+          return report(seq,'moving','Turning toward '+print.frame+'.')
+        }
+        return answer(print.location)
+      }
       const id=thread.target(side),target=landmarks[id]
       if(!target)return answer('I lost the reference. Point me to a side or name the room.')
       if(action==='there'&&thread.destination())return go(thread.destination(),null,seq)
       if(action==='there'||action.startsWith('visit_'))return go(target.stop,null,seq,false,id)
       reset()
+      sight.select(null)
       thread.indicate(id)
       if(mode==='point'||!route.face(target)||route.snapshot().state!=='turning')return answer(thread.place(id))
       turning={id,seq}
@@ -242,10 +349,11 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
     catalog.update(dt)
     const r=route.snapshot()
     const c=catalog.snapshot()
+    sight.update(dt,c)
     if(turning&&r.state!=='turning'){
-      const {id,seq}=turning
+      const {id,seq,print}=turning
       turning=null
-      if(r.state==='arrived')report(seq,'answer',thread.place(id))
+      if(r.state==='arrived')report(seq,'answer',print?print.frame+' · '+print.detail:thread.place(id))
       else report(seq,'cancelled','You have the view.')
     }
     if(trip?.phase==='walking'){
@@ -271,33 +379,39 @@ export function visit({route,catalog,floor,room,display,pose=()=>({x:0,z:3.6,yaw
       if(!mediaJob.signal.aborted)report(mediaJob.seq,'ended',played[floor.snapshot().cue])
       mediaJob=null
     }
-    const stamp=[room(),kind,c.held,cue,c.carried,...c.frames].join('/')
+    // A deliberate change of subject invalidates a pending move. Prints
+    // crossing the view during an existing walk must not interrupt it.
+    const gaze=!control(r)&&!sight.reference?sight.current?.frame:null
+    const stamp=[room(),kind,c.held,cue,c.carried,sight.reference?.frame,sight.anchor?.frame,gaze,...c.frames].join('/')
     const changed=stamp!==prior
     if(changed){revision++;prior=stamp}
     viewAge+=dt
     if(changed||viewAge>=.7){
-      const bearing=JSON.stringify([thread.here(),thread.selection(),trip?.stop])
+      const bearing=JSON.stringify([thread.here(),thread.selection(),trip?.stop,sight.view(r.distance)])
       if(changed||bearing!==lastScene)observer?.()
       viewAge=0;lastScene=bearing
     }
   }
   return {execute,ask:text=>execute(intent(text,view())||'clarify'),view,after,stop,leave,
     enter(value){mode=value;floor.enter();current=labels.find(k=>rooms[k]===room())||'shadow';visited.add(current)},
-    mode(value){mode=value;if(turning&&mode==='point')route.cancel();if(trip?.phase==='walking')route.lead(trip.stop,mode,landmarks[trip.point])},
+    mode(value){mode=value;if(turning&&mode==='point')route.cancel();if(trip?.phase==='walking')route.lead(trip.stop,mode,trip.print??landmarks[trip.point])},
+    visual:sight.visual,
     marker:thread.marker,
     link(observe,reply){observer=observe;receipt=reply},
     before(dt){route.update(dt);catalog.steer(control(route.snapshot()));floor.update()},
     snapshot:()=>({active:floor.active,mode,last,route:route.snapshot(),catalog:catalog.snapshot(),audio:floor.snapshot(),revision,
-      scene:floor.active?thread.here():null,point:thread.selection()})}
+      scene:floor.active?thread.here():null,point:thread.selection(),sight:sight.view(route.snapshot().distance),
+      anchor:sight.anchor?.frame??null})}
 }
 
 export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,reduced,...options}){
-  const route=createRoute({body:walker})
+  const atlas=createAtlas(wings.vault)
+  const route=createRoute({body:walker,atlas})
   const catalog=createCatalog({asking:wish,photos:wings.vault,descent:wings.bank,camera,scene})
   const floor=createFloor(options)
   const read=createFocus({wings,camera,annex,shadow:options.shadow})
-  const tour=visit({route,catalog,floor,room,pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
-  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish})
+  const tour=visit({route,catalog,floor,room,atlas,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
+  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault:wings.vault})
   return {get active(){return floor.active},end:ui.end,before:tour.before,
     after(dt){floor.rendered();if(floor.active){tour.after(dt);ui.update()}},
     snapshot:()=>({...tour.snapshot(),live:ui.live()})}

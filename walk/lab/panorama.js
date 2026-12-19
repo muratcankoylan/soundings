@@ -61,7 +61,8 @@ function register(g,a,b,photo,baseline){
   function sample(ray){
     const hit=ray.intersectObjects([scans],false)[0]
     if(!hit)return null
-    return exposure(hit.uv,uniforms,photo)
+    const id=exposure(hit.uv,uniforms,photo)
+    return id?{id,distance:hit.distance}:null
   }
   return {update,sample}
 }
@@ -189,12 +190,14 @@ export async function panorama(g,kit,data,baseline){
     return status
   }
   function inspect(ray){
-    let id
-    if(status.comparison)id=status.ids[library.panelAt(ray)]
-    else if(!field.visible)id=library?.contactAt(ray)
-    else if(candidate.visible&&ray.intersectObjects([companion],false).length)id=status.ids[1]
-    else id=glass.sample(ray)
-    return id?{kind:'photo',id}:null
+    let hit
+    if(status.comparison)hit=library.panelAt(ray,status.ids)
+    else if(!field.visible)hit=library?.contactAt(ray)
+    else{
+      const front=candidate.visible&&ray.intersectObjects([companion],false)[0]
+      hit=front?{id:status.ids[1],distance:front.distance}:glass.sample(ray)
+    }
+    return hit?.id?{kind:'photo',...hit}:null
   }
   return {status,update,inspect,reset(){prev='';library?.reset()}}
 }

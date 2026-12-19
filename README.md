@@ -16,6 +16,10 @@ The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,30
 
 Press **G** in the [museum](https://muratcankoylan.github.io/soundings/museum/) and type **What’s on our right?** From the starting position, the guide marks the door to *The Photographs*. Try **Tell me more**, then **Turn toward it**. The door is now straight ahead. **Take me there** walks through it.
 
+Try **Show me what you see**. Small marks identify exhibits and give their distance from you. Ask **What’s marked on the right?** or **Hide labels**.
+
+For a quick experiment, ask **Find frame 5930** and follow the light along the floor. **Show me the connections** puts the photograph beside the first result from each search. Try **Take me to the visual match**, **Take me to the title match**, then **Next frame**. You’ll end up at 5931. Ask **Why that one?** to see where it ranked in both searches and how many points the two scans share.
+
 You can also ask **Show me photographs of the team**. The guide starts towards the gallery while you decide which team you meant. Answer **Houston** and three prints come off the wall.
 
 Pick **middle** and ask **Where else is this?** The guide takes you to the same photograph above the tapes in *The Descent*. Try **Can I hear what they heard?** You’ll hear a recording of the crew asking about an alarm. The picture alone can’t tell you who was listening to that channel.

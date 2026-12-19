@@ -1,3 +1,5 @@
+import {createPath} from './guide-path.js'
+import {createVision} from './guide-vision.js'
 import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
 import {rooms} from './guide-intent.js'
@@ -29,36 +31,14 @@ function pointer(camera,bar){
   }
 }
 
-// Three brass inlays sit on the actual floor, aligned to the next walkable
-// segment. The depth test keeps the marks behind exhibits and walls.
-function bearing(scene,camera){
-  const group=new T.Group(),material=new T.MeshBasicMaterial({color:0xffd28e})
-  const dash=new T.BoxGeometry(.035,.008,.19)
-  for(const d of [1.1,1.65,2.2]){
-    const tick=new T.Mesh(dash,material)
-    tick.position.z=d
-    group.add(tick)
-  }
-  group.visible=false
-  scene.add(group)
-  return r=>{
-    group.visible=!!r?.waypoint
-    if(!group.visible)return
-    const [x,z]=r.waypoint
-    const dx=x-camera.position.x,dz=z-camera.position.z
-    group.position.set(camera.position.x,.018,camera.position.z)
-    group.rotation.y=Math.atan2(dx,dz)
-    for(const tick of group.children)tick.visible=tick.position.z<Math.hypot(dx,dz)
-  }
-}
-
-export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish}){
+export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault}){
   const open=el('guide-open'),bar=el('companion'),query=el('guide-query'),mic=el('guide-mic')
   const clock=el('voice-time')
   const consent=el('consent'),access=el('access-code'),line=el('voice-line'),switcher=el('guide-mode')
   const say=text=>write(el('guide-answer'),text)
   const focus=()=>el('room').focus({preventScroll:true})
-  const draw=bearing(scene,camera)
+  const draw=createPath(scene,camera,reduced)
+  const vision=createVision({camera,room,read,vault,bar})
   const showPoint=pointer(camera,bar)
   let mode=null,live=null,timer
   open.hidden=false;mic.hidden=!pilotAvailable()
@@ -90,7 +70,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   function end(){
     if(!floor.active)return
     live?.close();live=null
-    tour.leave();annex.guide(false);draw(null);showPoint(null)
+    tour.leave();annex.guide(false);draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
     document.body.classList.remove('escorted')
     query.value=access.value='';caption('');focus()
@@ -155,11 +135,18 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   function update(){
     const r=route.snapshot(),s=floor.snapshot()
     const point=tour.marker()
+    const view=tour.visual()
+    vision.draw(view)
     showPoint(point)
-    const prompt=point?'Tell me more · Take me there':r.waypoint?'Ask about something as we pass':
+    const prompt=point?'Tell me more · Take me there':r.waypoint?'How far to go?':
+      view.links&&view.ranks?'Back to the starting print':
+      view.links&&view.relation?'Why that one?':
+      view.links?'Take me to the title match':
+      view.scanning&&!view.selected?'Read the labels · Hide labels':
+      view.selected?'Show me the connections':
       room()===rooms.photographs?'Try “Where else is this?” or “Compare 5930”':
       room()===rooms.descent?'Try “Can I hear what they heard?”':
-      room()===rooms.alarm?'Tell me the story of the alarm':'What’s on our right?'
+      room()===rooms.alarm?'Tell me the story of the alarm':'Show me what you see'
     if(query.placeholder!==prompt)query.placeholder=prompt
     draw(r)
     write(el('where'),r.waypoint?rooms[r.destination]??rooms.descent:room())
@@ -179,5 +166,5 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       if(tape&&!line.hidden)caption('')
     }
   }
-  return {end,update,say,live:()=>!!live?.ready}
+  return {end,update,say,visible:vision.visible,live:()=>!!live?.ready}
 }

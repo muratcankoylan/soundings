@@ -47,7 +47,10 @@ function stopFor(name,point){
   let at
   if(shadowViews.has(point))at=shadowViews.get(point)
   else if(name==='shadow')return stops.shadow
-  else if(room==='The Photographs')at=[point===landmarks.earthPrint?x-2.5:x,3.6]
+  else if(room==='The Photographs'){
+    const endPrint=point===landmarks.earthPrint||point.index===1360
+    at=[endPrint?x-2.5:x,3.6]
+  }
   else if(room==='The First Step')at=ring(clockAngle([x,z]))
   else if(room==='The Descent')at=[0,Math.max(-30,z)]
   else return stops[name]
@@ -108,12 +111,18 @@ function routeFrom(p,goal,clear){
   return connect(p,[...outward,hub,...inward],clear)
 }
 
-export function createRoute({body}){
+const emptyPath=Object.freeze([])
+export function createRoute({body,atlas}){
+  const trusted=point=>mapped.has(point)||!!point&&atlas?.byId(point.id)===point
   let aim,stop
   let destination=null,state='idle',path=[],bearing=0,remaining=0
+  let waypoints=emptyPath
   let anchor,progress,elapsed=0,retried=false
-  const snapshot=()=>({destination,state,bearing,distance:remaining,
-    waypoint:state==='moving'||state==='pointing'?[...path[0]]:null})
+  function snapshot(){
+    const active=state==='moving'||state==='pointing'
+    return {destination,state,bearing,distance:remaining,
+      waypoint:active?[...path[0]]:null,waypoints:active?waypoints:emptyPath}
+  }
   function end(next){
     body.assist(null)
     state=next
@@ -125,7 +134,7 @@ export function createRoute({body}){
   // Only the local map can supply a point. Use the same turn limit and
   // immediate manual takeover as a walk, with zero forward input.
   function face(point){
-    if(!mapped.has(point)||body.pose().reduced)return false
+    if(!trusted(point)||body.pose().reduced)return false
     body.assist(null)
     aim=point
     state='turning';destination=null;remaining=0
@@ -137,7 +146,12 @@ export function createRoute({body}){
     elapsed=0
     const goal=stop.at
     path=routeFrom(p,goal,body.passable)
-    if(path)return true
+    if(path){
+      // The scene can reuse this snapshot between turns without ever holding
+      // a mutable reference to the route or to a shared stop.
+      waypoints=Object.freeze(path.map(p=>Object.freeze([...p])))
+      return true
+    }
     remaining=gap(p,goal)
     bearing=wrap(yaw-heading(p,goal))
     end('blocked')
@@ -145,7 +159,7 @@ export function createRoute({body}){
   }
   function lead(name,mode,point=null){
     if(typeof name!=='string'||!Object.hasOwn(stops,name)||!['walk','point'].includes(mode))return false
-    if(point!==null&&(!mapped.has(point)||point.stop!==name))return false
+    if(point!==null&&(!trusted(point)||point.stop!==name))return false
     const {x,z,yaw,reduced}=body.pose()
     const next=mode==='point'||reduced?'pointing':'moving'
     if(destination===name&&state===next&&aim===point)return true
@@ -179,6 +193,7 @@ export function createRoute({body}){
     if(!walking&&gap(anchor,p)>.65&&!plan(p,yaw))return
     while(path.length>1&&gap(p,path[0])<(walking?.12:.65)){
       path.shift()
+      waypoints=Object.freeze(waypoints.slice(1))
       elapsed=0
     }
     const next=path[0],d=gap(p,next)

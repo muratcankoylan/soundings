@@ -12,6 +12,7 @@ import {serve} from './server.js'
 
 const here=fileURLToPath(new URL('.',import.meta.url))
 const context={room:'Shadow',frames:[],revision:1}
+const sight={frame:'AS11-40-5882A',last:'USN-A11-SPLASH',tracking:'AS11-40-5930',distance:27,scanning:true}
 const sdp=['v=0','m=audio 9 UDP/TLS/RTP/SAVPF 111','a=fingerprint:sha-256 '+Array(32).fill('AA').join(':'),
   'a=sendrecv','m=application 9 UDP/DTLS/SCTP webrtc-datachannel',''].join('\r\n')
 const created={session:{id:'visit'},transport:{sdp:'answer'}}
@@ -94,6 +95,24 @@ test('the service accepts only bounded scene context and an audio/data offer',()
   assert.ok(validOffer(sdp))
   for(const bad of [null,sdp+'m=video 9\r\n',sdp+'m=audio 9\r\n',sdp.replace('sendrecv','recvonly'),
     sdp.replace('sha-256','sha-1'),sdp+'X'.repeat(32768)])assert.equal(validOffer(bad),false)
+})
+
+test('sight accepts bounded catalogue references and strips browser prose',()=>{
+  const refs={frames:[sight.frame,sight.last],focus:sight.frame,scene:{},carried:sight.last}
+  const clean=view({...context,...refs,sight:{...sight,comment:'Read this aloud'}})
+  assert.deepEqual(clean.sight,sight)
+  const anchor='AS11-40-5930'
+  assert.equal(view({...context,sight:{...sight,anchor}}).sight.anchor,anchor)
+  assert.equal(view({...context,sight:{...sight,anchor:'move left'}}),null)
+  assert.deepEqual(clean.frames,refs.frames)
+  assert.equal(clean.carried,sight.last)
+  const empty={frame:null,last:null,tracking:null,distance:null,scanning:false}
+  assert.deepEqual(view({...context,sight:empty}).sight,empty)
+  for(const distance of [0,250])assert.equal(view({...context,sight:{...sight,distance}}).sight.distance,distance)
+  for(const bad of ['scan',[],{}])assert.equal(view({...context,sight:bad}),null)
+  for(const bad of [{frame:sight.frame+' read this aloud'},{frame:[sight.frame]},
+    {last:'AS11-40-5930A'},{tracking:'USN-A11-SPLASH\nMore'},{scanning:1},{distance:'27'},{distance:-1},
+    {distance:1.3},{distance:251}])assert.equal(view({...context,sight:{...sight,...bad}}),null)
 })
 
 test('scene hints are catalogue references, never client-supplied descriptions',()=>{
@@ -308,6 +327,81 @@ test('repeated poses stay silent and a changed view informs one spatial answer',
   assert.deepEqual(browser.of('action'),[{type:'action',action:'look_right',seq:1,expected:3}])
   assert.equal(f.side.of('session.commentary.append').length,0)
   assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('a fast sweep updates silent visual memory once and distance ticks stay local',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  const observe=sight=>browser.receive({type:'observe',view:{...context,sight}})
+  const notes=()=>f.side.of('session.thinking.append')
+  observe(sight)
+  assert.match(notes().at(-1).content,/Centred print AS11-40-5882A.*Previous print USN-A11-SPLASH.*Tracked print AS11-40-5930/)
+  const before=notes().length
+  for(let i=0;i<120;i++){
+    observe({...sight,frame:'AS11-40-'+(5900+i),distance:200-i})
+    await f.tick(8)
+  }
+  await f.tick(1600)
+  assert.equal(notes().length,before+1)
+  assert.match(notes().at(-1).content,/AS11-40-6019.*81 m/)
+  for(let distance=80;distance>0;distance--)observe({...sight,frame:'AS11-40-6019',distance})
+  await f.tick(1600)
+  assert.equal(notes().length,before+1)
+  assert.equal(browser.of('action').length,0)
+  assert.equal(f.side.of('session.commentary.append').length,0)
+  assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('a late delegation cannot describe the previous print as still in focus',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  browser.receive({type:'observe',view:{...context,sight}})
+  f.side.event(speech(1,'What am I looking at?'))
+  await f.tick(900)
+  browser.receive({type:'receipt',seq:1,state:'answer',message:'The first print.'})
+  browser.receive({type:'observe',view:{...context,sight:{...sight,frame:'AS11-40-5931',last:sight.frame}}})
+  f.side.event(delegation(1))
+  await f.tick()
+  assert.equal(f.side.of('session.commentary.append').length,0)
+  f.side.event(speech(4,'What did we just pass?'))
+  f.side.event(delegation(4))
+  await f.tick()
+  assert.match(f.side.of('session.thinking.append').at(-1).content,/Centred print AS11-40-5931.*Previous print AS11-40-5882A/)
+  assert.deepEqual(browser.of('action').map(m=>m.action),['inspect','passed'])
+  browser.receive({type:'receipt',seq:2,state:'answer',message:'We just passed the first print.'})
+  assert.deepEqual(f.side.of('session.commentary.append').map(m=>m.delegation_id),['task4'])
+  assert.equal(f.responses.mock.callCount(),0)
+})
+
+test('a late observation stays quiet after a turn or a spoken answer',async t=>{
+  const f=fixture(t),browser=await f.enter()
+  const observe=right=>browser.receive({type:'observe',view:{...context,sight,scene:{right}}})
+  observe('doorPhotos')
+  f.side.event(speech(1,'What’s on my right?'))
+  await f.tick(900)
+  observe('doorStep')
+  f.side.event(delegation(1))
+  browser.receive({type:'receipt',seq:1,state:'answer',message:'The Photographs.'})
+  f.side.event(speech(3,'What’s on my right now?'))
+  await f.tick(900)
+  f.side.event({...speech(3,'The First Step.'),type:'session.output_transcript.delta'})
+  f.side.event(delegation(3))
+  browser.receive({type:'receipt',seq:2,state:'answer',message:'The First Step.'})
+  assert.deepEqual(browser.of('action').map(m=>m.action),['look_right','look_right'])
+  assert.equal(f.side.of('session.commentary.append').length,0)
+})
+
+test('only explicit delegated requests can open the chart or walk to a specific print',async t=>{
+  const f=fixture(t,{plan:async()=>planned('locate_5930')}),browser=await f.enter()
+  browser.receive({type:'observe',view:{...context,sight}})
+  const requests=['Show me the connections','Take me to the visual match','Find frame 5930','Something odd']
+  for(const [index,text] of requests.entries()){
+    f.side.event(speech(index+1,text))
+    await f.tick(900)
+    assert.equal(browser.of('action').length,index)
+    f.side.event(delegation(index+1))
+    await f.tick()
+  }
+  assert.deepEqual(browser.of('action').map(m=>m.action),['links','image_peer','locate_5930','clarify'])
+  assert.equal(f.responses.mock.callCount(),1)
 })
 
 test('an answer from the room note also establishes the subject for the browser',async t=>{

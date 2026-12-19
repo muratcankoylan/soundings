@@ -218,7 +218,7 @@ export function seconds(g,kit,data,audio,baseline){
     // The scale, row spacing and gutters are those of drawLines above.
     const y=(1-hit.uv.y)*520-10
     const line=lines[Math.floor(y/102)]
-    return line&&y%102<=92?{kind:'transcript',line}:null
+    return line&&y%102<=92?{kind:'transcript',line,distance:hit.distance}:null
   }
   return {update,reset,status,inspect,mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
 }

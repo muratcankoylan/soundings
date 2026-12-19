@@ -154,14 +154,16 @@ export function story({room,pose,read}){
     previous=words
     return words
   }
+  function identify(hit,near,side){
+    mark=null
+    remember({hit,near,more:hit.more})
+    lastSide=side
+    return [hit.name,hit.detail].filter(Boolean).join(' · ')
+  }
   function examine(side,photoOnly=false){
     const hit=read(room(),side)
     if(hit&&(!photoOnly||hit.kind==='photo')){
-      const id=target(side)
-      mark=null
-      remember({hit,near:id,more:hit.more})
-      lastSide=side
-      return [hit.name,hit.detail].filter(Boolean).join(' · ')
+      return identify(hit,target(side),side)
     }
     if(photoOnly)return 'I can’t pick out a print on that side. Face it and ask “What am I looking at?”'
     const id=target(side)
@@ -219,7 +221,8 @@ export function story({room,pose,read}){
     }
     return trail.shift()
   }
-  return {here,place,target,indicate,describe,advance,clear,
+  return {here,place,target,indicate,identify,describe,advance,clear,
+    photo:()=>subject?.hit?.kind==='photo'?subject.hit.id:null,
     destination:()=>subject?.destination??null,
     selection:()=>subject?.id??null,marker:()=>mark&&landmarks[mark.id],
     update(dt){

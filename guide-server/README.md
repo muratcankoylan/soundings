@@ -4,6 +4,11 @@ Open [Soundings](https://muratcankoylan.github.io/soundings/museum/), press **G*
 
 | Ask | What to look for |
 | --- | --- |
+| Show me what you see → What’s marked on the right? → Hide labels | Read a label in the current view. Marks require a hit on a known exhibit. |
+| Find frame 5930 → Show me the connections → Take me to the visual match | The gold outline stays on 5930 while the guide finds 5941 on its wall. |
+| Take me to the title match → Next frame → Why that one? | From the same starting print, the title leads to 5502. The next frame is 5931. Its two search ranks are 725 and 292. |
+| Back to the starting print → How far to go? | The floor light follows the route. The distance counts the remaining bends. |
+| What did we just pass? → Take me back to the one we just passed | The guide remembers the previous photograph held in the centre of the view. A quick glance can be too short. |
 | What’s happening on our right? → Tell me more → Take me there | From the initial view, the right door leads to *The Photographs*. Ask about the left once you arrive. |
 | What am I missing? → Turn toward it → What am I looking at? | Start in *Shadow*. Look for the photographer reflected in Aldrin’s visor in frame 5903. |
 | Which way to The missing voice? → Take me there | From the photo gallery the marker picks out the first door. The walk continues through *Shadow* to the study. |
@@ -39,9 +44,9 @@ This is a single-machine pilot. Keep it bound to loopback. The short code protec
 
 ### What gets sent
 
-The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after joining the private service. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The guide uses transient transcript fragments, the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, and action results. Coordinates stay in the browser. There is no webcam or screen capture.
+The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after joining the private service. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The guide uses transient transcript fragments, the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, the current and previous focused photographs, the comparison source, the tracked print, remaining distance, label state and action results. Coordinates stay in the browser. There is no webcam or screen capture.
 
-The [voice instructions](director.js) follow the [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting). Scene changes update context quietly. A spoken answer can interrupt an earlier one. Asking about a direction alone cannot start a walk or a recording. The computer alarm story draws on [NASA’s account of the landing](https://www.nasa.gov/missions/apollo/apollo-11/wide-awake-on-the-sea-of-tranquillity/) and the [printed times](../PAPER.md#walking-through-23-seconds).
+The [voice instructions](director.js) follow the [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting). The browser keeps the current view for delegated questions. Changes within a room are grouped for up to 1.5 seconds before reaching the voice as silent context. Distance changes alone send no new model note. A spoken answer can interrupt an earlier one. Asking about a direction alone cannot start a walk or a recording. The computer alarm story draws on [NASA’s account of the landing](https://www.nasa.gov/missions/apollo/apollo-11/wide-awake-on-the-sea-of-tranquillity/) and the [printed times](../PAPER.md#walking-through-23-seconds).
 
 Live handles conversation. A [delegated request](https://developers.openai.com/api/docs/guides/live-delegation) first goes through the English interpreter shared with typed visits. For unclear speech the [director](director.js) can send up to 320 characters and the current exhibit context to Astra. It uses a [restricted output schema](https://developers.openai.com/api/docs/guides/structured-outputs). The browser rejects expired actions. A model can still mishear a request, ask for clarification or speak inaccurately. Check the printed sources in the room.
 
@@ -60,11 +65,12 @@ Both requests use `store: false`. The pilot records visit reservations, elapsed 
 npm test
 npm test --prefix guide-server
 node tests/gallery.mjs
+node tests/guide-mounts.mjs
 python3 -B tests/guide_walk.py
 python3 -B tests/walkthrough.py
 ```
 
-The gallery and browser checks need a built site. The last two require Python Playwright and Chrome. They use no paid credentials. The guided walk checks the canvas, room transitions, print identities, two distinct tape events, manual interruption, comparison results and projector state. The server suite simulates replayed events, stale results, disconnection during setup, failed settlement and exhausted admissions.
+The gallery and browser checks need a built site. The two Python walks require Playwright and Chrome. They use no paid credentials. The guided walk checks the canvas, room transitions, print identities, two distinct tape events, manual interruption, comparison results and projector state. The server suite simulates replayed events, stale results, disconnection during setup, failed settlement and exhausted admissions.
 
 The first voice checks used prerecorded synthetic microphone input in Chrome. One admission failed before usage could be confirmed. Two sessions closed with confirmed usage, including a three-turn session that reached the 1202 recording.
 

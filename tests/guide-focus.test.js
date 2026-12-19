@@ -52,6 +52,18 @@ test('left and right use the live lens, heading and viewport, including a view w
   assert.equal(read(rooms.descent,'constructor'),null)
 })
 
+test('reference marks require an actual surface and finite range',()=>{
+  const {read,shadow}=setup()
+  shadow.pick=()=>({id:'film'})
+  assert.equal(read.probe(rooms.shadow,0,0),null)
+  shadow.pick=()=>({id:'film',distance:Infinity})
+  assert.equal(read.probe(rooms.shadow,0,0),null)
+  const result=read.probe(rooms.descent,-.54,0)
+  assert.equal(result.hit.id,plates[0].id)
+  assert.ok(result.point.distanceTo(new T.Vector3(-2.7,0,-5))<1e-5)
+  assert.equal(read.probe(rooms.descent,0,0),null)
+})
+
 test('a nearer sleeve wins over a photograph, and obscured or mismatched scans stay unidentified',()=>{
   const {read,bank}=setup()
   const left=()=>read(rooms.descent,'left')

@@ -151,6 +151,8 @@ export function missing(g,kit,v,audio,baseline){
         if(r===target)focus.position.copy(block.position)
       })
       bank.instanceMatrix.needsUpdate=true
+      // The instance bounds change when the tapes move into a stack.
+      bank.boundingSphere=null
       lastRank=k
     }
     reticle.position.x=(m-1.5)*2.4
@@ -198,5 +200,11 @@ export function missing(g,kit,v,audio,baseline){
     }
     return status
   }
-  return {reset,status,update}
+  function inspect(ray){
+    const surfaces=stack.mesh.visible?[bank,info.mesh,stack.mesh]:[bank,info.mesh]
+    const hit=ray.intersectObjects(surfaces,false)[0]
+    const row=hit?.object===bank&&rows[hit.instanceId]
+    return row?{kind:'tape',row,distance:hit.distance}:null
+  }
+  return {reset,status,update,inspect}
 }
