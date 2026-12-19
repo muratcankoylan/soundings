@@ -1,8 +1,61 @@
 import * as T from 'three'
+import {doors} from './guide-doors.js'
 
 // Distances in world metres. The strip includes a dim pool on each side
 // of a 30 mm brass filament. Keep it just above the passage's raised sills.
 const run=12,edge=.095,height=.018,capacity=24
+
+// A single light can serve the whole building. Follow the first front-facing
+// sign plane the checked path crosses, even when the final room is out of sight.
+const gates=Object.values(doors).map(sign=>({
+  sign,nx:Math.round(Math.sin(sign.yaw)),nz:Math.round(Math.cos(sign.yaw))
+}))
+function crossing(x,z,n){
+  for(let i=0;i<n;i++){
+    const dx=x[i+1]-x[i],dz=z[i+1]-z[i]
+    let first=null,until=1
+    for(const {sign,nx,nz} of gates){
+      const approach=-(dx*nx+dz*nz)
+      if(approach<=0)continue
+      const a=x[i]-sign.x,b=z[i]-sign.z
+      const t=(a*nx+b*nz)/approach
+      if(t<=0||t>until||Math.abs((a+t*dx)*nz-(b+t*dz)*nx)>1.5)continue
+      first=sign;until=t
+    }
+    if(first)return first
+  }
+  return null
+}
+
+function threshold(){
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying vec2 face;
+      void main(){
+        face=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 face;
+      void main(){
+        float edge=abs(abs(face.x-.5)-.397);
+        float side=1.-smoothstep(.0,.097,edge);
+        float line=1.-smoothstep(.001,.006,edge);
+        float foot=1.-smoothstep(.0,.18,face.y);
+        float wash=1.-smoothstep(.0,.22,1.-face.y);
+        float fade=1.-smoothstep(.965,1.,face.y);
+        float halo=.14*side*side+.19*foot*side+.12*wash;
+        float strength=(line*.65+halo)*fade*(1.-smoothstep(.4,.5,abs(face.x-.5)));
+        gl_FragColor=vec4(.40,.97,.81,strength);
+        #include <colorspace_fragment>
+      }`
+  })
+  const light=new T.Mesh(new T.PlaneGeometry(1,1),material)
+  light.name='Guide · next threshold'
+  light.visible=false
+  return light
+}
 
 export function createPath(scene,camera,reduced){
   const phase={value:-1},length={value:0}
@@ -33,7 +86,7 @@ export function createPath(scene,camera,reduced){
         float opacity=(.66+.11*light)*core+(.11+.12*light)*pool;
         opacity*=smoothstep(.15,.75,s)*(1.-smoothstep(8.,${run.toFixed(1)},s));
         opacity*=smoothstep(0.,.14,extent-s);
-        vec3 brass=mix(vec3(.78,.36,.085),vec3(1.,.79,.42),light);
+        vec3 brass=mix(vec3(.87,.54,.22),vec3(.40,.97,.81),light);
         gl_FragColor=vec4(brass,opacity);
         #include <colorspace_fragment>
       }`
@@ -53,6 +106,8 @@ export function createPath(scene,camera,reduced){
   mesh.renderOrder=1 // the reflective gallery deck is also transparent
   mesh.frustumCulled=false
   mesh.visible=false
+  const light=threshold()
+  mesh.add(light)
   scene.add(mesh)
 
   const x=new Float64Array(capacity+1),z=x.slice(),s=x.slice()
@@ -77,9 +132,17 @@ export function createPath(scene,camera,reduced){
     positions.needsUpdate=uv.needsUpdate=true
     length.value=s[n]
     geometry.setDrawRange(0,n*6)
+    const next=crossing(x,z,n)
+    light.visible=!!next
+    if(next){
+      const rise=next.y-next.height/2
+      light.position.set(next.x+.045*Math.sin(next.yaw),rise/2,next.z+.045*Math.cos(next.yaw))
+      light.scale.set(3.76,rise,1)
+      light.rotation.y=next.yaw
+    }
   }
   function hide(){
-    mesh.visible=false
+    mesh.visible=light.visible=false
     geometry.setDrawRange(0,0)
   }
   return function draw(route,now=performance.now()){

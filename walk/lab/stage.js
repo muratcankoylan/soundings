@@ -1,8 +1,9 @@
 import * as T from 'three'
+import {amber,mint,paper,exposure} from '../room-print.js'
 import {galleryNames} from '../guide-doors.js'
 export const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 export const smooth=u=>{u=clamp(u);return u*u*(3-2*u)}
-export const amber='#ffcc80', mint='#9ce6ce', paper='#fff2dc'
+export {amber,mint,paper}
 export const fields={voice:-13,time:0,photo:13}
 export const floorAt=x=>x< -6.5?'voice':x>6.5?'photo':'time'
 export const ink=c=>new T.MeshBasicMaterial({color:c})
@@ -99,8 +100,10 @@ export async function architecture(scene,hashes){
     const glow=fade(g,13,5,0,.012,3.5,0x5cadba,.19);glow.rotation.x=-Math.PI/2
     screen(g,11.15,.61,0,4.96,.246,2400,132,c=>{
       c.fillStyle='#101b1b';c.fillRect(0,0,2400,132)
+      c.save();c.translate(-480,0);c.scale(.40,.42)
+      exposure(c,name);c.restore()
       label(c,num,26,62,43,amber)
-      label(c,galleryNames[name],165,63,81,paper,'left',1380,'Georgia,serif')
+      label(c,galleryNames[name],408,63,81,paper,'left',1190,'Georgia,serif')
       label(c,tag,2360,70,38,mint,'right',755)
     })
     for(let j=0;j<5;j++){

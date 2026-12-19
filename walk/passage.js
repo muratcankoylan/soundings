@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {bank,plane,screen,fade,ink,label,paper,amber,mint} from './lab/stage.js'
 import {doors} from './guide-doors.js'
+import {doorPrint,fan} from './room-print.js'
 
 // World coordinates. The ruler is a scale of printed mission time. Its
 // spacing has no bearing on the rate at which a visitor crosses the hall.
@@ -16,7 +17,7 @@ const events=[
 ]
 
 function inscription(group,key,iron,brass){
-  const {x,y,z,yaw,name,detail,width,height}=doors[key]
+  const {x,y,z,yaw,width,height}=doors[key]
   const dx=Math.round(Math.sin(yaw)),dz=Math.round(Math.cos(yaw))
   // Reuse the existing metal batches, including on the two east-west lintels.
   function mount(batch,w,h,d,depth){
@@ -27,15 +28,7 @@ function inscription(group,key,iron,brass){
   const scale=width<4?.6:1
   const face=screen(group,width,height,x,y,z,2020*scale,315*scale,c=>{
     c.scale(scale,scale)
-    const w=2020,h=315
-    const enamel=c.createLinearGradient(0,0,0,h)
-    enamel.addColorStop(0,'#202e2b')
-    enamel.addColorStop(.76,'#0f1919')
-    enamel.addColorStop(1,'#182320')
-    c.fillStyle=enamel;c.fillRect(0,0,w,h)
-    c.lineWidth=3;c.strokeStyle='#a17d47';c.strokeRect(14,13,w-28,h-26)
-    label(c,name,w/2,109,139,paper,'center',1820,'Georgia,serif')
-    label(c,detail,w/2,237,53,amber,'center',1835)
+    doorPrint(c,doors[key])
   })
   face.mesh.name=key
   face.mesh.rotation.y=yaw
@@ -62,7 +55,7 @@ function ruler(group,side){
   face.mesh.rotation.y=-side*Math.PI/2
 }
 
-export function passage(scene,kit){
+export function passage(scene,kit,print){
   const group=new T.Group()
   group.name='Air to ground · 102:38:30–53'
   scene.add(group)
@@ -122,6 +115,13 @@ export function passage(scene,kit){
     }
   }
   for(const key of Object.keys(doors))inscription(group,key,iron,brass)
+  for(const {x,y,z,yaw,width,height,stop} of [doors.doorStep,doors.doorPhotos]){
+    const centre=y+height/2+.04+width/4
+    const panel=screen(group,width,width/2,x,centre,z,1200,600,c=>fan(c,stop,print))
+    panel.mesh.rotation.y=yaw
+    panel.mesh.name=stop+' · transom'
+    brass.push([.036,.022,width,x,centre+width/4,z])
+  }
   for(const {z,y,yaw} of [doors.doorLab,doors.fromLab]){
     const sign=Math.cos(yaw)
     // Shallow bronze shoulders carry the projecting sign back to the wall.

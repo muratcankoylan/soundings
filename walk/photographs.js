@@ -53,6 +53,9 @@ void main(){
 const stone=`
 varying vec3 p,n,ink,v;
 uniform sampler2D ore;
+#ifdef DECK
+  uniform vec2 reels[REEL_COUNT];
+#endif
 float hash(vec2 p) {
   vec3 a=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
   a+=dot(a,a.yzx+19.19);
@@ -91,7 +94,15 @@ void main(){
     c+=vec3(.47,.23,.054)*copper*(.35+gloss);
     c+=vec3(.112,.137,.145)*gloss*shade*pow(max(0.,cos(4.2*p.x+grain*.7)),12.);
     float spill=pow(max(0.,1.0-abs(p.x*.38+cos(p.z*.63)*.46)),7.);
-    c+=vec3(.124,.088,.063)*gloss*spill;
+    c+=vec3(.054,.122,.118)*gloss*spill;
+    // Pool the light under each suspended edge. This is diffuse spill on
+    // the tiles, separate from the wall prints reflected below the deck.
+    float rim=0.;
+    for(int i=0;i<REEL_COUNT;i++){
+      float offset=length(p.xz-vec2(0.,reels[i].x))-reels[i].y;
+      rim+=1./(1.+offset*offset*8.);
+    }
+    c+=vec3(.065,.183,.174)*rim*grain*(1.-.79*seam);
     gl_FragColor=vec4(c,.965-.32*gloss-.055*grain);
   #else
     vec2 uv=p.xy*abs(N.z)+p.yz*abs(N.x)+p.xz*abs(N.y);
@@ -110,7 +121,7 @@ void main(){
     c+=vec3(.05,.032,.01)*bounce*max(0.,.8-N.y);
     c*=.95+.11*noise(uv*vec2(27.,64.));
     c*=.56+.44*smoothstep(.0,.28,p.y);
-    if(ink.r>1.)c=ink;
+    if(max(ink.r,max(ink.g,ink.b))>1.)c=ink;
     gl_FragColor=vec4(mix(c,vec3(.031,.047,.055),farFog),1.);
   #endif
   #include <colorspace_fragment>
@@ -204,10 +215,14 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const paint=paper(T,1024,34*64)
   const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.26,1.55,1.61)
   const bronze=0xb38251,gun=0x465451,brown=0x4a3224,black=0x18191b,brass=0xf1ba73
+  const reels=[[-8,2.65,4.81,.79,2,0],[-18.8,3.38,5.07,1,3,120],
+      [-30.5,2.47,4.5,-.72,2,766],[-40.6,3.02,4.54,.56,3,984]]
+  const pools=reels.map(([z,r])=>new T.Vector2(z,r))
+  const silver=new T.Color(.47,1.38,1.19)
   const drawing=(deck=false)=>new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:stone,transparent:deck,depthWrite:!deck,
-    defines:{...(metal?{SCAN:1}:{}),...(deck?{DECK:1}:{})},
-    uniforms:{inverseRoot:{value:mirror},ore:{value:metal}}
+    defines:{...(metal?{SCAN:1}:{}),...(deck?{DECK:1,REEL_COUNT:reels.length}:{})},
+    uniforms:{inverseRoot:{value:mirror},ore:{value:metal},...(deck?{reels:{value:pools}}:{})}
   })
   function block(p,u,w,h,d,colour,target=cast){
     scratch.position.copy(p)
@@ -356,8 +371,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // A suspended corona samples each stack at a second scale. Its images
   // remain copies. Only the bank originals and end enlargement are actionable.
   let repeated=0
-  for(const [z,r,y,tilt,turns,start] of [[-8,2.65,4.81,.79,2,0],[-18.8,3.38,5.07,1,3,120],
-      [-30.5,2.47,4.5,-.72,2,766],[-40.6,3.02,4.54,.56,3,984]]){
+  for(const [z,r,y,tilt,turns,start] of reels){
     const N=24
     const rise=Math.max(0,4.5-y+Math.abs(tilt))*.5
     const slope=tilt-Math.sign(tilt)*rise
@@ -378,7 +392,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
         span(a.clone().addScaledVector(v,.394*s),b.clone().addScaledVector(v,.394*s),.055,.106,bronze)
       }
       repeated+=2
-      span(a.clone().addScaledVector(v,-.427),b.clone().addScaledVector(v,-.427),.019,.085,k?bronze:lamp)
+      span(a.clone().addScaledVector(v,-.427),b.clone().addScaledVector(v,-.427),.019,.085,k?bronze:silver)
       span(a.clone().addScaledVector(v,-.396),a.clone().addScaledVector(v,.396),.029,.089,gun)
       if(!k&&i%4===0)span(a,a.clone().setY(11.49),.027,.026,bronze)
     }
@@ -907,7 +921,15 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       const i=air?.held??-1
       return i<0?null:{index:i,frame:rows[i].frame,title:rows[i].label,chance:air.chance(i)}
     }}
-  return {asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
+  // Reuse both decoded textures. Earth is large enough on the entrance
+  // to need the same detail as the print on the far wall.
+  function drawContact(c,i,x,y,size){
+    const row=rows[i],{crop,w,h}=row,scale=size/Math.max(w,h)
+    const left=x-w*scale/2,top=y-h*scale/2
+    if(row===large)c.drawImage(enlargement.image,left,top,w*scale,h*scale)
+    else c.drawImage(atlas.image,...crop,left,top,w*scale,h*scale)
+  }
+  return {drawContact,asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
 }
 
 // A light-tight roller covers the second mount during a change of print.
