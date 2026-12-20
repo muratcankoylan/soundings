@@ -3,26 +3,33 @@
 const packs = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
 const pages = new Map()
 function index(name, cache) {
-  const prior = pages.get(name)
-  // A checksum failure can mean stale offsets. Concurrent clips share
-  // the new index without inheriting one another's abort signals.
-  if (prior && (cache !== 'reload' || prior.refreshing)) return prior.work
-  if (!prior && pages.size > 4) pages.delete(pages.keys().next().value)
-  const page = {refreshing:cache === 'reload'}
+  const page = pages.get(name) ?? {}
+  // Keep the last offsets usable during refresh. Every clip still has
+  // to match the digest supplied by the exhibit before it can play.
+  if (page.rows && cache !== 'reload') return page.rows
+  if (page.work) return page.work
+  if (!pages.has(name) && pages.size > 4) pages.delete(pages.keys().next().value)
   page.work = fetch('./radio/' + name + '.json', {cache}).then(r => {
     if (!r.ok) throw Object.assign(Error('Missing radio index'), {status:r.status})
     return r.json()
+  }).then(rows => {
+    page.rows = rows
+    return rows
   }).catch(error => {
+    if (page.rows) return page.rows
     if (pages.get(name) === page) pages.delete(name)
     throw error
-  }).finally(() => { page.refreshing = false })
+  }).finally(() => { page.work = null })
   pages.set(name, page)
   return page.work
 }
 
 async function radio(request, id, options) {
   const cache = options?.cache
-  const [sources, rows] = await Promise.all([index('sources', cache), index(id.split('-')[3], cache)])
+  const [sources, rows] = await Promise.all([
+    request === 'rights' ? index('sources', cache) : null,
+    index(id.split('-')[3], cache)
+  ])
   options?.signal?.throwIfAborted()
   const row = rows[id]
   if (!row) throw Error('Unknown radio interval')
