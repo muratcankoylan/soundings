@@ -9,6 +9,20 @@ In [the museum](https://muratcankoylan.github.io/soundings/museum/), press **I**
 
 The two splashdown photographs, [water contact](https://www.nasa.gov/wp-content/uploads/2019/07/apollo_11_splashdown_us_navy_photo.jpg) and [S69-41567](https://www.nasa.gov/wp-content/uploads/2019/07/apollo_11_stable_2_after_splash_jul_24_1969_s69-41567.jpg), are credited to Mitch Bucklew, U.S. Navy, via NASA Johnson Space Center. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.
 
+## Room music
+
+These five instrumentals were generated for Soundings with Eleven Music v2.5 through Runway. Each lasts four minutes. The music sits on a separate channel from the NASA recordings. It never enters the listening experiments, transcripts or embeddings.
+
+| Room | Listen |
+| --- | --- |
+| Shadow | [Soft piano](music/shadow.mp3) |
+| The Photographs | [Glass tones](music/photographs.mp3) |
+| The Descent | [Low sustained tones](music/descent.mp3) |
+| The First Step | [Suspended chords](music/step.mp3) |
+| Investigations | [Plucked notes](music/investigations.mp3) |
+
+The Photographs has a softer high register after filtering. The Descent fades twice within the piece to leave more space for the voices. [Powered by Runway](https://runwayml.com/)
+
 ## Shadow
 
 The crew mention a shadow twice during the descent, 77 seconds apart in the printed transcript. The photographs and film show the surface later. Their timing is independent of the voices.

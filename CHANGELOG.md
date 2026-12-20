@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Each room has its own [quiet instrumental](museum/CREDITS.md#room-music). Music and room radio have separate switches, and requested recordings play with the music down.
+
 - The four reels in *The Photographs* now clear the cases and roof arches. The comparison tracks turn with the walls. Across the other rooms, the entrance signs, lamps and suspended displays have new supports. [How the geometry is checked](ARCHITECTURE.md#clearance-in-the-five-rooms)
 
 - The guide lights the next doorway on your route. Look up from *Shadow* to see 52 rays above *The First Step* and every gallery print above *The Photographs*. [How the signs work](ARCHITECTURE.md#lighting-the-next-doorway)

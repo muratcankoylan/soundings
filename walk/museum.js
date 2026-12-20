@@ -296,6 +296,10 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},
+    // The guide can hold the comparison deck without requesting silence.
+    get silenceMusic(){
+      return !!(loc&&loc!=='passage'&&(audio.current||route?.muted||(trail.playing&&quiet)))
+    },
     snapshot:()=>({loc,...held,audio:audio.key,scheduled:audio.count,events:audio.events,
       failed:[...audio.failures],ready:audio.ready,route,leg,visited,baseline,carried:carried.carried,pinned:carried.tape,alarm:carried.alarm,
       replay:trail.playing,recording:trail.recording})}

@@ -27,6 +27,8 @@ In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guid
 
 Move to take over a walk. **Continue the walk** resumes from your new position. **X** cancels the route. **End** closes the guide and leaves you in the museum.
 
+Each room has a [four-minute instrumental](museum/CREDITS.md#room-music). Cross back through *Shadow* and the piano picks up where you left it. The music recedes under the guide and falls silent for requested tapes. Press **Escape** to change **Background music**, or use **Guide → Radio** to switch music and room radio independently.
+
 ### How voice changes the walk
 
 You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.

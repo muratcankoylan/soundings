@@ -563,6 +563,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     else void catalog.present('related',null,atlas.find('5930'))
   }
   return {get active(){return floor.active},end:ui.end,before:tour.before,
+    get recording(){return floor.recording},get talking(){return floor.talking},get connected(){return floor.connected},
     after(dt){
       floor.rendered()
       welcome(dt)

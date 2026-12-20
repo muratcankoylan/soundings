@@ -104,7 +104,7 @@ async function main(){
   const films=read('./films.json','1269bd615f48fd8dc1c22c7fdc93f0f5897e8ad44d113c8aaef8d9cb56815a00')
   const loading=Promise.all([load(description),films])
   // A movement gesture while the assets are arriving can also grant audio.
-  let standby
+  let standby,score,musicLevel
   function context(){
     try{return standby??=new AudioContext({latencyHint:'interactive'})}
     catch{return null}
@@ -112,7 +112,8 @@ async function main(){
   function wake(){
     if(document.hidden||pause.open)return
     const bus=context()
-    if(bus?.state==='suspended')bus.resume().catch(()=>{})
+    const resume=bus?.state==='suspended'?bus.resume().catch(()=>{}):null
+    score?.gesture(musicRoom(),resume)
   }
   for(const name of ['keydown','pointerdown','pointerup','touchend']){
     window.addEventListener(name,wake,{capture:true,passive:true})
@@ -127,6 +128,27 @@ async function main(){
   let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
   let storage
   try{storage=window.sessionStorage}catch{}
+  const music=el('music'),toggle=el('room-music')
+  function musicRoom(){return annex.active?'Investigations':wings.name()}
+  try{music.checked=storage?.getItem('soundings.music')!=='off'}catch{}
+  function musicSettings(){
+    const blocked=el('single').checked||el('dry').checked
+    const on=music.checked&&!blocked
+    music.disabled=toggle.disabled=blocked
+    toggle.textContent=on?'Music on':'Music off'
+    toggle.setAttribute('aria-pressed',String(on))
+    score?.enable(on)
+  }
+  function rememberMusic(){
+    try{storage?.setItem('soundings.music',music.checked?'on':'off')}catch{}
+    musicSettings()
+  }
+  music.onchange=rememberMusic
+  toggle.onclick=()=>{
+    music.checked=!music.checked
+    rememberMusic()
+    canvas.focus({preventScroll:true})
+  }
   const memory=history(storage,'soundings.446')
   const events=[]
   function record(type,id){
@@ -195,6 +217,7 @@ async function main(){
     })
   }
   function settings(){
+    musicSettings()
     if(el('unmarked').checked)el('dispatch').hidden=true
     if(el('single').checked||el('dry').checked)continuation.stop()
     state.reduced=el('motion').checked
@@ -385,6 +408,7 @@ async function main(){
   walker.setEnabled(false)
   function rest(){
     if(!running)return
+    score?.pause()
     escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
@@ -424,6 +448,11 @@ async function main(){
           state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
         }).catch(()=>interrupted('This browser cannot decode the tape.'))
       }catch{interrupted('Audio unavailable. You can continue walking.')}
+      if(ctx)import('./music.js').then(module=>{
+        musicLevel=module.musicLevel
+        score=module.createScore(ctx,message=>record('unavailable',message))
+        musicSettings()
+      }).catch(()=>record('unavailable','Background music'))
       entry.hidden=true
     }
     annex.resume();if(pause.open)pause.close()
@@ -432,7 +461,7 @@ async function main(){
     settings()
     running=true;previous=performance.now()
     walker.setEnabled(true)
-    if(ctx?.state==='suspended'&&navigator.userActivation?.hasBeenActive)wake()
+    if(ctx&&navigator.userActivation?.hasBeenActive)wake()
     projector()
     record('enter',location)
   }
@@ -490,6 +519,12 @@ async function main(){
       if(running)continuation.update()
       renderer.render(scene,camera)
       if(running)escort?.after(dt)
+      if(running&&score){
+        const bank=wings.bank.stats,clock=wings.clock.stats
+        const foreground=current||activeChannel||questions.busy||nearby.busy||listening.busy||
+          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic
+        score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats))
+      }
       drawn++
       if(!first){
         first=performance.now()-mark
@@ -498,7 +533,7 @@ async function main(){
     }
     requestAnimationFrame(paint)
   }
-  const snapshot=()=>({running,first,received,drawn,events:events.slice(),pose:camera.position.toArray(),
+  const snapshot=()=>({running,first,received,drawn,music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
     location,guide:escort?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},

@@ -336,6 +336,9 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   }
   return {enter,connect,disconnect,listen,project,stop,hush,leave,update,snapshot,background,
     get active(){return active},
+    get recording(){return !!current},
+    get talking(){return active && ctx.currentTime < duckUntil},
+    get connected(){return !!(mic || remote)},
     mute(value){muted = !!value;capture()},
     rendered(){if (active) bench.rendered()}
   }
