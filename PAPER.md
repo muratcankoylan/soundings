@@ -4,9 +4,9 @@
 
 [Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others.
 
-Building the rooms meant making two decisions for each print. What should hang beside it? And if you stop to listen, which voice should you hear?
+At first I wanted to know which photograph should hang beside another. Then I built a room where the photographs could move. That gave me a problem in human–computer interaction. **How do you let someone change the question without losing sight of the photograph that made them ask it?**
 
-Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). A shadow fills the foreground. There’s a sliver of gold at the upper right. Which picture would help you work out what it is?
+Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=40&frame=5930). A shadow fills the foreground. There’s a sliver of gold at the upper right. Keep an eye on it as you switch between the three searches below. Which picture helps you work out what it is?
 
 <!-- exhibit -->
 
@@ -20,7 +20,7 @@ I started with one minute around touchdown. It begins 102 hours, 45 minutes and 
 
 Take the words “Contact light” in the printed transcript. Would the ten closest results include the tape running when the crew said it? Would a search starting with the tape find the printed line? I counted a link in each direction whenever the intervals overlapped, even if the tape held only noise. That gave me 70 links to look for.
 
-I tried two ways to search the radio. One model, Gemini Embedding 2, could take the recording itself. For the other, CLIP, I first turned the speech into text. That let me compare a photograph with the words on a tape.
+I used [Silero](https://github.com/snakers4/silero-vad) to find speech and kept the recorder channel, starting sample and duration of each audio segment. Gemini Embedding 2 could take the sound itself. To try CLIP, I used [Whisper](https://github.com/openai/whisper) to turn the speech into text. I kept those machine captions separate from the printed mission transcript. Sometimes the two disagree.
 
 Gemini found 35 links. CLIP found 36. Combining CLIP and a search for shared wording in equal parts recovered [43 of 70](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#two-one-minute-trials). On a second minute from earlier in the descent, the combination tied with a simple text search. Both found 8 of 18 links. Shuffling the records could do as well.
 
@@ -29,6 +29,12 @@ There was a problem with the test. None of the photographs had a precise enough 
 Then I turned an hour of the archive into a place. The program gave each record a position based on its similarity to the others. Of 41,398 records, only 12 were photographs and six were film shots. Those 18 positions fell into two clusters, each less than 15 centimetres across. For each speech clip I measured the distance to the nearest photograph. The median was **19 metres**.
 
 I could walk for a long time hearing Apollo 11 without seeing much of it. I drew the floor plan myself and gave each photograph a place on the wall. The search would help decide which pictures hung together.
+
+### Where the labels came from
+
+The scan of 5930 came with a frame number. That let me look up its place on the roll in [NASA’s photographic index](https://ntrs.nasa.gov/citations/19720010771). I wrote short descriptions from the frame sheets, sometimes giving a whole sequence the same title. I also assigned broad time windows from the mission timeline. For 5930 I can say *during the moonwalk*. I can’t give you the second the shutter opened.
+
+Across [1,361 prints](https://muratcankoylan.github.io/soundings/cases.json) I used **422 distinct titles**. I called frames 5877, 5878 and 5879 “A boot print in lunar dust”. You can find all three by searching for [a footprint](#footprint). To tell them apart, I need the frame numbers. To compare the ridges in the dust, I need the pictures.
 
 ## A room for each question
 
@@ -50,7 +56,9 @@ Press **G** and type **Show me photographs of the team**. Try **Houston**. I lim
 
 Choose **middle** and ask **Where else is this?** The print comes with you to *The Descent*. There’s a second copy above the tapes. Now ask **Can I hear what they heard?** You’ll hear the crew request a reading on the 1202 alarm. I can trace that recording to a channel and a transcript page. I can’t tell you from the photograph which channel any one of those people heard.
 
-The [voice experiment](https://github.com/muratcankoylan/soundings/tree/main/guide-server) adds another check. GPT Live 1.2 can ask the museum to show a print. When a request is ambiguous, GPT 6.3 Astra can help choose an action from the current room. The browser reports when the print is actually in view. I wanted the guide to know the difference between setting out for a photograph and standing in front of it.
+With the [voice guide](https://github.com/muratcankoylan/soundings/blob/main/docs/voice-harness.md), timing matters too. GPT Live 1.2 handles the conversation over WebRTC. For a request that needs context, GPT-6.3 Astra can use the conversation and the room to choose an action. Only the browser knows when you can see the result.
+
+In one Chrome test I used synthetic speech to ask for “the first steps”. The camera stopped **2.94 seconds** before all three prints were ready. Before the guide describes them, the browser checks that each image has loaded and that the centre and four points near the corners are in view. That tells me you *could* see the prints. I still don’t know which one caught your eye.
 
 ### What counts as “there”?
 
@@ -108,7 +116,29 @@ When I have a measured overlap, the first companion is the print with the most m
 
 <!-- casebook -->
 
-I [ran the encoders ahead of time](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md). Your browser downloads the choices and fetches the scans as you approach. No visitor needs model weights or an inference service.
+I [ran the encoders ahead of time](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md). Your browser downloads the choices and fetches the scans as you approach. These comparisons run without an inference service.
+
+### Does a boot count as a footprint?
+
+In *The Photographs*, press **/** and type **footprint**. Six photographs come off the wall on a first search. In 5878 you can see the tread pressed into the dust. In 5880 you can see the boot. Would you keep both?
+
+I used distance and movement to show how well a print fits the word. A strong match comes close and holds still. A weaker one hangs back and trembles. In the museum, centre the boot in your view and press **Y** or **N**. You can also nod or shake your head with the mouse. Here, try **No** and watch the score under the *other* photograph.
+
+<!-- footprint -->
+
+A “no” sends the boot back. Why does the clear imprint start to tremble too? Part of your answer applies to the word across the collection. The rest spreads to photographs that look alike. That pulls the imprint’s score down from 0.934 to 0.841, below the 0.90 cutoff for holding still. You can disagree with one result and make a good one look doubtful.
+
+The museum remembers your answers in this browser. Choose **Forget them** on the pause screen to start fresh. The example here saves nothing.
+
+Where did the original scores come from? I built a [table of 9,742 words](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md#asking-the-photographs). CLIP compares each word with the image. BGE Small compares it with the title. Over twelve rounds, each print draws on the scores of its eight closest visual neighbours according to DINOv2.
+
+I combined the weaker of the two scores with a rule I wrote to check whether the title names the object. I fitted the weights by logistic regression on 1,056 word and photograph pairs. For a search like *footprint*, the title has to pass that check before a print can hold still on its own.
+
+How much trust does a steady photograph deserve? I [drew 36 words at random](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#how-often-is-the-room-right) and asked Claude to judge the pictures without seeing their scores. Of the 97 pairs that scored at least 0.90, Claude judged that 63 showed the requested thing. One mistake was easy to explain. *Engine* matched *Engineers*.
+
+I tightened the title rules and revised the word list. Now 64 pairs cleared the cutoff and 62 of those matched. That’s 32 fewer false matches and one fewer correct match by Claude’s count. I reused the same examples and the same AI judgments, so I still need a fresh test with human readers.
+
+When you ask the guide to “show me the first steps”, I’ve made a different choice. I picked three groups of photographs in advance. The guide ranks the prints within each group and brings you a view of the ladder, an imprint and a boot. None of those exposures shows the instant Armstrong first stepped onto the Moon.
 
 ### From a score to a wall
 
@@ -253,7 +283,7 @@ Only the last two rows make a like-for-like comparison. Including text recovered
 
 The radio archive has a different kind of duplication. Several channels could record the same transmission. Two recordings of a sentence can sound alike even when only one has a usable caption.
 
-I used [Silero](https://github.com/snakers4/silero-vad) to locate speech and [Whisper](https://github.com/openai/whisper) to transcribe it. Most captions came from Whisper base.en, with a second pass using small.en on selected ground-to-crew recordings. The captions help with search. They’re separate from the printed mission transcript and can miss a whole transmission.
+I used Whisper base.en for most captions, with a second pass using small.en on selected ground-to-crew recordings. What happens when the caption misses a whole transmission?
 
 Take the Earth remark again. Its printed time is 102:38:20, measured in hours, minutes and seconds since launch. I took 1.568 seconds from recorder channel HR1.15 and searched 98 nearby clips, including the reference. Two were too short. One candidate, HR2.28, had no machine caption. Listen for “Earth” and “window” on both channels. These are the full cuts. The plot below uses only the short passage they share.
 
@@ -321,7 +351,11 @@ I kept those labels out of the search. Its choices matched all three labels 13 t
 
 The next frame explained the sliver of gold. The photograph of Earth leaves a harder question. When you hear the pilot describe Earth, do you assume he’s looking at the view in the photograph?
 
-I’d like to show half the visitors separate timelines for the photograph and the radio, then ask everyone two questions. Which way was the spacecraft travelling when the pilot spoke? Which way was it travelling when the shutter opened? I haven’t run that test yet.
+I’d show half the visitors separate timelines for the photograph and the radio, then ask everyone two questions. Which way was the spacecraft travelling when the pilot spoke? Which way was it travelling when the shutter opened?
+
+I’d also give two groups the same photographs in the same positions. One group would see uncertain prints tremble. The other would see them hold still. Before explaining the motion, I’d ask which match the system doubts and which photograph they would keep. I want to know whether the movement helps people read the score and whether it makes them more likely to discard a clear imprint.
+
+I haven’t run either visitor study. The experiments above measure what the software retrieves, where it puts things and when it responds.
 
 ### Sources
 

@@ -170,7 +170,8 @@ def check_exhibits(assets, page):
     shelf = atlas['shelves'][start]
     choices = [start] + [shelf[key][0] for key in ('image', 'mixed', 'next')]
     earth = next(i for i, cell in enumerate(atlas['cells']) if cell[0] == 'AS11-44-6674')
-    prints = [atlas['cells'][i][0].lower() for i in choices + [earth]]
+    prints = [atlas['cells'][i][0].lower() for i in choices]
+    prints.extend(['as11-40-5878', 'as11-40-5880', atlas['cells'][earth][0].lower()])
     voices = json.loads(assets['museum/room.json'])['panel']['voices']['voices']
     call = next(v for v in voices if v['anchor'] == earth)
     tapes = [call['id'], lab['voice']['source'], lab['voice']['target']]

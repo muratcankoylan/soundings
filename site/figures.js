@@ -193,10 +193,28 @@ function plotBands(data) {
 }
 
 const choices = document.querySelectorAll('#neighbours .negative')
-selectOne(document.querySelector('.print-controls'), i => {
+selectOne(document.querySelector('#exhibit .print-controls'), i => {
   choices.forEach((print, j) => { print.hidden = i !== j })
 })
 choices.forEach((print, i) => { print.hidden = i !== 0 })
+
+// These are independent replays of the gallery search. No reader answers are saved.
+function showFootprint(choice) {
+  for (const print of document.querySelectorAll('#footprint [data-scores]')) {
+    const score = Number(print.dataset.scores.split(' ')[choice])
+    const reading = print.querySelector('.reading')
+    reading.querySelector('b').textContent = score.toFixed(3)
+    reading.querySelector('em').textContent = score >= .9 ? 'Close and still' :
+      score >= .25 ? 'Hangs back, trembles' : 'Returns to wall'
+    reading.style.setProperty('--score', score * 100 + '%')
+    reading.hidden = false
+  }
+}
+const feedbackControls = document.querySelector('#footprint .print-controls')
+if (feedbackControls) {
+  selectOne(feedbackControls, showFootprint)
+  showFootprint(0)
+}
 
 const frames = document.querySelectorAll('#alignment img')
 selectOne(document.querySelector('.frame-controls'), i => {
