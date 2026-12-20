@@ -112,8 +112,8 @@ async function main(){
   function wake(){
     if(document.hidden||pause.open)return
     const bus=context()
-    if(bus?.state==='suspended')bus.resume().catch(()=>{})
-    score?.gesture(musicRoom())
+    const resume=bus?.state==='suspended'?bus.resume().catch(()=>{}):null
+    score?.gesture(musicRoom(),resume)
   }
   for(const name of ['keydown','pointerdown','pointerup','touchend']){
     window.addEventListener(name,wake,{capture:true,passive:true})

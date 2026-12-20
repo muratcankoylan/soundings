@@ -118,6 +118,23 @@ test('resuming after blocked autoplay retries in the gesture, before the next fr
   assert.ok(players[0].paused)
 })
 
+test('a slow context resume keeps the gesture-authorised player alive',async t=>{
+  const {ctx,players,score,tick}=player(t)
+  score.enable(true)
+  ctx.state='suspended'
+  const {promise,resolve}=Promise.withResolvers()
+  score.gesture('Shadow',promise)
+  await tick('Shadow')
+  assert.equal(players[0].paused,false)
+  ctx.state='running'
+  resolve()
+  assert.ok((await tick('Shadow')).gain>0)
+  assert.equal(players[0].calls,1)
+  ctx.state='suspended'
+  await tick('Shadow')
+  assert.equal(players[0].paused,true)
+})
+
 test('leaving during play startup discards delayed failures',async t=>{
   const {players,errors,score,tick}=player(t)
   score.enable(true)

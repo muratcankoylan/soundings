@@ -20,7 +20,7 @@ export function createScore(ctx,issue){
   const bus=ctx.createGain(),tracks=new Map()
   bus.gain.value=0
   bus.connect(ctx.destination)
-  let enabled=false,room=null,level=0
+  let enabled=false,room=null,level=0,resuming=null
 
   // Keep a streaming player per visited room. Returning resumes that phrase.
   function open(name){
@@ -84,12 +84,15 @@ export function createScore(ctx,issue){
   }
   function pause(){
     room=null
+    resuming=null
     level=0
     bus.gain.cancelScheduledValues(ctx.currentTime)
     bus.gain.value=0
     for(const track of tracks.values())silence(track)
   }
   function update(name,mix){
+    // A frame can arrive between the activating event and resume() settling.
+    if(resuming&&ctx.state==='suspended')return
     if(!enabled||ctx.state!=='running'||!pieces.has(name)){
       if(room)pause()
       return
@@ -124,8 +127,13 @@ export function createScore(ctx,issue){
   }
   return {
     enable(value){enabled=value;if(!enabled)pause()},
-    gesture(name=room){
+    gesture(name=room,resume){
       if(!enabled||!pieces.has(name)||(room&&room!==name))return
+      if(resume){
+        resuming=resume
+        const done=()=>{if(resuming===resume)resuming=null}
+        resume.then(done,done)
+      }
       // Resume inside the activating event. Some browsers only grant play()
       // here, before the next frame or the AudioContext resume promise.
       const t=tracks.get(name)??open(name)
