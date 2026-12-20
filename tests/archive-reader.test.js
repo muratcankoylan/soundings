@@ -109,3 +109,81 @@ test('truncated ranges, short packs and failed responses cannot reach playback',
     await assert.rejects(archiveFetch('/loops/media/' + remote), error)
   }
 })
+
+test('retry refreshes stale radio offsets and the byte range together', async t => {
+  const ranges = []
+  const {archiveFetch, requests} = await visit(t, (url, options) => {
+    if (url === './radio/180.json' && options?.cache !== 'reload')
+      return Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]})
+    if (url.startsWith('https:')) {
+      ranges.push([options.headers.Range,options.cache])
+      return new Response('abcdef')
+    }
+  })
+  const path = '/loops/media/' + remote
+  assert.equal(await (await archiveFetch(path)).text(), 'abc')
+  const fresh = await Promise.all([1,2].map(() => archiveFetch(path,{cache:'reload'})))
+  for (const clip of fresh) assert.equal(await clip.text(), 'cde')
+  assert.equal((await (await archiveFetch('/loops/rights/' + remote)).json()).clipSha256,'remote-sha')
+  assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
+  assert.equal(requests.filter(p=>p==='./radio/sources.json').length,1)
+  assert.deepEqual(ranges,[['bytes=0-2',undefined],['bytes=2-4','reload'],['bytes=2-4','reload']])
+})
+
+test('playback keeps usable offsets during a failed refresh and needs no credit lookup', async t => {
+  let finish
+  const pending = new Promise(resolve => { finish = resolve })
+  const {archiveFetch, requests} = await visit(t, (url, options) => {
+    if (url === './radio/sources.json') return new Response(null,{status:503})
+    if (url === './radio/180.json' && options.cache === 'reload') return pending
+    if (url.startsWith('https:')) return new Response('abcdef')
+  })
+  const path = '/loops/media/' + remote
+  assert.equal(await (await archiveFetch(path)).text(), 'cde')
+  const retry = archiveFetch(path,{cache:'reload'})
+  const ordinary = archiveFetch(path)
+  finish(new Response(null,{status:503}))
+  for (const response of await Promise.all([retry,ordinary,archiveFetch(path)]))
+    assert.equal(await response.text(),'cde')
+  assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
+  assert.ok(!requests.includes('./radio/sources.json'))
+})
+
+test('a forced reload bypasses an older pending index and keeps the fresh result', async t => {
+  let finish
+  const pending = new Promise(resolve => { finish = resolve })
+  const {archiveFetch, requests} = await visit(t, (url, options) => {
+    if (url === './radio/180.json' && options.cache !== 'reload') return pending
+  })
+  const path = '/loops/rights/' + remote
+  const ordinary = archiveFetch(path)
+  const retry = archiveFetch(path,{cache:'reload'})
+  finish(Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]}))
+  assert.equal((await (await ordinary).json()).clipSha256,'old')
+  assert.equal((await (await retry).json()).clipSha256,'remote-sha')
+  assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
+  assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
+})
+
+test('failed refresh cannot promote rows still pending when it began', async t => {
+  let stop, finish
+  const old = new Promise(resolve => { finish = resolve })
+  const fresh = new Promise(resolve => { stop = resolve })
+  let first = true
+  const {archiveFetch} = await visit(t, (url, options) => {
+    if (url !== './radio/180.json') return
+    if (options.cache === 'reload') return fresh
+    if (first) {
+      first = false
+      return old
+    }
+  })
+  const path = '/loops/rights/' + remote
+  const ordinary = archiveFetch(path)
+  const retry = archiveFetch(path,{cache:'reload'})
+  finish(Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]}))
+  assert.equal((await (await ordinary).json()).clipSha256,'old')
+  stop(new Response(null,{status:503}))
+  await assert.rejects(retry,/Missing radio index/)
+  assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
+})

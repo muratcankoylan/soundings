@@ -1,3 +1,4 @@
+import {readRecord} from './records.js'
 import {review} from './review.js'
 // Installed on the two steel comparator cabinets. Share one front texture
 // between both ends of the passage. Only confirmed playback advances it.
@@ -126,14 +127,8 @@ function clock(seconds){
   return digits(ms/3600000,3)+':'+digits(ms/60000%60)+':'+digits(ms/1000%60)+'.'+digits(ms%1000,3)
 }
 const sorted=(a,key)=>[...a].sort((x,y)=>y[key]-x[key]||(x.id<y.id?-1:x.id>y.id?1:0))
-async function read(url,expected,signal){
-  const res=await fetch(url,{signal})
-  if(!res.ok)throw Error('Missing archive record '+url)
-  const data=await res.arrayBuffer()
-  const id=await crypto.subtle.digest('SHA-256',data)
-  if(Array.from(new Uint8Array(id),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
-    throw Error('Archive verification failed '+url)
-  return data
+function read(url,expected,signal){
+  return readRecord(url,expected,{signal})
 }
 async function image(file,hash,w,h){
   const data=await read('/media/'+file,hash)

@@ -2,23 +2,39 @@
 // Only the way a record is read changes on a static host.
 const packs = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
 const pages = new Map()
-function index(name) {
-  if (!pages.has(name)) {
-    if (pages.size > 4) pages.delete(pages.keys().next().value)
-    const work = fetch('./radio/' + name + '.json').then(r => {
-      if (!r.ok) throw Error('Missing radio index')
-      return r.json()
-    }).catch(error => {
-      if (pages.get(name) === work) pages.delete(name)
-      throw error
-    })
-    pages.set(name, work)
-  }
-  return pages.get(name)
+function index(name, cache) {
+  const prior = pages.get(name)
+  const refresh = cache === 'reload'
+  // Keep the last offsets usable during refresh. Every clip still has
+  // to match the digest supplied by the exhibit before it can play.
+  if (prior?.rows && !refresh) return prior.rows
+  if (prior?.work && (!refresh || prior.refresh)) return prior.work
+  if (!prior && pages.size > 4) pages.delete(pages.keys().next().value)
+  // A late ordinary response can finish for its original caller but
+  // must never overwrite a newer forced reload.
+  const page = {refresh, rows:prior?.rows}
+  page.work = fetch('./radio/' + name + '.json', {cache}).then(r => {
+    if (!r.ok) throw Object.assign(Error('Missing radio index'), {status:r.status})
+    return r.json()
+  }).then(rows => {
+    page.rows = rows
+    return rows
+  }).catch(error => {
+    // Only offsets already available when this request started qualify.
+    if (page.rows) return page.rows
+    if (pages.get(name) === page) pages.delete(name)
+    throw error
+  }).finally(() => { page.work = null })
+  pages.set(name, page)
+  return page.work
 }
 
 async function radio(request, id, options) {
-  const [sources, rows] = await Promise.all([index('sources'), index(id.split('-')[3])])
+  const cache = options?.cache
+  const [sources, rows] = await Promise.all([
+    request === 'rights' ? index('sources', cache) : null,
+    index(id.split('-')[3], cache)
+  ])
   options?.signal?.throwIfAborted()
   const row = rows[id]
   if (!row) throw Error('Unknown radio interval')
@@ -31,7 +47,7 @@ async function radio(request, id, options) {
   const filename = String(part).padStart(4, '0') + '.bin'
   const result = await fetch(packs + filename, {
     headers:{Range:'bytes=' + start + '-' + (start + length - 1)},
-    credentials:'omit', referrerPolicy:'no-referrer', signal:options?.signal
+    credentials:'omit', referrerPolicy:'no-referrer', signal:options?.signal, cache
   })
   if (!result.ok) throw Error('Recording unavailable')
   // A mirror may ignore Range. The caller checks SHA-256 before decoding.

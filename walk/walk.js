@@ -1,3 +1,5 @@
+import {readRecord} from './records.js'
+import {openGraphics} from './graphics.js'
 import {museum,boundary} from './museum.js'
 import {proximity,shadowAt} from './proximity.js'
 import {loadFilm} from './repeat.js'
@@ -25,12 +27,7 @@ const mark=performance.now()
 let received=0
 
 async function read(url,expected,signal){
-  const r=await fetch(url,{signal})
-  if(!r.ok)throw Error('Missing record '+url)
-  const bytes=await r.arrayBuffer()
-  const hash=await crypto.subtle.digest('SHA-256',bytes)
-  if(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')!==expected)
-    throw Error('Record changed '+url)
+  const bytes=await readRecord(url,expected,{signal})
   received+=bytes.byteLength
   return bytes
 }
@@ -71,9 +68,11 @@ async function load(description){
   return {video,filmCredit:description.film.plate,portrait,shadow,register,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
 }
 
+let stage='room manifest'
 async function main(){
   const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  stage='graphics'
+  const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
@@ -101,6 +100,7 @@ async function main(){
   }
   resize()
   window.addEventListener('resize',resize)
+  stage='Shadow'
   const films=read('./films.json','1269bd615f48fd8dc1c22c7fdc93f0f5897e8ad44d113c8aaef8d9cb56815a00')
   const loading=Promise.all([load(description),films])
   // A movement gesture while the assets are arriving can also grant audio.
@@ -205,6 +205,7 @@ async function main(){
     audio?.dry(el('dry').checked)
     captions()
   }
+  stage='listening stations'
   const listening=await relay(scene,{read,media,levels:description.levels,record,issue:interrupted,describe(text){caption=text;captions()}})
   function stopTape(){
     ++selection
@@ -243,11 +244,13 @@ async function main(){
     }
     return {context:ctx,destination:ctx.destination}
   }
+  stage='galleries'
   const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})
   const links=contacts(wings.vault,description.panel.voices,{read,record,issue:interrupted,memory,
     narration:()=>!!(escort?.active||continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
     describe(text){caption=text;captions()}})
   const transport=register(wings.clock,{read,issue:interrupted,record,describe(text){caption=text;captions()}})
+  stage='Investigations'
   const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>wish.open(),
     reset:()=>walker.reset(),
     interrupt(){
@@ -505,6 +508,9 @@ async function main(){
 }
 main().catch(e=>{
   entry.hidden=false
-  entry.textContent='Archive unavailable. Reload to retry.'
-  console.error(e)
+  el('opening').textContent=stage==='graphics'
+    ? 'WebGL 2 couldn’t start. Check that graphics acceleration is on, then restart your browser.'
+    : 'The museum couldn’t finish loading. Check your connection and try again.'
+  el('recovery').hidden=false
+  console.error('Soundings failed to open during '+stage,e)
 })

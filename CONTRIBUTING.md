@@ -58,7 +58,7 @@ python3 -B site/serve.py
 
 Open the [local site](http://127.0.0.1:8078/soundings/) and follow **Enter the museum** to [Shadow](http://127.0.0.1:8078/soundings/museum/). Walk through each doorway and back. In The Photographs, press **/**, type *footprint* and check that the prints come to you and go home when you press **X**. Lift a print, turn back through Shadow and follow the two banks of receivers to Investigations. At the comparison table, check that the same print appears. Press **Escape**, open **Floor plan**, then return to the walk.
 
-For a repeatable check, install Python Playwright and Chrome, then run `python3 -B tests/walkthrough.py` after building. It drives the visitor through all four exits, asks the photographs for a footprint, checks that a selected tape and photograph arrive at their respective tables and walks back to the start.
+For a repeatable check, install Python Playwright and Chrome, then run `python3 -B tests/walkthrough.py` after building. It simulates a WebGL failure, checks both recovery links and retries with antialiasing unavailable. A fresh visit then takes all four exits, asks the photographs for a footprint, checks that a selected tape and photograph arrive at their respective tables and walks back to the start.
 
 The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
 

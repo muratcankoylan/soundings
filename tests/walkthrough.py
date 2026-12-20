@@ -53,6 +53,26 @@ STATE = """() => {
 }"""
 
 
+def opening(browser, base):
+    # A failed graphics request used to report a missing archive, with
+    # both recovery links passing pointer events through to the canvas.
+    page = browser.new_page(viewport={'width':390, 'height':844})
+    page.add_init_script("""const get = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function(kind, options) {
+        if (kind === 'webgl2' && (options?.antialias || !sessionStorage.getItem('retry')))
+          return null
+        return get.call(this, kind, options)
+      }""")
+    page.goto(base+'museum/')
+    page.get_by_text('WebGL 2', exact=False).first.wait_for()
+    page.get_by_role('link', name='Watch the film').click(trial=True)
+    page.evaluate("sessionStorage.setItem('retry','yes')")
+    page.get_by_role('link', name='Retry').click()
+    page.wait_for_function("window.house?.snapshot().running", timeout=90000)
+    assert page.evaluate("house.snapshot().location") == 'Shadow'
+    page.close()
+
+
 def walk(page, base):
     url = base + 'museum/'
     errors, stops = [], []
@@ -224,8 +244,9 @@ if __name__ == '__main__':
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel='chrome', headless=True)
                 try:
-                    walk(browser.new_page(viewport={'width':1280,'height':800}),
-                         f'http://127.0.0.1:{server.server_port}/soundings/')
+                    base = f'http://127.0.0.1:{server.server_port}/soundings/'
+                    opening(browser, base)
+                    walk(browser.new_page(viewport={'width':1280,'height':800}), base)
                 finally:
                     browser.close()
         finally:

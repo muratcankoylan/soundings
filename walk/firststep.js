@@ -1,3 +1,4 @@
+import {readRecord} from './records.js'
 const arcs=[-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,-25]
 import {press,loadPage} from './register.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -8,14 +9,8 @@ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 const expected='b60769f5db468a705910d7e409187cc07b8142541cd63bd438aa61c1b9bd95f2'
 const here=new URL('.',import.meta.url)
 
-async function checked(path,sha,signal) {
-  const response=await fetch(new URL(path,here),{signal,redirect:'error'})
-  if(!response.ok)throw Error('Missing record '+path)
-  const bytes=await response.arrayBuffer()
-  const sha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))]
-    .map(x=>x.toString(16).padStart(2,'0')).join('')
-  if(sha256!==sha)throw Error('Digest mismatch '+path)
-  return bytes
+function checked(path,sha,signal){
+  return readRecord(new URL(path,here),sha,{signal,redirect:'error'})
 }
 
 // All constraints and acoustic calculations refer to the unrotated instrument.
