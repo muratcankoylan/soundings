@@ -8,6 +8,57 @@ import {projector} from './projector.js'
 import {furnish} from './objects.js'
 import {worktops,light as readingLight} from './reading.js'
 
+// Fit the visible metalwork around the fixed emitters and exhibit mounts.
+// Leave the reviewed room description, light atlas and solid proxies intact.
+export function fitShadow(parts){
+  const fitted=[]
+  const seat=(name,p,d,mat='iron')=>fitted.push({name,p,d,mat,edge:.002})
+  const columns=parts.filter(b=>b.name==='Column')
+  for(const b of parts){
+    const [x,y,z]=b.p,[w,h,d]=b.d,side=Math.sign(x)
+    if(b.name==='Service tray'||b.name==='Signal wire'){
+      // Run outside the 6.90 m reflector ends. Terminate on the first
+      // and last beams, clear of the film track and radio canopies.
+      const inset=b.name==='Signal wire'?.005:0
+      const start=-6.30+inset,end=7.56-inset
+      const axis=Math.abs(x)>6?x+side*(7.27-6.2):x
+      fitted.push({...b,p:[axis,y,(start+end)/2],d:[w,h,end-start]})
+      continue
+    }
+    if(b.name==='Acoustic fin'){
+      if(columns.some(c=>c.p[0]*x>0&&Math.abs(c.p[2]-z)<(c.d[2]+d)/2))continue
+      const base=y-h/2,top=5.54
+      fitted.push({...b,p:[side*(8-w/2),(base+top)/2,z],d:[w,top-base,d]})
+      continue
+    }
+    if(b.name==='Hanging rail'||b.name==='Projection mask'){
+      // Seat the rails on the wall and the projector frame on the rails.
+      const back=b.name==='Hanging rail'?-6.65:-6.58
+      const front=z+d/2
+      fitted.push({...b,p:[x,y,(front+back)/2],d:[w,h,front-back]})
+      continue
+    }
+    if(b.name==='Reflector')seat('Reflector mount',[x,5.556,z],[w-.13,.018,.19])
+    if(b.name==='Lintel beam')seat('Lintel bearer',[x,y,-6.505],[w-.11,.083,.16])
+    if(b.name==='Negative')seat('Negative mount',[x,y,-6.384],[w+.03,h+.026,.044],'soot')
+    if(b.name==='Exit head'){
+      // Rails behind the 77 second transcript bridge the door header.
+      for(const level of [4.02,5.03])seat('Transcript rail',[-2.84,level,-6.56],[8.6,.085,.064])
+    }
+    if(b.name==='Side threshold')seat('Threshold channel',[x,3.18,z],[.15,.052,d+.05])
+    if(b.name==='Door edge')seat('Jamb channel',[side*1.457,y,z],[.023,h+.03,.065])
+    if(b.name==='Door head')seat('Head lining',[0,3.563,-7.28],[2.92,.038,1.44])
+    if(b.name==='Splayed jamb')seat('Jamb cap',[side*1.46,3.55,-7.265],[.058,.066,1.47])
+    if(b.name==='Reveal trim'){
+      for(const a of [-1,1])seat('Reveal angle',[side*1.426,y+a*.286,-6.526],[.088,.065,.115],'steel')
+    }
+    if(b.name==='Light table inspection')seat('Inspection channel',[x,y+.021,z],[w,.012,.057])
+    if(b.name==='Light table top')seat('Print slide',[x,y+h/2+.01,-1.365],[w-.18,.023,.063],'steel')
+    fitted.push(b)
+  }
+  return fitted
+}
+
 function merge(items){
   const count=items.reduce((n,g)=>n+g.attributes.position.count,0)
   const result=new T.BufferGeometry()
@@ -95,6 +146,7 @@ export function darkroom(scene,layout,media,actions){
   const control={adaptation:meter.scale,gi:{value:1},projection:{value:1}}
   finish(scene,layout,media,control)
   layout=worktops(layout)
+  layout.parts=fitShadow(layout.parts)
   const {floor,blockers}=envelope(scene,layout,media)
   const visitor=clearShades(layout.parts,wallStops(floor,{north:true,east:true,west:true}))
   function clear(cast,limit){

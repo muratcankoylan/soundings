@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp,smooth,box,amber,mint,paper,label,screen,ink} from './stage.js'
+import {clamp,smooth,box,amber,mint,paper,label,screen,studyHeader,ink} from './stage.js'
 
 const ways=['text','clock','sound','collapsed']
 const names=['CAPTIONS','CLOCK','SOUND','ONE FAMILY']
@@ -69,7 +69,7 @@ export function missing(g,kit,v,audio,baseline){
   })
   for(let i=0;i<4;i++){
     const x=(i-1.5)*2.4
-    box(g,2.36,.53,.31,x,.82,.39,kit.brass)
+    box(g,2.36,.53,.34,x,.82,.375,kit.brass)
     screen(g,2.31,.47,x,.82,.55,700,140,c=>{
       c.fillStyle='#162221';c.fillRect(0,0,700,140)
       label(c,names[i],350,49,52,amber,'center')
@@ -84,7 +84,7 @@ export function missing(g,kit,v,audio,baseline){
   const info=screen(g,4.5,.49,0,1.334,.592,1450,158,()=>{})
   const notes=['Find the Earth call in print. No caption here.','Clock distance ranks it seventh. Who spoke is unknown.',
     'Hear the reference, then the cut without a caption.','One possible family. The other 64 cuts remain unclassified.']
-  const header=screen(g,9.52,.57,0,5.57,.46,1960,120,()=>{})
+  const header=studyHeader(g,1960,120)
   const reticle=box(g,1.58,.018,.035,0,.542,.576,ink(amber))
   const positions=rows.map(()=>new T.Vector3())
   const lens=new T.Group();g.add(lens)

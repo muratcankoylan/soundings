@@ -72,7 +72,9 @@ export function passage(scene,kit,print){
     iron.push([3.12,.006,.009,0,.009,z])
   }
   for(const side of [-1,1]){
-    stone.push([.18,3.95,span,side*1.65,1.975,mid])
+    // Keep the clear opening at ±1.56 m. The first receiver starts at
+    // ±1.647 m and its housing projects into the first 20 cm of the reveal.
+    stone.push([.078,3.95,span,side*1.599,1.975,mid])
     iron.push([.058,.39,span,side*1.535,.20,mid],
               [.047,.83,5.06,side*1.552,1.465,mid],
               [.062,.34,span,side*1.531,3.73,mid])
@@ -86,11 +88,11 @@ export function passage(scene,kit,print){
       const z=zOf(i),marked=events.some(e=>e[0]===i)
       const length=marked ? .39 : i%5===0 ? .21 : .103
       const mark=marked?light:dim
-      mark.push([length,.004,marked ? .019 : .011,side*(1.444-length/2),.011,z],
-                [.016,marked ? .528 : .137,.013,side*1.517,marked ? .820 : .996,z])
+      mark.push([length,.006,marked ? .019 : .011,side*(1.444-length/2),.007,z],
+                [.055,marked ? .528 : .137,.013,side*1.5365,marked ? .820 : .996,z])
       if(marked){
         // The crossbeams stand over the code, repeat, request and reply.
-        brass.push([.045,1.67,.046,side*1.535,2.696,z])
+        brass.push([.051,1.67,.046,side*1.538,2.696,z])
         light.push([.021,1.66,.012,side*1.506,2.696,z])
       }
     }
@@ -120,15 +122,22 @@ export function passage(scene,kit,print){
     const panel=screen(group,width,width/2,x,centre,z,1200,600,c=>fan(c,stop,print))
     panel.mesh.rotation.y=yaw
     panel.mesh.name=stop+' · transom'
-    brass.push([.036,.022,width,x,centre+width/4,z])
+    const side=Math.sign(x)
+    // Join the enamel to the masonry. The transoms are visible edge-on.
+    iron.push([.106,width/2+.03,width+.034,x+side*.058,centre,z])
+    brass.push([.036,.022,width+.034,x,centre+width/4,z])
+    for(const s of [-1,1]){
+      brass.push([.05,width/2,.014,x+side*.018,centre,z+s*(width/2+.009)])
+    }
   }
-  for(const {z,y,yaw} of [doors.doorLab,doors.fromLab]){
+  for(const {z,y,yaw,width} of [doors.doorLab,doors.fromLab]){
     const sign=Math.cos(yaw)
+    const shoulder=Math.min(1.714,width/2-.04)
     // Shallow bronze shoulders carry the projecting sign back to the wall.
     for(const s of [-1,1]){
-      iron.push([.198,3.96,.265,s*1.66,1.98,z-sign*.176])
+      iron.push([.08,3.96,.265,s*1.599,1.98,z-sign*.176])
       brass.push([.036,3.92,.052,s*1.59,1.96,z-sign*.041],
-                 [.105,.263,.45,s*1.714,y,z-sign*.3])
+                 [.105,.263,.45,s*shoulder,y,z-sign*.3])
       light.push([.009,3.80,.026,s*1.567,1.99,z-sign*.03])
     }
   }

@@ -82,6 +82,8 @@ const directories=[
 ]
 const monitorZ=-24.705
 const easel=[-1.12,-24.74,.355]
+// Keep the full 123 mm radius of the outer easel foot on the raised deck.
+const deckEdge=1.355
 const railX=1.736
 const shoulder=.54, release=.40
 
@@ -341,7 +343,7 @@ function material(T,metal,uniforms){
           vec2 page=mat2(cos(.355),sin(.355),-sin(.355),cos(.355))*(P.xz-vec2(-1.12,-24.74));
           float peg=min(length(vec2(abs(page.x)-.39,page.y)),
                         length(vec2(abs(P.x-1.163)-.372,P.z+24.928)));
-          float deck=P.y-.051*step(1.12,abs(P.x));
+          float deck=P.y-.051*step(${deckEdge},abs(P.x));
           float support=max(0.,peg-.105);
           float cover=1.-smoothstep(.0,.39,deck);
           float toe=exp(-13.*support-6.*max(0.,deck));
@@ -436,9 +438,17 @@ function ribs(T,parent,mat,archive,images){
   }
   const hall=batch(T),{box:B,round:C,rod:R}=hall
   const truss=batch(T),{box:beam,round:bolt,rod:tube}=truss
-  const crown=a=>[6.94*Math.sin(a),.74+6.94*Math.cos(a)]
+  const radius=6.94, spring=.74, arc=Math.PI/18
+  const crown=a=>[radius*Math.sin(a),spring+radius*Math.cos(a)]
+  // Land the hangers inside the flat face of each arch segment. The
+  // steel core runs 45 mm inside the vault, behind its flanges.
+  function ribY(x){
+    const r=radius-.045
+    const a=(Math.floor(Math.asin(Math.abs(x)/r)/arc)+.5)*arc
+    return spring+(r-Math.abs(x)*Math.sin(a))/Math.cos(a)
+  }
   for(let j=-9;j<9;j++){
-    const a=(j+.5)*Math.PI/18
+    const a=(j+.5)*arc
     const [x,y]=crown(a),c=Math.cos(a),s=Math.sin(a)
     const rot=[0,0,-a]
     B(j%2?0x1b2428:0x1b1f22,x+s*.13,y+c*.13,-13.5,1.252,.2,26.98,.008,rot)
@@ -455,7 +465,8 @@ function ribs(T,parent,mat,archive,images){
     B(iron,sign*4.56,3.8,-.077,6.22,7.6,.125)
     B(steel,sign*1.47,1.75,-.18,.074,3.5,.195,.01)
     B(brass,sign*1.54,1.75,-.205,.022,3.5,.19,.004)
-    B(iron,sign*3.91,.017,-13.5,5.58,.068,26.95)
+    // Expose the aisle's edge fasteners and close the gap at the side wall.
+    B(iron,sign*(radius+deckEdge)/2,.017,-13.5,radius-deckEdge,.068,26.97)
     B(black,sign*2.185,.415,-12.81,1.27,.805,20.18,.018)
     B(iron,sign*2.053,.425,-12.815,.96,.62,20.11,.012)
     B(steel,sign*1.52,.701,-12.81,.111,.12,20.16,.012)
@@ -472,7 +483,7 @@ function ribs(T,parent,mat,archive,images){
       const h=4.96-i*.097
       C([brass,iron,steel,black][i],x,h,-13.51,.054,26.8,'z',12)
       bolt(brass,x,h,0,.074,.138,'z',12)
-      tube(iron,[x,h,0],[x,6.15,0],.022)
+      tube(iron,[x,h,0],[x,ribY(x),0],.022)
     }
     const x=sign*1.868
     B(iron,x,3.752,-13.52,.246,.173,26.82,.023)
@@ -482,17 +493,21 @@ function ribs(T,parent,mat,archive,images){
       B(j<3?mint:j<5?ivory:gold,x,3.65,z,.146,.02,2.93,0,null,1)
       for(const k of [-1,1])B(brass,x,3.69,z+k*1.48,.241,.075,.036,.003)
     }
-    for(const s of [-1,1])tube(steel,[x+s*.074,3.76,0],[x+s*.12,7.30,0],.016)
-    tube(iron,[x,3.78,0],[sign*3.59,5.62,0],.039)
+    for(const s of [-1,1])tube(steel,[x+s*.074,3.76,0],[x+s*.12,ribY(x+s*.12),0],.016)
+    tube(iron,[x,3.78,.082],[sign*3.59,ribY(3.59),.082],.039)
     beam(black,x,3.71,0,.289,.197,.29,.022)
     beam(brass,x,3.664,0,.298,.027,.263,.004)
-    beam(iron,sign*4.91,2.97,0,.137,5.83,.121,.016)
+    const postTop=ribY(4.91)
+    beam(iron,sign*4.91,(postTop+.04)/2,0,.137,postTop-.04,.121,.016)
     beam(steel,sign*4.86,.63,0,.107,.257,.214,.022)
     for(let j=0;j<5;j++){
       const h=.26+j*.096
       B(j===4?brass:iron,sign*3.38,h,-13.41,.082,.047,26.3,.006)
     }
     B(slate,sign*3.57,.718,-13.43,.765,.137,26.2,.024)
+    // Anchor the five low rails to the deck at each arch and both ends.
+    beam(steel,sign*3.48,.35,0,.18,.62,.139,.012)
+    for(const z of [-.44,-26.39])B(steel,sign*3.48,.35,z,.18,.62,.139,.012)
     for(let j=0;j<6;j++){
       const i=j+(sign<0?1:7)
       const info=archive.plates[i]
@@ -507,6 +522,11 @@ function ribs(T,parent,mat,archive,images){
         back.box(steel,t*(w/2+.039),0,.01,.045,h+.124,.08,.008)
         back.box(brass,0,t*(h/2+.032),.012,w+.121,.044,.09,.012)
         back.box(iron,0,t*(h/2+.086),-.02,w+.16,.056,.111,.013)
+        // Four short cleats tie each frame to its two neighbouring posts.
+        for(const s of [-1,1]){
+          back.box(steel,t*1.588,s*.7,-.14,.246,.084,.101,.007)
+          back.round(brass,t*1.56,s*.7,-.086,.019,.018,'z',8)
+        }
       }
       back.box(black,0,-h/2-.278,-.015,2.61,.39,.078,.016)
       for(const x of [-1.07,1.07])back.box(steel,x,-h/2-.097,-.077,.089,.254,.064)
@@ -536,7 +556,7 @@ function ribs(T,parent,mat,archive,images){
     B(j%2?0x485157:0x424a50,0,-.038,z,2.85,.075,.894,.007,null,2)
     for(const s of [-1,1]){
       for(const e of [-1,1])C(steel,s*1.30,.0001,z+e*.36,.014,.003,'y',8)
-      B(brass,s*1.387,.001,z,.014,.003,.882)
+      B(brass,s*1.338,.001,z,.014,.003,.882)
     }
   }
   // These fixed lamps share the service rail and stay put while the cards move.
@@ -719,7 +739,7 @@ function readingRoom(T,parent,mat,paper,indicator){
     B(black,0,-.728,-.048,w*.852,.852,.328,.032)
     B(iron,0,-.697,.111,w*.789,.696,.047,.027)
     B(brass,0,-.996,.136,w*.716,.016,.028,.004)
-    B(steel,0,-1.113,0,w*.924,.08,.48,.015)
+    B(steel,0,-1.118,0,w*.924,.09,.48,.015)
     for(let j=0;j<6;j++)B(black,0,-.871+j*.046,.136,w*.552,.022,.012,0)
     B(apron,0,0,0,w,.638,.317,.043)
     B(steel,0,0,.158,w-.029,.606,.025,.009)

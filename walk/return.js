@@ -17,7 +17,9 @@ export function returnWall(foyer,kit,media){
       label(c,words[1],w/2,142,37,amber,'center')
     })
     tag.mesh.name='Return to Shadow'
-    cases.push([11,.99,.09,side*12,5.03,.01])
+    // The plaster is 40 mm behind this group's origin. Set the case into it
+    // and leave 5–8 mm for the prints and enamel in front.
+    cases.push([11,.99,.12,side*12,5.03,.017])
     for(let j=0;j<4;j++){
       const x=side*(4.04+j*4.06)
       const map=side>0?[media.register[0],media.register[1],...media.pages][j]:
@@ -26,7 +28,7 @@ export function returnWall(foyer,kit,media){
       const ratio=map.image.width/map.image.height
       const w=Math.min(3.16,2.74*ratio),h=w/ratio
       const y=2.55
-      cases.push([3.81,3.76,.09,x,y-.125,.015])
+      cases.push([3.81,3.76,.12,x,y-.125,.017])
       for(const v of [-1,1]){
         rails.push([.055,3.77,.16,x+v*1.878,y-.125,.045],[3.75,.054,.16,x,y-.125+v*1.854,.045])
       }

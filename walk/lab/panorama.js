@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {smooth,clamp,label,box,ink,amber,mint,paper,plane,texture,screen} from './stage.js'
+import {smooth,clamp,label,box,ink,amber,mint,paper,plane,texture,screen,studyHeader} from './stage.js'
 
 import {shelves,slot,tile} from './shelves.js'
 import {nearest} from './investigate.js'
@@ -127,7 +127,7 @@ export async function panorama(g,kit,data,baseline){
   const rank=racks(g,data.atlas,atlas)
   const field=new T.Group();g.add(field)
   const glass=register(field,a,b,p,baseline)
-  const board=screen(g,9.5,.55,0,5.56,.5,1920,110,()=>{})
+  const board=studyHeader(g,1920,110)
   const rail=screen(g,5,.43,0,.83,.71,1500,129,()=>{})
   const candidate=new T.Group()
   candidate.position.set(-3.42,2.52,.48);g.add(candidate)

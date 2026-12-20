@@ -21,7 +21,8 @@ export const doors=Object.freeze({
   doorPhotos:sign(shadow,'photographs','1,361 PRINTS     /     34 BAYS',7.76,3.55,3.6,-half,3.04),
   doorStep:sign(shadow,'step','52 DIALS     /     ONE MINUTE',-7.76,3.55,3.6,half,3.04),
   doorDescent:sign(shadow,'descent','98 TAPES     /     MISSION CONTROL',0,3.37,-6.35,0,2.56),
-  doorLab:sign(shadow,'alarm',studies,0,4.34,7.58,Math.PI,4.04),
+  // Keep the frame inside Shadow's receiver cabinets on both jambs.
+  doorLab:sign(shadow,'alarm',studies,0,4.34,7.58,Math.PI,3.20),
   fromPhotos:sign(photographs,'shadow',back,8.33,3.61,3.6,half,3.04),
   fromStep:sign(step,'shadow',back,-9.65,3.20,3.6,-half,2.88),
   fromDescent:sign(descent,'shadow',back,0,3.84,-8.28,Math.PI,2.82),

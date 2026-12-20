@@ -36,6 +36,10 @@ export function screen(g,w,h,x,y,z,W,H,draw,dynamic=false){
   paint(draw)
   return {mesh,paint}
 }
+// All three study headers sit in the same brass reveal under the lights.
+export function studyHeader(g,W,H,dynamic=false){
+  return screen(g,9.50,.55,0,5.54,.46,W,H,()=>{},dynamic)
+}
 const unit=new T.BoxGeometry()
 export function box(g,w,h,d,x,y,z,mat){
   const m=new T.Mesh(unit,mat)
@@ -68,7 +72,8 @@ export async function architecture(scene,hashes){
   for(let i=-49;i<=49;i++)fins.push([.055,.19,12,i*.4,6.42,5.5])
   bank(scene,brass,fins)
   for(const s of [-1,1]){
-    box(scene,.28,7,13,s*19.65,3,5,stone)
+    // Lap the end walls by 10 mm at both corners.
+    box(scene,.28,7,13,s*19.63,3,5,stone)
     const rows=[]
     for(let i=0;i<48;i++)rows.push([.08,5.9,.065,s*19.48,3,.15+i*.23])
     bank(scene,brass,rows)
@@ -79,7 +84,7 @@ export async function architecture(scene,hashes){
     const g=new T.Group();scene.add(g);g.position.x=x;groups[name]=g
     const [num,tag]=titles[name]
     box(g,13,7,.25,0,3,-.24,stone)
-    box(g,11.56,4.98,.28,0,2.98,.04,black)
+    box(g,11.56,4.98,.32,0,2.98,.02,black)
     box(g,11.4,4.8,.06,0,2.98,.185,ink(0x091312))
     const housing=[]
     for(const s of [-1,1]){
@@ -89,12 +94,12 @@ export async function architecture(scene,hashes){
       fade(g,1,6,s*5.744,3,.3,0xffad55,.29)
     }
     for(const y of [.46,5.5])housing.push([11.72,.07,.3,0,y,.22])
-    bank(g,brass,housing)
+    housing.push([11.18,.60,.04,0,4.945,.222],[9.54,.58,.116,0,5.54,.397])
     box(g,11.72,.44,.4,0,.22,.12,black)
     box(g,11.2,.027,.028,0,.15,.35,strip)
     const pool=fade(g,16,7,0,.01,1.1,0xffbb75,.45);pool.rotation.x=-Math.PI/2
     const glow=fade(g,13,5,0,.012,3.5,0x5cadba,.19);glow.rotation.x=-Math.PI/2
-    screen(g,11.15,.61,0,4.96,.246,2400,132,c=>{
+    screen(g,11.15,.58,0,4.945,.246,2400,132,c=>{
       c.fillStyle='#101b1b';c.fillRect(0,0,2400,132)
       c.save();c.translate(-480,0);c.scale(.40,.42)
       exposure(c,name);c.restore()
@@ -104,10 +109,13 @@ export async function architecture(scene,hashes){
     })
     for(let j=0;j<5;j++){
       const x=(j-2)*2.34
+      // Two drops per lamp connect its top at 6.005 to the 6.48 m soffit.
+      for(const s of [-1,1])housing.push([.028,.50,.028,x+s*.86,6.243,.65])
       box(g,2.2,.15,.42,x,5.93,.65,brass)
       box(g,2.11,.042,.22,x,5.846,.7,lamp)
       fade(g,3.1,.98,x,5.79,.88,0xffc270,.62)
     }
+    bank(g,brass,housing)
     const light=new T.PointLight(0xffcc91,24,11);light.position.set(0,4.35,2.9);g.add(light)
     const marks=[]
     for(let i=-25;i<=25;i++)marks.push([.012,.005,i%5===0?.2:.081,i*.219,.012,6.95])

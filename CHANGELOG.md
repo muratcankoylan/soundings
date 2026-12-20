@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The four reels in *The Photographs* now clear the cases and roof arches. The comparison tracks turn with the walls. Across the other rooms, the entrance signs, lamps and suspended displays have new supports. [How the geometry is checked](ARCHITECTURE.md#clearance-in-the-five-rooms)
+
 - The guide lights the next doorway on your route. Look up from *Shadow* to see 52 rays above *The First Step* and every gallery print above *The Photographs*. [How the signs work](ARCHITECTURE.md#lighting-the-next-doorway)
 
 - Choose Gleam or Delta before starting a voice visit. Ask the guide to pause, resume, hand back steering, put the photographs away or disconnect.

@@ -347,6 +347,7 @@ function fittings(layout,T,materials) {
     place(mat,g,x,y,z)
   }
   const {iron,bronze,steel}=materials
+  const trays=layout.parts.filter(b=>b.name==='Service tray')
   for(const b of layout.parts){
     const [x,y,z]=b.p
     if(b.name==='Web'){
@@ -368,11 +369,14 @@ function fittings(layout,T,materials) {
         }
       }
       // Saddles fasten the longitudinal cable trays to each flange.
-      for(const a of [-6.2,-1.85,1.85,6.2]){
-        shim(iron,a,5.326,z,.26,.024,.119)
+      for(const tray of trays){
+        const [a,,mid]=tray.p
+        const run=tray.d[2]/2-.08
+        const at=Math.max(mid-run,Math.min(z,mid+run))
+        shim(iron,a,5.326,at,.26,.024,.119)
         for(const offset of [-.106,.106]){
-          shim(iron,a+offset,5.448,z,.026,.236,.104)
-          stud(bronze,a+offset,5.305,z,.021,.024,'y')
+          shim(iron,a+offset,5.448,at,.026,.236,.104)
+          stud(bronze,a+offset,5.305,at,.021,.024,'y')
         }
       }
     }
