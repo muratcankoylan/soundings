@@ -12,6 +12,7 @@ def run(page, url):
     page.goto(url, wait_until='domcontentloaded')
     page.wait_for_function('window.house && house.snapshot().running', timeout=120000)
     page.evaluate(OBSERVE)
+    page.wait_for_function('house.snapshot().music')
     page.keyboard.press('g')
     assert page.locator('#guide-mic').is_hidden()
 
@@ -26,21 +27,26 @@ def run(page, url):
                 const s=house.snapshot(), g=s.guide, a=g.audio, c=g.catalog, r=g.route
                 return (''' + predicate + ')}', timeout=120000)
         except Exception:
-            print(page.evaluate('house.snapshot().guide'), errors)
+            print(page.evaluate('house.snapshot().guide'), page.evaluate('house.snapshot().music'), errors)
             raise
 
     # Ask from the opening pose, using the same commands the voice tools send.
     # Changing the view must leave the visitor's feet where they started.
     wait("g.active && s.location==='Shadow'")
+    wait("s.music.enabled && s.music.room==='Shadow' && s.music.playing && s.music.position>0")
     wait("a.background && a.broadcast && a.broadcast.id===s.continuation.playing && a.radioLevel>0")
     assert page.locator('#trace-notice').is_hidden()
     ask('What recordings can we listen to?')
     page.locator('#guide-radio').wait_for(state='visible', timeout=5000)
     assert page.locator('[data-tape]').count() == 4
+    page.click('#room-music')
+    wait('!s.music.enabled && s.music.level===0 && a.background && a.radioLevel>0')
     page.click('#room-sound')
-    wait('!a.background && !a.radioLevel && !s.continuation.playing')
+    wait('!a.background && !a.radioLevel && !s.continuation.playing && !s.music.enabled')
+    page.click('#room-music')
+    wait('s.music.enabled && s.music.playing && s.music.level>0 && !a.background && !a.radioLevel')
     page.click('#room-sound')
-    wait('a.background && a.radioLevel>0')
+    wait('a.background && a.radioLevel>0 && s.music.enabled')
     page.click('#radio-menu')
     assert page.locator('#guide-radio').is_hidden()
     origin = page.evaluate('house.snapshot().pose')
@@ -82,6 +88,7 @@ def run(page, url):
     ask('Continue')
     wait("!g.paused && r.state==='moving'")
     wait("c.ready && c.kind==='team' && g.last==='visible'")
+    wait("s.location==='The Photographs' && s.music.room===s.location && s.music.playing && s.music.position>0")
     assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
         'AS11-36-5396', 'S69-39600', 'S69-39817']
     ask('Houston')
@@ -113,6 +120,7 @@ def run(page, url):
     wait("c.held==='S69-39600'")
     ask('Where else is this?')
     wait("r.state==='arrived' && c.matched && c.mounted==='S69-39600'")
+    wait("s.location==='The Descent' && s.music.room===s.location && s.music.playing && s.music.position>0")
     ask('What am I looking at?')
     title = page.evaluate('house.snapshot().guide.catalog.detail')
     assert title and title in answer.inner_text() and 'S69-39600' in answer.inner_text(), answer.inner_text()

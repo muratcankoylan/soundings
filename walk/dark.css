@@ -44,6 +44,8 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #guide.way #trail{display:none}
 #evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
 #pause .figures a{color:#acdcca;text-underline-offset:3px}
+#pause .score{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 12px;border-block:1px solid #c8b68847;padding:6px 0}
+#pause .score small{color:#ddd0bd}
 #evidence a{color:#acdcca}
 #pause:has(#evidence:not([hidden])){width:min(92vw,760px)}
 #pause:has(#evidence:not([hidden]))>p:not(:last-child){display:none}

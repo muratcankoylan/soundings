@@ -44,6 +44,14 @@ The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on
 
 Turning in place changes stereo balance. Stepping behind the wall can make the same voice quieter and less distinct. These are acoustic approximations for the virtual rooms. The archive preserves the original channel and clip identity.
 
+### Room music
+
+[The score](walk/music.js) shares the walk’s audio clock and has its own gain control. Each visited room streams one four-minute MP3. The passage and the three comparison stations share the Investigations track. On crossing a threshold the old piece fades for four seconds and pauses. A return resumes playback. After a complete play the room rests for 18, 32 or 46 seconds in rotation.
+
+The player uses the measured loudness of each file to aim for −40 LUFS before mixing. The programme lowers the music by 6 dB, a connected voice session by 12 dB and guide speech by 22 dB. The largest reduction wins. A foreground recording silences the music. A fast fade down and slower recovery keep short gaps in speech quiet. The music switch is per tab. Exhibit-only and original-channel listening override it.
+
+The build checks the [five files](museum/CREDITS.md#room-music) against [SHA256SUMS](site/SHA256SUMS) independently of the Apollo installation pack. Playback needs no generation service. A failed track leaves the other rooms and the archive available. Inspect `house.snapshot().music` for the room, playback position, rest time, mix target, gain and failure state.
+
 ## One step through a doorway
 
 1. [body.js](walk/body.js) proposes a step in metres. [crossing.js](walk/crossing.js) chooses a collision rule from the previous position. [museum.js](walk/museum.js) opens the rear boundary of Shadow only between the jambs. This lets the walker slide along a wall.

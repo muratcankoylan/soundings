@@ -163,6 +163,13 @@ def install(result, vendor, plan):
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()
     data['words.bin'] = word_table(data)
+    # Contemporary music ships separately from the pinned Apollo records.
+    for room in ('shadow', 'photographs', 'descent', 'step', 'investigations'):
+        name = f'music/{room}.mp3'
+        body = (ROOT/'museum'/name).read_bytes()
+        if name in data or sha256(body).hexdigest() != CHECKSUMS[name]:
+            raise ValueError('Check the room score ' + name)
+        data[name] = body
     if os.environ.get('SOUNDINGS_RADIO'):
         data['archive.js'] = re.sub(rb"^const packs = '[^']+'", b"const packs = './packs/'",
                                     data['archive.js'], count=1, flags=re.M)
