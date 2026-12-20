@@ -3,12 +3,16 @@
 const packs = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
 const pages = new Map()
 function index(name, cache) {
-  const page = pages.get(name) ?? {}
+  const prior = pages.get(name)
+  const refresh = cache === 'reload'
   // Keep the last offsets usable during refresh. Every clip still has
   // to match the digest supplied by the exhibit before it can play.
-  if (page.rows && cache !== 'reload') return page.rows
-  if (page.work) return page.work
-  if (!pages.has(name) && pages.size > 4) pages.delete(pages.keys().next().value)
+  if (prior?.rows && !refresh) return prior.rows
+  if (prior?.work && (!refresh || prior.refresh)) return prior.work
+  if (!prior && pages.size > 4) pages.delete(pages.keys().next().value)
+  // A late ordinary response can finish for its original caller but
+  // must never overwrite a newer forced reload.
+  const page = {refresh, rows:prior?.rows}
   page.work = fetch('./radio/' + name + '.json', {cache}).then(r => {
     if (!r.ok) throw Object.assign(Error('Missing radio index'), {status:r.status})
     return r.json()
@@ -16,7 +20,10 @@ function index(name, cache) {
     page.rows = rows
     return rows
   }).catch(error => {
-    if (page.rows) return page.rows
+    if (prior?.rows) {
+      page.rows = prior.rows
+      return page.rows
+    }
     if (pages.get(name) === page) pages.delete(name)
     throw error
   }).finally(() => { page.work = null })

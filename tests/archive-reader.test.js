@@ -148,3 +148,19 @@ test('playback keeps usable offsets during a failed refresh and needs no credit 
   assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
   assert.ok(!requests.includes('./radio/sources.json'))
 })
+
+test('a forced reload bypasses an older pending index and keeps the fresh result', async t => {
+  let finish
+  const pending = new Promise(resolve => { finish = resolve })
+  const {archiveFetch, requests} = await visit(t, (url, options) => {
+    if (url === './radio/180.json' && options.cache !== 'reload') return pending
+  })
+  const path = '/loops/rights/' + remote
+  const ordinary = archiveFetch(path)
+  const retry = archiveFetch(path,{cache:'reload'})
+  finish(Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]}))
+  assert.equal((await (await ordinary).json()).clipSha256,'old')
+  assert.equal((await (await retry).json()).clipSha256,'remote-sha')
+  assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
+  assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
+})
