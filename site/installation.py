@@ -65,14 +65,14 @@ def entry(source):
     source = change(source, 'The V shortcut records on this computer only while held, for up to seven seconds.',
                     'Outside Investigations, hold V for up to seven seconds if your browser supports on-device English recognition. '
                     'The V shortcut and typed questions stay on this device.')
+    source = change(source, '<a href="./">Retry</a>',
+                    '<a href="./">Retry</a><a href="../#tour">Watch the film</a>')
     return change(source, '<script type="module" src="./walk.js"></script>', '''<script type="module">
-const status = document.getElementById('status')
-function failed() {
-  status.hidden = false
-  status.innerHTML = '<span>Could not open the museum. <a href="./">Retry</a> · <a href="../#tour">Watch the film</a></span>'
-}
-if (!window.WebGL2RenderingContext) failed()
-else import('./walk.js').catch(failed)
+import('./walk.js').catch(error => {
+  document.getElementById('opening').textContent = 'The museum software couldn’t load. Check your connection and try again.'
+  document.getElementById('recovery').hidden = false
+  console.error('Soundings failed to load its modules', error)
+})
 </script>''')
 
 
@@ -96,9 +96,6 @@ def module(name, source, parts):
         source = change(source, "link.href='/paper/#'", "link.href='./illustrations/#'")
         source = change(source, "'./lab/scan/'+ix+'.jpg'", "scanPath(ix)")
         source = "import {scanPath} from './lab/stage.js'\n" + source
-    if name == 'walk.js':
-        source = change(source, "entry.textContent='Archive unavailable. Reload to retry.'",
-                        """entry.innerHTML='<span>Archive unavailable. <a href="./">Retry</a> · <a href="../#tour">Watch the film</a></span>'""")
     if name == 'repeat.js':
         source = change(source, 'const index={} // Use the standard video fallback without the private MP4 index.',
                         'const index=' + json.dumps(parts['table'], separators=(',', ':')))
@@ -161,7 +158,7 @@ def install(result, vendor, plan):
         elif key.endswith('.js'):
             source = module(key, source, parts)
         elif key == 'dark.css':
-            source += '\n#status a{color:inherit} #pause-title{font-size:26px}\n'
+            source += '\n#pause-title{font-size:26px}\n'
         data[key] = source.encode()
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()

@@ -1,3 +1,4 @@
+import {readRecord} from './records.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
@@ -10,14 +11,8 @@ const depth=j=>-LEAD-j*LENGTH
 const bank=(s,j)=>s*(half[j]+(s===1?.43*Math.sin(j*1.75):0))
 const smooth=t=>t*t*(3-2*t)
 
-async function bytes(name,hash,signal){
-  const r=await fetch(new URL(name,import.meta.url),{signal})
-  if(!r.ok)throw Error('Unreadable print '+name)
-  const raw=await r.arrayBuffer()
-  const data=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
-  if(Array.from(data,b=>b.toString(16).padStart(2,'0')).join('')!==hash)
-    throw Error('Plate checksum '+name)
-  return raw
+function bytes(name,hash,signal){
+  return readRecord(new URL(name,import.meta.url),hash,{signal})
 }
 async function jpeg(T,name,hash,w,h,signal){
   const raw=await bytes(name,hash,signal)

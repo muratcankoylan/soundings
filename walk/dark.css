@@ -4,6 +4,9 @@ body{margin:0;overflow:hidden;background:#070609;color:#fff7e9;font:16px/1.45 -a
 [hidden]{display:none!important}
 h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing:-.05em;margin:0}
 #status{position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#080709;color:#e4cfaa;font:italic 23px Georgia,serif;pointer-events:none}
+#status>span{max-width:32ch;margin:24px;text-align:center;line-height:1.4;text-wrap:balance}
+#recovery{display:flex;justify-content:center;gap:24px;margin-top:12px;pointer-events:auto}
+#recovery a{color:inherit;display:inline-block;padding:12px 0;font:16px/1.4 system-ui,sans-serif;text-underline-offset:4px}
 dialog{width:min(88vw,510px);max-height:86dvh;overflow:auto;padding:26px;background:#191715;color:#f9efe3;border:1px solid #72644f}
 dialog::backdrop{background:#080708b8}
 label{display:flex;gap:10px;padding:7px 0}

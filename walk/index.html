@@ -5,7 +5,10 @@
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
 <canvas id="room" tabindex="0" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag to turn, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
-<p id="status" role="status">Opening the archive…</p>
+<p id="status" role="status"><span>
+  <span id="opening">Opening the archive…</span>
+  <span id="recovery" hidden><a href="./">Retry</a></span>
+</span></p>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
 <p class="figures"><button type="button" id="start-guide">Explore with a guide</button> · Press G during your visit</p>

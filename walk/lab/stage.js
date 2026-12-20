@@ -1,3 +1,4 @@
+import {readRecord} from '../records.js'
 import * as T from 'three'
 import {amber,mint,paper,exposure} from '../room-print.js'
 import {galleryNames} from '../guide-doors.js'
@@ -10,13 +11,8 @@ export const ink=c=>new T.MeshBasicMaterial({color:c})
 export function label(c,s,x,y,size,color=paper,align='left',width=2000,font='Menlo,monospace'){
   c.font=size+'px '+font;c.textAlign=align;c.fillStyle=color;c.textBaseline='middle';c.fillText(s,x,y,width)
 }
-export async function checked(path,sha){
-  const r=await fetch(path,{redirect:'error'})
-  if(!r.ok)throw Error(path)
-  const b=await r.arrayBuffer()
-  const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),n=>n.toString(16).padStart(2,'0')).join('')
-  if(hex!==sha)throw Error('Source changed '+path)
-  return b
+export function checked(path,sha){
+  return readRecord(path,sha,{redirect:'error'})
 }
 export async function texture(path,hashes,tiles=1){
   const img=new Image(),url=URL.createObjectURL(new Blob([await checked('/walk/lab'+path,hashes[path])],{type:'image/jpeg'}))
