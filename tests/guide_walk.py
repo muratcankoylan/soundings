@@ -128,6 +128,7 @@ def run(page, url):
     wait("a.cue==='request' && a.state==='ended'")
     ask('What did Houston say?')
     wait("s.location==='Twenty-three seconds' && a.cue==='reply' && a.state==='ended'")
+    wait("s.music.room==='Investigations' && s.music.playing && s.music.level>0")
     # A slow renderer can present a complete 2 s clip between two driver polls.
     # Inspect the transport receipts as well as the final state.
     heard = page.evaluate("""house.snapshot().events.filter(e=>e.type==='guide-tape' &&

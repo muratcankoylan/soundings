@@ -51,6 +51,7 @@ export function createScore(ctx,issue){
     }
     track.target=0
     track.ticket=null
+    track.blocked=false
     track.player?.pause()
   }
   function failed(track){
@@ -123,9 +124,14 @@ export function createScore(ctx,issue){
   }
   return {
     enable(value){enabled=value;if(!enabled)pause()},
-    gesture(){
-      const t=tracks.get(room)
-      if(t?.blocked){t.blocked=false;play(t)}
+    gesture(name=room){
+      if(!enabled||!pieces.has(name)||(room&&room!==name))return
+      // Resume inside the activating event. Some browsers only grant play()
+      // here, before the next frame or the AudioContext resume promise.
+      const t=tracks.get(name)??open(name)
+      if(!room){room=name;t.last=ctx.currentTime}
+      t.blocked=false
+      play(t)
     },
     update,pause,
     snapshot(){

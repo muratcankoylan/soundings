@@ -113,7 +113,7 @@ async function main(){
     if(document.hidden||pause.open)return
     const bus=context()
     if(bus?.state==='suspended')bus.resume().catch(()=>{})
-    score?.gesture()
+    score?.gesture(musicRoom())
   }
   for(const name of ['keydown','pointerdown','pointerup','touchend']){
     window.addEventListener(name,wake,{capture:true,passive:true})
@@ -129,6 +129,7 @@ async function main(){
   let storage
   try{storage=window.sessionStorage}catch{}
   const music=el('music'),toggle=el('room-music')
+  function musicRoom(){return annex.active?'Investigations':wings.name()}
   try{music.checked=storage?.getItem('soundings.music')!=='off'}catch{}
   function musicSettings(){
     const blocked=el('single').checked||el('dry').checked
@@ -460,7 +461,7 @@ async function main(){
     settings()
     running=true;previous=performance.now()
     walker.setEnabled(true)
-    if(ctx?.state==='suspended'&&navigator.userActivation?.hasBeenActive)wake()
+    if(ctx&&navigator.userActivation?.hasBeenActive)wake()
     projector()
     record('enter',location)
   }
@@ -521,8 +522,8 @@ async function main(){
       if(running&&score){
         const bank=wings.bank.stats,clock=wings.clock.stats
         const foreground=current||activeChannel||questions.busy||nearby.busy||listening.busy||
-          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.listening
-        score.update(annex.active?'Investigations':here,musicLevel(foreground,escort,continuation.stats))
+          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic
+        score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats))
       }
       drawn++
       if(!first){

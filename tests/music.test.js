@@ -102,6 +102,22 @@ test('user activation retries autoplay once, failed media cannot block other roo
   assert.ok((await tick('Investigations')).playing)
 })
 
+test('resuming after blocked autoplay retries in the gesture, before the next frame',async t=>{
+  const {players,score,tick}=player(t)
+  score.enable(true)
+  const play=Audio.prototype.play
+  Audio.prototype.play=async function(){throw {name:'NotAllowedError'}}
+  await tick('Shadow')
+  score.pause()
+  Audio.prototype.play=play
+  score.gesture('Shadow')
+  assert.equal(players[0].calls,1)
+  assert.ok((await tick('Shadow')).playing)
+  score.enable(false)
+  score.gesture('Shadow')
+  assert.ok(players[0].paused)
+})
+
 test('leaving during play startup discards delayed failures',async t=>{
   const {players,errors,score,tick}=player(t)
   score.enable(true)
