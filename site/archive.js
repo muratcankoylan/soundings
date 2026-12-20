@@ -2,23 +2,27 @@
 // Only the way a record is read changes on a static host.
 const packs = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
 const pages = new Map()
-function index(name) {
-  if (!pages.has(name)) {
-    if (pages.size > 4) pages.delete(pages.keys().next().value)
-    const work = fetch('./radio/' + name + '.json').then(r => {
-      if (!r.ok) throw Error('Missing radio index')
-      return r.json()
-    }).catch(error => {
-      if (pages.get(name) === work) pages.delete(name)
-      throw error
-    })
-    pages.set(name, work)
-  }
-  return pages.get(name)
+function index(name, cache) {
+  const prior = pages.get(name)
+  // A checksum failure can mean stale offsets. Concurrent clips share
+  // the new index without inheriting one another's abort signals.
+  if (prior && (cache !== 'reload' || prior.refreshing)) return prior.work
+  if (!prior && pages.size > 4) pages.delete(pages.keys().next().value)
+  const page = {refreshing:cache === 'reload'}
+  page.work = fetch('./radio/' + name + '.json', {cache}).then(r => {
+    if (!r.ok) throw Object.assign(Error('Missing radio index'), {status:r.status})
+    return r.json()
+  }).catch(error => {
+    if (pages.get(name) === page) pages.delete(name)
+    throw error
+  }).finally(() => { page.refreshing = false })
+  pages.set(name, page)
+  return page.work
 }
 
 async function radio(request, id, options) {
-  const [sources, rows] = await Promise.all([index('sources'), index(id.split('-')[3])])
+  const cache = options?.cache
+  const [sources, rows] = await Promise.all([index('sources', cache), index(id.split('-')[3], cache)])
   options?.signal?.throwIfAborted()
   const row = rows[id]
   if (!row) throw Error('Unknown radio interval')
@@ -31,7 +35,7 @@ async function radio(request, id, options) {
   const filename = String(part).padStart(4, '0') + '.bin'
   const result = await fetch(packs + filename, {
     headers:{Range:'bytes=' + start + '-' + (start + length - 1)},
-    credentials:'omit', referrerPolicy:'no-referrer', signal:options?.signal
+    credentials:'omit', referrerPolicy:'no-referrer', signal:options?.signal, cache
   })
   if (!result.ok) throw Error('Recording unavailable')
   // A mirror may ignore Range. The caller checks SHA-256 before decoding.

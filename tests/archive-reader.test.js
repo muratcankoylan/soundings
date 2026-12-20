@@ -109,3 +109,23 @@ test('truncated ranges, short packs and failed responses cannot reach playback',
     await assert.rejects(archiveFetch('/loops/media/' + remote), error)
   }
 })
+
+test('retry refreshes stale radio offsets and the byte range together', async t => {
+  const ranges = []
+  const {archiveFetch, requests} = await visit(t, (url, options) => {
+    if (url === './radio/180.json' && options?.cache !== 'reload')
+      return Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]})
+    if (url.startsWith('https:')) {
+      ranges.push([options.headers.Range,options.cache])
+      return new Response('abcdef')
+    }
+  })
+  const path = '/loops/media/' + remote
+  assert.equal(await (await archiveFetch(path)).text(), 'abc')
+  const fresh = await Promise.all([1,2].map(() => archiveFetch(path,{cache:'reload'})))
+  for (const clip of fresh) assert.equal(await clip.text(), 'cde')
+  assert.equal((await (await archiveFetch('/loops/rights/' + remote)).json()).clipSha256,'remote-sha')
+  for (const file of ['sources','180'])
+    assert.equal(requests.filter(p=>p==='./radio/'+file+'.json').length,2)
+  assert.deepEqual(ranges,[['bytes=0-2',undefined],['bytes=2-4','reload'],['bytes=2-4','reload']])
+})
