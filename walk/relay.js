@@ -44,7 +44,8 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
   const xs=stations.map((_,i)=>(i-7.5)*.88+(i<8?-2.07:2.07))
   const box=(w,h,d,mat,x,y,z,parts=xs)=>set(new RoundedBoxGeometry(w,h,d,1,.006),mat,x,y,z,parts)
   const main=box(.85,2.58,.186,shell,0,1.323,0)
-  box(.844,.315,.189,dark,0,.189,.028)
+  // The plinth bears on the floor. Keep the original cabinet and pick face.
+  box(.844,.346,.189,dark,0,.173,.028)
   box(.805,1.123,.069,dark,0,1.084,.111)
   box(.786,.884,.069,trim,0,2.11,.112)
   box(.761,.856,.042,dark,0,2.11,.143)
@@ -61,11 +62,14 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
   // adjacent descent calls. The photographs are separate exposures.
   const panels=[...media.register.slice(0,2),media.pages[1],...media.register.slice(2)]
   const centers=[-8.02,-5.67,-3.32,3.32,5.67,8.02]
-  box(2.32,2.86,.072,dark,0,4.095,.003,centers)
-  box(2.24,2.759,.032,trim,0,4.095,.061,centers)
+  // Carry the panel backs to the rear wall at z = 8. The muntins stop
+  // below the lower flange and the lamps sit in the canopy underside.
+  const wall=root.position.z-8
+  box(2.32,2.86,.039-wall,dark,0,4.095,(wall+.039)/2,centers)
+  box(2.24,2.759,.04,trim,0,4.095,.057,centers)
   box(2.22,2.74,.043,dark,0,4.095,.088,centers)
-  box(.052,3.23,.099,trim,0,4.174,-.047,centers.flatMap(x=>[x-1.138,x+1.138]))
-  box(2.26,.049,.327,dark,0,5.478,.108,centers)
+  box(.052,2.97,.099,trim,0,4.044,.038,centers.flatMap(x=>[x-1.148,x+1.148]))
+  box(2.26,.07,.327,dark,0,5.468,.108,centers)
   box(2.16,.013,.108,bulb,0,5.43,.215,centers)
   for(const [i,map] of panels.entries()){
     const w=2.088,h=root.scale.x*w*map.image.height/map.image.width

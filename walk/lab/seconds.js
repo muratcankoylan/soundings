@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {screen,box,bank,ink,label,amber,mint,paper,clamp,fade} from './stage.js'
+import {screen,studyHeader,box,bank,ink,label,amber,mint,paper,clamp,fade} from './stage.js'
 
 import {ribbons} from './ribbons.js'
 
@@ -64,7 +64,7 @@ export function seconds(g,kit,data,audio,baseline){
   }
   const printed=screen(g,10.74,2.38,0,3.13,.48,2340,520,drawLines)
   const tags=[]
-  screen(g,10.94,.32,0,4.54,.25,2250,70,(c,w,h)=>{
+  screen(g,10.94,.29,0,4.49,.25,2250,70,(c,w,h)=>{
     c.fillStyle='#182424';c.fillRect(0,0,w,h)
     label(c,'52 PATHS    /   TIME ↑     BRIGHT   POSSIBLE SPEECH     DIM   NOISE     GAP   NO CUT     ●   MATCH',w/2,h/2,30,mint,'center',2150)
   })
@@ -79,7 +79,7 @@ export function seconds(g,kit,data,audio,baseline){
   const caption=screen(g,4.94,.45,0,1.49,.665,1482,162,()=>{},true)
   const strip=screen(g,2.42,.327,0,1.893,.692,960,130,()=>{})
   let band=''
-  const schema=screen(g,9.4,.63,0,5.56,.49,1780,120,()=>{},true)
+  const schema=studyHeader(g,1780,120,true)
   const spots=Array.from({length:4},(_,i)=>fade(g,3,1.05,(i-1.5)*2.88,1,.594,0xf8b960,.16))
   let tick='',selected='',lastMode='',wait=0,peak='',previous=-1
   function reset(t=0){

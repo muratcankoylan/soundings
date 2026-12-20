@@ -374,7 +374,8 @@ function hall(T,root,channels,maps,simplified){
   for(const r of [5.025,5.16,7.77])fillet(r,-.022,bronze)
   flange(8.65,7.51,.16,0xd4ebed,4)
   flange(4.54,7.40,.07,gun)
-  for(const r of [4.8,6.93,8.3])fillet(r,7.36,iron)
+  // Seat the rings in the soffit. Each torus has a tube radius of .006 r.
+  for(const r of [4.8,6.93,8.3])fillet(r,7.43-r*.003,iron)
   // A compression ring, suspended panes and staggered absorbers over the annulus.
   for(let i=0;i<N;i++){
     const a=angle(i),column=i%4===0,door=Math.abs(i-24)<=1
@@ -383,8 +384,8 @@ function hall(T,root,channels,maps,simplified){
     box(iron,a,8.38,face,.496,.1,door?4.42:7.7,.22)
     if(!door){
       arch(iron,a,8.31,.24,0,1.03,.48,.24)
-      brass(bronze,a,8.171,.44,0,1.025,.029,.033)
-      lit(silk,a,8.178,.267,0,1.021,.019,.018)
+      brass(bronze,a,8.18,.44,0,1.025,.029,.033)
+      lit(silk,a,8.186,.267,0,1.021,.019,.018)
       arch(column?bronze:gun,a,8.318,1.98,0,.946,2.94,.098)
       box(column?enamel:iron,a,8.254,1.96,0,.89,2.795,.057)
       if(!simplified)for(let j=0;j<6;j++){
@@ -394,15 +395,18 @@ function hall(T,root,channels,maps,simplified){
         box(iron,a,8.18,y-1.004+.26,x,.074,.093,.119)
       }
       if(column){
-        lit(0xffb071,a,8.145,1.94,.435,.042,2.79,.078)
-        box(velvet,a,8.062,1.96,.498,.07,3.82,.3)
+        // Keep the mullion clear of the visitor's 7.94 m outer limit.
+        lit(0xffb071,a,8.20,1.94,.435,.042,2.79,.078)
+        box(velvet,a,8.18,1.96,.498,.07,3.82,.24)
       }
     }
     box(iron,a,8.289,3.6,0,1.027,.23,.373)
     arch(column?ivory:mineral,a,8.145,5.14,0,.919,2.70,.21,-.112)
-    if(!simplified)for(const j of [-1,1]){
-      brass(iron,a,8.003,5.33,j*.392,.063,2.81,.14,-.112)
-      brass(bronze,a,8.05,4.03,j*.285,.1,.45,.12,-.112)
+    // Each inclined panel bears on the cornice and ties back to the wall.
+    box(iron,a,8.235,6.32,0,.49,.116,.36)
+    for(const j of [-1,1]){
+      if(!simplified)brass(iron,a,8.003,5.33,j*.392,.063,2.81,.14,-.112)
+      brass(bronze,a,8.18,3.938,j*.285,.1,.51,.12,-.112)
     }
     lit(0xffdda0,a,8.089,3.528,0,.985,.032,.052)
     brass(gun,a,6.44,7.13,0,.068,.39,4.08,.126)
@@ -520,7 +524,7 @@ function hall(T,root,channels,maps,simplified){
         const x=(j-1)*.162
         const l=.58+coverage*.33+.07*Math.cos(a*3+j)
         arch(0xb47d4d,a,4.722,2.983,x,.076,l,.257,.09)
-        if(!simplified)brass(bronze,a,4.869,2.94,x,.012,l,.028,.09)
+        if(!simplified)brass(bronze,a,4.856,2.94,x,.012,l,.028,.09)
       }
     }
     box(i%2?0x813e2a:0x99583d,a,4.46,4.91,0,.546,2.05,.173)

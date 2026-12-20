@@ -1,0 +1,71 @@
+// Run node tests/architecture-wings.mjs [_site] after the local Pages build.
+// Build the installed meshes from verified archive data, without WebGL.
+import assert from 'node:assert/strict'
+import {root} from './installed-museum.mjs'
+import * as T from 'three'
+
+const {firststep}=await import(new URL('firststep.js',root))
+const {descent}=await import(new URL('descent.js',root))
+const ray=new T.Raycaster()
+const clock=await firststep(T,{surfaces:{metal:{}}})
+clock.root.updateMatrixWorld(true)
+let minClearance=Infinity
+// Aim at the pilasters, using the movement constraint for the visitor's radius.
+for(let i=4;i<52;i+=4){
+  const a=i*2*Math.PI/52+Math.atan2(.498,8)
+  const dir=new T.Vector3(Math.sin(a),0,Math.cos(a))
+  const eye=new T.Vector3(0,1.64,-9.6).addScaledVector(dir,7)
+  const limit=eye.clone().addScaledVector(dir,2)
+  clock.constrain(limit,eye)
+  ray.set(eye,dir)
+  const hit=ray.intersectObject(clock.root,true)[0]
+  const clearance=hit.distance-eye.distanceTo(limit)
+  assert.ok(clearance>.1,`Pilaster ${i} clears the camera by ${clearance} m`)
+  minClearance=Math.min(minClearance,clearance)
+}
+clock.dispose()
+
+const bank=await descent(T)
+bank.root.updateMatrixWorld(true)
+const ribs=bank.root.getObjectByName('Segmented iron arches')
+const floor=bank.root.getObjectByName('Vault and steel aisle')
+function hits(mesh,origin,dir){
+  ray.set(origin,dir)
+  return ray.intersectObject(mesh,false).map(h=>h.point)
+}
+let hangers=0,cleats=0
+const up=new T.Vector3(0,1,0),down=new T.Vector3(0,-1,0)
+for(const side of [-1,1]){
+  for(let j=1;j<=7;j++)for(let k=0;k<4;k++){
+    // The top of each rod must sit between the underside and the top of the rib.
+    const start=new T.Vector3(side*(2.83+k*.159),6,-j*3.35)
+    const [underside]=hits(ribs,start,up)
+    const [top,rod]=hits(ribs,start.setY(8),down)
+    assert.ok(rod?.y>underside?.y&&rod.y<top.y,`Detached hanger ${side*j}/${k}`)
+    hangers++
+  }
+  const [line]=hits(floor,new T.Vector3(side*1.338,.2,-5),down)
+  assert.ok(line.y>0&&line.y<.005,'Deck covers the aisle inlay')
+}
+// The outer socket of the angled reading stand must sit entirely on the deck.
+const edgeX=-1.12-.39*Math.cos(.355)+.123
+const [deck]=hits(floor,new T.Vector3(edgeX,.2,-24.74+.39*Math.sin(.355)),down)
+assert.ok(Math.abs(deck.y-.051)<.001,'Reading stand foot overhangs deck')
+bank.root.traverse(frame=>{
+  if(frame.name!=='Suspended print mount')return
+  for(const side of [-1,1])for(const y of [-.7,.7]){
+    // Opposing rays in the shared depth of the frame and upright locate the
+    // outside of the cleat and the inside of its neighbouring post.
+    const dir=new T.Vector3(side,0,0).transformDirection(frame.matrixWorld)
+    const start=new T.Vector3(0,y,-.13).applyMatrix4(frame.matrixWorld)
+    const [post]=hits(ribs,start,dir)
+    const outside=start.clone().addScaledVector(dir,2)
+    const [end]=hits(frame,outside,dir.negate())
+    assert.ok(end&&post&&start.distanceTo(end)>start.distanceTo(post),'Print mount stops short of its post')
+    cleats++
+  }
+})
+bank.dispose()
+assert.equal(hangers,56)
+assert.equal(cleats,48)
+console.log('First Step and Descent geometry verified',{minClearance,hangers,cleats})

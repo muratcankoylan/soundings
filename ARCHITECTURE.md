@@ -154,6 +154,16 @@ The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded 
 
 [Door tests](tests/guide-doors.test.js) check that every print appears exactly once in the arch. [Route tests](tests/guide-path.test.js) check both travel directions, a turn, a near miss and when the light should switch off.
 
+### Clearance in the five rooms
+
+All dimensions are in metres. In [The Photographs](walk/photographs.js), each of the four overhead reels has one tilted axis. Every row, rail and photograph shares that axis. Six rods rise from the upper rim through gaps in the arches. The lowest metalwork sits at 4.99 m above the floor and the tallest case post reaches 4.79 m. The floor shader projects each rim onto the tiles using the same tilt and radius.
+
+The comparison track follows both banks of cases. Each pair of neighbouring bays shares a mitre. The carriage stops short of the narrower side of each bend so that the whole panel can rise through its slot. The original wall positions still control the gallery index, guide targets and print selection.
+
+The Pages build checks the [installed gallery](tests/guide-mounts.mjs) with oriented boxes, expanding each reel part by 12 cm along each local axis. Only the ceiling is exempt, and six plates per reel must meet it. The same test checks the carriage corners at both extremes of each bay. [Ray tests](tests/architecture-wings.mjs) measure the distance from the walking limit to the pilasters in The First Step and check the hangers, print mounts and aisle in The Descent.
+
+The [Shadow tests](tests/architecture-shadow.test.js) check cable runs, supports, receiver cabinets and door trim against the room layout. The [Investigations tests](tests/architecture-annex.test.js) check the passage, the space around the entrance sign, and the mountings for the displays and lights. These checks cover specific joints and clearances. Inspect new geometry from both directions at eye height as well.
+
 ### Following the same print across searches
 
 The [print index](walk/guide-atlas.js) joins each catalogue ID to its permanent mount in the gallery. A short number works only if it identifies one print. For a model result the index checks the catalogue ID, scan digest, query method and rank against the study. For a neighbouring exposure it looks up the adjacent number in the same magazine. A gap ends that sequence. The gallery’s companion can also come from a measured overlap, which has its own point count.
@@ -166,7 +176,7 @@ The [sight controller](walk/guide-sight.js) samples the centre of the view at mo
 
 “Show me what you see” turns on [labels](walk/guide-vision.js). Candidate rays pass through the centre, the sides and projected landmarks. A label needs a measured surface hit. The browser reprojects that point between samples and checks it again on a question about a label. It draws at most three marks, so a missing label says little about what else is in view. The comparison uses crops from the same contact sheet as the wall. When two methods return one photograph, they share a column.
 
-The [floor light](walk/guide-path.js) follows the first 12 metres of the remaining route. The depth buffer hides it behind furniture. Reduced motion gives a steady line and leaves steering to the visitor. After a Pages build, `node tests/guide-mounts.mjs` walks to every mount in display order and checks the centre ray against the actual gallery mesh. The browser test covers a shorter route through the connected rooms.
+The [floor light](walk/guide-path.js) follows the first 12 metres of the remaining route. The depth buffer hides it behind furniture. Reduced motion gives a steady line and leaves steering to the visitor. During the Pages build, `node tests/guide-mounts.mjs` walks to every mount in display order and checks the centre ray against the actual gallery mesh. The browser test covers a shorter route through the connected rooms.
 
 ### When Live answers before a delegation
 

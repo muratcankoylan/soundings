@@ -33,6 +33,8 @@ void main(){
   #ifdef USE_INSTANCING
     local*=instanceMatrix;
     ink=instanceColor;
+  #elif defined(USE_COLOR)
+    ink=color;
   #else
     ink=vec3(1.);
   #endif
@@ -49,7 +51,7 @@ const stone=`
 varying vec3 p,n,ink,v;
 uniform sampler2D ore;
 #ifdef DECK
-  uniform vec2 reels[REEL_COUNT];
+  uniform vec4 reels[REEL_COUNT];
 #endif
 float hash(vec2 p) {
   vec3 a=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
@@ -94,7 +96,8 @@ void main(){
     // the tiles, separate from the wall prints reflected below the deck.
     float rim=0.;
     for(int i=0;i<REEL_COUNT;i++){
-      float offset=length(p.xz-vec2(0.,reels[i].x))-reels[i].y;
+      vec2 delta=p.xz-reels[i].xy;
+      float offset=length(vec2(delta.x/reels[i].z,delta.y))-reels[i].w;
       rim+=1./(1.+offset*offset*8.);
     }
     c+=vec3(.065,.183,.174)*rim*grain*(1.-.79*seam);
@@ -210,9 +213,17 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const paint=paper(T,1024,34*64)
   const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.26,1.55,1.61)
   const bronze=0xb38251,gun=0x465451,brown=0x4a3224,black=0x18191b,brass=0xf1ba73
-  const reels=[[-8,2.65,4.81,.79,2,0],[-18.8,3.38,5.07,1,3,120],
-      [-30.5,2.47,4.5,-.72,2,766],[-40.6,3.02,4.54,.56,3,984]]
-  const pools=reels.map(([z,r])=>new T.Vector2(z,r))
+  // Each depth and radius also locates its pool of light on the floor.
+  // Tilt is the difference in height from the centre to the rim in metres.
+  // Choose anchor posts between the roof arches (spaced every 2.6 metres).
+  const reels=[
+    {z:-8,   radius:2.65,tilt: .58,rows:2,start:0,  anchor:2},
+    {z:-18.8,radius:3.38,tilt: .66,rows:3,start:120,anchor:0},
+    {z:-30.5,radius:2.47,tilt:-.52,rows:2,start:766,anchor:0},
+    {z:-40.6,radius:3.02,tilt: .49,rows:3,start:984,anchor:2}
+  ]
+  // A tilted rim projects an ellipse, offset from the centre of its drum.
+  const pools=[]
   const silver=new T.Color(.47,1.38,1.19)
   const drawing=(deck=false)=>new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:stone,transparent:deck,depthWrite:!deck,
@@ -325,19 +336,20 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     block(V(x,4.51,z),X,.17,.56,.184,gun)
     block(V(x,4.72,z),X,.19,.043,.206,brass)
     block(V(x,4.39,z),X,.198,.068,.211,bronze)
-    block(V(s*4.995,6.29,z),X,.189,.79,.2,bronze)
     span(V(x,4.44,z),V(5.2*s,6.50,z),.042,.055,bronze)
     span(V(x,4.49,z),V(5.2*s,6.55,z),.018,.027,lamp)
-    block(V(s*5.51,4.1,z-1.3),X,.28,8.2,2.606,0x202a31)
-    for(let h=0;h<9;h++)block(V(s*5.34,5.29+h*.277,z-1.3),X,.14,.085,2.61,0x66645e)
   }
   for(const s of [-1,1])for(let j=0;j<BAYS;j++)wall(s,j)
   fittings.push({rail:[],posts:[]})
   hang(1360,V(0,4.24,-47.43),X,Z,7.89,8.28,V(0,0,-47.43),0)
   stats.printed=places.length
-  block(V(0,5.5,-47.67),X,12,11,.29,black)
+  const ceiling=11.415
+  block(V(0,ceiling/2,-47.67),X,12,ceiling,.29,black)
+  // The Earth enlargement sits in a recessed mount with a continuous rebate.
+  block(V(0,4.24,-47.478),X,8.08,8.15,.09,gun)
+  for(const s of [-1,1])block(V(0,4.24+s*4,-47.423),X,7.94,.086,.088,bronze)
   for(const s of [-1,1]){
-    block(V(3.85*s,5.5,-.16),X,4.5,11,.153,gun)
+    block(V(3.85*s,ceiling/2,-.16),X,4.5,ceiling,.153,gun)
     block(V(3.85*s,5.5,-.16),X,4.5,11,.153,gun,barriers)
     block(V(s*1.665,1.65,-.243),X,.125,3.3,.12,bronze)
     block(V(s*1.665,1.555,-.307),X,.017,2.93,.027,tube)
@@ -345,71 +357,125 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     block(V(3.986*s,4.24,-47.378),X,.023,8.08,.008,tube)
     fittings[34].posts.push(cast.length-1)
   }
-  block(V(0,7.1,-.16),X,3.2,7.8,.153,0x4a4542)
+  block(V(0,(ceiling+3.2)/2,-.16),X,3.2,ceiling-3.2,.153,0x4a4542)
   block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)
-  for(const s of [-1,1])block(V(5.36*s,10.15,-23.85),X,.12,3.65,47.7,0x1d2528)
+  // Line the shell continuously behind the folded cases, including the
+  // space before the first bay and the return behind the last one.
+  for(const s of [-1,1]){
+    block(V(5.51*s,4.1,-23.8),X,.28,8.2,47.6,0x202a31)
+    block(V(5.36*s,(ceiling+8.2)/2,-23.8),X,.12,ceiling-8.2,47.6,0x1d2528)
+    block(V(s*5.07,7.56,-23.88),X,.094,4.11,47.30,0x304953)
+    block(V(s*5.02,7.56,-23.88),X,.073,.046,47.30,tube)
+    block(V(s*5.34,5.29,-23.88),X,.14,.085,47.30,0x66645e)
+  }
   block(V(0,11.55,-23.85),X,11.7,.27,47.7,0x191b22)
   // Raking ribs follow a changing aperture above the casework.
   for(let j=0;j<=BAYS;j++){
     const z=depth(j),radius=4.45+.67*Math.cos(j*.81)
-    for(const s of [-1,1])span(V(s*radius,5.87,z),V(s*5.22,5.87,z),.16,.19,gun)
-    const ring=(k,off)=>V(radius*Math.cos(k*pi/22),5.87+(radius+off)*Math.sin(k*pi/22),z)
+    for(const s of [-1,1]){
+      // Carry the rib across the lining to a shoe on the structural wall.
+      span(V(s*radius,5.87,z),V(s*5.37,5.87,z),.16,.19,gun)
+      block(V(s*5.14,6.20,z),X,.40,.99,.24,bronze)
+    }
+    const ring=(k,off)=>V((radius+off)*Math.cos(k*pi/22),5.87+(radius+off)*Math.sin(k*pi/22),z)
     for(let k=0;k<22;k++){
       span(ring(k,0),ring(k+1,0),.17,.19,j%4?gun:bronze)
-      span(ring(k,-.154),ring(k+1,-.154),.032,.041,j%4?bronze:lamp)
-    }
-    for(const s of [-1,1]){
-      block(V(s*5.07,7.56,z-1.22),X,.094,4.11,2.6,0x304953)
-      block(V(s*5.02,7.56,z-1.22),X,.073,.046,2.6,tube)
+      span(ring(k,-.100),ring(k+1,-.100),.032,.041,j%4?bronze:lamp)
     }
   }
-  // A suspended corona samples each stack at a second scale. Its images
-  // remain copies. Only the bank originals and end enlargement are actionable.
+  // Tilt the entire reel as a rigid object. A vertical offset between
+  // individually tilted panels would leave steps at their common edges.
+  const suspension=[]
   let repeated=0
-  for(const [z,r,y,tilt,turns,start] of reels){
-    const N=24
-    const rise=Math.max(0,4.5-y+Math.abs(tilt))*.5
-    const slope=tilt-Math.sign(tilt)*rise
-    const path=(i,k)=>V(r*Math.sin(i*TWO/N),y+rise+slope*Math.sin(i*TWO/N)+.83*k,z+r*Math.cos(i*TWO/N))
-    for(let k=0;k<turns;k++)for(let i=0;i<N;i++){
-      const a=path(i,k),b=path(i+1,k),u=b.clone().sub(a).normalize()
-      const p=a.clone().lerp(b,.5),w=a.distanceTo(b)
-      const n=u.clone().cross(Y).normalize(),v=n.clone().cross(u)
-      // Support and emulsion share the true tangent of the suspended reel.
-      const m=new T.Matrix4().makeBasis(u,v,n).scale(V(w+.013,.821,.083)).setPosition(p)
-      cast.push([m,black])
-      const iCopy=(start+i+k*N)%1360,rec=rows[iCopy],aspect=rec.w/rec.h
-      const size=Math.min(.709,w-.067)
-      for(const s of [-1,1]){
-        ribbon.quad(p.clone().addScaledVector(n,.043*s),
-          u.clone().multiplyScalar(s*size*Math.min(1,aspect)),
-          v.clone().multiplyScalar(size/Math.max(1,aspect)),rec.crop,side,side,1.08)
-        span(a.clone().addScaledVector(v,.394*s),b.clone().addScaledVector(v,.394*s),.055,.106,bronze)
+  for(const reel of reels){
+    const {z,radius,tilt,rows:tiers,start,anchor}=reel
+    const count=24,pitch=.83,height=pitch*tiers
+    const sin=tilt/radius,cos=Math.sqrt(1-sin*sin)
+    const up=V(-sin,cos,0),across=V(cos,sin,0)
+    // The lowest centreline of the light clears the 4.79 m post caps.
+    const rim=V(sin*height/2,5.05+Math.abs(tilt),z)
+    pools.push(new T.Vector4(rim.x,z,cos,radius))
+    const vertex=i=>rim.clone().addScaledVector(across,radius*Math.sin(i*TWO/count))
+      .addScaledVector(Z,radius*Math.cos(i*TWO/count))
+    const first=cast.length
+    for(let i=0;i<count;i++){
+      const a=vertex(i),b=vertex(i+1),w=a.distanceTo(b)
+      const u=b.clone().sub(a).normalize(),n=u.clone().cross(up)
+      const mid=a.clone().lerp(b,.5)
+      const mount=(point,y,width,h,d,colour)=>{
+        const m=new T.Matrix4().makeBasis(u,up,n).scale(V(width,h,d))
+        cast.push([m.setPosition(point.clone().addScaledVector(up,y)),colour])
       }
-      repeated+=2
-      span(a.clone().addScaledVector(v,-.427),b.clone().addScaledVector(v,-.427),.019,.085,k?bronze:silver)
-      span(a.clone().addScaledVector(v,-.396),a.clone().addScaledVector(v,.396),.029,.089,gun)
-      if(!k&&i%4===0)span(a,a.clone().setY(11.49),.027,.026,bronze)
+      mount(mid,height/2,w+.011,height,.083,black)
+      mount(a,height/2,.031,height,.095,gun)
+      for(let k=0;k<=tiers;k++)mount(mid,pitch*k,w+.014,.052,.108,bronze)
+      mount(mid,-.039,w+.012,.026,.09,silver)
+      for(let k=0;k<tiers;k++){
+        const rec=rows[start+i+k*count],aspect=rec.w/rec.h
+        const size=Math.min(.71,w-.070)
+        const p=mid.clone().addScaledVector(up,(k+.5)*pitch)
+        for(const s of [-1,1]){
+          ribbon.quad(p.clone().addScaledVector(n,.043*s),
+            u.clone().multiplyScalar(s*size*Math.min(1,aspect)),
+            up.clone().multiplyScalar(size/Math.max(1,aspect)),rec.crop,side,side,1.08)
+          repeated++
+        }
+      }
+      if(i%4===anchor){
+        const pin=a.clone().addScaledVector(up,height+.054)
+        block(pin,X,.095,.078,.095,bronze)
+        span(pin,pin.clone().setY(ceiling-.044),.024,.024,bronze)
+        block(pin.clone().setY(ceiling-.025),X,.16,.05,.16,gun)
+        block(pin.clone().setY(ceiling-.068),X,.074,.036,.074,brass)
+      }
     }
+    suspension.push({first,end:cast.length})
   }
   stats.overheadCopies=repeated
-  // The opaque cover spans the entire footprint swept by the relief,
-  // including the grip. The deck below the slot can remain reflective.
+  // Sweep the slot, inlays and beveled toe along the folded cases. At each
+  // corner both bays cut to the same bisector, even on a reverse bend.
   const throat=.354,lip=.052
-  function cassette(mid,u,n,w,rise){
-    const part=(z,y,d,h,c)=>block(mid.clone().addScaledVector(n,z).setY(y+rise),u,w,h,d,c)
-    part(.365,.018,.352,.048,gun)
-    part(.365,.043,.335,.008,black)
-    part(.216,.048,.018,.008,bronze)
-    part(.492,.048,.02,.008,brass)
-    part(.522,.044,.014,.016,bronze)
-    part(.575,.022,.132,.052,gun)
+  const profile=[[.055,0],[.055,.045,gun],[.189,.045,gun],[.207,lip,gun],
+    [.225,lip,bronze],[.233,.045,gun],[.477,.045,black],[.483,lip,bronze],
+    [.502,lip,brass],[.516,.045,gun],[.529,.045,bronze],[.592,.045,gun],[.641,0,gun]]
+  const track=[],colours=[],limits=[]
+  for(let j=0;j<=2*BAYS;j++){
+    const {base,u,n,slot}=places[j*40]
+    const half=(j===2*BAYS?2.29:slot)/2
+    const ends=[-1,1].map(s=>{
+      const k=j+s*(j<BAYS?1:-1)
+      const corner=base.clone().addScaledVector(u,s*half)
+      const adjacent=j<2*BAYS&&Math.floor(j/BAYS)===Math.floor(k/BAYS)
+      const normal=adjacent?places[k*40].n:n
+      const tangent=n.clone().add(normal).divideScalar(1+n.dot(normal))
+      if(!adjacent)block(corner.clone().addScaledVector(n,.348).setY(.023),u,.012,.046,.586,gun)
+      return {s,corner,tangent}
+    })
+    // Keep the whole 2.14 m carriage inside its own bay throughout the
+    // lift, including the leading edge at 0.44 m from the print wall.
+    limits.push(ends.map(({s,tangent})=>s*(half-1.105+Math.min(0,s*tangent.dot(u)*.44))))
+    const [a,b]=ends.map(({corner,tangent})=>profile.map(([z,y])=>
+      corner.clone().addScaledVector(tangent,z).setY(y)))
+    for(let k=1;k<profile.length;k++){
+      const c=new T.Color(profile[k][2])
+      for(const p of [a[k-1],a[k],b[k],b[k],b[k-1],a[k-1]]){
+        track.push(p.x,p.y,p.z)
+        colours.push(c.r,c.g,c.b)
+      }
+    }
   }
-  for(let i=0;i<places.length;i+=40){
-    const q=places[i]
-    cassette(q.base,q.u,q.n,i===1360?2.29:q.slot-.012,Math.floor(i/40)%2*.003)
-  }
+  const rails=new T.BufferGeometry()
+  rails.setAttribute('position',new T.Float32BufferAttribute(track,3))
+  rails.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+  rails.computeVertexNormals()
+  const enamel=drawing()
+  enamel.vertexColors=true
+  const sill=new T.Mesh(rails,enamel)
+  sill.name='Gallery carriage track'
+  root.add(sill)
   const skeleton=frame(),prints=contacts.mesh(atlas,T.DoubleSide)
+  skeleton.name='Gallery structure'
+  skeleton.userData.suspension=suspension
   // Use the existing lamp channels and metal edges. Only update the
   // instances on a detent. The last relation survives closing the hood.
   const ember=new T.Color(1.7,.203,.044), relay=new T.Color()
@@ -639,7 +705,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     release()
     const i=hit.index,r=rows[i],q=places[i]
     dwell=0;reach=0;show=true;active=i;origin.copy(observer)
-    easel.position.copy(q.base).addScaledVector(q.u,clamp(q.offset,1.105-q.slot*.5,q.slot*.5-1.105))
+    easel.position.copy(q.base).addScaledVector(q.u,clamp(q.offset,...limits[Math.floor(i/40)]))
     stopY=i===1360?2.03:clamp(q.p.y,1.02,3.22)
     easel.position.addScaledVector(q.n,throat)
     easel.position.y=stopY
