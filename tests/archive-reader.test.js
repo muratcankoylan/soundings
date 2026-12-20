@@ -164,3 +164,26 @@ test('a forced reload bypasses an older pending index and keeps the fresh result
   assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
   assert.equal(requests.filter(p=>p==='./radio/180.json').length,2)
 })
+
+test('failed refresh cannot promote rows still pending when it began', async t => {
+  let stop, finish
+  const old = new Promise(resolve => { finish = resolve })
+  const fresh = new Promise(resolve => { stop = resolve })
+  let first = true
+  const {archiveFetch} = await visit(t, (url, options) => {
+    if (url !== './radio/180.json') return
+    if (options.cache === 'reload') return fresh
+    if (first) {
+      first = false
+      return old
+    }
+  })
+  const path = '/loops/rights/' + remote
+  const ordinary = archiveFetch(path)
+  const retry = archiveFetch(path,{cache:'reload'})
+  finish(Response.json({[remote]: [0, 2.5, 12, 0, 3, 'old', false]}))
+  assert.equal((await (await ordinary).json()).clipSha256,'old')
+  stop(new Response(null,{status:503}))
+  await assert.rejects(retry,/Missing radio index/)
+  assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
+})

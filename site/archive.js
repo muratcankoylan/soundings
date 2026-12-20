@@ -20,10 +20,8 @@ function index(name, cache) {
     page.rows = rows
     return rows
   }).catch(error => {
-    if (prior?.rows) {
-      page.rows = prior.rows
-      return page.rows
-    }
+    // Only offsets already available when this request started qualify.
+    if (page.rows) return page.rows
     if (pages.get(name) === page) pages.delete(name)
     throw error
   }).finally(() => { page.work = null })
