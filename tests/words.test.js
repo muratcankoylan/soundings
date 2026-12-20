@@ -44,6 +44,23 @@ test('likeness is never offered as evidence for or against the landing',()=>{
   for(const word of ['ugly','stupid'])assert.deepEqual(book.find(word).parts,[],word)
 })
 
+test('the paper replays one answer about the boot for each fresh footprint search',()=>{
+  const markup=readFileSync(new URL('../site/figures.html',import.meta.url),'utf8')
+  const shown=[...markup.matchAll(/data-scores="([^"]+)"/g)].map(m=>m[1].split(' '))
+  const rows=['AS11-40-5878','AS11-40-5880'].map(at)
+  assert.equal(shown.length,rows.length)
+  for(const [state,feedback] of [null,true,false].entries()){
+    const answer=ask('footprint')
+    assert.equal(book.choose(answer.p).length,6)
+    if(feedback!==null)answer.answer(rows[1],feedback)
+    const picks=book.choose(answer.p)
+    rows.forEach((row,i)=>{
+      assert.equal(answer.p[row].toFixed(3),shown[i][state])
+      assert.equal(picks.includes(row),answer.p[row]>=MAYBE)
+    })
+  }
+})
+
 test('a footprint is certain, a dog is not here',()=>{
   const print=ask('footprint'),dog=ask('dog')
   for(const frame of ['AS11-40-5877','AS11-40-5878'])assert.ok(print.p[at(frame)]>=SURE,frame)

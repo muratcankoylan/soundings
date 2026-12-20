@@ -49,6 +49,8 @@ def diagram(match):
 
 def external(match):
     href = unescape(match[1])
+    if href == '#footprint':
+        return match[0]
     parts = urlsplit(href)
     if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password:
         raise ValueError('Expected a public HTTPS citation')
@@ -88,7 +90,7 @@ def render(source: str, tables: dict) -> str:
     templates = Path(__file__).with_name('figures.html').read_text(encoding='utf-8')
     figures = re.findall(r'<template id="([a-z]+)">(.*?)</template>', templates, re.S)
     if [key for key, _ in figures] != [
-            'exhibit', 'casebook', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
+            'exhibit', 'casebook', 'footprint', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
         raise ValueError('Review the interactive figures')
     # Keep raw HTML disabled in the Markdown. Insert the reviewed fragments
     # only after validating its citations and static illustrations.
