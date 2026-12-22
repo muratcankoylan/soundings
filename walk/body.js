@@ -155,6 +155,8 @@ export function body(T, camera, canvas, options = {}) {
   listen(doc,'pointerlockerror',clear)
   listen(doc,'mousemove',e=>{if(active()&&locked())turn(e.movementX,e.movementY)})
   listen(canvas,'contextmenu',e=>{if(active())e.preventDefault()})
+  // Looking around must not select the words of a panel it passes over.
+  listen(canvas,'mousedown',e=>{if(active()&&e.button===0){e.preventDefault();canvas.focus({preventScroll:true})}})
   listen(canvas,'pointerdown',e=>{
     if (!active()) return
     const touch=e.pointerType==='touch'

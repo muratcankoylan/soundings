@@ -37,6 +37,16 @@ export function sharedWalk(){
     steps++
     return prints
   }
+  // One pool of light for each place the visitor stood, wider for a longer stay.
+  const stops=[]
+  function stand(room,x,z,dt){
+    const near=stops.find(s=>s.room===room&&Math.hypot(s.x-x,s.z-z)<.9)
+    if(near)near.seconds+=dt
+    else{
+      if(stops.length===48)stops.splice(stops.indexOf(stops.reduce((a,b)=>b.seconds<a.seconds?b:a)),1)
+      stops.push({room,x,z,seconds:dt})
+    }
+  }
   function longest(){
     let best=null,most=6
     for(const [id,seconds] of dwell)if(seconds>most){most=seconds;best=id}
@@ -64,7 +74,7 @@ export function sharedWalk(){
     if(!lines.length)lines.push('Come back any time. The tapes keep running.')
     return {text:lines.join(' '),point:missed}
   }
-  return {enter,face,step,longest,behind,recap,goodbye,said,
+  return {enter,face,step,stand,stood:room=>stops.filter(s=>s.room===room&&s.seconds>3),longest,behind,recap,goodbye,said,
     hear(id,label){if(id&&label)heard.set(id,label)},
     keep(word,frame){kept.push({word,frame})},
     get visited(){return visited.slice()},get kept(){return kept.at(-1)??null},

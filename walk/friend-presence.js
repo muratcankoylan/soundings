@@ -15,7 +15,9 @@ function glow(shape){
   for(let i=0;i<n*n;i++){
     const r=Math.hypot(i%n-63.5,(i/n|0)-63.5)/63.5
     const edge=Math.max(0,1-r),[red,green,blue]=shape(r,edge*edge*(3-2*edge))
-    image.data.set([red*255,green*255,blue*255,255],i*4)
+    // Eight bits show as rings in a dark room. A little noise hides the steps.
+    const grain=Math.random()
+    image.data.set([red*255+grain|0,green*255+grain|0,blue*255+grain|0,255],i*4)
   }
   c.putImageData(image,0,0)
   return new T.CanvasTexture(cv)
@@ -90,12 +92,25 @@ export function presence(scene){
     blending:T.AdditiveBlending,color:mint,map:glow((r,edge)=>{const v=Math.exp(-r/.34)*edge;return [v,v,v]})}))
   pool.rotation.x=-Math.PI/2;pool.position.y=.0175;pool.renderOrder=2
   const steps=trail()
-  group.add(lamp,pool);scene.add(group,steps.mesh)
+  // Where the two of you stood. Drawn with the footprints, never by itself.
+  const spots=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:amber,map:pool.material.map}),24)
+  spots.name='Shared walk · where we stood';spots.count=0;spots.visible=false;spots.frustumCulled=false;spots.renderOrder=2
+  const matrix=new T.Matrix4()
+  group.add(lamp,pool);scene.add(group,steps.mesh,spots)
   group.visible=false
   let on=0,level=0,clock=0,shown=0,until=0,lift=0,wave=0,nod=0,answer=null,seed=0
   return {
     prints:steps.add,
-    reveal(seconds=14){until=clock+seconds},
+    reveal(seconds=14,places=[]){
+      until=clock+seconds
+      const best=places.toSorted((a,b)=>b.seconds-a.seconds).slice(0,24)
+      best.forEach(({x,z,seconds:held},i)=>{
+        const size=.8+Math.min(2.6,Math.sqrt(held)*.38)
+        spots.setMatrixAt(i,matrix.makeScale(size,1,size).setPosition(x,.0165,z))
+      })
+      spots.count=best.length;spots.instanceMatrix.needsUpdate=true
+    },
     wave(seconds=3){wave=clock+seconds},
     // The second shadow can answer with its head too.
     gesture(kind){answer={kind,at:clock}},
@@ -108,6 +123,7 @@ export function presence(scene){
       level=ease(level,speaking?1:0,.13)
       shown=ease(shown,clock<until?1:0,.7)
       steps.uniforms.shown.value=shown
+      spots.visible=spots.count>0&&shown>.01;spots.material.opacity=shown*.5
       group.visible=on>0
       // Trembling means the same thing here as it does for the photographs.
       seed+=dt*(reduced?0:1)

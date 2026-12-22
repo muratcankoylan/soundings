@@ -8,6 +8,7 @@ import {inLight} from '../walk/scene-shadow.js'
 import {visor} from '../walk/scene-visor.js'
 import {intent,isIntent,rooms} from '../walk/guide-intent.js'
 import {proximity} from '../walk/proximity.js'
+import {landmarks} from '../walk/guide-map.js'
 
 function company(options={}){
   const pose={x:0,z:0,yaw:0,pitch:0},shown=[],questions=[],moves=[]
@@ -157,6 +158,18 @@ test('the shared walk counts steps, held views and rooms, and claims nothing it 
   assert.match(w.recap('Shadow'),/For “goodbye” you kept AS11-44-6642/)
   assert.ok(JSON.stringify(w.wire('Shadow')).length<200)
   assert.doesNotMatch(JSON.stringify(w.wire('Shadow')),/goodbye/,'the visitor’s own word stays in the page')
+})
+
+test('the goodbye leaves the lamp by something the visitor never faced',()=>{
+  const c=company({scene:()=>({ahead:'portrait'})})
+  Object.assign(c.pose,{x:4.38,z:-3.4})
+  c.run(9)
+  assert.equal(c.friend.walk.stood('Shadow').length,1)
+  assert.match(c.friend.hear('goodbye'),/stayed longest with the portrait.*never turned to/)
+  const point=landmarks[c.friend.walk.goodbye('Shadow').point]
+  c.run(8)
+  assert.ok(Math.hypot(c.friend.at.x-point.x,c.friend.at.z-point.z)<1.1)
+  assert.ok(c.moves.includes('reveal')&&c.moves.includes('wave'))
 })
 
 test('the light lane is the one the projector draws',()=>{

@@ -16,7 +16,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     reduced=()=>false,live=()=>false,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,last=null,at=null,side=1,checked=0,stand=null
-  let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,muted=false,idles=0,suspended=false
+  let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false
   const acts=new Map()
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
@@ -88,12 +88,24 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(!said)return null
     if(said.act==='hush'){muted=true;drop();finish()}
     if(said.act==='wake'){muted=false;quiet.clear()}
-    if(said.act==='reveal')body?.reveal()
-    if(said.act==='goodbye'){body?.reveal();body?.wave(3)}
+    if(said.act==='reveal')reveal()
+    if(said.act==='goodbye')farewell()
     if(said.sure===false)doubt=1
     if(said.id)walk.said.add(said.id)
     nextAt=Math.max(nextAt,clock+14)
     return said.text
+  }
+  const reveal=seconds=>body?.reveal(seconds,walk.stood(room))
+  // The last thing it does is leave a light on beside what was never faced.
+  function farewell(){
+    const id=walk.goodbye(room??'Shadow').point,p=landmarks[id]
+    reveal(24);body?.wave(3)
+    if(p&&p.room===room)stand={spot:()=>before(p),until:clock+90}
+  }
+  // A step in front of an exhibit, on the visitor's side of it.
+  function before(p){
+    const me=walker.pose(),dx=me.x-p.x,dz=me.z-p.z,d=Math.hypot(dx,dz)||1,k=Math.min(.95,d*.5)/d
+    return {x:p.x+dx*k,z:p.z+dz*k}
   }
   function context(){
     const act=acts.get(room)
@@ -159,7 +171,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       room=name;entered=clock;idles=0
       if(asking)finish()
       drop();stand=claim=null
-      if(again)body?.reveal(5)
+      if(again)reveal(5)
       acts.get(name)?.enter?.(again,previous)
     }
     // “Walk alone” takes effect at once, wherever a scene had got to.
@@ -175,6 +187,18 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     at.x+=(target.x-at.x)*k;at.z+=(target.z-at.z)*k
     const ahead=near5(scene().ahead)
     if(ahead)walk.face(ahead,still>.35?dt:0)
+    if(still>1)walk.stand(name,me.x,me.z,dt)
+    // Anything that came into view counts as faced, near or far.
+    sweep-=dt
+    if(sweep<=0){
+      sweep=.4
+      for(const id in landmarks){
+        const p=landmarks[id]
+        if(p.room!==name)continue
+        const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz)
+        if(d<18&&-(Math.sin(me.yaw)*dx+Math.cos(me.yaw)*dz)>d*.82)walk.face(id)
+      }
+    }
     const act=acts.get(room)
     if(on&&!suspended)act?.update?.(dt,{...me,still,seconds:clock-entered,ahead,busy:busy()})
 
@@ -194,7 +218,12 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     }else if(on&&!line&&!muted&&!quiet.has(room)&&talkative()&&clock>nextAt&&clock-entered>5&&
         still>4&&idles<6&&!busy()&&!moving()){
       const next=act?.idle?.({ahead,still})??remark()
-      if(next){idles++;say(next);nextAt=clock+24}
+      if(next){
+        idles++;say(next);nextAt=clock+24
+        // It walks up to the thing it is talking about, and back again.
+        const p=landmarks[ahead],from={x:me.x,z:me.z}
+        if(p&&!stand)stand={spot:()=>before(p),until:line?line.until:clock,leave:m=>Math.hypot(m.x-from.x,m.z-from.z)>.8}
+      }
       else nextAt=clock+5
     }
     const speaking=!!line?.shown||live()==='speaking'
@@ -227,7 +256,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     hold(value){claim=value?{exhibits:!!value.exhibits,radio:!!value.radio}:null},
     get claim(){return claim??{}},
     come(){stand=null},
-    wave:seconds=>body?.wave(seconds),reveal:seconds=>body?.reveal(seconds),
+    wave:seconds=>body?.wave(seconds),reveal,farewell,
     tremble(){doubt=1},
     suspend(value){suspended=!!value},
     hush(){muted=true;drop();finish()},
