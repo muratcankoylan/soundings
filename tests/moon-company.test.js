@@ -45,7 +45,7 @@ test('whoever looks at the place reads who stands there, and nobody is there who
   const {c,crew}=stand(),[a,b]=c.spots
   assert.ok(crew.length>2500&&crew.every((p,i)=>!i||p.time>=crew[i-1].time)&&!crew.some(p=>Math.hypot(p.x+4.19,p.z-.97)<.5),'no print under a footpad')
   c.time(time(109,23,31));assert.ok(a.from<0&&a.y>1.2,'on the ladder leg, above the ground');assert.equal(b.from,Infinity)
-  c.time(time(111,15,0));assert.match(b.line(),/core tube/);assert.match(b.source,/television, tape and photographs, known to/)
+  c.time(time(111,15,0));assert.match(b.line(),/tube into the soil/);assert.match(b.source,/television, tape and photographs, known to/)
   c.time(time(111,30,0));assert.equal(b.from,Infinity,'he is inside');assert.ok(a.from<0)
   c.time(time(102,50,0));assert.equal(a.from,Infinity);assert.deepEqual(c.at(time(102,50,0)),[])
   assert.deepEqual(c.at(time(110,16,40)).map(p=>p.id),['armstrong','aldrin'])

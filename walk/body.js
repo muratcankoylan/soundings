@@ -137,7 +137,8 @@ export function body(T, camera, canvas, options = {}) {
   listen(win,'keydown',e=>{
     if (!active() || !keys.has(e.code)&&!world?.keys?.has(e.code) || e.ctrlKey || e.metaKey || e.altKey ||
         e.defaultPrevented || e.target?.isContentEditable ||
-        e.target?.closest?.('input,textarea,select,button,a,[role=dialog],dialog')) return
+        // Outside a button that has the focus keeps only the key that presses it.
+        e.target?.closest?.('input,textarea,select,a,[role=dialog],dialog'+(world&&e.code!=='Space'?'':',button'))) return
     e.preventDefault()
     if (e.repeat || held.has(e.code)) return
     if(e.code!=='KeyV')takeOver()

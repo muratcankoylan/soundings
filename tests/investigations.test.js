@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {investigate} from '../walk/lab/investigate.js'
 import {panorama} from '../walk/lab/panorama.js'
 import {comparisons} from '../walk/photographs.js'
-import {boundary} from '../walk/museum.js'
+import {boundary,typing} from '../walk/museum.js'
 import {thread} from '../walk/thread.js'
 import {seconds, pathAt} from '../walk/lab/seconds.js'
 import {shelves, slot, rankAt, linkAt} from '../walk/lab/shelves.js'
@@ -291,4 +291,12 @@ test('a shared walk keeps the selected photograph when the gallery changes order
   assert.equal(pathRecord(hash, previous).advance(.1, camera).picked, 0)
   previous[0] = previous[1]
   assert.throws(() => pathRecord(hash, previous), /Invalid print position/)
+})
+
+test('a slash or a minus typed into a field stays in it',()=>{
+  // As the browser reads it: a list of selectors, one of them with an exception.
+  const at=(tag,type='')=>({closest:list=>list.split(',').some(q=>q===tag||q.startsWith(tag+':not')&&!q.includes(`type=${type}]`))?{}:null})
+  assert.ok(typing(at('input','text')));assert.ok(typing(at('textarea')));assert.ok(typing(at('select')))
+  assert.ok(!typing(at('input','checkbox')),'a box to tick keeps no letters')
+  assert.ok(!typing(at('canvas')));assert.ok(!typing(null))
 })

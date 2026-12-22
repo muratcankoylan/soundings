@@ -19,7 +19,7 @@ function visitor(make=body,constrain=(p,q)=>{p.x=Math.max(-3,Math.min(3,p.x))}){
   const key=(type,code)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
   // A finger may leave the picture before it is lifted, so the window hears that.
   const pointer=(type,data)=>(type==='pointerup'?win:canvas).dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:1,button:0,isPrimary:true,clientX:600,clientY:300,...data}))
-  return {walker,camera,steps,down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
+  return {walker,camera,steps,press:e=>win.dispatchEvent(e),down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
     run(seconds,dt=1/60){for(let t=0;t<seconds-1e-9;t+=dt)walker.update(dt)}}
 }
 // The same half minute with the keys of the museum.
@@ -42,6 +42,21 @@ function moon(v,options={}){
   const taps=[]
   return {gait,events,taps,ground:{keys:new Set(['KeyE']),key:c=>taps.push(c),tap:k=>taps.push(k),place:gait.place,update:gait.update}}
 }
+
+test('outside a button that has the focus keeps only the key that presses it',()=>{
+  const v=visitor(),m=moon(v)
+  const on=(kind,code)=>{
+    const e=Object.assign(new Event('keydown',{cancelable:true}),{code})
+    Object.defineProperty(e,'target',{value:{closest:list=>list.split(',').includes(kind)?{}:null}})
+    v.press(e);v.up(code)
+  }
+  on('button','KeyE');assert.deepEqual(m.taps,[],'in the museum it keeps them all')
+  v.walker.cross({camera:new T.PerspectiveCamera(60,1.6,.05,9000),ground:m.ground,x:30,y:2,z:-7,turn:0})
+  on('button','KeyE');assert.deepEqual(m.taps,['KeyE'])
+  on('input','KeyE');assert.deepEqual(m.taps,['KeyE'],'what is typed into a field stays there')
+  on('button','Space');v.run(1);assert.equal(m.gait.state.air,false)
+  on('div','Space');v.run(.3);assert.equal(m.gait.state.air,true)
+})
 
 test('a visitor who walks through a doorway goes on walking, and comes back to the same place',()=>{
   const v=visitor(),m=moon(v),turn=-4.1

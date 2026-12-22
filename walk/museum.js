@@ -42,6 +42,10 @@ export function boundary(constrain){
   }
 }
 
+// What is typed into a field stays in it. On many keyboards the minus sits where
+// others have the slash.
+export const typing=target=>!!target?.closest?.('input:not([type=checkbox]),textarea,select')
+
 export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,running,speak=()=>false}){
   const guide=el('guide'),sheet=el('evidence'),input=el('question')
   const baseline=new URLSearchParams(location.search).has('control')
@@ -187,7 +191,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     message('This address now contains your route. Copy it to retrace your walk.',6)
   }
   addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input||e.target.id==='word')return
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return
     if(!running()){
       if(e.code==='KeyI'&&!sheet.hidden){e.preventDefault();enter()}
       return
