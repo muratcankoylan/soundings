@@ -283,13 +283,15 @@ async function main(){
   let activeChannel=null
   function notify(event){
     if(!ctx)return null
+    if(event.type==='move'){channel.move(event.point);return null}
     record(event.type,event.id)
     if(event.descent){
       if(event.type==='play'){
         activeChannel=event.id
         channel.move(event.point)
         channel.active(true)
-      }else if(event.id===activeChannel){activeChannel=null;channel.active(false)}
+        caption=event.caption??'';captions()
+      }else if(event.id===activeChannel){activeChannel=null;channel.active(false);caption='';captions()}
       return {context:ctx,destination:channel.input}
     }
     return {context:ctx,destination:ctx.destination}
@@ -390,7 +392,7 @@ async function main(){
       const uid=fixedID(hit)
       // Turning from one page to the other is a comparison. Always play it.
       const turned=hit.id?.startsWith?.('paper')&&from?.id.startsWith('paper')&&ctx.currentTime-from.at<6
-      if(uid&&memory.has(uid)&&!walker.inspecting&&!turned){
+      if(uid&&memory.has(uid)&&!walker.inspecting&&!turned&&!hit.descent){
         repeat=hit
         if(hit.id==='tape'||hit.id.startsWith('paper'))room.objects.use(hit.id,true)
         record('already-heard',uid)

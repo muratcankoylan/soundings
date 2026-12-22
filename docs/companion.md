@@ -39,7 +39,8 @@ export function scene(kit){
     leave(){},                    // put everything back. Also runs on “Walk alone”
     idle({ahead,still}){},        // a line id for a quiet moment, or null
     hint(){},                     // a line for “I’m lost” or “I’m bored”
-    hear(text){},                 // a sentence no conversation understood, or null
+    hear(text){},                 // a request only this room understands: a line id or {text}, else null
+    otherwise(text){},            // what no conversation understood, just before the commands: a reply, or null
     doubt(){return 0},            // 0 to 1, makes the lamp tremble
     snapshot(){}                  // for tests, appears in house.snapshot().friend.scene
   }

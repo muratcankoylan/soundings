@@ -170,22 +170,22 @@ plates.forEach(([frame,name,...facts],i)=>{
 for(const side of [-1,1]){
   for(let i=0;i<5;i++){
     place(bank,(side<0?'west':'east')+'Tapes'+i,'descent','the row of tape sleeves',
-      side*1.736,1.03,-12.816-3.99*i,
-      'There are 98 recordings on these two rails. They cover the crew’s remark about Earth.',
-      'Thirty-four share a stretch of sound with the reference, including the reference itself.')
+      side*1.736,1.32,-12.816-3.99*i,
+      'Ninety-eight recordings hang on these two rails. Walk along them and one sentence about Earth comes with you.',
+      'Thirty-four tapes carry that sentence. For ten of them the machine wrote no words at all.')
   }
 }
 place(bank,'directory','descent','the tape directory',-1.296,1.16,-9.774,
-  'The cabinet compares the order by caption with the order by sound.',
-  'One recording with no caption comes eighth by sound.')
+  'Stand close and look at the cabinet. The whole room sorts itself again, by sound or by the machine’s words.',
+  'Sort by words and the tapes without any drop past the middle, all tied.')
 place(bank,'directoryReturn','descent','the second tape directory',1.42,1.16,-31.39,
-  'This directory lets you compare the same tapes in a different order.',
-  'A missing caption leaves one recording tied with dozens of others. The sound alone puts it eighth.')
-place(bank,'alarmMonitor','descent','the program alarm monitor',0,1.21,-32.42,
-  'The transcript gives the crew six seconds between the remark about Earth and the words “Program alarm.”',
+  'This cabinet sorts the same tapes as the one by the door.',
+  'The green lamp marks HR2.28. It has no caption. By words it ties with dozens of others, and by sound it comes eighth.')
+place(bank,'alarmMonitor','descent','the program alarm monitor',0,1.66,-32.42,
+  'This plays one uncut stretch of tape, from the remark about Earth to the 1202. The printed page gives the first part six seconds.',
   'Four seconds later comes the number, 1202. The timeline in Investigations follows the rest of the call.')
 place(bank,'easel','descent','the Earth call transcript',-1.12,1.342,-32.74,
-  'Look for the line about seeing Earth through the front window.',
+  'Look down the page and the magnifier goes where you look. The line about Earth is near the bottom.',
   'It’s on printed page 311, which is page 313 in the scan.')
 
 // The two rulers flank the same passage. Beyond it all three studies

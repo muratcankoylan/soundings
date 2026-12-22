@@ -13,7 +13,7 @@ const wall={'S69-39600':'descent','S69-39601':'wall39601','S69-39817':'wall39817
 const roomFor=stop=>rooms[stop]??rooms.descent
 const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
-  descent:'There are 98 recordings on these rails. At the tape directory, try switching from captions to sound. A recording with no caption comes eighth.',
+  descent:'Ninety-eight tapes hang on these rails. Thirty-four carry one sentence. For ten of those the machine wrote no words.',
   photographs:'The Photographs, 1,361 of them. The big Earth at the far end was taken on the way home.',
   alarm:'On printed page 312, the crew asks for a reading at 102:38:48. Houston replies five seconds later. The first printed 1202 came 23 seconds before the reply.',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
@@ -199,6 +199,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
         return report(seq,'answer',description.photographs)
       }
     }
+    // Arrive at the rails, facing the tapes and not the wall behind them.
+    if(dest==='descent'&&!operation&&!point&&!print)point='eastTapes0'
     if(print)sight.start(print,method)
     else sight.drop()
     work?.abort();thread.clear();turning=null

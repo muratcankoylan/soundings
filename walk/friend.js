@@ -86,9 +86,12 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         if(next!==false&&next!=null){finish();return tell(next)}
       }
     }
+    // A request that only this room understands.
+    const local=acts.get(room)?.hear?.(text)
+    if(local)return tell(local)
     const said=converse(text,context())
-    // A room can still understand what no conversation and no command does.
-    if(!said)return acts.get(room)?.hear?.(text)??null
+    // The last chance before the museum's commands. One word is enough for the photographs.
+    if(!said)return acts.get(room)?.otherwise?.(text)??null
     if(said.act==='hush'){muted=true;drop();finish()}
     if(said.act==='wake'){muted=false;quiet.clear()}
     if(said.act==='reveal')reveal()

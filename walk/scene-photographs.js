@@ -284,7 +284,7 @@ export function scene(kit){
     },
     doubt:()=>phase==='roll'&&asked.roll?.unsure?1:phase==='fits'&&asked.lone>=0?1:0,
     hint:()=>lines['photographs.hint'].text,
-    hear(text){
+    otherwise(text){
       const s=tidy(text),row=asked.out&&!asked.parted?asked.held?.index??(offer>=0?offer:asked.first):-1
       if(row>=0){
         const r=asked.rows[row]
