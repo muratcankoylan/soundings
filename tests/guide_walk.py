@@ -33,7 +33,7 @@ def run(page, url):
     # Bring the three team prints and hold one of them by its place.
     def hold(frame):
         ask('Show me photographs of the team')
-        wait("c.ready && c.kind==='team' && !s.asked.out")
+        wait("c.ready && c.kind==='team' && !s.asked.word")
         frames = page.evaluate('house.snapshot().guide.catalog.frames')
         assert sorted(frames) == ['AS11-36-5396', 'S69-39600', 'S69-39817'], frames
         ask(['left', 'middle', 'right'][frames.index(frame)])
@@ -100,7 +100,7 @@ def run(page, url):
     wait("s.location==='The Photographs' && s.music.room===s.location && s.music.playing && s.music.position>0")
     assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
         'AS11-36-5396', 'S69-39600', 'S69-39817']
-    # One subject is a word. The prints that might fit leave the wall for it.
+    # A single word goes to the room. The prints that might fit leave the wall.
     ask('Houston')
     wait("s.asked.out && s.asked.word==='houston' && s.asked.count>0 && !c.kind")
     start = page.evaluate('house.snapshot().pose')
@@ -110,9 +110,9 @@ def run(page, url):
     assert page.evaluate("house.snapshot().asked.word") == 'houston'
     assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
     ask('Actually the crew')
-    wait("s.asked.out && s.asked.word==='crew' && s.asked.count>0")
+    wait("c.ready && c.kind==='crew' && !s.asked.word")
     assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
-    hold('AS11-36-5396')
+    wait("c.held==='AS11-36-5396'")
     ask('Show me similar photographs')
     ask('Photographs')
     wait("c.ready && c.kind==='related' && g.anchor==='AS11-36-5396'")

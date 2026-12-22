@@ -63,6 +63,14 @@ export function scene(kit){
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
 
+## The Descent
+
+Thirty-four of the 98 tapes carry one sentence. [chorus.js](../walk/chorus.js) loops it on a clock that never restarts, and the visitor’s position only chooses the tape. The strip of paper shows the machine caption of the whole cut and says so.
+
+Ten matching tapes have no caption. At the first one the companion asks what the visitor hears. Their words stay on that tape for the visit, in another colour and marked as theirs. The tape then moves beside the machine caption that shares the most words in the same order. That is the only rule, and the sleeve prints it. A tape whose words match nothing stays where it was.
+
+The long piece at the far end is HR1.15 without a cut, from the remark about Earth to the 1202. The page gives the first part six seconds. The tapes sound in two groups about 1.4 seconds apart. The cause is unknown and no line may explain it.
+
 ## The First Step
 
 Every dial holds the same three seconds. [sentence.js](../walk/sentence.js) keeps one letter per dial, in ring order. Each installed cut from the minute was decoded and cross-correlated with HR1.03.
@@ -87,3 +95,13 @@ The walk with the lights stays on one tape, HR1.03. Its voice starts at 24.64, s
 **You decide.** A word sends the prints to the visitor. The companion says which one the room put first and asks if it fits. A nod, a shake, Y, N, a button, a typed or spoken answer and walking up to another print all decide. The chosen print stays, its nearest lookalikes come round it, and it returns once later in the visit. “You kept” is only ever said about `friend.walk.kept`. An answer that was on the device before this visit is announced as someone’s.
 
 **The empty frame.** “Michael Collins”, “who is missing” or “the third man” parts the prints for a brass frame with nothing in it. No title names him, so nothing is shown in his place. [roll.js](../walk/roll.js) then turns AS11-44-6565 to 6643 by the metres the visitor walks. Stepping back rewinds, and a step to the side shows AS11-37-5443 to 5448, the view back from Eagle before landing. Frames 6601 to 6620 carry only “Lunar orbit” in the catalogue, so they tremble and their part of the ruler is dotted. A longer lens is listed up to 6599 and a wider one from 6600, so the plate says that the jump in size isn’t distance. After the last frame the prints go home and the empty frame stays, hung so that the Earth on the end wall is seen through it.
+
+## Investigations
+
+**Your call.** Every mark on the passage floor is one second. The tape gives the 1202 and the crew asks for a reading. Five lamps go out, one per second, while the companion asks for a go or a no go. A nod, Y, N, a button, a typed or spoken answer and walking on all count. The companion then plays the Flight and Guidance desks and asks again. Only after that does the printed reply sound and appear on the wall, beside the visitor’s own answer. Nobody marks it. [call.js](../walk/call.js) keeps the reply sealed until it has been heard, unless the visitor walks alone or asks for it.
+
+The five seconds are the gap between two printed lines, 102:38:48 and 102:38:53. The alarm itself was printed 23 seconds before the reply. No line may say how long anybody in Houston had.
+
+**The edge.** Frame 5930 has a scrap of gold at its right edge. The visitor guesses, sees what two searches found and steps right, and 5931 comes out from behind the picture. The 41 matched points show how the two pictures fit. They never show when they were taken.
+
+**The blank label.** HR2.28 has no machine caption. The visitor may write one, then compares the tape with another. The sound search scores the pair at 0.836 and 15 of 480 shifted controls passed the same test, so the companion only ever says *maybe*.

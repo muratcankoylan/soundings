@@ -2,8 +2,8 @@ import {tidy} from './friend-talk.js'
 import {lines} from './friend-lines.js'
 import {zOf,reply as last} from './passage.js'
 
-// Your call. Somebody asks Houston a question on tape, and the visitor has the
-// five seconds that Houston had. The marks in the passage are the seconds, the
+// Your call. Somebody asks Houston a question on tape, and the visitor gets the
+// five seconds between two printed lines. The marks in the passage are the seconds, the
 // wall of the hall is the page, and its answer stays blank until the visitor
 // has given one. Nothing here scores an answer or calls it right.
 const cuts={

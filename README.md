@@ -16,6 +16,16 @@ A small green light is waiting by the projector when you arrive. Stand in the be
 
 When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every sentence about the mission has a [source written next to it](docs/companion.md). It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
 
+Each room has one thing for the two of you to do.
+
+| Room | What you do |
+| --- | --- |
+| *Shadow* | Stand in the projector beam. Then hear one remark on one tape after another and see what a machine wrote for each. |
+| *The Descent* | Walk along the rail. One sentence comes with you and only the tape changes. Ten tapes have no machine words. Write down what you hear, and that tape moves next to the caption most like yours. |
+| *The First Step* | From the wall, twelve tapes say the sentence together. Step up to a dial and one tape has it alone. Then walk the 23 seconds between two lines that the page stamps with the same second. |
+| *The Photographs* | Type **loneliness**. Prints leave the wall, and you say which one fits. Then ask **Who is missing?** and look through an empty frame at 79 pictures from the spacecraft he flew. |
+| *Investigations* | Houston is asked for a reading on the alarm. You answer, go or no go, before you hear theirs. Then step off the edge of a photograph, and listen to a tape with an empty label. |
+
 ## Walk with the guide
 
 In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guide** and type **Show me the first steps**. There’s a room called *The First Step*, but it holds 52 clocks. To show you the photographs, the guide walks the other way.
@@ -26,7 +36,7 @@ In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guid
 
 | Try this next | What to look for |
 | --- | --- |
-| **Show me photographs of the team** → **Houston** | The cabin view gives way to people at the consoles and visitors watching the landing. |
+| **Show me photographs of the team** → **Houston** | The cabin view gives way to the prints that might fit that word. You have the last say. |
 | **Find frame 5930** → **Show me the connections** | Compare the closest visual match with the result for the catalogue title. **Next frame** follows the film roll instead. |
 | **What’s on my right?** → **Turn toward it** | The guide uses your current position and the direction you’re facing. |
 | **Play the Earth call** | The recording plays here. Open **Radio** to hear a possible relay on a second channel. |
