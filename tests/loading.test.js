@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Quaternion,Vector3,Group,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture} from 'three'
-import {wait,opening,comeback} from '../walk/opening.js'
+import {wait,opening,comeback,returning} from '../walk/opening.js'
 import {seen,gates,roomAt} from '../walk/view.js'
 import {pace} from '../walk/pace.js'
 
@@ -308,6 +308,16 @@ test('a graphics card that comes back opens the museum again, but not for ever',
   assert.deepEqual(run(1e12,{getItem:()=>null,setItem(){throw Error('Full')}}),[0,true])
 })
 
+test('after a lost graphics card a visitor stands where they stood, once',()=>{
+  const heard={},parts={opening:{},recovery:{},status:{}},kept=new Map(),store={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,String(v)),removeItem:k=>kept.delete(k)}
+  const start=(at,now=1e12)=>{kept.clear();comeback({addEventListener:(name,f)=>{heard[name]=f}},id=>parts[id],{store:()=>store,reload(){},place:()=>at,now:()=>now});heard.webglcontextlost();heard.webglcontextrestored()}
+  const back=now=>returning({store:()=>store,now:()=>now})
+  start([31.5,-3.25,1.2]);assert.deepEqual(back(1e12+9000),[31.5,-3.25,1.2]);assert.equal(back(1e12+9000),null)
+  start([31.5,-3.25,1.2]);assert.equal(back(1e12+3_600_000),null)
+  start(null);assert.equal(back(1e12+5),null)
+  for(const bad of ['','[]','{}','[1,2,3]','["a",1,2,3]','[1e9,0,0,1e12]','[null,0,0,1e12]']){kept.set('soundings.place',bad);assert.equal(back(1e12),null)}
+  assert.equal(returning({store(){throw Error('Closed')}}),null)
+})
 test('while the museum opens, nothing talks over a graphics card that dropped out',()=>{
   const heard={},parts={opening:{textContent:'Opening the archive…'},arriving:{},recovery:{hidden:true},status:{}}
   let now=0

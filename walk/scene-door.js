@@ -6,7 +6,7 @@ import {notice} from './lines-outside.js'
 // comes home is met there. It has noticed one thing, lets the photograph have
 // its turn, and may ask one question.
 const print={x:4.38,z:-6.36},post={x:2.05,z:-5.1},pause=90
-export const invitations=['shadow.guest','shadow.door','door.stood','door.again','door.prints']
+export const invitations=['shadow.letter','shadow.guest','shadow.door','door.stood','door.again','door.prints']
 
 export function door(kit){
   const {friend,outside}=kit,{said,trip}=friend.walk
@@ -67,7 +67,7 @@ export function door(kit){
       if(trips!==outside.trips)welcome()
       if(home>=0)return homecoming(dt,me,busy)
       if(busy||me.busy||friend.speaking||friend.asking||kit.escort?.moving)return
-      if(outside.guest&&!said.has('shadow.guest'))invite('shadow.guest')
+      if(outside.guest&&!outside.letter&&!said.has('shadow.guest'))invite('shadow.guest')
       else if(me.still>.8&&far(me)<4.6)invite('shadow.door')
     },
     leave(){home=-1;open=false},

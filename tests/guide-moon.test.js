@@ -7,6 +7,7 @@ import {panel} from '../walk/guide-panel.js'
 import {createFloor} from '../walk/guide-floor.js'
 import {rooms,intent,outside,routeKey} from '../walk/guide-intent.js'
 import {hours,checkLook,spots,stands} from '../walk/guide-outside.js'
+import {TONES} from '../walk/guide-line.js'
 
 // The whole guide in the page: panel, walk, sound desk, live call and the radio
 // to the Moon are the real ones. The nodes of the sound, the page's elements, the
@@ -174,6 +175,39 @@ test('a radio that does not load says so, and tries again',async t=>{
   g.el('guide-end').onclick();g.press('KeyG');await settle();assert.equal(g.answer(),'Calling home. 1.3 s each way.');assert.equal(tries,3)
 })
 
+test('a radio that stays away is asked for by a person and never by a frame',async t=>{
+  let tries=0
+  const g=await guideFor(t,{files:async()=>{++tries;throw Error('offline')}})
+  g.el('guide-open').onclick();for(let i=0;i<5;i++){g.pass(.2);await settle()}
+  assert.equal(tries,1,'the open door asks once, however long somebody stands there')
+  g.go(g.place);for(let i=0;i<5;i++){g.pass(.2);await settle()}
+  assert.equal(tries,2,'going out is a reason to try again');assert.match(g.answer(),/^My radio didn’t load/)
+  g.type('where is the flag?');for(let i=0;i<5;i++){g.pass(.2);await settle()}
+  assert.equal(tries,3,'and so is a question')
+  g.go(null);assert.equal(g.answer(),'You’re home again.','no word about a radio that nobody needs any more')
+})
+
+test('while the radio is still loading nobody hears or reads a voice without its way',async t=>{
+  let give
+  const g=await guideFor(t,{voice:true,state:'loading',files:()=>new Promise(yes=>{give=yes})})
+  const gate=()=>g.ctx.nodes.find(n=>n.kind==='meter').to[0].gain.value
+  g.go(g.place);g.pass(.1);assert.equal(g.answer(),'One moment. I’m switching on my radio.')
+  g.talk('You’re in the room with the lamp.',1);assert.equal(gate(),0,'not beside a lamp that is far away');assert.equal(g.caption(),'','and nothing to read before its time')
+  const view=g.of('observe').at(-1).view;assert.equal(view.room,outside)
+  assert.deepEqual(checkLook(view.outside),checkLook(g.place.look()),'the service does not take them for somebody who still sits in Eagle')
+  give(await import('../walk/guide-abroad.js'));await settle();g.pass(2.7)
+  assert.equal(g.answer(),'I can still hear you. Your words need 1.3 seconds to me, and mine as long back.','they walked out, they did not call')
+  g.talk('Now by radio.',1);assert.equal(g.caption(),'');g.pass(3);assert.match(g.caption(),/Now by radio\.$/);assert.equal(gate(),1)
+})
+
+test('a radio that fails in the middle of a call ends the call, and says why',async t=>{
+  let fail
+  const g=await guideFor(t,{voice:true,state:'loading',files:()=>new Promise((_,no)=>{fail=no})})
+  g.go(g.place);g.pass(.1);fail(Error('offline'));await settle();g.pass(.1)
+  assert.equal(g.ui.live(),false);assert.equal(g.mic.readyState,'ended','nobody listens on');assert.equal(g.of('end').length,1)
+  assert.match(g.answer(),/^My radio didn’t load/);assert.equal(g.floor.active,true)
+})
+
 test('a live call goes along: the voice is heard 2.6 seconds later, its caption with it, in the voice of a radio',async t=>{
   const g=await guideFor(t,{voice:true})
   g.pass(1);await settle()
@@ -189,7 +223,7 @@ test('a live call goes along: the voice is heard 2.6 seconds later, its caption 
   assert.equal(g.caption(),'','the words are still on their way')
   g.pass(1);assert.equal(g.caption(),'');g.pass(.2)
   assert.match(g.caption(),/^There/);assert(g.clock.now-from>=2.6);g.pass(1.4);assert.equal(g.caption(),'There is no air out there.')
-  g.pass(.3);assert.deepEqual(g.ctx.nodes.filter(n=>n.kind==='tone').map(n=>n.frequency.value),[2525,2475])
+  g.pass(.3);assert.deepEqual(g.ctx.nodes.filter(n=>n.kind==='tone').map(n=>n.frequency.value),[TONES.open,TONES.close])
 })
 
 test('a tape out there has the word: the microphone closes, and the friend goes on after it',async t=>{
@@ -243,6 +277,26 @@ test('orders of the voice are carried out where the visitor is, and nowhere else
   send(30,'hour_step',{routeKey:'outside'});g.go(null);g.pass(3);assert.equal(g.place.done.length,1,'nobody is out there any more')
   send(31,'hour_step',{routeKey:'outside'});assert.equal(g.of('receipt').at(-1).state,'cancelled')
   send(32,'go_step');assert.deepEqual(g.route.leads,['step'])
+})
+
+test('ten trips with a voice, a tape and a typed question leave nothing behind',async t=>{
+  const g=await guideFor(t,{voice:true}),helmet=g.place.bus.input
+  // Whatever still reaches a loudspeaker would be heard or kept for ever.
+  const ends=()=>g.ctx.nodes.filter(n=>n.to.some(o=>o===helmet||o.kind==='speakers')).length
+  const fed=()=>g.ctx.nodes.find(n=>n.kind==='meter').to[0].to.map(n=>n.kind).join()
+  await settle();g.pass(1);const before=ends()
+  for(let i=0;i<10;i++){
+    g.go(g.place);await settle();g.pass(.5)
+    g.talk('It’s ten metres away.',.8);g.type('why is the sky black?')
+    g.pass(1);g.place.tape=true;g.pass(.7);g.place.tape=false;g.pass(1.2)
+    // Now and then somebody goes home while the friend is still talking.
+    if(i%3===0){g.ctx.volume=.05;g.pass(.4)}
+    g.go(null);g.ctx.volume=0;g.pass(1.5)
+    assert.equal(ends(),before,'after trip '+(i+1));assert.equal(fed(),'gain')
+    assert.equal(g.mic.enabled,true);assert.equal(g.floor.snapshot().owner,'guide')
+    assert.equal(g.ui.radio().waiting,0)
+  }
+  assert.equal(g.of('end').length,0,'and the call has lasted')
 })
 
 test('a call that ends out there leaves the typed radio, and hanging up ends both',async t=>{

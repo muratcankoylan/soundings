@@ -3,43 +3,48 @@
 // hammer were used too, but nothing says where they came to lie, and no source
 // was found that the crew set up a gnomon on this flight. So they are missing.
 //
-// The places were measured for this file on the photographs named below, with
-// the lander's known corners as the ruler. Shapes come from the same frames, at
-// full size. The walking-stick camera's length is the museum's own:
+// Places come from one common solution of the cameras of 118 frames, made for this
+// museum with the lander's known corners as the ruler. Shapes were measured for this
+// file on the photographs named below, at full size. The walking-stick camera's length is the museum's own:
 // https://airandspace.si.edu/collection-objects/camera-stereo-35mm-lunar-surface-apollo/nasm_A19720842000
 import {folds} from './shapes.js'
 import {parse,dice,toward} from './frame.js'
 
+// In the photographs the ladder points to 255.4 degrees, give or take .3. The Eagle that
+// stands here points to 257, as published. So that both fit together in a photograph,
+// all places farther out are turned about the lander by the same 1.6 degrees.
+export const TURNED=-1.6*Math.PI/180
 const JOURNAL='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/'
 // from, until: when it stood there. x, z: metres east and south of the lander's
 // middle. error: metres it may be off. face: where the grip points, in degrees.
 export const PLACES={
   camera:[
     // Put down and taken up again in the television picture.
-    {from:parse('110:55:34'),until:parse('110:57:40'),x:11.4,z:5.1,error:.6,face:214,seen:'AS11-40-5931'},
+    {from:parse('110:55:34'),until:parse('110:57:40'),x:10.36,z:4.34,error:.3,face:215,seen:'AS11-40-5931'},
     // Set down on a stone. He looks at the stone in the television picture, and takes
     // the camera up again at 111:10:50.
-    {from:parse('111:00:00'),until:parse('111:10:50'),x:1.03,z:19.65,error:.6,face:300,seen:'AS11-40-5946 to 5952'},
+    {from:parse('111:00:00'),until:parse('111:10:50'),x:.3,z:19.66,error:.25,face:301,seen:'AS11-40-5946 to 5952'},
     // The rim is where the site's own crater has it. Seen, but not measured.
     {from:parse('111:11:55'),until:parse('111:13:12'),x:47.3,z:10.9,error:6,face:320,seen:'AS11-40-5954, 5957 and 5959'},
     // At the left end of the shelf in the television picture, "underneath the MESA" on
     // the radio. How it lay is not known, nor where it went when its film was out.
     {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.85,z:-2.05,error:.6,face:200,lying:true,seen:'the television picture, and the radio about 111:20'}
   ],
-  // Triangulated on 5872, 5915, 5927, 5929 and 5931. Five lines pass within .2 m.
-  bag:{from:parse('109:31:00'),x:-1.1,z:2.03,error:.2,seen:'AS11-40-5850, 5865, 5872, 5915, 5927 to 5931'},
+  // One fit to seven photographs whose cameras are known. The real bag lies in a hollow
+  // about .15 m deep, which the ground here does not have.
+  bag:{from:parse('109:31:00'),x:-1.1,z:2.01,error:.1,seen:'AS11-40-5850, 5865, 5872, 5915, 5927 to 5931'},
   // The ring of the scoop for the first soil. Place and lean from its outline in 5864,
   // whose camera was solved for this file. The size is the museum's: 14.3 by 12.1 cm
   // and 3.2 cm high, https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
   // The scoop's handle was pushed into the soil in the lander's shadow. It is left out,
   // because our copy of 5869 shows nothing there.
-  ring:{from:parse('109:36:08'),x:-2.51,z:1.88,error:.25,seen:'AS11-40-5864'},
+  ring:{from:parse('109:36:08'),x:-2.92,z:2.23,error:.15,seen:'AS11-40-5864'},
   // Beside the reflector, from the plate to the red tip.
-  boom:{from:parse('111:04:30'),x:-.86,z:21.2,tip:[-.58,21.75],error:.7,seen:'AS11-40-5952'},
-  strip:{from:parse('111:02:00'),x:1.48,z:22.77,tip:[1.88,22.87],error:.6,seen:'AS11-40-5946 to 5953'},
+  boom:{from:parse('111:04:30'),x:-1.59,z:21.18,tip:[-1.33,21.73],error:.3,seen:'AS11-40-5952'},
+  strip:{from:parse('111:02:00'),x:.35,z:22.62,tip:[.75,22.73],error:.4,seen:'AS11-40-5946 to 5953'},
   // The first of two, nine tenths of a metre in front of the solar wind sheet. It
   // leans a little. The hammer is seen on television from 111:15:04 to 111:15:36.
-  core:{from:parse('111:14:50'),until:parse('111:15:45'),x:-3.42,z:-7.05,error:.6,seen:'AS11-40-5963 and 5964'}
+  core:{from:parse('111:14:50'),until:parse('111:15:45'),x:-3.64,z:-6.99,error:.2,seen:'AS11-40-5963 and 5964'}
 }
 
 // --- Things that all three parts of this kind share ---
@@ -267,8 +272,9 @@ export function strip(T,a,b,side,wide,{step=.04,plain=false}={}){
 // show only in them: 'wings', two flat panels that run north and south, each as x
 // and y of its foot and of its top, with 'ends' in z and 'open' for whether it is
 // out, and 'bars', two white channels: from, to, half as wide.
-// gleam is how bright the Sun's own line is on film that is stretched tight, and
-// haze what a mirror's face scatters by itself. back is light that comes down again
+// gleam is how bright the Sun's own line is on film that is stretched tight. The
+// darkest film in 5953 still sends back a seventh of the red of the lit ground.
+// haze is what a mirror's face scatters by itself in the Sun. back is light that comes down again
 // on what lies level, from a tray that hangs over it or from lit cloth beside it.
 // Vertex colours above 1 or below 0 mark light that comes through small holes,
 // too small for the shadow map: 1.2 is white that glows with .2, -.2 only glows.
@@ -358,6 +364,7 @@ vec3 coatUp=inverseTransformDirection(normal,viewMatrix),coatOwn=vec3(0.);
   if(coatOwn.r>0.)coatOwn*=moonEclipse(moonAt+moonSun*.17+vec3(0.,.16,0.),moonSun,moonSun); // while the Sun reaches the place above
   diffuseColor.rgb=vColor.r>1.?vec3(.7):max(diffuseColor.rgb,0.);
 #endif
+if(coatGleam>0.)coatOwn+=vec3(.0042,.0010,.0006); // tight film is never quite black
 if(coatHaze.g>0.&&dot(coatUp,moonSun)>0.)coatOwn+=coatHaze*dot(coatUp,moonSun)*moonEclipse(moonAt,coatUp,moonSun);
 totalEmissiveRadiance+=coatOwn;
 float coatSpot=.6*coatStain(moonAt*31.)+.4*coatStain(moonAt*83.);
@@ -440,49 +447,70 @@ function walkingStick(h,fine){
   // The grip with its trigger.
   h.box(.150,.030,.026,.074,.826,-.079,PALE);h.box(.034,.036,.032,.012,.823,-.079,PALE);h.box(.020,.014,.010,.048,.803,-.079,WHITE)
 }
-// The bag of rubbish that went out first, a white sack as high as a man's knee.
-// Its outline, the line where the light ends and every fold of its front were
-// lifted from AS11-40-5850, and drawn back over it they agree to four millimetres.
-// The size is good to about a tenth. The far side is in none of the photographs
-// used here. Directions are in hundredths, from the middle of the bag: toward the
-// knot, which looks west at the photographer, then up, then north.
+// The bag of rubbish that went out first, a long white sack with a knot at its western
+// end. Its body is one shape for seven photographs, 5850, 5864, 5872, 5915, 5927, 5929
+// and 5931: 82 centimetres long, 50 wide and 40 high, and in each of them its outline
+// is met to about a pixel. The folds, cords and stains were lifted from 5850, where the
+// sack is largest. Of its northern side only the outline is known.
 //
-// The skin is tight, so it has flat faces. The last number is their distance in
-// millimetres. Eleven make the outline, then come the front, a corner that the Sun
-// just grazes, and the level top.
-const FACES=[[-39,92,9,292],[-35,84,-40,290],[-21,53,-82,200],[4,-6,-100,239],[17,-37,-91,230],[37,-86,-36,249],[39,-92,1,284],[25,-61,75,236],[-1,-2,100,279],[-19,40,90,251],[-37,85,38,277],[100,-8,2,237],[18,44,88,213],[64,-13,-76,287],[0,100,-8,248],[-100,0,0,250],[0,-100,0,225],[-71,0,71,265],[-71,0,-71,265],[-55,83,0,262],[-60,-80,0,270],[60,-80,0,262],[66,-21,73,285]]
+// Directions are in hundredths, from the middle of the bag: toward the knot, then up,
+// then north. They belong to a sack that is LONG times shorter than the real one, for
+// so its corners are spread evenly. The skin is tight, so it has flat faces. The last
+// number is their distance in millimetres.
+const LONG=1.65
+const FACES=[[20,98,-10,259],[-48,87,11,266],[58,81,-8,264],[-25,79,-55,258],[6,68,73,215],[85,43,-30,277],[-96,27,-3,256],[82,37,44,306],[-24,54,-81,248],[-92,24,32,262],[99,17,-1,274],[-93,22,-29,243],[48,-3,88,200],[86,13,-50,291],[-100,4,9,240],[98,3,20,267],[-66,12,-74,272],[-62,2,79,195],[98,-6,-18,275],[-99,-6,-12,256],[79,-15,59,278],[47,-18,-86,251],[-96,-14,23,261],[98,-17,6,263],[-89,-25,-39,282],[-8,-50,86,288],[90,-29,-32,248],[-96,-27,1,264],[89,-38,26,260],[-12,-63,-76,215],[-72,-59,36,282],[83,-55,-11,258],[-72,-68,-16,272],[9,-98,15,101]]
 // Folds run through these directions. Then come a height in millimetres and half
-// the width of the fold. The first is a crease like a belt.
+// the width of the fold. The first is a crease like a belt. The second to fourth and
+// the last run along the southern flank, where 5864 shows them. How deep the third
+// lies was measured by crossing the lines of sight of both photographs.
 const FOLDS=[
-  [[95,-21,22,-6,5],[89,-19,41,-9,5],[83,-14,54,-14,6],[68,-18,71,-20,7],[60,-13,79,-26,8],[16,-24,96,-26,9]],
-  [[99,-4,-14,3,5],[90,19,-38,9,10],[77,36,-53,9,12]],[[100,-5,-7,-4,4],[94,19,-28,-12,6],[84,42,-35,-13,8],[78,55,-31,-10,9],[75,61,-24,-4,9]],
-  [[98,-11,-19,-4,4],[89,3,-45,-9,7],[71,16,-68,-9,9]],[[100,6,6,4,3],[97,25,-5,8,4],[91,39,-16,7,5],[88,45,-18,2,5]],
-  [[98,11,14,5,3],[96,25,9,7,3],[95,31,7,2,3]],[[94,11,31,3,3],[93,30,23,8,4],[91,38,18,8,4],[91,41,11,3,4]],
-  [[99,7,10,-4,3],[95,32,2,-7,4],[87,50,-5,-3,5]],[[98,8,20,-5,3],[95,25,17,-7,3],[93,35,13,-3,3]],
-  [[95,2,32,3,3],[89,11,45,7,4],[81,20,56,6,5]],[[93,5,36,-3,3],[87,18,46,-7,4],[82,29,49,-5,6]],
-  [[94,-7,32,3,4],[87,-1,49,8,6],[76,3,65,8,7]],[[97,-22,9,-5,4],[96,-27,-10,-9,5],[93,-16,-32,-9,6],[84,-12,-54,-8,7]]
+  [[97,19,13,-6,4],[93,19,32,-9,5],[81,6,58,-14,9],[40,-24,89,-20,15],[22,-22,95,-26,18],[-2,-21,98,-26,19]],
+  [[97,20,-15,3,5],[80,31,-52,4,7],[58,34,-74,4,8],[42,35,-84,4,8],[29,37,-88,2,6]],
+  [[96,27,-10,-4,4],[91,33,-24,-14,6],[85,39,-35,-18,7],[75,48,-46,-19,8],[67,54,-51,-19,8],[60,61,-53,-17,8],[53,67,-52,-13,7],[45,74,-50,-7,6],[39,79,-48,-2,5]],
+  [[100,4,7,-5,4],[96,8,-26,-10,5],[84,6,-54,-15,6],[70,9,-71,-17,7],[54,12,-84,-16,7],[39,20,-90,-12,6],[30,29,-91,-4,5]],
+  [[93,38,-3,4,2],[86,49,-13,8,3],[78,57,-26,7,4],[73,62,-29,2,4]],
+  [[91,42,4,5,2],[86,51,0,7,2],[84,55,-2,2,2]],
+  [[88,43,20,3,2],[83,55,12,8,3],[79,61,8,8,3],[78,62,1,3,3]],
+  [[92,39,1,-4,2],[83,55,-7,-7,3],[71,68,-16,-3,4]],
+  [[91,40,9,-5,2],[86,51,7,-7,2],[81,58,3,-3,2]],
+  [[91,36,21,3,2],[84,42,34,7,4],[70,43,57,6,9]],
+  [[89,38,24,-3,2],[81,47,35,-7,5],[73,54,41,-5,9]],
+  [[93,30,21,3,3],[86,29,43,8,8],[55,10,83,8,15]],
+  [[98,18,1,-5,3],[98,11,-16,-9,5],[92,13,-37,-9,7]],
+  [[58,-33,-74,-3,5],[51,-21,-83,-7,6],[39,-10,-92,-8,7],[25,-3,-97,-6,7],[8,1,-100,-2,6]]
 ]
-// The shallow valley across the top: its eastern edge, how deep it is, how far it
-// is to the bottom and from there to the front. The near side lies in the shade,
-// the other one faces the Sun. Both edges lie on the lines of 5850, and it is just
-// deep enough to turn that side from the Sun.
-const VALLEY=[[-6,57,82,2,3,64],[4,70,71,3,17,58],[20,82,54,4,25,42],[27,86,43,6,28,30],[25,90,35,14,28,34],[7,97,22,13,20,57],[-15,98,11,18,16,83],[-30,95,-11,15,17,87],[-21,93,-28,8,5,77]]
+// The step across the top: its upper edge, how deep it is, how far it is to the bottom
+// and from there to the front. Then the line at its foot and the depth there. The step lies in the shade, and what follows it faces
+// the Sun. Both its edges lie on the lines of 5850, and it is just deep enough to turn
+// from the Sun. Drawn into 5864 it lands within ten pixels of the step seen there.
+const VALLEY=[[-11,70,70,2,2,80],[-12,79,60,14,12,78],[-8,89,44,23,13,75],[-6,94,34,23,15,63],[-8,97,25,37,22,46],[-7,99,8,11,16,44],[-16,99,-4,10,16,76],[-32,91,-26,12,10,118],[-54,71,-46,2,2,132]]
+const FOOT=[[-15,69,71,2],[-2,76,65,15],[5,88,47,23],[8,94,34,23],[14,97,21,39],[9,99,4,11],[1,100,-7,10],[-14,95,-27,12],[-60,65,-46,2]]
+// Where the light ends on the front, from the northern edge over the top and down the
+// southern flank. The skin has a sharp edge there.
+const EDGE=[[64,71,30],[58,78,26],[47,86,20],[44,88,16],[40,91,8],[37,92,-12],[36,87,-33],[37,79,-49],[36,70,-62],[28,65,-71],[26,56,-79],[25,47,-85],[26,38,-89]]
 // Where the skin is darker or paler: what lies inside shows through.
-const STAINS=[[82,43,37,30,.70],[79,35,51,15,.78],[90,34,-27,13,.78],[83,53,-19,13,.80],[76,65,1,20,1.14],[83,-29,47,26,1.10],[92,-25,-29,24,.82]]
+const STAINS=[[70,65,29,22,.7],[69,59,43,12,.78],[77,51,-37,10,.78],[65,68,-33,11,.8],[51,85,-12,19,1.14],[89,0,45,30,1.1],[93,5,-35,29,.82]]
 const CORDS=[
-  [[96,-16,21],[96,-24,14],[93,-34,12],[93,-36,2],[92,-39,-10],[88,-44,-19],[81,-52,-27],[78,-55,-30]],[[93,-37,8],[91,-41,3],[88,-47,-2],[86,-52,-6],[81,-57,-10]],
-  [[96,-22,14],[97,-21,10],[97,-24,5],[95,-30,-5],[93,-35,-12],[90,-41,-15]],[[90,-34,-28],[86,-38,-33],[81,-41,-41]],[[90,-34,-28],[89,-32,-32],[87,-33,-37]],
-  [[82,-36,-44],[81,-31,-49],[80,-29,-52]],[[93,-19,31],[95,-18,27],[96,-19,21]]
+  [[97,23,11],[99,16,5],[100,7,4],[100,5,-5],[99,-2,-16],[95,-15,-27],[86,-34,-37],[83,-39,-40]],
+  [[100,4,1],[100,-1,-4],[99,-10,-9],[97,-18,-13],[94,-28,-17]],
+  [[98,18,5],[98,19,2],[99,16,-3],[99,9,-11],[98,2,-18],[97,-8,-22]],
+  [[93,-7,-36],[89,-18,-43],[79,-30,-54]],
+  [[93,-7,-36],[91,-7,-40],[87,-13,-47]],
+  [[79,-24,-57],[75,-21,-62],[71,-23,-67]],
+  [[96,20,21],[96,21,17],[97,20,11]]
 ]
-const KNOTS=[[97,-21,11,5.5],[93,-36,8,5],[90,-40,-14,4.5]]
+const KNOTS=[[98,19,3,5.5],[100,5,1,5],[98,-6,-21,4.5]]
 // Scraps beside the valley: four that turn away from the Sun, two that stand in it.
 const SCRAPS=[
-  [[-18,75,64],[-15,81,57],[5,88,48],[25,89,37],[25,86,45],[5,82,57]],[[-8,28,96],[-3,41,91],[3,50,87],[19,58,79],[14,47,87]],
-  [[33,31,89],[39,36,85],[50,39,77],[59,34,73],[66,28,70],[68,22,70],[61,18,77],[51,21,83]],[[51,42,75],[61,44,65],[74,45,49],[73,42,54],[66,40,64],[56,39,73]],
-  [[82,29,50],[81,35,48],[83,33,45],[84,28,47],[83,24,49],[82,23,52],[77,24,59],[80,27,54]],[[76,41,49],[77,44,46],[80,46,40],[80,43,41],[80,41,44]]
+  [[-37,76,53],[-40,80,46],[-27,89,37],[-9,96,28],[-8,93,36],[-22,86,47]],
+  [[6,52,85],[2,61,79],[2,67,74],[11,74,67],[14,66,74]],
+  [[38,57,73],[39,60,70],[46,62,63],[55,59,60],[60,53,60],[59,46,66],[52,41,75],[49,47,73]],
+  [[45,64,62],[52,66,54],[62,67,41],[62,64,45],[57,63,53],[50,62,60]],
+  [[73,54,43],[71,59,39],[74,57,35],[76,54,37],[76,50,42],[73,48,48],[67,48,57],[70,51,50]],
+  [[65,64,41],[64,66,39],[66,67,33],[68,65,34],[68,63,36]]
 ]
 function sack(h,T,quality){
-  const [nu,nv]=quality==='high'?[112,66]:quality==='medium'?[68,42]:[32,18],MID=.222,roll=dice(7)
+  const [nu,nv]=quality==='high'?[112,72]:quality==='medium'?[68,46]:[32,20],MID=.148,roll=dice(7)
   const unit=([x,y,z])=>{const l=1/Math.sqrt(x*x+y*y+z*z);return [x*l,y*l,z*l]},from=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
   const faces=new Float64Array(FACES.flatMap(([x,y,z,d])=>[x*10/d,y*10/d,z*10/d])),stains=STAINS.map(v=>({at:unit(v),wide:(v[3]/100)**2,k:v[4]-1}))
   // A row of directions as short pieces: start, way, one over its length squared, the
@@ -493,7 +521,7 @@ function sack(h,T,quality){
       const a=p[i];return [...a,...b.map((c,j)=>c-a[j]),1/from(a,b)**2,...unit([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]])]
     }))}
   }
-  const folds=FOLDS.map(pieces),valley=pieces(VALLEY)
+  const folds=FOLDS.map(pieces),valley=pieces(VALLEY),edge=pieces(EDGE.map(v=>[...v,0,4]))
   // The place on a row that is nearest to a direction: which piece, how far along it,
   // how far away, and whether it lies beside the row and not beyond its ends.
   let which=0,part=0,off=0,beside=false
@@ -508,8 +536,8 @@ function sack(h,T,quality){
     off=Math.sqrt(off);return true
   }
   const read=({row},i)=>row[which][i]+(row[which+1][i]-row[which][i])*part
-  // Metres beyond the eastern edge of the valley, as a share of the radius.
-  const past=(x,y,z)=>{const s=valley.list,o=which*10;return x*s[o+7]+y*s[o+8]+z*s[o+9]<0?off:-off}
+  // How far a direction lies beyond a row, on the side away from its cross direction.
+  const past=({list:s},x,y,z)=>{const o=which*10;return x*s[o+7]+y*s[o+8]+z*s[o+9]<0?off:-off}
   let tint=1,into=-9,wide=0
   // How deep the valley is in a direction, in millimetres. 'into' is how far that lies
   // beyond its eastern edge. Where the edge bends its pieces run into one another, and
@@ -524,43 +552,57 @@ function sack(h,T,quality){
       const w=1/(d*d*d+1e-9),a=row[i],b=row[i+1];sum+=w;deep+=w*(a[3]+(b[3]-a[3])*k);one+=w*(a[4]+(b[4]-a[4])*k);two+=w*(a[5]+(b[5]-a[5])*k)
     }
     const g=side*Math.sqrt(best);wide=one/sum/100
-    if(over<.01)into=g
+    if(over<.05)into=g
     return g<=0||over>.15?0:deep/sum*(1-over/.15)*(g<wide?g/wide:Math.max(0,1-(g-wide)*100*sum/two))
   }
   // Metres from the middle to the skin.
   const far=(x,y,z)=>{
     let sum=0,out=0;tint=1
-    for(let i=0;i<faces.length;i+=3){let k=x*faces[i]+y*faces[i+1]+z*faces[i+2];if(k>.5){k*=k*k;k*=k;k*=k;sum+=k*k}}
+    for(let i=0;i<faces.length;i+=3){let k=x*faces[i]+y*faces[i+1]+z*faces[i+2];if(k>.7){k*=k*k;k*=k;k*=k;k*=k;sum+=k*k}}
     into=-9;if(y>.4)out-=dent(x,y,z)
-    if(x>0)for(let i=0;i<folds.length;i++)if(near(folds[i],x,y,z)){
+    if(x>-.3)for(let i=0;i<folds.length;i++)if(near(folds[i],x,y,z)){
       const w=read(folds[i],4)/100,k=read(folds[i],3)*Math.exp(-off*off/(w*w));out+=k;tint*=1+k*(k<0?.030:.012)
     }
-    return sum**(-1/24)+out/1000
+    return sum**(-1/48)+out/1000
   }
   // The skin is a ball, drawn from the knot to the far side. Corners near an edge of
-  // the valley move onto it, so that the edge is sharp.
-  const knot=new T.Vector3(...unit([97,-2,24])),e1=new T.Vector3(0,1,0).cross(knot).normalize(),e2=new T.Vector3().crossVectors(knot,e1),p=[],c=[],uv=[],index=[],snap=1.45/nv
+  // the step or near the edge of the light move onto it, so that the edge is sharp.
+  const knot=new T.Vector3(...unit([94,32,13])),e1=new T.Vector3(0,1,0).cross(knot).normalize(),e2=new T.Vector3().crossVectors(knot,e1),p=[],c=[],uv=[],dirs=[],index=[],low=[],on=new Map(),snap=1.45/nv
   const rays=Array.from({length:40},()=>roll()) // small wrinkles round the knot: where, and how deep
   for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
     const v=j/nv,b=Math.PI*v*(.74+.26*v),a=i%nu/nu*Math.PI*2,s=Math.sin(b),o=Math.cos(b),u=Math.cos(a)*s,w=Math.sin(a)*s
     let x=knot.x*o+e1.x*u+e2.x*w,y=knot.y*o+e1.y*u+e2.y*w,z=knot.z*o+e1.z*u+e2.z*w
     if(y>.4&&near(valley,x,y,z)&&beside){
-      const g=past(x,y,z),one=read(valley,4)/100,all=one+read(valley,5)/100,close=Math.min(snap,one*.5),d=Math.abs(g)<close?g:Math.abs(g-one)<close?g-one:Math.abs(g-all)<close?g-all:0,n=which*10+7
+      const g=past(valley,x,y,z),one=read(valley,4)/100,all=one+read(valley,5)/100,close=Math.min(snap,one*.5),d=Math.abs(g)<close?g:Math.abs(g-one)<close?g-one:Math.abs(g-all)<close?g-all:0,n=which*10+7
       if(d)[x,y,z]=unit([x+valley.list[n]*d,y+valley.list[n+1]*d,z+valley.list[n+2]*d])
     }
+    if(x>.1&&x<.8&&near(edge,x,y,z)&&beside&&off<snap){
+      const g=past(edge,x,y,z),n=which*10+7;[x,y,z]=unit([x+edge.list[n]*g,y+edge.list[n+1]*g,z+edge.list[n+2]*g]);on.set(j*(nu+1)+i,0)
+    }
+    dirs.push(x,y,z)
     // The gathered end of the skin stands out of a hollow.
-    let r=far(x,y,z)-.014*Math.exp(-(((b-.12)/.055)**2))+(b<.065?.003*Math.sin(a*3+1):0)
-    if(into>-.012&&into<wide+.03)r-=.008
+    let r=far(x,y,z)-.007*Math.exp(-(((b-.12)/.055)**2))+(b<.065?.003*Math.sin(a*3+1):0)
+    if(into>-.012&&into<wide+.075)low.push(p.length)
     if(b>.065&&b<.75)for(let q=Math.floor(a/.3142)-1,e=q+3;q<e;q++){const k=(q+20)%20,d=(a-(q+rays[k]*.7)*.3142)*s/.045;if(d*d<4)r-=.0065*rays[k+20]*Math.exp(-d*d)*Math.min(1,b*9)*Math.exp(-b*b*7)}
     if(x>.2)for(const {at,wide,k} of stains){const d=(x-at[0])**2+(y-at[1])**2+(z-at[2])**2;if(d<wide*5)tint*=1+k*Math.exp(-d/wide)}
     if(b<.4)tint*=1-.42*Math.exp(-(((b-.05)/.09)**2))
-    p.push(x*r,Math.max(y*r+MID,-.004),z*r);uv.push(i/nu*1.5,v*.75)
+    p.push(x*r*LONG,Math.max(y*r+MID,-.004),z*r);uv.push(i/nu*1.5,v*1.2)
     const k=Math.max(.42,tint);c.push(.70*k**.85,.660*k,.625*k**1.12)
-    if(i<nu&&j<nv){const o=j*(nu+1)+i;index.push(o,o+nu+2,o+1,o,o+nu+1,o+nu+2)}
+  }
+  // Two triangles for each patch, cut along the edge of the light where it runs across.
+  // The corners on that edge exist twice, so each side keeps its own light.
+  const side=(a,b,c)=>{const m=unit([0,1,2].map(k=>dirs[a*3+k]+dirs[b*3+k]+dirs[c*3+k]));return near(edge,...m)&&past(edge,...m)>0}
+  const twin=a=>{let b=on.get(a);if(!b){b=p.length/3;on.set(a,b);p.push(...p.slice(a*3,a*3+3));c.push(...c.slice(a*3,a*3+3));uv.push(uv[a*2],uv[a*2+1])}return b}
+  const tri=(...v)=>{index.push(...(v.some(a=>on.has(a))&&side(...v)?v.map(a=>on.has(a)?twin(a):a):v))}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
+    const o=j*(nu+1)+i,q=o+nu+1
+    if(on.has(o+1)&&on.has(q)&&!(on.has(o)&&on.has(q+1))){tri(o,q,o+1);tri(o+1,q,q+1)}else{tri(o,q+1,o+1);tri(o,q,q+1)}
   }
   const s=new T.BufferGeometry();s.setIndex(index)
   for(const [name,v,size] of [['position',p,3],['color',c,3],['uv',uv,2]])s.setAttribute(name,new T.Float32BufferAttribute(v,size))
   s.computeVertexNormals()
+  // Below the strip that comes next the skin dips away, but keeps its light.
+  for(const i of low)for(const [k,l] of [LONG,1,1].entries())s.attributes.position.array[i+k]-=dirs[i+k]*.006*l
   // The seam where the skin closes must not show.
   const {normal:q}=s.attributes,m=new T.Vector3()
   for(let j=0;j<=nv;j++){
@@ -569,31 +611,41 @@ function sack(h,T,quality){
   }
   h.add(s)
   // The shaded side of the valley is a strip of its own, with a margin on both sides,
-  // so that the light ends on a sharp line. The skin dips away below it.
+  // so that the light ends on a sharp line. The margins have the light of the skin.
   const CLOTH=[.70,.66,.625],shape=(p,q,index)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setIndex(index);return g}
   {
-    const fine=quality==='low'?1:quality==='high'?5:3,path=VALLEY.map(unit),last=VALLEY.length-2,l=valley.list,p=[],q=[],index=[],along=new T.Vector3(),n=new T.Vector3()
+    const fine=quality==='low'?1:quality==='high'?5:3,path=VALLEY.map(unit),foot=FOOT.map(unit),last=VALLEY.length-2,l=valley.list,p=[],q=[],index=[],along=new T.Vector3(),n=new T.Vector3(),m=new T.Vector3()
+    const place=(d,up=0,deep=0)=>{const e=unit(d),r=far(...e)+up+(deep?(dent(...e)-deep)/1000:0);return new T.Vector3(e[0]*r*LONG,e[1]*r+MID,e[2]*r)}
     const side=path.map((_,i)=>{const a=Math.max(0,i-1)*10+7,b=Math.min(i,last)*10+7;return unit([l[a]+l[b],l[a+1]+l[b+1],l[a+2]+l[b+2]])})
+    // The outer margin follows a softer bend, so that it never folds over itself.
+    const soft=side.map((v,i)=>v.map((c,k)=>[-2,-1,0,1,2].reduce((s,j)=>s+side[Math.min(Math.max(i+j,0),last+1)][k],0)/5))
     const rows=Array.from({length:(last+1)*fine+1},(_,k)=>{
-      const i=Math.min(Math.floor(k/fine),last),t=Math.min(Math.max(k/fine-i,i?0:.02),i<last?1:.98),mix=(a,b)=>a.map((v,c)=>v+(b[c]-v)*t),d=mix(path[i],path[i+1]),a=mix(side[i],side[i+1]),w=(VALLEY[i][4]+(VALLEY[i+1][4]-VALLEY[i][4])*t)/100
-      return [-.10,0,w*.985,w+.10].map((g,j)=>{const e=unit(d.map((v,c)=>v-a[c]*g)),r=far(...e)+(j%3?.0016:.0004);return new T.Vector3(e[0]*r,e[1]*r+MID,e[2]*r)})
+      const i=Math.min(Math.floor(k/fine),last),t=Math.min(Math.max(k/fine-i,i?0:.02),i<last?1:.98),mix=(a,b)=>a.map((v,c)=>v+(b[c]-v)*t),d=mix(path[i],path[i+1]),a=mix(side[i],side[i+1]),o=mix(soft[i],soft[i+1]),f=mix(foot[i],foot[i+1]),deep=FOOT[i][3]+(FOOT[i+1][3]-FOOT[i][3])*t,w=(VALLEY[i][4]+(VALLEY[i+1][4]-VALLEY[i][4])*t)/100
+      const at=g=>d.map((v,c)=>g<=0?v-a[c]*g:g<w?v+(f[c]-v)*g/w:f[c]-o[c]*(g-w))
+      return [-.08,0,w*.985,w+.11].map((g,j)=>Object.assign(place(at(g),j%3?.0016:-.0025,j===2?deep:0),{
+        // The slope of the skin, felt just outside of the strip's shaded middle.
+        out:[-.05,.05].map(e=>place(at(g+(j%3?j*2-3:0)*.056+e)))
+      }))
     })
     for(let j=0;j<3;j++)rows.forEach((row,k)=>{
       const a=rows[Math.max(0,k-1)],b=rows[Math.min(rows.length-1,k+1)],o=p.length/3
       along.subVectors(b[j],a[j]).add(b[j+1]).sub(a[j+1]);n.subVectors(row[j+1],row[j]).cross(along).normalize()
-      for(const v of [row[j],row[j+1]]){p.push(v.x,v.y,v.z);q.push(n.x,n.y,n.z)}
+      for(const v of [row[j],row[j+1]]){
+        if(j!==1)n.subVectors(v.out[1],v.out[0]).cross(m.subVectors(b[row.indexOf(v)],a[row.indexOf(v)])).normalize()
+        p.push(v.x,v.y,v.z);q.push(n.x,n.y,n.z)
+      }
       if(k)index.push(o-2,o-1,o+1,o-2,o+1,o)
     })
     h.add(shape(p,q,index),CLOTH,{spot:true})
   }
   if(quality!=='low')SCRAPS.forEach((row,i)=>{
-    const p=[],q=[],index=[]
-    row.forEach((d,k)=>{const [x,y,z]=unit(d),r=far(x,y,z)+.003;p.push(x*r,y*r+MID,z*r);q.push(...(i>3?[x,y,z]:[.55,.83,0]));if(k>1)index.push(0,k,k-1)})
+    const p=[],q=[],index=[],rim=row.flatMap((d,k)=>[d,d.map((v,j)=>(v+row[(k+1)%row.length][j])/2)]),n=rim.length
+    ;[row.reduce((s,d)=>s.map((v,j)=>v+d[j]),[0,0,0]),...rim].forEach((d,k)=>{const [x,y,z]=unit(d),r=far(x,y,z)+.003;p.push(x*r*LONG,y*r+MID,z*r);q.push(...(i>3?[x,y,z]:[.55,.83,0]));if(k)index.push(0,k%n+1,k)})
     h.add(shape(p,q,index),i>3?[1.07,1.068,1.06]:[.54,.52,.50],{spot:true})
   })
   // Dark cords hang from the knot and lie on the skin toward the south.
-  CORDS.slice(0,quality==='low'?3:7).forEach((row,i)=>h.cord(row.map((d,j)=>{const [x,y,z]=unit(d),r=far(x,y,z)+.0025+(i?0:.003*(j%2));return [x*r,y*r+MID,z*r]}),[.0025,.0017,.0019,.0018,.0015,.0013,.0013][i],quality==='low'?6:i?8:18,quality==='high'?6:4,[.075,.062,.050]))
-  if(quality!=='low')for(const [a,b,c,size] of KNOTS){const [x,y,z]=unit([a,b,c]),r=far(x,y,z)+.002;h.ball(x*r,y*r+MID,z*r,size/1e3,[.060,.050,.042],6)}
+  CORDS.slice(0,quality==='low'?3:7).forEach((row,i)=>h.cord(row.map((d,j)=>{const [x,y,z]=unit(d),r=far(x,y,z)+.0025+(i?0:.003*(j%2));return [x*r*LONG,y*r+MID,z*r]}),[.0025,.0017,.0019,.0018,.0015,.0013,.0013][i],quality==='low'?6:i?8:18,quality==='high'?6:4,[.075,.062,.050]))
+  if(quality!=='low')for(const [a,b,c,size] of KNOTS){const [x,y,z]=unit([a,b,c]),r=far(x,y,z)+.002;h.ball(x*r*LONG,y*r+MID,z*r,size/1e3,[.060,.050,.042],6)}
 }
 // The shadow map has one dot for every 14, 28 or 57 millimetres. The shadow of a
 // thinner rod would fall to pieces, so a stouter one stands in its place there.
@@ -621,7 +673,7 @@ export function create(kit){
   const {camera:stations,bag,ring,boom,strip:ribbon,core}=PLACES,round=fine?12:6
   const stick=thing('stereo camera',0,0,h=>walkingStick(h,fine),{dust:.8})
   stick.add(stout(T,[[[.012,.36,-.079],[.012,.826,-.079]],[[.0,.826,-.079],[.146,.826,-.079]]],quality))
-  const sackOf=thing('jettison bag',bag.x,bag.z,h=>sack(h,T,quality),{turn:176,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.15,.15)}})
+  const sackOf=thing('jettison bag',bag.x,bag.z,h=>sack(h,T,quality),{turn:166,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.15,.15)}})
   // An oval hoop, dug in with its north-east side. In 5864 it leans by 15 degrees, but
   // the ground falls that way there and is level here, so ten must do. Its wall has one
   // dark joint, a little to the right of the middle.
@@ -659,7 +711,7 @@ export function create(kit){
 
   const solid=[],spots=[]
   const spot=(id,o,p,high,r,name,line,source,kind,from,until)=>spots.push({id,x:p.x,y:height(p.x,p.z)+high,z:p.z,r,name,line,source,kind,from,until})
-  spot('jettison-bag',sackOf,bag,.24,.45,'A bag of rubbish','Empty food packets and other waste went out in this sack, and it lay here from the first photograph on.','Place measured on AS11-40-5872, 5915, 5927, 5929 and 5931. '+JOURNAL+'images11.html','photographed',bag.from)
+  spot('jettison-bag',sackOf,bag,.2,.5,'A bag of rubbish','Empty food packets and other waste went out in this sack, and it lay here from the first photograph on.','Shape and place measured on AS11-40-5850, 5864, 5872, 5915, 5927, 5929 and 5931. '+JOURNAL+'images11.html','photographed',bag.from)
   spot('sampler-ring',hoop,ring,.03,.35,'The ring Armstrong threw','This ring held open the bag for the first soil, and when Armstrong had thrown it away he said: “You can really throw things a long way up here.”','AS11-40-5864. His words, 109:36:08: https://apollo11.spacelog.org/page/04:13:34:54/. That it is this ring was found by a reader of the journal: https://flic.kr/photos/apollo4ever/54181731220','photographed',ring.from)
   spot('boom',rod,boom,.05,.5,'Part of the reflector’s handle','Once the mirror was aimed, this boom had done its work and was dropped.','AS11-40-5952. That it is the boom is our reading of the crew handbook: '+JOURNAL+'a11EASEPHandbkCrew.pdf','photographed',boom.from)
   spot('strip',band,ribbon,.02,.4,'A red and white strip','It lies in several photographs, and we found no word about what it was.','AS11-40-5946 to 5953','photographed',ribbon.from)
@@ -669,7 +721,7 @@ export function create(kit){
     s.seen+'. Seventeen pairs, 72 by 83 mm: https://an.rsl.wustl.edu/apollo/data/a11/stationLM/csp/docs/csp_psr.pdf',s.lying?'reconstructed':'photographed',s.from,s.until))
 
   let station=null
-  const shown=[[sackOf,bag,{x:bag.x,z:bag.z,r:.27,top:.47}],[hoop,ring],[rod,boom],[band,ribbon],[probe,core,{x:core.x,z:core.z,r:.04,top:.88}]]
+  const shown=[[sackOf,bag,[.17,-.17].map(d=>({x:bag.x-.97*d,z:bag.z-.24*d,r:.26,top:.41}))],[hoop,ring],[rod,boom],[band,ribbon],[probe,core,[{x:core.x,z:core.z,r:.04,top:.88}]]]
   return {
     places:PLACES,solid,spots,
     time(t){
@@ -678,7 +730,7 @@ export function create(kit){
       for(const [o,p,s] of shown){
         const here=t>=p.from&&t<(p.until??Infinity)
         if(o.visible!==here){o.visible=here;changed=true}
-        if(here&&s)solid.push(s)
+        if(here&&s)solid.push(...s)
       }
       const at=stations.find(s=>t>=s.from&&t<s.until)??null
       if(at!==station){

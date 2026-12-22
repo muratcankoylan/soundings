@@ -40,7 +40,8 @@ const standins=[257,347,77,167].flatMap(deg=>{
 
 // The installed Moon when the site has one, otherwise the one in walk/, or the
 // one in another copy of that folder.
-export async function moon(site='_site',{issue=()=>{},walk=''}={}){
+// 'link' is what the address of the museum has brought along: see walk/outside.js.
+export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   const built=!walk&&existsSync(resolve(site,'museum','moon','index.js')),home=built?resolve(site,'museum'):walk?resolve(walk):fileURLToPath(new URL('../walk',import.meta.url))
   const from=file=>import(pathToFileURL(resolve(home,file)))
   browser()
@@ -65,7 +66,7 @@ export async function moon(site='_site',{issue=()=>{},walk=''}={}){
   const kit={T,renderer:silent(T),camera,scene,quality:'low',device:{},issue,wings:{show(){}},room:{objects:{portrait:{mesh:print,withdraw(){}}}},
     picture:{target:null,info:{},lean:false,render(){},prime:async()=>{}},
     walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
-    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',
+    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',card:'',...link,
     el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){}}
   const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})
   globalThis.Worker=Hand

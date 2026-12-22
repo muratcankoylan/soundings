@@ -1,0 +1,92 @@
+// Somebody took a photograph on the Moon, in here, and sent it as a link. The
+// picture did not come along, only the twenty letters that it is made from. So the
+// sheet on this easel is blank until this computer has made it. Then it comes up
+// as in a dish of developer, the dark parts first. Walk on against it, and you
+// stand where it was taken.
+import {merge} from './merge.js'
+import {LAMP} from './develop.js'
+import {print} from './moon/frame.js'
+
+// Where it stands, and where somebody stands who has just come in: see walk.js. On a
+// narrow screen it has to be further to the left to be seen.
+const PLACES={wide:[-.95,.35,1.4,4.69],narrow:[-2.1,1,-.6,5.1]}
+const SIDE=1,PICTURE=.93,HIGH=1.5
+// How close somebody comes to its front, to its back and round its sides.
+const FRONT=.62,BACK=.72,HALF=.8
+
+export function createLetter({T,outside,narrow=false,reduced=()=>false}){
+  const [X,Z,x,z]=PLACES[narrow?'narrow':'wide'],YAW=Math.atan2(x-X,z-Z)
+  const group=new T.Group();group.name='A photograph for you'
+  group.position.set(X,0,Z);group.rotation.y=YAW
+  const bar=(from,to,r)=>{
+    const a=new T.Vector3(...from),b=new T.Vector3(...to),d=b.clone().sub(a),g=new T.CylinderGeometry(r,r,d.length(),10)
+    return g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())).translate(...a.add(b).multiplyScalar(.5).toArray())
+  }
+  const box=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z)
+  const bronze=new T.MeshStandardMaterial({color:0xc49e72,metalness:.58,roughness:.35}),dark=new T.MeshStandardMaterial({color:0x1a1613,roughness:.86})
+  const lit=new T.MeshBasicMaterial({color:new T.Color(0xffecd7).multiplyScalar(LAMP)})
+  // The front legs lean back behind the sheet. It stands upright on their ledge and
+  // is held from above.
+  const leg=y=>.05-.088*y,TOP=2.12
+  const frame=new T.Mesh(merge([bar([-.4,0,leg(0)],[-.07,TOP,leg(TOP)],.013),bar([.4,0,leg(0)],[.07,TOP,leg(TOP)],.013),bar([0,0,-.66],[0,TOP,leg(TOP)-.02],.013),
+    bar([-.31,.6,leg(.6)],[.31,.6,leg(.6)],.009),box(1.1,.028,.12,0,HIGH-SIDE/2-.034,-.005),box(1.1,.02,.012,0,HIGH-SIDE/2-.012,.045),
+    bar([0,HIGH+SIDE/2+.03,leg(TOP)],[0,HIGH+SIDE/2+.03,.022],.007),box(.09,.036,.02,0,HIGH+SIDE/2+.014,.014),
+    bar([0,TOP-.02,leg(TOP)],[0,2.2,.06],.008),bar([0,2.2,.06],[0,2.17,.27],.008),box(.66,.018,.06,0,2.172,.28)]),bronze)
+  const board=new T.Mesh(box(SIDE+.03,SIDE+.03,.016,0,HIGH,-.012),dark),lamp=new T.Mesh(box(.6,.008,.022,0,2.158,.28),lit)
+  const uniforms={image:{value:null},come:{value:0}}
+  const sheet=new T.Mesh(new T.PlaneGeometry(SIDE,SIDE).translate(0,HIGH,0),new T.ShaderMaterial({uniforms,toneMapped:false,
+    vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform sampler2D image;uniform float come;varying vec2 at;
+      void main(){
+        vec2 p=(at-.5)*${(SIDE/PICTURE).toFixed(5)}+.5,e=min(p,1.-p);
+        const vec3 paper=vec3(.80,.77,.71);
+        vec3 held=texture2D(image,clamp(p,0.,1.)).rgb;
+        // What is dark comes first, and what is bright takes its time.
+        float grey=dot(held,vec3(.3,.6,.1)),there=smoothstep(0.,.32,come*1.32-sqrt(grey));
+        float soft=max(fwidth(p.x),.0008),inside=smoothstep(-soft,soft,min(e.x,e.y))*step(1e-4,come);
+        vec3 c=mix(paper,held,there*inside);
+        // The lamp hangs over its upper edge.
+        gl_FragColor=vec4(c*mix(.42,.92,smoothstep(-.35,1.05,at.y)),1.);
+        #include <colorspace_fragment>
+      }`}))
+  // Whoever walks round it finds the back of a sheet.
+  const slip=document.createElement('canvas');slip.width=1024;slip.height=150
+  const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=4
+  const label=new T.Mesh(new T.PlaneGeometry(1.06,.155).translate(0,HIGH-SIDE/2-.135,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
+  group.add(frame,board,lamp,sheet,label);group.updateMatrixWorld(true)
+  let told='',map=null
+  function write(state,t){
+    if(told===state)return
+    told=state
+    const [first,second]=state==='ready'?['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']:
+      state==='failed'?['A PHOTOGRAPH FOR YOU','It could not be made on this computer. Reload the museum to try again.']:
+      ['SOMEBODY SENT YOU A PHOTOGRAPH','It came as twenty letters. This computer is making the picture.']
+    const c=slip.getContext('2d');c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,150);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
+    c.font='600 38px Menlo,Consolas,monospace';c.fillText(first,512,48,960)
+    c.font='27px Menlo,Consolas,monospace';c.fillText(second,512,104,984);words.needsUpdate=true
+  }
+  const cos=Math.cos(YAW),sin=Math.sin(YAW)
+  const into=({x,z})=>[(x-X)*cos-(z-Z)*sin,(x-X)*sin+(z-Z)*cos],from=(u,v)=>[X+u*cos+v*sin,Z-u*sin+v*cos]
+  return {group,top:HIGH+SIDE/2+.055,
+    // It has come up, and one may walk on into it.
+    get ready(){return uniforms.come.value>=1},
+    // The easel stands in the way like the furniture of the room.
+    block(p,last){
+      let [u,v]=into(p);const [a,b]=into(last),hair=1e-6
+      if(Math.abs(u)>=HALF||v>=FRONT||v<=-BACK)return
+      if(b>=FRONT-hair)v=FRONT
+      else if(b<=hair-BACK)v=-BACK
+      else if(Math.abs(a)>=HALF-hair)u=Math.sign(a)*HALF
+      else return
+      ;[p.x,p.z]=from(u,v)
+    },
+    update(dt){
+      const letter=outside.letter
+      write(letter.state,letter.t)
+      if(!letter.canvas)return
+      if(!map){map=uniforms.image.value=new T.CanvasTexture(letter.canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8}
+      uniforms.come.value=reduced()?1:Math.min(1,uniforms.come.value+dt/5)
+    },
+    dispose(){group.removeFromParent();map?.dispose();words.dispose();for(const o of [frame,board,lamp,sheet,label]){o.geometry.dispose();o.material.dispose()}}
+  }
+}

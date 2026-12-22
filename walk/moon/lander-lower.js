@@ -587,6 +587,14 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     const p=on(k),c=[],size=c=>{let a=0;c.forEach(([x,y],i)=>{const [u,v]=c[(i+1)%c.length];a+=x*v-u*y});return a/2},middle=c=>[0,1].map(q=>c.reduce((a,b)=>a+b[q],0)/c.length)
     for(let i=0;i<q.length;i+=toned?3:2)c.push([q[i]/100,q[i+1]/100,toned?q[i+2]/100:1])
     if(size(c)<0)c.reverse()
+    // Film has no straight edges. Where there is room for more triangles each one bends.
+    if(quality==='high'&&size(c)>.0012){
+      const all=c.splice(0),thin=size(all)
+      all.forEach((a,i)=>{
+        const b=all[(i+1)%all.length],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y),m=l>.13?3:l>.045?1:0,h=Math.max(-.35*thin/l,l*(.09*spot(i,seed,409)-.035));c.push(a)
+        for(let j=1;j<=m;j++){const t=j/(m+1),g=4*t*(1-t)*h/l*(1+.35*spot(i,j,seed+410));c.push([a[0]+x*t+y*g,a[1]+y*t-x*g,mix(a[2],b[2],t)])}
+      })
+    }
     const n=c.length,[mx,my]=middle(c),foot=from??Math.min(...c.map(q=>q[1]))
     const s=lean+more*(my-1.8)+(more?.012*spot(seed,1,401):0),w=turn*spot(seed,2,401)+aside,cx=curl*spot(seed,3,401),cy=.3*curl*spot(seed,4,401)
     const way=spot(seed,5,401)*3.1,far=Math.sqrt(size(c))+.01,shade=(x,y)=>mix(1,fade,clamp(.5+.55*(Math.sin(way)*(x-mx)+Math.cos(way)*(y-my))/far,0,1))
@@ -606,7 +614,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     }
     parts.forEach((c,k)=>{
       const list=T.ShapeUtils.triangulateShape(c.map(([x,y])=>new T.Vector2(x,y)),[]).flat(),t=parts.length>1?.72+.28*spot(k,seed,406):1,h=.035*bent*(parts.length>1||size(c)>.012?1:0)
-      facets(name,c.map(q=>put(q[0],q[1],q[2]*t)),list,(q,j)=>face(q,h*(parts.length>1?spot(k,seed,407):spot(j,seed,402)),h*.6*spot(k,seed,408)),j=>.88+.12*spot(j,seed+k,403))
+      facets(name,c.map(q=>put(q[0],q[1],q[2]*t*(1+.42*spot(q[0]*997|0,q[1]*991|0,seed+411)))),list,(q,j)=>face(q,h*(parts.length>1?spot(k,seed,407):spot(j,seed,402)),h*.6*spot(k,seed,408)),j=>.88+.12*spot(j,seed+k,403))
     })
     // Its upper edges shine, and so do some of the creases.
     const lines=[]
@@ -799,8 +807,8 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   // and its rim .59 m above the pads' undersides: fitted to 5866, 5915 and 5927.
   {
     const l=line([0,2,0],[-.066,.592,.01]),bell=[[0,.35],[.3,.424],[.57,.5],[.8,.563],[1.02,.62],[1.2,.67],[1.33,.712],[1.352,.72],[1.354,.752],[1.372,.752],[1.374,.728],[1.41,.75]]
-    turned('columbium_bell',l,bell,{sides:40});turned('columbium_bell',l,[[0,.345],[.3,.419],[.57,.495],[1.02,.615],[1.41,.747]],{sides:40,inside:true})
-    turned('columbium_bell',l,[[1.41,.75],[1.411,.747]],{sides:40})
+    turned('columbium_bell',l,bell,{sides:low?30:40});turned('columbium_bell',l,[[0,.345],[.3,.419],[.57,.495],[1.02,.615],[1.41,.747]],{sides:low?30:40,inside:true})
+    turned('columbium_bell',l,[[1.41,.75],[1.411,.747]],{sides:low?30:40})
   }
 
   // ---- the four legs ----
@@ -838,7 +846,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     for(const a of [.5,2.5,4.5])rod('panel_pale',[Math.sin(a)*.05,.095,z+Math.cos(a)*.05],[Math.sin(a+2)*.012,.086,z+Math.cos(a+2)*.012],.0022)
     // The soil it pushed aside. The report says where: outboard on the left,
     // inboard on the right, on the crew's left at the back.
-    const heap=[[0,.012],[0,.04],[-Math.PI/2,.034],[Math.PI,.042]][k],n2=low?18:36
+    const heap=[[0,.012],[0,.04],[-Math.PI/2,.034],[Math.PI,.042]][k],n2=low?18:quality==='high'?36:31
     lay('soil',0,Math.PI*2,n2,[[.98,-.02],[.8,.0],[.66,.35],[.555,.85],[.5,1],[.44,.7],[.36,-.4]],(a,r,y,i,j)=>{
       const w=i%n2,more=Math.pow(Math.max(0,Math.cos(a-heap[0])),1.5)*heap[1],rough=j>0&&j<6?spot(w,j,k+151)*.006+soft(w/3,j/2,k+152)*.007:0,q=r+spot(w,j,k+153)*.03+soft(w/5,1,k+154)*.05
       return [q,level(a,q)+(.017+more)*y+rough*Math.max(.3,y)-(j?0:.012)]
@@ -864,12 +872,12 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       const near=Math.exp(-(((s-at)/.034)**2)),a=Math.abs(turn),c=Math.atan2(wide,far)
       const out=a<c?far/Math.cos(a):mix(Math.hypot(far,wide),r,smooth(c,1.75,a));return Math.max(r,mix(r,out+(r-.094)*.8,near))
     }
-    wind(l,k?OTHERS:LADDER,{around:k?16:low?24:30,coarse:k?1.76:1,seed:k+1,hull:k?null:(s,turn,r)=>s>1&&s<1.17?over(s,turn,r,1.083,.137,.08):s>1.66&&s<1.83?over(s,turn,r,1.733,.17,.086):r,
+    wind(l,k?OTHERS:LADDER,{around:k?16:low?24:30,coarse:k?2.3:1,seed:k+1,hull:k?null:(s,turn,r)=>s>1&&s<1.17?over(s,turn,r,1.083,.137,.08):s>1.66&&s<1.83?over(s,turn,r,1.733,.17,.086):r,
       pick:k?null:(s,turn,name)=>name==='satin'&&Math.abs(s-.47-turn*.05)<.013&&Math.abs(turn)<.7?'inconel_black':name})
     turned('film',l,[[l.length-.05,.081],[l.length-.022,.077],[l.length-.012,.06],[l.length-.01,0]],{sides:16})
     // Behind it a flat channel of smooth copper film runs all the way down. Beside the
     // two gold sleeves only its edge looks out (5918).
-    const f=k?.036:-.02,cx=[.1,.083,.07,.024,-.024,-.07,-.083,-.1],cr=[f,-.08,-.117,-.123,-.123,-.117,-.08,f],rows=knots(2.5,.15)
+    const f=k?.036:-.02,e=k?.1:.087,cx=[e,.083,.07,.024,-.024,-.07,-.083,-e],cr=[f,-.08,-.117,-.123,-.123,-.117,-.08,f],rows=knots(2.5,.15)
     skin('kapton_copper',7,rows,(u,v,i,j)=>{
       const s=mix(2.94,.37,v),n=smooth(1.8,2.05,s),x=cx[i]*(1-.32*n)*(1+.05*soft(j*.7,i,k+181)),r=mix(cr[i],Math.min(-.03,cr[i]*.9),n)*(1+.1*soft(j*.8,3,k+182))-(i&&i<7?spot(i,j,k+183)*.004:0)
       return [...l.on(s,x,r),(k?.48:.36)+.14*soft(j*.6,i*.5,k+184)+.26*soft(j*.12,i*1.7,k+185)]
@@ -959,9 +967,9 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
           const w=6;skin('blanket_grey_q2',w,2,(u,v,i,j)=>up.on(mix(.1,U-.1,u),spot(i,j,sd+15)*.004,-.03-.045*(1-v)-(j?0:.012*spot(i,0,sd+16))),{crisp:.6,wide:.5,tall:.05,both:true,pick:(u,v,i,j)=>j?'blanket_grey_q2':'kapton_gold'})
         }
         // A post stands on the corner, hidden in the same foil.
-        wind(line(add(top,[0,-.01,0]),root),[[0,'foil_silver','bunch',.034,.016],[.38]],{around:7,seed:sd+17,coarse:low?4:2.6,pick:bits})
+        wind(line(add(top,[0,-.01,0]),root),[[0,'foil_silver','bunch',.034,.016],[.38]],{around:7,seed:sd+17,coarse:low?4:3.2,pick:bits})
         // Rods run across to the other side in dark film, their ends in silver.
-        wind(across,[[0,'foil_silver','bunch',.034,.012],[.13,'crushed_film','loose',.034,.014],[X-.16,'foil_silver','bunch',.034,.012],[X-.03]],{around:6,seed:sd+18,coarse:low?5:2.8,pick:bits})
+        wind(across,[[0,'foil_silver','bunch',.034,.012],[.13,'crushed_film','loose',.034,.014],[X-.16,'foil_silver','bunch',.034,.012],[X-.03]],{around:6,seed:sd+18,coarse:low?5:3.9,pick:bits})
       }else{
         wind(up,[[-.02,'inconel_black','smooth',.037,.004],[U]],{around:9,seed:sd+14,coarse:3.4});rod('inconel_black',knee,root,.034)
         wind(across,[[0,'inconel_black','loose',.034,.014],[X-.05]],{around:6,seed:sd+18,coarse:low?5:2.8,pick:(s,turn)=>spot(Math.round(s*7),Math.round(turn),e+91)>.5?'crushed_film':'inconel_black'})
@@ -980,7 +988,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     {
       const l2=line([-.784,1.447,2.16],[.784,1.447,2.16],[0,0,1]),q=k+140
       const bits=(s,turn,name)=>{const w=spot(Math.round(s*21),Math.round(turn*1.5),q);return name!=='foil_silver'?name:w>.6?'tape':w>.15?'pad_gold':w>-.4?'foil_silver':'crushed_film'}
-      if(k)wind(l2,[[0,'foil_silver','bunch',.033,.024],[.5,'strut_sleeve_grey','smooth',.036,.002],[.62,'tape','tight',.037,.001],[.65,'strut_sleeve_grey','smooth',.036,.002],[1.02,'foil_silver','bunch',.033,.024],[1.568]],{around:6,seed:q,coarse:low?6:2.8,pick:bits})
+      if(k)wind(l2,[[0,'foil_silver','bunch',.033,.024],[.5,'strut_sleeve_grey','smooth',.036,.002],[.62,'tape','tight',.037,.001],[.65,'strut_sleeve_grey','smooth',.036,.002],[1.02,'foil_silver','bunch',.033,.024],[1.568]],{around:6,seed:q,coarse:low?6:3.9,pick:bits})
       else wind(l2,[[0,'inconel_black','bunch',.026,.014],[1.568]],{around:6,seed:q,coarse:low?7:3.4,pick:(s,turn)=>spot(Math.round(s*12),Math.round(turn),q)>.75?'foil_silver':'inconel_black'})
       // Below it film closes the gap between the crossing rods and the body. At the
       // rear leg its shadow cuts the light on the bell short, as in 5915 and 5927. At
@@ -1033,7 +1041,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   // upper end to the rail. Its edges were found in 5862, 5863, 5866 and 5869.
   const tube=[[-.034,-.03],[.034,-.03],[.034,.034],[-.034,.034]],hang=(s,x=0,r=0)=>shin.on(s,x-.291,r-.009)
   flag.beam('case',[hang(.765),hang(1.95)],tube)
-  flag.cloth('crushed_film',[hang(1.952,-.035,.033),hang(1.952,.035,.033),hang(.763,.035,.033),hang(.763,-.035,.033)],{cell:.035,rise:.16,deep:.004,big:.004,hem:0,back:.12,dark:.5,seed:303})
+  flag.cloth('crushed_film',[hang(1.952,-.036,.043),hang(1.952,.036,.043),hang(.763,.036,.043),hang(.763,-.036,.043)],{cell:.035,rise:.16,deep:.004,big:.004,hem:0,back:.12,dark:.5,seed:303})
   for(const t of [1.21,1.66])flag.beam('case',[hang(t-.013),hang(t+.013)],tube.map(([x,y])=>[x*1.07,y*1.07]))
   flag.beam('case',[shin.on(.64,-.262,.1),shin.on(.71,-.262,.015),shin.on(.79,-.262,-.07)],[[-.003,-.018],[.003,-.018],[.003,.018],[-.003,.018]])
   shut.cloth('crushed_film',patch(7,.7,1.4,1.94,2.16,.075),{cell:.12,deep:.018,big:.04,seed:301})
@@ -1075,8 +1083,8 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     },{ring:true,crisp:.6,wide:3.6,tall:1.4,back:u=>-.5*smooth(.22,.4,u)*(1-smooth(.6,.7,u))})
     // Its ends are covered with crumpled film: gold on one side, silver with dark
     // red toward the ladder, as in 5915 and 5900.
-    for(const [t,name,o] of [[1,'film',{back:-.3,pick:mostly(222,'foil_silver','sack','film')}],[0,'foil_silver',{pick:mostly(226,'kapton_copper','inconel_black','foil_silver')}]])table.skin(name,n,4,(u,v,i,j)=>{
-      const c=t?i%n:(n-i%n)%n,q=along(c,t),s=1-[0,.24,.5,.76,1][j],e=j&&j<4?1:0;return hung(mix(t?-.63:.56,q[0],s)+(t?-1:1)*(.012+e*(.03*spot(c,j,227)+.03*soft(c/2,j,228))),q[1]*s+e*.04*spot(c,j,229),(q[2]+.1)*s-.1+e*.04*spot(c,j,230)).concat(.6+.3*spot(c,j,231))
+    for(const [t,name,o] of [[1,'film',{back:-.3,pick:(u,v)=>{const m=soft(u*17,v*9,222);return m>.6?'foil_silver':m<-.5?'sack':'film'}}],[0,'foil_silver',{pick:mostly(226,'kapton_copper','inconel_black','foil_silver')}]])table.skin(name,t&&!low?36:n,t&&!low?7:4,(u,v,i,j)=>{
+      const c=t?u*n%n:(n-i%n)%n,q=along(c,t),s=1-v,e=v&&v<1?1:0;return hung(mix(t?-.63:.56,q[0],s)+(t?-1:1)*(.012+e*(.03*spot(i,j,227)+.03*soft(c/2,v*4,228))),q[1]*s+e*.04*spot(i,j,229),(q[2]+.1)*s-.1+e*.04*spot(i,j,230)).concat((t?.55:.6)+.32*spot(i,j,231))
     },{ring:true,crisp:.8,wide:3.2,tall:.5,...o})
     // Toward the ladder a dark board closes its back, with gold tape on both edges.
     // Gold tape follows the lower edge too, and under that a pale panel looks out.
@@ -1093,6 +1101,8 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     const rim=[[-.39,.42],[-.36,.5],[-.3,.52],[-.2,.42],[-.07,.29],[.16,.1],[.35,-.01],[.28,-.06],[.06,-.06],[-.17,.06],[-.39,.2]],m=low?7:12,hole=(z,y,r)=>Array.from({length:m},(_,i)=>[z+Math.sin(i/m*Math.PI*2)*r,y+Math.cos(i/m*Math.PI*2)*r]),holes=[hole(-.28,.3,.088),hole(-.05,.09,.07)]
     const as=a=>a.map(q=>new T.Vector2(...q)),list=T.ShapeUtils.triangulateShape(as(rim),holes.map(as)).flat(),knots=[...rim,...holes.flat()].map(([z,y])=>[...hung(-.72,y,z),z,y])
     table.facets('strut_sleeve_grey',knots,list);table.facets('strut_sleeve_grey',knots,list.reverse())
+    // Through its holes one looks into the dark.
+    for(const [z,y,r] of [[-.28,.3,.12],[-.05,.09,.1]])table.turned('sack',line(hung(-.7,y,z),hung(-.6,y,z)),[[0,0],[.001,r]],{sides:9})
     // Thin straps cross the packages, no two of them alike.
     const strap=(...points)=>table.beam('strut_sleeve_grey',points.map(q=>hung(...q)),[[-.008,-.0015],[.008,-.0015],[.008,.0015],[-.008,.0015]],way(0,1,0))
     strap([-.27,.31,.3],[-.22,.31,.375],[.04,.32,.375],[.09,.33,.24]);strap([-.29,-.2,.32],[-.24,-.19,.405],[.46,-.17,.405],[.53,-.17,.3]);strap([-.72,-.02,.3],[-.5,-.12,.34],[-.28,-.14,.4]);strap([.05,.13,.3],[.2,.15,.27],[.33,.16,.2])
@@ -1105,7 +1115,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     table.rod('panel_pale',[-1.73,2.2,1.09],[-1.95,1.66,1.5],.005);table.rod('panel_pale',[-1.03,2.2,1.79],[-1.25,1.66,2.2],.005)
     // A sheet of gold film with a notch hangs from its near end. It is drawn about
     // the line it hangs from, because it swings when somebody touches it.
-    const half=(q,seed)=>tail.cloth('film',q,{cell:.07,deep:.014,big:.03,seed,hem:.03,both:true,dark:.3,dull:.75})
+    const half=(q,seed)=>tail.cloth('film',q,{cell:.045,deep:.013,big:.03,seed,hem:.03,both:true,dark:.3,dull:.75})
     half([[-.123,-.45,.12],[.1,-.24,.045],[.02,.02,0],[-.365,0,0]],231);half([[.1,-.24,.045],[.275,-.32,-.05],[.365,0,0],[.02,.02,0]],232)
   }
   // The landing radar under the bay: a white plate, measured on 5929 and 5931,
@@ -1118,6 +1128,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   }
 
   // ---- probes: rods of 1.7 m that touched first. The ladder leg had none ----
+  const behind=workshop(T,fine,same)
   {
     const stub=line([3.45,.02,.2],[3.45,.74,.25],[1,0,0])
     wind(stub,[[0,'tape','bunch',.016,.004],[.2,'kapton_gold','tight',.018,.002],[.23,'tape','bunch',.016,.004],[.63,'kapton_gold','tight',.018,.002],[.66]],{around:8,seed:251,pick:(s,turn,name)=>name==='tape'&&spot(Math.round(s*20),Math.round(turn),252)>.6?'kapton_gold':name})
@@ -1126,6 +1137,11 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     turned('rack',back,[[0,.018],[back.length-.09,.018],[back.length-.089,.021]],{sides:9});turned('panel_pale',back,[[back.length-.09,.021],[back.length-.01,.021],[back.length,.012],[back.length+.001,0]],{sides:9})
     beam('kapton_gold',[back.on(.05,0,-.019),back.on(back.length-.12,0,-.019)],[[-.014,-.003],[.014,-.003],[.014,.003],[-.014,.003]],back.side)
     turned('rack',back,[[.92,.018],[.921,.028],[.97,.028],[.971,.018]],{sides:9})
+    // The shadow map has one dot for every 14, 28 or 57 millimetres, and the shadow of a
+    // thinner rod falls to pieces there. So a stouter one stands behind each of these two,
+    // a little farther from the Sun, which nobody else sees.
+    const r=low?.038:quality==='high'?.0125:.024,stout=(a,b,side)=>behind.beam('sack',[a,b].map(p=>add(p,[-.19,-.25,.95],r+.004)),[[-r,-r],[r,-r],[r,r],[-r,r]],side)
+    stout([3.45,.05,.2],[3.45,.73,.25],[1,0,0]);stout([-.42,.13,-4.6],[-1.77,.49,-4.95],[0,1,0])
     // Of the one on the right only the end shows. The rest lies under a furrow.
     const end=line([-5.185,high(-5.185,-.14)+.024,-.14],[-5.455,high(-5.455,-.205)+.03,-.205],[0,1,0]),tray=[[-.036,-.012],[.036,-.012],[.041,.012],[.035,.012],[.031,-.005],[-.031,-.005],[-.035,.012],[-.041,.012]]
     wind(end,[[0,'kapton_gold','bunch',.034,.006],[.1,'kapton_copper','bunch',.035,.006],[.17,'kapton_gold','bunch',.034,.008],[.272]],{around:10,seed:254,oval:[1,.85],hull:(s,turn,r)=>r*(.4+.6*smooth(0,.12,s))})
@@ -1142,7 +1158,9 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   const tapes=workshop(T,fine,same),strip=(name,wide,...points)=>tapes.beam(name,points,[[-wide/2,-.0015],[wide/2,-.0015],[wide/2,.0015],[-wide/2,.0015]],[.8,0,.6])
   const marked=(a,b,wide)=>{const n=Math.max(2,Math.round(apart(a,b)/(low?.06:.03)));for(let q=0;q<n;q++)strip(q&1?'panel_pale':'inconel_black',wide,blend(a,b,q/n),blend(a,b,(q+1)/n))}
   strip('panel_pale',.022,[.475,1.342,-3.33],[.594,1.361,-3.167]);marked([.655,1.33,-3.225],[.668,.95,-3.215],.022)
-  strip('panel_pale',.022,[.668,.95,-3.215],[.66,.5,-3.2],[.65,high(.65,-3.18)+.01,-3.18],[.72,high(.72,-3.2)+.008,-3.2],[.95,high(.95,-3.24)+.008,-3.24],[1.2,high(1.2,-2.88)+.006,-2.88])
+  strip('panel_pale',.022,[.668,.95,-3.215],[.66,.5,-3.2],[.65,high(.65,-3.18)+.01,-3.18])
+  // On the ground it goes on for more than half a metre, half on its edge (5929).
+  tapes.beam('panel_pale',[[.65,-3.18],[.88,-3.42],[.98,-3.35],[1.16,-3.23],[1.23,-3.02],[1.22,-2.87]].map(([x,z])=>[x,high(x,z)+.011,z]),[[-.012,-.0015],[.012,-.0015],[.012,.0015],[-.012,.0015]],unit([.25,.9,.35]))
   strip('panel_pale',.04,[1.76,high(1.76,-1.8)+.006,-1.8],[1.63,high(1.63,-2.02)+.02,-2.02])
   {const p=on(3);marked(p(1.364,2.227,.01),p(1.482,1.5,.02),.02);marked(p(.617,2.236,.01),p(.63,1.72,.02),.018);marked(p(.685,2.2,.0),p(.72,1.78,.02),.016)}
   tapes.cord('panel_pale',[[.86,1.72,-1.99],[.93,1.5,-2.09],[.95,1,-2.15],[.97,.62,-2.2]],.004,10)
@@ -1153,8 +1171,13 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   const straps=workshop(T,fine,same),beside=line([-.117,1.257,3.735],[-.89,1.385,2.775],[0,1,0])
   if(!low)for(const [r,...q] of [[.006,-.01,0,-.01,.17,-.035,.27,-.065,.25,-.05,.1,-.045,0],[.006,-.12,0,-.115,.1,-.1,.16],[.006,-.2,0,-.225,.1,-.24,.17],[.0045,-.255,0,-.24,.17,-.28,.27,-.37,.34,-.47,.28,-.52,.15,-.535,0],[.009,-.62,0,-.61,.2,-.595,.4,-.565,.55,-.58,.72,-.555,.8]])
     straps.cord('inconel_black',Array.from({length:q.length/2},(_,i)=>add(beside.on(beside.length+q[i*2],.02*spot(i,q.length,290),-.07),[0,-q[i*2+1],0])),r,q.length)
-  // Dark packing with copper film was left beside the rear pad.
-  bundle('sack',[.18,.21,-3.62],[.03,.22,-.02,.97],[.34,.24,.26],{seed:261,cell:.075,deep:.012,big:.014,crisp:.9,pick:(u,v)=>v>.74?'panel_lavender':'sack',bag:tapes});bundle('kapton_copper',[-.08,.17,-3.68],[.1,.2,.16,.95],[.22,.19,.24],{seed:262,cell:.05,deep:.03,big:.02,bag:tapes})
+  // A drum of silver film with a rag of copper film was left beside the rear pad
+  // (5929). What it was is not known.
+  {
+    const l=line([.17,high(.17,-3.6)+.32,-3.6],[.19,high(.17,-3.6)-.02,-3.62])
+    tapes.wind(l,[[0,'foil_silver','pleat',.2,.016],[.32]],{around:low?10:24,seed:261,oval:[1,.8],hull:(s,turn,r)=>r*(1+.05*soft(turn*4+3,s*2,263))});tapes.turned('sack',l,[[.05,.185],[.051,0]],{sides:10})
+    bundle('crushed_film',[-.04,.2,-3.76],[.1,.2,.16,.95],[.24,.3,.2],{seed:262,cell:.05,deep:.03,big:.03,bag:tapes})
+  }
 
   yield
 
@@ -1247,10 +1270,11 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     m.userData.clear=m.name==='soil'||m.name==='lid'
     m.renderOrder=m.name==='lid'?-2:-3
   }
-  // The shadow map is too coarse for tapes and straps: their shadows would break up
+  // Tapes and straps are too thin for the shadow map: their shadows would break up
   // into rows of dots, so they throw none.
-  const asGroup=(bag,thin)=>{const g=new T.Group();for(const m of bag.build(g,skinOf))m.userData.clear=thin===true;group.add(g);return g}
+  const asGroup=(bag,thin)=>{const g=new T.Group();for(const m of bag.build(g,skinOf))m.userData.clear=thin===true&&/pale|black|aluminium/.test(m.name);group.add(g);return g}
   const [covered,rolled,folded,closed]=before.map(asGroup),loose=asGroup(tapes,true),slung=asGroup(straps,true),open=asGroup(table)
+  for(const m of behind.build(group,skinOf))m.layers.set(1)
   // The loose sheet hangs from its upper edge: a pendulum that weighs a sixth of
   // what it would on Earth, and no air slows it. On one side the table stops it.
   const hinge=asGroup(tail),LONG=.3 // two thirds of its length

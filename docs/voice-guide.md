@@ -51,7 +51,7 @@ Added 22 December 2026. The large photograph in *Shadow* is also a door onto [Tr
 
 **The delay is real.** Light needs about 1.3 seconds for one way, and the distance changes a little with the hour. So an answer comes twice that much later than it would in the museum. The whole wait lies behind the voice: Live hears a question at once, and the page holds the answer back for both ways. Out there nobody can tell the difference, because a question and its answer are the only way to notice it.
 
-**It sounds like a radio.** The voice is cut to 300 to 3000 Hz and comes from the loudspeaker in the helmet. A short soft tone opens each turn and another closes it, 2525 and 2475 Hz, a quarter of a second each. The switches for the original channel and for silent machinery take the tones away. A caption appears in the same moment as its sound.
+**It sounds like a radio.** The voice is cut to 300 to 3000 Hz and comes from the loudspeaker in the helmet. A short soft tone opens each turn and another closes it, 1480 and 1320 Hz, a quarter of a second each. On the tapes Houston’s words open and close with tones of about 2520 and 2475 Hz, measured on the cuts of the walk. The companion’s are lower, so nobody takes it for Houston. The switches for the original channel and for silent machinery take the tones away. A caption appears in the same moment as its sound.
 
 **Typed words take the same way.** They stand there at once, and the page says once that they are under way. The answer appears after both ways, with one soft tone.
 

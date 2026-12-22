@@ -4,7 +4,9 @@
 import {createViews} from './views.js'
 import {createRadio,unfold} from './radio.js'
 import {createHelmet} from './sound.js'
-import {createMagazine,raise,square,ANGLE} from './magazine.js'
+import {createMagazine,raise,square,OWN} from './magazine.js'
+import {unpack,pack,angles,ID} from './postcard.js'
+import {packTrail} from './prints.js'
 import {createWords} from './words.js'
 import {createLabels,short} from './labels.js'
 import {createDrum} from './drum.js'
@@ -24,16 +26,26 @@ const NAMES={A:'Neil Armstrong',B:'Buzz Aldrin',H:'Houston',P:'President Nixon',
 // Nobody passed it on.
 const WISH=[401079,401240]
 const COUNT=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve']
-// The visitor's own lens, in the points of the museum's scans.
-const OWN={focal:612/Math.tan(ANGLE*Math.PI/360),centre:[612,612],width:1224,height:1224}
+// So many of the visitor's last steps go with a picture that they send.
+const STEPS=120
 
 export function createScenes({T,renderer,world,gait,eye,kit}){
   const {el,record,issue}=kit
   const words=createWords({el,plain:()=>el('unmarked').checked})
-  const views=createViews({T,renderer,parent:world.bare,matter:world.matter,ground:world.ground,poses,photo:kit.photo,quality:kit.quality,reduced:kit.reduced,say:(line)=>words.say({title:'Photograph',line},3),
+  // A photograph that somebody took out here and sent as a link: see postcard.js. It
+  // hangs where they stood, like one of the crew's.
+  const letter=unpack(kit.card,world.ground.height)
+  let sheet=null
+  const views=createViews({T,renderer,parent:world.bare,matter:world.matter,ground:world.ground,poses:letter?[...poses,letter]:poses,
+    async photo(id,signal){
+      if(id!==ID)return kit.photo(id,signal)
+      const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
+    },quality:kit.quality,reduced:kit.reduced,say:(line)=>words.say({title:'Photograph',line},3),
     onMatch(pose,first,entered){
-      const row=kit.title(pose.id)
       if(!entered)visit(pose.t)
+      if(pose.own)return void words.say({title:'A photograph for you',source:print(pose.t)+' mission time · taken by a visitor, in this reconstruction',
+        line:entered?'Somebody stood here and sent you this.'+(kit.guest?' The footprints that end at your feet are theirs.':''):'Your eye is where their camera was.'},3,9)
+      const row=kit.title(pose.id)
       words.say({title:pose.id.toUpperCase(),source:[row.note,pose.t&&print(pose.t)+' mission time','teal cast of the scan taken out'].filter(Boolean).join(' · '),line:row.label+(entered?'. You are standing where it was taken.':'. Your eye is where the lens was. Drag to draw the photograph across the ground.')},3,9)
       record('outside/match',pose.id);found.add(pose.id)
       tick('match',found.size)
@@ -46,12 +58,12 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       for(const p of places)found.add(p.pose.id)
       record('outside/ring',places[0].pose.id);tick('match',found.size)
     }})
-  const magazine=createMagazine({T,renderer,world,quality:kit.quality,storage:kit.storage,record})
+  const magazine=createMagazine({T,renderer,world,quality:kit.quality,storage:kit.storage,record,behind:kit.behind})
   const labels=createLabels({T,world,eye,words,record})
   const drum=createDrum({T,parent:world.bare,part:()=>world.part('seismometer'),ground:world.ground,reduced:kit.reduced})
   const seek=createSeek({T,parent:world.bare,film:world.film,reduced:kit.reduced})
   // What there is to do, on the cuff of the left glove. Nobody has to do it.
-  const list=createList({storage:kit.storage,of:{match:views.places.length},record}),cloth=createPage({T,list,keys:!kit.device?.coarse})
+  const crew=views.places.filter(p=>!p.pose.own),list=createList({storage:kit.storage,of:{match:crew.length},record}),cloth=createPage({T,list,keys:!kit.device?.coarse})
   const east=world.ground.craters?.find(c=>c.name==='Little West')
   const landfall=createLandfall({T,parent:world.bare,ground:world.ground,matter:world.matter,storage:kit.storage,guest:kit.landed})
   world.parts.push(landfall.part)
@@ -69,7 +81,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   // What was done since this page was opened. The cuff also remembers earlier
   // visits, and nobody should hear of those as if they were today's.
   const acts=new Set()
-  let longest=0,boots=0,early=0,far=null
+  let sent=false,longest=0,boots=0,early=0,far=null
   // What the visitor did out here, as ids and numbers. The farthest stone comes
   // with the distance that the same throw would have reached at home.
   const story=()=>({matched:[...found],hours:[...seenHours],labels:[...labels.seen],calls,pictures:magazine.shots.length,...list.story(),
@@ -123,17 +135,20 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     return {metres:Math.hypot(x,z),turn:Math.atan2(Math.sin(turn),Math.cos(turn))}
   }
   // The same for a thing by its name. Null while it is not there.
+  // The crater and the way home carry no label, but somebody may ask for them.
+  const unlabelled=new Map([['crater',east],['way-back',kit.gate&&{x:kit.gate[0],z:kit.gate[2]}]])
   function where(id){
     for(const p of world.parts)for(const s of p.spots??[])
       if(s.id===id&&!(s.from!==undefined&&clock<s.from||s.until!==undefined&&clock>=s.until))return toward(s)
-    return null
+    const s=unlabelled.get(id)
+    return s?toward(s):null
   }
   // What a voice at home can know and do. It is told ids from lists that both
   // sides have, never a sentence.
   const place={
     // Seconds for one way to the Earth.
     get way(){return (world.sky.now?.earth.km??385000)/LIGHT},
-    look:()=>({hour:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match?views.near?.pose.id??null:null,
+    look:()=>({hour:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
       metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
     where,
     // Turns the clock to one of the hours. False when there is none of that name.
@@ -204,13 +219,14 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     try{
       // A picture shows what is there, and not what is known.
       const how=world.regolith.uniforms.seenHow,dark=how.value;how.value=0
-      const job=magazine.take(eye);how.value=dark
+      const job=magazine.take(eye,{way:packTrail(world.prints.list.slice(-STEPS))});how.value=dark
       const shot=await job
       if(!shot)return
       tick('picture',magazine.shots.length)
       const alone=Math.round(witness.add({...shot,...OWN}))
-      const mate=nearest(views.places.map(p=>p.pose),shot),n=magazine.shots.length
+      const mate=nearest(crew.map(p=>p.pose),shot),n=magazine.shots.length
       words.say(at(mate?`Picture ${n} of 12. The crew stood ${mate.metres<1.5?'right here':mate.metres.toFixed(0)+' metres away'} for ${mate.pose.id.toUpperCase()}.${alone>4?` It shows ${alone} square metres of ground that none of theirs shows well.`:''}`:`Picture ${n} of 12.`,'Your camera'),3)
+      if(!sent){sent=true;words.say(at('The page behind Escape makes a link of it. Whoever opens that can walk into your picture.','Your camera'),1,9)}
     }catch{issue('The picture could not be taken.')}
     finally{busy=false}
   }
@@ -284,7 +300,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     update(dt,{here,open,active}){
       words.update(dt)
       helmet?.level(active?1:0,active?0:open);helmet?.update(dt,{speed:here?.speed??0,air:!!here?.air})
-      if(!active)return
+      if(!active){if(open>0)views.until(world.clock);return}
       // In Eagle there is nothing else to do.
       if(ride()?.update(dt)&&ride().on){goal=null;up=0;cuff=false;words.frame(0);set(ride().clock);witness.show(false);witness.update(9,clock);return}
       since+=dt;if(last)walked+=Math.hypot(here.x-last.x,here.z-last.z);last={x:here.x,z:here.z}
@@ -349,12 +365,30 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       else if(since>13&&hint<2){hint=2;words.say(at('Space jumps. Hold F to raise the camera. Q shows the list on your left cuff. Press / and ask the photographs a word.','Out here'),1,9)}
       else if(since>25&&hint<3){hint=3;if(!radio?.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
       else if(since>40&&walked>14&&hint<4){hint=4;words.say(at('Whatever throws no shadow was put here by the museum. The small pins mark places where a camera stood.','Out here'),1,9)}
+      else if(since>58&&letter&&hint===4&&!magazine.shots.length){hint=5;words.say(at('You can send one back. Raise the camera and take a picture. The page behind Escape makes a link of it.','A photograph for you'),1,9)}
     },
     // Nothing is left of what the visitor did out here, except their pictures.
     forget(){
-      list.clear();found.clear();seenHours.clear();labels.seen.clear();acts.clear()
+      list.clear();found.clear();seenHours.clear();labels.seen.clear();acts.clear();magazine.forget()
       shown=calls=longest=boots=early=0;far=null
     },
+    // The photograph from the link, made here. It takes one picture of the Moon at
+    // the second and from the place that the link names.
+    develop(){
+      if(!letter||sheet)return sheet&&{canvas:sheet,t:letter.t}
+      const now=world.clock,[x,y,z]=letter.position,[yaw,pitch]=angles(letter.quaternion),low=world.ground.height(x,z),lift=Math.max(0,y-low-1.66)
+      const camera=new T.PerspectiveCamera();camera.position.set(x,y,z);camera.quaternion.set(...letter.quaternion)
+      // Whoever took it stood in the Sun, camera in hand. Their shadow is on it too.
+      const here={x,y:low+lift,z,eye:y-low-lift,yaw,pitch,roll:0,vx:0,vz:0,speed:0,air:lift>.05,leap:false,inspecting:true}
+      world.time(letter.t)
+      try{
+        for(let i=0;i<3;i++)world.update(1/30,{camera,here,seen:true})
+        sheet=magazine.from(camera)
+      }finally{world.update(0,{camera,here:null});world.time(now)}
+      return {canvas:sheet,t:letter.t}
+    },
+    // One of the visitor's own pictures, for a link.
+    card(i){const s=magazine.shots[i];return s?.position?{photo:pack(s,world.ground.height),walk:s.way??''}:null},
     // Moves the finished eye: see views.js.
     hold:e=>views.hold(e),
     snapshot:()=>({clock,goal,done:list.done,cuff,near:views.near?.pose.id??null,match:views.match,pictures:magazine.shots.length,radio:radio?.heard?.id??null,covered:!!radio?.covered(clock),found:[...found],seen:witness.on&&{taken:witness.taken,of:witness.total,ready:witness.ready,share:witness.ready?+witness.share().toFixed(3):null},prompt:!el('act').hidden&&el('act').lastElementChild.textContent}),

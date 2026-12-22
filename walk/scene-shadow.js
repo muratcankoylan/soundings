@@ -17,6 +17,8 @@ const witnesses=[
   {code:'HR1.27',met:369847,desk:'CCATS TM',doubt:'shadow.panel'}
 ]
 const doors={descent:[[-1.9,-1.2],[-.2,-3.4],[0,-7.4]]}
+// Beside the easel with a photograph that came as a link: see letter.js.
+const easel={x:-1.95,z:-.25}
 export const inLight=({x,z})=>z<-.95&&z>-3.2&&Math.abs(x-lamp.x)<Math.min(1.12,.12+.44*(lamp.z-z))
 
 export function scene(kit){
@@ -87,7 +89,7 @@ export function scene(kit){
       opened=true
       to('waiting');clock=0
       agree=1
-      friend.go({x:-4.8,z:-2.3},{seconds:46})
+      friend.go(kit.outside?.letter?easel:{x:-4.8,z:-2.3},{seconds:46})
       friend.hold({radio:true})
       el('walkhelp').hidden=false
     },
@@ -102,7 +104,7 @@ export function scene(kit){
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
       if(phase==='waiting'){
-        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say('shadow.come',{hold:15})}
+        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(kit.outside?.letter?'shadow.letter':'shadow.come',{hold:15})}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
@@ -156,7 +158,7 @@ export function scene(kit){
       if(ahead==='papers')lines.push('shadow.second')
       return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>seen.size?way.hint():friend.line('shadow.come'),
+    hint:()=>kit.outside?.letter&&!kit.outside.trips?friend.line('shadow.letter'):seen.size?way.hint():friend.line('shadow.come'),
     snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){

@@ -2,7 +2,7 @@
 // window stays on the ground, closed if the legs held and broken if they did not. A
 // rod in its middle can be seen from afar. All of it belongs to the museum, so it
 // throws no shadow.
-import {clamp} from './frame.js'
+import {clamp,ours} from './frame.js'
 import {FEET} from './landing.js'
 
 const STORE='soundings.landing',RADIUS=4.9,HIGH=1.1
@@ -46,7 +46,7 @@ export function createLandfall({T,parent,ground,matter,storage=null,guest=''}){
   function put(r,mine){
     const y=ground.height(r.x,r.z),group=new T.Group(),pole=[new T.Mesh(rod,bronze),new T.Mesh(knob,paint)]
     for(const o of pole)o.position.set(r.x,y,r.z)
-    group.name=mine?'Where the visitor landed':'Where somebody else landed';group.add(ring(r),...pole);parent.add(group)
+    group.name=mine?'Where the visitor landed':'Where somebody else landed';group.add(ring(r),...pole);parent.add(ours(group))
     marks.push({r,mine,group,spot:{id:mine?'landed':'guest-landed',x:r.x,y:y+.4,z:r.z,r:1.4,name:mine?'Where you landed':'Where somebody landed',line:line(r,mine),
       source:'Calculated by the museum from the flight with the stick',kind:'reconstructed'}})
   }

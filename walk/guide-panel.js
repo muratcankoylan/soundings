@@ -82,7 +82,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   // A subject they typed stays here. The voice only learns that they searched.
   const compared=['team','related','image','title','next','overlap']
   const currentView=()=>{
-    if(place)return moon?.view()??{room:base,frames:[],focus:null,kind:null,cue:null,revision:0,outside:{}}
+    if(place)return moon?.view()??{room:base,frames:[],focus:null,kind:null,cue:null,revision:0,outside:glance()}
     const {asking,...view}=tour.view(),open=waiting()
     return {...view,kind:view.kind&&!compared.includes(view.kind)?'search':view.kind,reduced:!!reduced(),...(open?{asking:open}:{}),
       ...(floor.snapshot().owner==='archive'?{tape:true}:floor.sounding?{sounding:true}:{})}
@@ -116,31 +116,40 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   // written while the voice talked gets its time to be read.
   function written(){if(friend&&(!friend.asking||!friend.write(friend.asking.id)))friend.write()}
   const hear=(text,asked)=>waiting()===asked?friend.hear(text,true):null
-  // To somebody outside, the words of the friend come with their sound.
-  const spoken=(text,who)=>{if(who==='you'||!floor.carry?.(text))caption(text,who)}
+  // To somebody outside, the words of the friend come with their sound. Until the
+  // radio is there, neither comes.
+  const spoken=(text,who)=>{if(who==='you'||!floor.carry?.(text)&&(moon||!place||!text))caption(text,who)}
 
   // ----- The visitor is on the Moon, and the friend at home has only a radio -----
 
   const noRadio='My radio didn’t load, so I can’t hear you out there. The photograph beside Eagle still brings you home.'
-  let place=null,moon=null,files=null
+  // 'lost' after a failure, and 'rang' when they called from out there.
+  let place=null,moon=null,files=null,lost=false,rang=false
+  const glance=()=>{try{return place.look()}catch{return {}}}
   // Its files come with the first step outside, or a little before. Whoever
-  // never goes there never pays for them.
-  function fetchMoon(){
-    return files??=radioFiles().then(({abroad})=>{
+  // never goes there never pays for them. If they fail, no frame asks again,
+  // only somebody who goes out, calls or types ('again').
+  function fetchMoon(again=false){
+    if(lost&&!again)return
+    lost=false
+    files??=radioFiles().then(({abroad})=>{
       moon=abroad({floor,ctx,say,caption,record,plain,reduced,link:()=>live,home:door?.home&&(()=>door.home()),company:()=>!!friend?.with,
         touch:()=>!!window.matchMedia?.('(pointer: coarse)').matches})
-      if(place&&floor.active)moon.open(place,true)
+      if(place&&floor.active)moon.open(place,rang)
     }).catch(()=>{
-      files=null
-      if(place&&floor.active)say(noRadio)
+      moon=files=null;lost=true
+      if(!place||!floor.active)return
+      // A voice without its way, over the tapes out there, is no radio.
+      live?.close()
+      say(noRadio)
     })
   }
   // May be told in every frame. The same place again changes nothing.
   function abroad(next=null){
-    if(next&&!moon)void fetchMoon()
     if(next===place)return
     const was=place
-    place=next
+    place=next;rang=false
+    if(place&&!moon)fetchMoon(true)
     menu(false);switcher.hidden=radioButton.hidden=!!place
     if(!floor.active)return
     if(place){
@@ -150,7 +159,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       draw(null);showPoint(null);vision.draw(null);caption('','you')
       if(moon)moon.open(place)
       else say('One moment. I’m switching on my radio.')
-    }else moon?.back()
+    }else if(moon)moon.back()
+    // The companion beside the lamp greets as well: see scene-door.js.
+    else say(friend?.with?'':'You’re home again.')
     live?.observe()
   }
   function updateMode(){
@@ -185,8 +196,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.enter(mode)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
     document.body.classList.add('escorted')
+    rang=true
     if(moon)moon.open(place,true)
-    else{say('One moment. I’m switching on my radio.');void fetchMoon()}
+    else{say('One moment. I’m switching on my radio.');fetchMoon(true)}
     query.focus({preventScroll:true})
   }
   function end(){
@@ -227,7 +239,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     live?.cancel();floor.hush()
     if(place){
       query.value='';focus()
-      if(!moon)return say(files?'My radio is still warming up. Ask me again in a moment.':noRadio)
+      if(!moon){
+        say(files?'My radio is still warming up. Ask me again in a moment.':noRadio)
+        rang=true
+        return fetchMoon(true)
+      }
       const action=moon.ask(text)
       if(action==='end_visit')end()
       else live?.did(action)
@@ -325,7 +341,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   function update(){
     const r=route.snapshot(),s=floor.snapshot()
     if(place){
-      moon?.update()
+      // Until there is a radio the voice would be heard here, and at once.
+      if(moon)moon.update()
+      else floor.hush()
       // An answer can bring somebody home. The next frame shows the room.
       if(!place)return
       const prompt=moon?.prompt??'What am I looking at?'
@@ -334,7 +352,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       el('bearing').hidden=true
       return voiceButton(s)
     }
-    if(door?.ready&&!moon)void fetchMoon()
+    if(door?.ready&&!moon)fetchMoon()
     if(s.active&&switcher.disabled!==!!reduced())updateMode()
     if(!radio.hidden){
       write(roomSound,s.background?'Room radio on':'Room radio off')

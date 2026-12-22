@@ -13,13 +13,14 @@
 // Two heaters of 15 watts, plutonium-238: https://science.nasa.gov/?p=306180.
 import {panel,sheet,folds} from './shapes.js'
 import {parse,clamp,smooth,dice} from './frame.js'
-import {SOLID,coat,paint,heap,lay,borrow,strip,stout} from './tools.js'
+import {TURNED,SOLID,coat,paint,heap,lay,borrow,strip,stout} from './tools.js'
 
-// Metres east and south of the lander's middle. The orbiter saw it at x .3,
-// z 28.5, and the photographs of the walk say x .05, z 28.15. The 16.8 m of the
-// 1969 report fits neither.
+// Metres east and south of the lander's middle. Five photographs that also show the
+// lander say x -.03, z 28.29 from true north, and the orbiter saw it at x .3, z 28.5.
+// Here both are turned with the lander, see TURNED in tools.js. The 16.8 m of the 1969
+// report fits neither.
 // https://lroc.im-ldi.com/data/support/downloads/2016_LROC_Coordinates_of_Human_Features.pdf
-export const PLACE={x:.2,z:28.3,error:.5}
+export const PLACE={x:-.82,z:28.28,error:.3}
 // Mission time, as heard on the radio and seen from frame to frame.
 export const TIMES={
   down:parse('111:00:00'), // still carried in 5945, at 110:59:28, error 20 s
@@ -31,7 +32,7 @@ const TAPE=[.44,.06,.04]
 // Film that was crumpled small, as AS11-40-5953 shows it: how bright it is at the
 // corners of a net on each piece, from black over dark red to bright copper. The
 // numbers are thousandths of a white sheet in the Sun.
-const TONES=[[4,1,1],[14,2,1],[24,4,3],[18,8,6],[36,8,6],[54,16,12],[63,28,21],[88,44,34],[114,62,47],[140,86,63]].map(c=>c.map(v=>-v/1e3))
+const TONES=[[4,1,1],[14,2,1],[24,4,3],[18,8,6],[36,8,6],[54,16,12],[63,28,21],[88,44,30],[114,59,37],[142,83,49]].map(c=>c.map(v=>-v/1e3))
 const FILM={
   skirt:'11111 01211 12695 46840 55620 25410 13512 14121 11331 54111',
   corner:'13152000003 03620001030 00430001433 00000002237 00000001136 42120511326 20010422453 22254254453 12254414110 12511115600 21111667503 21114442614 44131001638',
@@ -44,7 +45,8 @@ export function create(kit){
   const {T,ground,standing,sun,quality,reduced}=kit,fine=quality!=='low'
   const n=(low,medium,high)=>quality==='high'?high:quality==='medium'?medium:low
   const {x:X,z:Z}=PLACE,floor=[[0,0],[.24,.28],[-.24,.28],[.24,-.22],[-.24,-.22]].reduce((s,[x,z])=>s+ground.height(X+x,Z+z)/5,0)-.012
-  const group=new T.Group();group.name='seismometer';group.position.set(X,floor,Z);group.visible=false;standing.add(group)
+  const group=new T.Group();group.name='seismometer';group.position.set(X,floor,Z);group.rotation.y=TURNED;group.visible=false;standing.add(group)
+  const at=(x,z)=>[X+x*Math.cos(TURNED)+z*Math.sin(TURNED),Z-x*Math.sin(TURNED)+z*Math.cos(TURNED)]
 
   const loan=borrow(T),{film,holes}=loan
   // One mirror tile of the base, with the pale seam round it.
@@ -62,9 +64,9 @@ export function create(kit){
   // Both wings as the mirrors see them: x and y of the foot, then of the top.
   const WING=[[-.850,.110,-.680,.385],[1.016,.0805,.862,.364]],ARM=[-.202,.150],open={value:new T.Vector2()}
   const near={
-    floor,dust:.62,top:.20,deck:[X+.025,floor+TOP,Z-.0545],half:[.277,.3455],drum:[X+.0385,Z+.005,R,floor+low.y,floor+high.y],open,ends:[Z-1.02,Z+.89],
+    floor,dust:.62,top:.20,deck:[at(.025,0)[0],floor+TOP,at(0,-.0545)[1]],half:[.277,.3455],drum:[X+.0385,Z+.005,R,floor+low.y,floor+high.y],open,ends:[Z-1.02,Z+.89],
     wings:WING.map(([a,b,c,d])=>[X+a,floor+b,X+c,floor+d]),// The two white channels in the south.
-    bars:[[-.161,.200,.282,-.161,.154,.607],[.329,.200,.285,.361,.154,.608]].map(([a,b,c,d,e,f])=>[X+a,floor+b,Z+c,X+d,floor+e,Z+f,.032])
+    bars:[[-.161,.200,.282,-.161,.154,.607],[.329,.200,.285,.361,.154,.608]].map(([a,b,c,d,e,f])=>{const [p,q]=at(a,c),[r,s]=at(d,f);return [p,floor+b,q,r,floor+e,s,.032]})
   }
   const painted=coat(kit,near,{vertexColors:true,roughness:.6,map:holes,alphaTest:.5})
   // Every triangle a little lighter or darker, as in film that was crumpled small.
@@ -281,8 +283,9 @@ export function create(kit){
     for(let k=0;k<3;k++)for(const [r,a] of [[.139,-.063],[.139,.063],[.042,1.0472]]){const b=.803+k*2.0944+a;s[k||a+.063?'lineTo':'moveTo'](r*Math.sin(b),r*Math.cos(b))}
     const plate=(deep,up,c)=>white(new T.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false}).rotateX(-Math.PI/2).translate(mx,y+up,mz),c)
     plate(.0050,.0004,BLACK);plate(.0008,.0054,STAR)
-    // The arm in the north-east shines: it mirrors the white joint of the aerial.
-    if(fine){const b=.803,at=(l,w)=>[mx+l*Math.sin(b)+w*Math.cos(b),y+.0066,mz-l*Math.cos(b)+w*Math.sin(b)];white(skin((u,v)=>at(.046+.090*v,(u-.5)*(.040-.026*v)),1,3,(u,v)=>v<.2?STAR:[.42,.45,.51]),null)}
+    // The arm in the north-east shines: it mirrors the white joint of the aerial. The
+    // western one is the darkest.
+    if(fine)for(const [b,c] of [[.803,[.42,.45,.51]],[4.992,[.082,.106,.154]]]){const at=(l,w)=>[mx+l*Math.sin(b)+w*Math.cos(b),y+.0066,mz-l*Math.cos(b)+w*Math.sin(b)];white(skin((u,v)=>at(.046+.090*v,(u-.5)*(.040-.026*v)),1,3,(u,v)=>v<.2?STAR:c),null)}
     // The cup of the level is as wide as a thumbnail.
     rod([.045,y+.006,.010],[.045,y+.0135,.010],.0084,{sides:n(6,14,24),end:.0078},[.74,.70,.60]);rod([.045,y+.0130,.010],[.045,y+.0139,.010],.0064,{sides:n(6,12,20)},[.20,.17,.075])
     mball(.0425,y+.0152,.0065,.0019,SILVER);if(fine)ball(.0545,y+.0110,.0125,.0030,WHITE)
@@ -511,17 +514,17 @@ export function create(kit){
     c.restore()
   }
 
-  const at=(x,z)=>[X+x,Z+z],body={x:X+.03,z:Z,r:.27,top:.68},solids={
+  const body={x:X+.03,z:Z,r:.27,top:.68},solids={
     west:{from:at(-.77,-1.0),to:at(-.77,.86),r:.11,top:.42},east:{from:at(.95,-.95),to:at(.95,.88),r:.11,top:.42},
     tube:{x:X+.09,z:Z-.40,r:.13,top:1.16}
   },solid=[]
-  const spot=(id,x,y,z,r,name,line,source,kind,from=TIMES.down)=>({id,x:X+x,y:floor+y,z:Z+z,r,name,line,source,kind,from})
+  const spot=(id,x,y,z,r,name,line,source,kind,from=TIMES.down)=>({id,x:at(x,z)[0],y:floor+y,z:at(x,z)[1],r,name,line,source,kind,from})
   const HAND='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11EASEPHandbkCrew.pdf',SAID='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.clsout.html'
   const spots=[
     spot('seismometer',.04,.36,0,.32,'The seismometer','Four sensors in this drum could feel a footstep, and for three weeks they listened to the Moon.','AS11-40-5946 to 5953. Footsteps and backpacks on the record: https://ga.gov.au/news/news-archive/seismic-recording-marks-first-moon-walk','photographed'),
     spot('seismometer-level',.045,.515,.010,.09,'The ball that would not settle','To level the drum the crew had to bring a small ball to rest in a cup, and it kept rolling away from the middle.','The radio from 111:02 to 111:05: '+SAID+'. A small round thing shows on the lid in AS11-40-5953. That it is the cup is our reading, and its inside is reconstructed.','reconstructed'),
     spot('seismometer-wings',.94,.24,0,.55,'The eastern wing','The other wing opened by itself, and this one had to be freed by hand. The six panels gave 30 to 46 watts, and only by day.','The radio at 111:06:34 speaks of the right and the left hand: '+SAID+'. In AS11-40-5947 only the western wing is open, and it is to the right of the man who speaks. Power: '+HAND,'photographed',TIMES.east),
-    spot('seismometer-aerial',-.03,1.10,-.34,.22,'The aerial','This tube sent every tremor to the Earth, and it still points there.','Measured on AS11-40-5948 to 5953: it points to 263 degrees and 67 up. The mean Earth is at 268 and 66.','measured'),
+    spot('seismometer-aerial',-.03,1.10,-.34,.22,'The aerial','This tube sent every tremor to the Earth, and it still points there.','Measured on AS11-40-5948 to 5953: it points to 263 degrees from true north and 67 up. The mean Earth is at 268 and 66.','measured'),
     spot('seismometer-heaters',-.062,.25,-.234,.12,'Two heaters','Two heaters of 15 watts, fed by plutonium, were there to bring it through a night of two weeks.','Power: https://science.nasa.gov/?p=306180. Size, 7.6 cm: https://apolloexplorer.co.uk/books/SP-4205/app-d.html. Two round cans show behind the drum in AS11-40-5948, 5951 and 5953. That they are the heaters is our reading.','reconstructed'),
     spot('seismometer-needle',.04,.30,.12,.2,'Your own footsteps','Jump, and watch it arrive: the ground carries your landing here and goes on ringing, because hardly anything damps it.','Calculated, not recorded: a push that travels at 104 m/s, https://ntrs.nasa.gov/citations/19760018052, and rings between .07 and 1 hertz.','reconstructed')
   ]

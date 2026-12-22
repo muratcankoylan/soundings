@@ -1,0 +1,43 @@
+// A visitor's own photograph as a link. The ground, the light and everything that
+// stands here are worked out from the same numbers on every computer. So the picture
+// itself need not travel. Twenty letters say where the camera stood, which way it
+// looked and at which second. Whoever opens the link has the photograph made on
+// their own machine, and can walk into it.
+import {clamp,LANDING,LIFTOFF} from './frame.js'
+import {OWN} from './magazine.js'
+
+export const ID='for-you'
+const SINCE=360000 // 100:00:00, before Eagle came down
+const FAR=300,quarter=Math.PI/2
+// Heading, tilt and roll of a camera that looks along -z. First it turns, then it tilts.
+export function angles([x,y,z,w]){
+  const down=clamp(2*(y*z-w*x),-1,1),tilt=-Math.asin(down)
+  if(Math.abs(down)>.9999995)return [Math.atan2(-2*(x*z-w*y),1-2*(y*y+z*z)),tilt,0]
+  return [Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)),tilt,Math.atan2(2*(x*y+w*z),1-2*(x*x+z*z))]
+}
+export function turned(yaw,tilt,roll){
+  const [a,b,c]=[tilt,yaw,roll].map(v=>[Math.sin(v/2),Math.cos(v/2)])
+  return [a[0]*b[1]*c[1]+a[1]*b[0]*c[0],a[1]*b[0]*c[1]-a[0]*b[1]*c[0],a[1]*b[1]*c[0]-a[0]*b[0]*c[1],a[1]*b[1]*c[1]+a[0]*b[0]*c[0]]
+}
+// Fifteen bytes: tenths of a second, centimetres east and south, millimetres over
+// the ground, and three angles. A later museum may know the ground better, and the
+// camera still stands on it.
+export function pack({clock,position:[x,y,z],quaternion},ground){
+  const view=new DataView(new ArrayBuffer(15)),[yaw,tilt,roll]=angles(quaternion)
+  const t=clamp(Math.round((clock-SINCE)*10),0,0xffffff),whole=(v,most)=>clamp(Math.round(v),-most,most)
+  view.setUint8(0,t>>16);view.setUint16(1,t&0xffff)
+  view.setInt16(3,whole(x*100,32767));view.setInt16(5,whole(z*100,32767))
+  view.setUint16(7,clamp(Math.round((y-ground(x,z))*1000),0,65535))
+  view.setInt16(9,whole(yaw/Math.PI*32767,32767));view.setInt16(11,whole(tilt/quarter*32767,32767));view.setInt16(13,whole(roll/Math.PI*32767,32767))
+  return btoa(String.fromCharCode(...new Uint8Array(view.buffer))).replace(/\+/g,'-').replace(/\//g,'_')
+}
+// Where that camera stood, like one of the crew's in poses.js. Null for anything
+// that is not twenty such letters.
+export function unpack(text,ground){
+  if(!/^[\w-]{20}$/.test(text??''))return null
+  const raw=atob(text.replace(/-/g,'+').replace(/_/g,'/')),view=new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
+  const x=clamp(view.getInt16(3)/100,-FAR,FAR),z=clamp(view.getInt16(5)/100,-FAR,FAR)
+  const t=clamp(SINCE+(view.getUint8(0)<<16|view.getUint16(1))/10,LANDING+60,LIFTOFF+3600)
+  return {id:ID,own:true,name:'FOR YOU',t,position:[x,ground(x,z)+clamp(view.getUint16(7)/1000,.3,5),z],
+    quaternion:turned(view.getInt16(9)/32767*Math.PI,view.getInt16(11)/32767*quarter,view.getInt16(13)/32767*Math.PI),...OWN}
+}

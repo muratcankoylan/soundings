@@ -1,7 +1,7 @@
 // A strip of chart paper beside the seismometer. It draws what the instrument
 // feels of the visitor, the way pens in Houston drew the crew. It belongs to the
 // museum: it throws no shadow, and only somebody who comes close brings it up.
-import {clamp,smooth} from './frame.js'
+import {clamp,smooth,ours} from './frame.js'
 
 const NEAR=15,WIDE=1.3,HIGH=.52,W=1040,H=416,EVERY=.09 // metres, pixels, seconds
 
@@ -31,7 +31,7 @@ export function createDrum({T,parent,part,ground,reduced=()=>false}){
   const pen=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter
   const sheet=new T.Mesh(new T.PlaneGeometry(WIDE,HIGH).translate(0,HIGH/2,0),new T.MeshBasicMaterial({map:texture,color:new T.Color(.62,.62,.62),side:T.DoubleSide,toneMapped:false}))
-  sheet.name='Chart paper';sheet.visible=false;parent.add(sheet)
+  sheet.name='Chart paper';sheet.visible=false;parent.add(ours(sheet))
   let up=0,wait=0,time=0
   return {
     sheet,get up(){return up},

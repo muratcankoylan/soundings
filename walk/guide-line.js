@@ -16,8 +16,10 @@ const SETTLE=.4    // after a tape, before the friend goes on
 const AHEAD=.1     // tones are handed to the audio clock this early
 const LATE=8       // words that a tape held back may get so old, then they are dropped
 const LONGEST=12   // seconds that the delay can hold
-// The tones that opened and closed the line to the spacecraft.
-export const TONES={open:2525,close:2475,seconds:.25}
+// On the tapes of the walk a tone of about 2520 Hz opens the words of Houston
+// and one of about 2475 Hz closes them. Nobody should take the friend for
+// Houston, so this line has two of its own, and they are lower.
+export const TONES={open:1480,close:1320,seconds:.25}
 
 // When each word arrives. Only seconds go in and out, so that a test can turn
 // the clock. 'tape' says that an original recording is speaking out there.
@@ -131,8 +133,12 @@ export function createLine({ctx,place,plain=()=>false,caption=()=>{}}){
     o.onended=()=>{o.disconnect();g.disconnect();bells.delete(bell)}
     o.start(at);o.stop(end+.01);bells.add(bell)
   }
-  // Breath makes way for a friend, as it does for a tape.
-  function lower(on){if(on!==low&&!place.tape){low=on;place.bus?.active?.(on)}}
+  // Breath makes way for a friend, as it does for a tape. While a tape runs, its
+  // player has the breath, and lets it go at the end.
+  function lower(on){
+    if(place.tape){low=false;return}
+    if(on!==low){low=on;place.bus?.active?.(on)}
+  }
   return {
     input:delay,
     get tape(){return !!place.tape},get behind(){return plan.behind},
@@ -161,6 +167,7 @@ export function createLine({ctx,place,plain=()=>false,caption=()=>{}}){
       const rest=plan.rest(),t=ctx.currentTime
       lower(false);closed=true
       ramp(ear.gain,0,t,seconds)
+      for(const mute of bells)mute()
       const end=setTimeout(()=>{out.disconnect();delay.disconnect()},seconds*1000+150)
       end.unref?.()
       return rest

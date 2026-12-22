@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {portrait,poses,sheet,hung,azimuth,REACH} from '../walk/moon/poses.js'
+import {LANDING,HATCH,INSIDE} from '../walk/moon/frame.js'
 
 const lens=pose=>{
   // A camera with the photograph's own angles: x right and y down in pixels.
@@ -20,10 +21,15 @@ test('from the place of the lens a hung photograph covers exactly what it shows'
 })
 test('every pose is a real camera on this ground',()=>{
   assert.equal(new Set(poses.map(p=>p.id)).size,poses.length)
+  // One roll of film: a higher number was taken later.
+  for(const [i,p] of poses.entries())if(i)assert.ok(p.id>poses[i-1].id&&p.t>poses[i-1].t,p.id)
   for(const p of [portrait,...poses]){
     assert.match(p.id,/^as11-40-5[89]\d\d$/)
     assert.ok(Math.abs(Math.hypot(...p.quaternion)-1)<1e-4,p.id+' turn')
-    assert.ok(Math.hypot(p.position[0],p.position[2])<90&&p.position[1]>.7&&p.position[1]<2.3,p.id+' '+p.position)
+    // In somebody's hands on the ground, or before the walk at Eagle's window.
+    const [low,high]=p.t<HATCH?[4.4,6]:[.7,2.3]
+    assert.ok(Math.hypot(p.position[0],p.position[2])<90&&p.position[1]>low&&p.position[1]<high,p.id+' '+p.position)
+    assert.ok(p.t>LANDING&&p.t<INSIDE,p.id+' '+p.t);assert.ok(p.t<HATCH||/^[AB]$/.test(p.by),p.id+' '+p.by)
     const a=azimuth(p),f=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(...p.quaternion))
     assert.ok(Math.abs(((Math.atan2(f.x,-f.z)*180/Math.PI-a)%360+540)%360-180)<1e-6,p.id+' bearing')
   }

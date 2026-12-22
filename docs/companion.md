@@ -125,6 +125,8 @@ The large photograph in Shadow is also a door, and you walk through it onto [Tra
 
 **A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers.
 
+Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon).
+
 The page fills in the seconds, metres and kilometres. The voice gets only the id and says the reviewed text, so a line has to be true without its numbers. The Moon is not loaded with the museum, so its hours are written down here once more. [The tests](../tests/friend-outside.test.js) compare them with `walk/moon/`, and check every line at every quarter of a minute in which it can be said.
 
 **Home again.** The order is fixed, so that each part has room:

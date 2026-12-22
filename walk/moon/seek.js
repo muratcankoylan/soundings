@@ -2,7 +2,7 @@
 // they do in their own room. The ones that were taken out here answer from where
 // their camera stood: a small print comes up over the pin, and the answers spread
 // over the plain. A sure one stands still. A doubtful one trembles.
-import {clamp,smooth} from './frame.js'
+import {clamp,smooth,ours} from './frame.js'
 
 export const MOST=8,MAYBE=.25,FEELS=5
 // The answers that will be shown, surest first. A feeling is only ever a matter of
@@ -42,7 +42,7 @@ export function createSeek({T,parent,film,reduced=()=>false}){
       gl_FragColor=vec4(x/(exposure*key*exp2(-.5*(clamp(seen,-5.4,-3.2)+seen))),.4);
     }`})
   const mesh=new T.Mesh(shape,material);mesh.name='Prints that answer';mesh.frustumCulled=false;mesh.visible=false
-  parent.add(mesh)
+  parent.add(ours(mesh))
   let shown=[],time=0,gone=0
   const V=(o,x,y,z)=>{position.array[o]=x;position.array[o+1]=y;position.array[o+2]=z}
   return {

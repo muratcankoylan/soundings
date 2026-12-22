@@ -53,6 +53,10 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #guide.way #trail{display:none}
 #evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
 #pause .figures a{color:#acdcca;text-underline-offset:3px}
+#shots div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+#shots button{padding:0;border:0;background:none;line-height:0;cursor:pointer;outline:1px solid #72644f}
+#shots button:is(:hover,:focus-visible){outline:2px solid #ffcf8e}
+#shots img{display:block;width:100%;aspect-ratio:1}
 #pause .score{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 12px;border-block:1px solid #c8b68847;padding:6px 0}
 #pause .score small{color:#ddd0bd}
 #evidence a{color:#acdcca}
@@ -227,7 +231,32 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 }
 @media(max-width:470px){#guide-radio small{display:none}#guide-ask{gap:2px}#guide-ask input{flex:1}}
 /* On the other side of the photograph none of the room's own signs are left. */
-.outside :is(#guide-open,#invite,#named,#friend,#guide-pin,#walkhelp){display:none}
+.outside :is(#invite,#named,#friend,#guide-pin,#walkhelp){display:none}
+/* The guide is a call home. Its button hangs under the clock. On a narrow window
+   the clock needs the whole row, and a hand that holds the upper left corner wants
+   to pause, so there it stands at the lower right. The key's act, the small notes
+   and the spoken words stand above the panel, however high that is: guide-panel.js
+   tells its height. */
+.outside #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 60px);background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
+.outside.escorted{--over:calc(max(18px,env(safe-area-inset-bottom)) + var(--call,178px) + 18px)}
+.outside.escorted :is(#act,#aside){bottom:var(--over)}
+.outside.escorted:has(#consent:not([hidden])) :is(#act,#aside){display:none}
+@media(max-width:999px) and (min-height:561px){.outside.escorted #friend{bottom:calc(var(--over) + 104px)}}
+@media(max-width:700px){
+  .outside #guide-open{top:auto;bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 56px)}
+  .outside #aside{max-width:calc(96vw - 130px)}
+  .outside.escorted #aside{bottom:calc(var(--over) + 62px)}
+}
+/* A telephone on its side: the two lines above the panel share one row, and the
+   place at the top belongs to whoever speaks. */
+@media(max-width:999px) and (max-height:480px){
+  .outside.escorted #dispatch{top:max(22px,env(safe-area-inset-top));max-width:min(430px,calc(96vw - 318px))}
+  .outside.escorted #act{left:auto;right:max(20px,env(safe-area-inset-right));transform:none}
+  .outside.escorted #aside{bottom:var(--over);max-width:calc(96vw - 340px)}
+  .outside.escorted:has(:is(#consent,#friend-voice):not([hidden])) #dispatch{visibility:hidden}
+}
+/* The page that asks for consent fills a small window. */
+@media(max-width:400px),(max-height:400px){.outside.escorted:has(#consent:not([hidden])) :is(#hours,#dispatch){visibility:hidden}}
 .opening :is(#friend,#walkhelp){opacity:0!important;transition:opacity .4s}
 #shutter{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
 #shutter.closed{opacity:1;transition-duration:.08s}
@@ -248,7 +277,7 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 @media(any-pointer:coarse){#act kbd{display:none}#hours kbd{font-size:20px}}
 /* The sky out there is black and empty, so words stand in it without a box.
    Over the ground the same black is a soft patch behind them. */
-.outside #dispatch{top:max(22px,env(safe-area-inset-top));bottom:auto;left:max(28px,env(safe-area-inset-left));max-width:min(430px,calc(96vw - 262px));padding:2px 4px;border:0;background:#0000008f;box-shadow:0 0 20px 14px #0000008f}
+.outside #dispatch{top:max(22px,env(safe-area-inset-top));bottom:auto;left:max(28px,env(safe-area-inset-left));max-width:min(430px,calc(96vw - 318px));padding:2px 4px;border:0;background:#0000008f;box-shadow:0 0 20px 14px #0000008f}
 .outside #dispatch #line{font-size:17px;line-height:1.4}
 #aside{position:fixed;z-index:4;left:max(28px,env(safe-area-inset-left));bottom:max(7vh,env(safe-area-inset-bottom));max-width:min(330px,34vw);margin:0;padding:2px 4px;color:#e9dcc4;font:15px/1.4 Georgia,serif;font-variant-numeric:tabular-nums;background:#0000008f;box-shadow:0 0 16px 10px #0000008f;pointer-events:none}
 @media(max-width:700px){#aside{left:max(20px,env(safe-area-inset-left));bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 62px);max-width:84vw}}

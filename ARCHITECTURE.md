@@ -154,6 +154,8 @@ A visitor can ask what’s on their right while photographs are still loading. T
 
 At the start of a visit the server includes the validated opening view in Live’s initial context. When a print holds your attention, [the browser](walk/guide-sight.js) looks up the first image and title results, the next exposure and any measured overlap in [the same atlas](walk/guide-atlas.js) as the chart. The server checks the source and frame formats, then sends the facts through the silent context channel. This lookup makes no additional model request and leaves the camera alone. While a comparison is open its source stays fixed.
 
+On the Moon the guide has no route, no prints and no recordings of its own. [guide-abroad.js](walk/guide-abroad.js) answers from [one closed list](walk/guide-outside.js), and [guide-line.js](walk/guide-line.js) holds the voice and its captions for as long as light needs there and back. These files are fetched when somebody goes outside. [What becomes of words in the air](docs/voice-guide.md#while-you-are-on-the-moon).
+
 A request to see the first steps illustrates how retrieval works. The [catalogue](walk/guide-catalog.js) runs three searches within reviewed groups of Magazine 40 exposures. The first ranked result for each supplies a different piece of evidence. Frame 5866 shows the ladder, 5878 a footprint and 5880 a boot. For other subjects, Astra can propose up to three catalogue words. [The search](walk/guide-search.js) checks support for every concept and uses the gallery’s precomputed scores and visual neighbours to rank eligible prints. A request for a room takes a separate path through the navigator.
 
 ### Walking beside someone

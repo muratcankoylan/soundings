@@ -6,6 +6,8 @@ import {print,clamp} from './frame.js'
 const PLATE=53,LENS=61.1 // millimetres, Hasselblad data camera with the Biogon 60
 export const ANGLE=2*Math.atan(PLATE/2/LENS)*180/Math.PI
 export const MOST=12
+// The same lens in the points of the museum's scans.
+export const OWN={focal:612*LENS/(PLATE/2),centre:[612,612],width:1224,height:1224}
 const STORE='soundings.magazine'
 // How much of the picture's height the square takes while the camera is up.
 const FILL=.9
@@ -15,7 +17,8 @@ export const raise=(fov,aspect)=>clamp(Math.tan(fov*Math.PI/360)*Math.min(1,aspe
 // Side of that square in a picture 'height' pixels high.
 export const square=(camera,height)=>height*Math.tan(ANGLE*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)*camera.zoom
 
-export function createMagazine({T,renderer,world,quality='high',storage=null,record=()=>{}}){
+// 'behind' draws what a frame out there opens onto, before the Moon goes round it.
+export function createMagazine({T,renderer,world,quality='high',storage=null,record=()=>{},behind=()=>false}){
   const side=quality==='low'?640:960
   const target=new T.WebGLRenderTarget(side,side,{colorSpace:T.SRGBColorSpace,depthBuffer:false,generateMipmaps:false})
   const lens=new T.PerspectiveCamera(ANGLE,1,.06,9000),pixels=new Uint8Array(side*side*4)
@@ -25,29 +28,40 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
     // The oldest gives way when the browser has no more room.
     for(let i=0;i<=shots.length;i++)try{storage?.setItem(STORE,JSON.stringify(shots.slice(i)));return}catch{}
   }
-  async function develop(shot){
+  // The picture is what the eye has in the square, at the exposure of the eye, but
+  // without the museum's pins and rings. A camera that nobody looks through finds
+  // its own exposure.
+  function expose(from,settle){
+    lens.position.copy(from.position);lens.quaternion.copy(from.quaternion);lens.updateMatrixWorld()
+    const crosses=world.film.uniforms.crosses,before=crosses.value
+    crosses.value=1
+    try{
+      const hole=behind(lens,target)
+      world.render(lens,target,{seconds:0,settle,hole})
+      renderer.readRenderTargetPixels(target,0,0,side,side,pixels)
+    }finally{crosses.value=before;renderer.setRenderTarget(null)}
+  }
+  function sheet(){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=side
     const pen=canvas.getContext('2d'),data=pen.createImageData(side,side),row=side*4
     for(let y=0;y<side;y++)data.data.set(pixels.subarray((side-1-y)*row,(side-y)*row),y*row)
     for(let i=3;i<data.data.length;i+=4)data.data[i]=255
     pen.putImageData(data,0,0)
+    return canvas
+  }
+  async function develop(shot){
+    const canvas=sheet()
     shot.image=await new Promise(done=>setTimeout(()=>done(canvas.toDataURL('image/jpeg',.82))))
   }
   return {
     get shots(){return shots},get left(){return MOST-shots.length-waiting},
-    // The picture is what the eye has in the square, at the exposure of the eye.
+    // The picture that a camera with this lens would take from there, on a canvas.
+    from(camera){expose(camera,true);return sheet()},
     async take(eye,details={}){
       if(shots.length+waiting>=MOST)return null
       ++waiting
       const shot={clock:world.clock,position:eye.position.toArray().map(v=>+v.toFixed(2)),quaternion:eye.quaternion.toArray().map(v=>+v.toFixed(5)),...details}
-      lens.position.copy(eye.position);lens.quaternion.copy(eye.quaternion)
-      const crosses=world.film.uniforms.crosses,before=crosses.value
-      crosses.value=1
-      try{
-        world.render(lens,target,{seconds:0})
-        renderer.readRenderTargetPixels(target,0,0,side,side,pixels)
-      }finally{crosses.value=before;renderer.setRenderTarget(null)}
-      try{await develop(shot)}finally{--waiting}
+      try{expose(eye);await develop(shot)}finally{--waiting}
       shots=[...shots,shot].slice(-MOST);keep()
       record('outside/picture',print(shot.clock))
       return shot
@@ -67,6 +81,8 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
       return new Promise(done=>canvas.toBlob(done,'image/jpeg',.9))
     },
     clear(){shots=[];try{storage?.removeItem(STORE)}catch{}},
+    // The pictures stay, without the footprints that led to them.
+    forget(){for(const s of shots)delete s.way;if(shots.length)keep()},
     dispose(){target.dispose()}
   }
 }

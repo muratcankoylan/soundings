@@ -4,7 +4,7 @@
 // it lies on the world without a seam. Where somebody photographed all round, all of
 // his prints come up: see ring.js.
 // Pins and photographs belong to the museum, so they throw no shadow.
-import {clamp,smooth,HATCH} from './frame.js'
+import {clamp,smooth,HATCH,ours} from './frame.js'
 import {sheet,REACH} from './poses.js'
 import {createRing,LEAST} from './ring.js'
 import {scanCode} from './scan.js'
@@ -29,7 +29,7 @@ export function spots(poses){
 }
 // What its pin says.
 export function named({ring,poses}){
-  const [first,last]=[poses[0],poses.at(-1)].map(p=>p.id.split('-').at(-1))
+  const [first,last]=[poses[0],poses.at(-1)].map(p=>p.name??p.id.split('-').at(-1))
   return poses.length===1?first:ring?first+'–'+last.slice(-2):first+' +'+(poses.length-1)
 }
 
@@ -103,7 +103,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
   faces.setIndex(order);disc.dispose()
   const enamel=matter({color:new T.Color(.4,.4,.4),map:label,roughness:.45,emissive:0xffffff,emissiveMap:label,emissiveIntensity:.006,side:T.DoubleSide})
   rods.frustumCulled=false;pins.add(rods,new T.Mesh(faces,enamel))
-  parent.add(pins)
+  parent.add(ours(pins))
 
   const round=order.length/Math.max(1,stands.length)
   let away=9,near=null,job=null,image=null,ghost=0,lock=null,glide=0,time=0,turned=0,edge=1,entering=false,idea=null,rest=0,taken=-1,fine=0,fresh=false
@@ -121,6 +121,12 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
       .catch(()=>{if(!mine.signal.aborted){place.failed=true;say('That photograph could not be loaded.')}})
   }
   function leave(){lock=null;time=0;entering=false;rest=0}
+  // The pins of photographs that had been taken by then.
+  function standing(clock){
+    if(Math.floor(clock)===taken)return
+    taken=Math.floor(clock);let n=0;while(n<stands.length&&stands[n].t<=clock)n++
+    rods.count=n;faces.setDrawRange(0,n*round);pins.visible=n>0
+  }
   // Of the photographs from one spot the one that was not seen yet, and among
   // those the one that looks the visitor's way. In a panorama only that counts.
   function facing(s,yaw){
@@ -140,10 +146,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
     // answers a word.
     update(dt,{x,z,yaw,moving=false,clock=Infinity}){
       time+=dt
-      if(Math.floor(clock)!==taken){
-        taken=Math.floor(clock);let n=0;while(n<stands.length&&stands[n].t<=clock)n++
-        rods.count=n;faces.setDrawRange(0,n*round);pins.visible=n>0
-      }
+      standing(clock)
       let best=null,least=SEEN
       for(const s of stands){
         if(s.t>clock&&!s.asked)continue
@@ -177,13 +180,16 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
         else edge=clamp(edge-(yaw-turned)*1.1,0,1)
       }else edge=1
       turned=yaw
-      uniforms.keep.value=entering?1-smooth(.1,1.1,time):0
+      // Only a scan of the archive has a cast to lose.
+      uniforms.keep.value=near?.pose.own?1:entering?1-smooth(.1,1.1,time):0
       uniforms.edge.value=edge;uniforms.show.value=ghost;uniforms.line.value=lock&&edge>.002&&edge<.998?1:0
       hole.visible=picture.visible=!!image&&ghost>0
       // Now it lies on everything that it showed, whatever stands there.
       hole.material.depthTest=!lock&&glide<.5
       if(ring.on)ring.update(dt,{show:whole?1:smooth(0,1,glide),start:whole&&(time>.9||reduced()),still:reduced(),fine})
     },
+    // Somebody looks out through the door, at that second.
+    until:standing,
     // These stand there now, whatever the clock says: they answer a word.
     answer(list=[]){for(const s of stands)s.asked=list.some(p=>p.stand===s)},
     // Somebody comes out onto the ground.

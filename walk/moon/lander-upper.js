@@ -11,7 +11,7 @@
 // Thrusters: https://www.enginehistory.org/Rockets/RPE09.45/RPE09.45.shtml
 // Radar: NASA TN D-6849, https://ntrs.nasa.gov/api/citations/19720016521/downloads/19720016521.pdf
 // Steerable antenna: https://ntrs.nasa.gov/api/citations/19720023255/downloads/19720023255.pdf
-import {dice,parse,LANDING,HATCH,INSIDE,LIFTOFF} from './frame.js'
+import {dice,parse,HATCH,INSIDE,LIFTOFF} from './frame.js'
 
 // The hatch was drawn partly closed at about this time, so that nobody could be
 // locked out: Apollo 11 Lunar Surface Journal, 'One Small Step'.
@@ -74,7 +74,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // What flies away at the end, and what stays behind on the descent stage.
   const goes=new T.Group(),stays=new T.Group()
   goes.name='Ascent stage';stays.name='Plume deflectors';group.add(goes,stays)
-  const paint=matter({vertexColors:true,roughness:.62});paint.name='upper_paint'
+  const paint=matter({vertexColors:true,roughness:.78});paint.name='upper_paint'
   const metal=matter({vertexColors:true,metalness:.9,roughness:.32});metal.name='upper_metal'
   const bare=(rgb=FOIL)=>({on:metal,rgb}),roll=dice(1969);let seed=11
   // A covering of foil.js in another state: its own colour and polish, the same
@@ -88,14 +88,14 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // The black panels shimmer more than those of the descent stage, the tan ones are
   // duller. The foil of the thruster groups is satin in front, where stains of amber
   // film lie on it, and sharp behind.
-  const black=like('inconel_black','black',[.04,.036,.042],.42),satin=like('foil_silver','satin',[.42,.39,.375],.38,.9,.88,{vertexColors:true}),crisp=like('foil_silver','crisp',[.43,.41,.405],.31,1,.92),
-    sheet=like('aluminium_grey','sheet',[.56,.54,.6],.48,1,1.15,{vertexColors:true}),lavender=like('panel_lavender','lavender',[.04,.0305,.038],.5),tanned=like('panel_tan','tan',[.34,.287,.235],.64,1,1,{vertexColors:true}),
+  const black=like('inconel_black','black',[.04,.036,.042],.42),satin=like('foil_silver','satin',[.42,.39,.375],.38,.9,.88,{vertexColors:true}),crisp=like('foil_silver','crisp',[.46,.44,.435],.31,1,.92),
+    sheet=like('aluminium_grey','sheet',[.56,.54,.6],.22,1.8,1.15,{vertexColors:true}),lavender=like('panel_lavender','lavender',[.04,.0305,.038],.5),tanned=like('panel_tan','tan',[.34,.287,.235],.85,1,1,{vertexColors:true}),
     // Coated glass that turns the sunlit ground pale blue.
     coated=like('window_glass','glass',[.48,.51,.95],.07,.6,1,{transparent:true,opacity:.45,side:T.DoubleSide,forceSinglePass:true})
   // On the underside of the groups the same foil is burnt brown, no two faces alike.
   const burnt={on:satin.on,rgb:[.62,.5,.42]},scorched=()=>{const k=.4+1.1*roll();return [.62*k,.5*k,.42*k]}
   // The bells behind are polished: the Sun is one thin line on them.
-  const polish={on:matter({vertexColors:true,metalness:1,roughness:.26}),rgb:WHITE};polish.on.name='upper_bell'
+  const polish={on:matter({vertexColors:true,metalness:.62,roughness:.32}),rgb:WHITE};polish.on.name='upper_bell'
 
   // --- Pencils ---------------------------------------------------------------
   // Everything is written straight into the arrays that go to the graphics card,
@@ -193,10 +193,17 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   }
   // A place where a hand or the heat pressed thin sheet: sharp folds, 'l' long,
   // that run out from one point toward 'way'.
+  // Where they turn down they mirror the sunlit ground, in streaks.
   function dent(at,n,way,l,what=tanned,wide=1.4){
     const x=unit(add(way,n,-dot(way,n))),y=cross(n,x),m=low?4:9,top=add(at,n,l*.05)
     const ends=Array.from({length:m+1},(_,i)=>{const t=(i/m-.5)*wide,k=l*(i%2?.6+.5*roll():.4+.3*roll());return add(add(add(at,x,Math.cos(t)*k),y,Math.sin(t)*k),n,i%2?.001:l*.045)})
-    for(let i=0;i<m;i++)shut([top,ends[i],ends[i+1]],i%3===1?bare([.55,.48,.42]):what)
+    for(let i=0;i<m;i++)shut([top,ends[i],ends[i+1]],what)
+    const q=pen(bare()),[a,b,c]=unit(add(n,[0,-1,0],.9)),dim=[.15,.12,.105],from=add(at,n,l*.05+.006)
+    for(let i=0;i<(low?2:5);i++){
+      const t=i?(roll()-.5)*wide*.5:0,d=add(x.map(v=>v*Math.cos(t)),y,Math.sin(t)),e=cross(n,d),long=l*(i?.4+.8*roll():1.2),w=l*(i?.04+.06*roll():.3),o=i?add(add(from,y,(roll()-.5)*l*1.2),x,roll()*l*.4):from,k=q.n
+      for(const [r,h] of [[.3,0],[1,0],[.3,w],[0,0],[.3,-w]]){const p=add(add(o,d,r*long),e,h);corner(q,p[0],p[1],p[2],a,b,c,0,0,r===.3&&!h?[.66,.63,.62]:dim)}
+      for(let j=0;j<4;j++)three(q,k,k+1+j,k+1+(j+1)%4)
+    }
   }
   // A torn scrap of film or foil, 'w' by 'h', that looks toward 'n'.
   function scrap(at,n,w,h,what){n=unit(n);const [x,y]=frame(n),o=roll()*6;shut([0,1,2,3,4,5].map(i=>{const a=o+i*1.047,k=.35+.35*roll();return add(add(at,x,Math.cos(a)*w*k),y,Math.sin(a)*h*k)}),what)}
@@ -276,14 +283,16 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     spin([[.012,0],[.014,.004],[0,.012]],add(from,way,.191),way,what,7)
   }
   // Foil wrapped round something: rings of [middle, direction, radius], crumpled
-  // between them, and every small face flat. Hands have stained it.
+  // between them, and every small face flat. Hands have stained it. Its corners
+  // stand out of line, or the faces would look like a chequerboard.
+  const wound={on:satin.on,rgb:[1.5,1.45,1.42]}
   function wrap(rings,{sides=11,deep=.011,size=.05,rows=1,tint=worn}={}){
-    const lump=folds(seed+=3,{size,depth:deep}),n=rings.length-1,o=roll()*3,round=rings[n>>1][2]*6.3,long=far(rings[0][0],rings[n][0])
-    const own=tint&&((u,v)=>tint(o+u*round,o+v*long))
+    const lump=folds(seed+=3,{size,depth:deep}),n=rings.length-1,o=roll()*3,N=low?6:sides,M=n*(low?1:rows)
     weave((u,v)=>{
-      const t=Math.min(n-1e-6,v*n),i=t|0,A=rings[i],B=rings[i+1],k=t-i,c=mix(A[0],B[0],k),[x,y]=frame(unit(mix(A[1],B[1],k))),a=u*Math.PI*2,r=A[2]+(B[2]-A[2])*k
-      const R=r+(u>0&&u<1?lump(a*r*1.1+o,v*n*.1+o):0)*(v>0&&v<1?1:.5);return add(add(c,x,Math.cos(a)*R),y,Math.sin(a)*R)
-    },low?6:sides,n*(low?1:rows),bare(),{facets:true,uv:[0,0,1,1],tint:own})
+      const h=Math.round(u*N)%N*2.4+Math.round(v*M)*5.1,inner=v>0&&v<1,seam=u>0&&u<1,b=v+(inner?Math.sin(h*1.7)*.3/M:0)
+      const t=Math.min(n-1e-6,b*n),i=t|0,A=rings[i],B=rings[i+1],k=t-i,c=mix(A[0],B[0],k),[x,y]=frame(unit(mix(A[1],B[1],k))),a=(u+(Math.sin(h)*.3+(Math.round(v*M)&1)*.5)/N)*Math.PI*2,r=A[2]+(B[2]-A[2])*k
+      const R=r+(seam?lump(a*r*1.1+o,b*n*.1+o):0)*(inner?1:.5);return add(add(c,x,Math.cos(a)*R),y,Math.sin(a)*R)
+    },N,M,wound,{facets:true,uv:[o,o,rings[n>>1][2]*6.3,far(rings[0][0],rings[n][0])],tint:tint&&((u,v)=>tint(u,v).map(c=>c*2.3))})
   }
   const ball=(a,r,what=WHITE)=>spin([[0,-r],[r*.8,-r*.6],[r,0],[r*.8,r*.6],[0,r]],a,[0,1,0],what,8)
   // A box round 'm' with its own three directions.
@@ -320,7 +329,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   function midsection(){
     // The Sun grazes the tan sheets, crew left more than crew right. Beside the
     // photographs ours burnt out there, so these are a little darker.
-    const grazed={on:tanned.on,rgb:[.5,.5,.5]},evening={on:tanned.on,rgb:[.8,.8,.8]}
+    const grazed={on:tanned.on,rgb:[.56,.56,.56]},evening={on:tanned.on,rgb:[.8,.8,.8]}
     const left={ta:[1.377,5.773,-.828],tf:[1.35,5.76,.81],ma:[1.366,5.101,-.8],mf:[1.36,5.09,.81],c1:[1.568,5.086,-.312],c2:[1.543,5.088,.274],d1:[1.572,4.657,-.305],d2:[1.552,4.66,.27],ba:[1.4,4.7,-.82],bf:[1.4,4.7,.81],u1:[1.383,5.76,-.3],u2:[1.378,5.76,.224],ra:[.79,6.13,-.82],rf:[.785,6.105,.81]}
     // The other side is written with x turned round, so that both read alike.
     const right={ta:[1.397,5.75,-.836],tf:[1.411,5.744,.777],ma:[1.397,5.07,-.83],mf:[1.397,5.079,.778],c1:[1.588,5.058,-.297],c2:[1.583,5.068,.246],d1:[1.575,4.651,-.294],d2:[1.578,4.65,.237],ba:[1.399,4.66,-.85],bf:[1.395,4.672,.727],u1:[1.41,5.735,-.3],u2:[1.41,5.735,.24],ra:[.79,6.13,-.82],rf:[.79,6.105,.81],
@@ -397,8 +406,8 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // back into the ship: from the west it mirrors the ground, from the north
     // the shadow of the lander.
     shut([[1.17,3.3,.82],[1.86,3.27,.82],[2.01,3.89,.82],[1.95,3.97,.82],[1.17,3.75,.82]],black);shut([[1.95,3.97,.82],[2.01,3.89,.82],[2.01,4.07,.82],[1.88,4.2,.82]],black)
-    const stiff={bend:.014,size:.42,swell:.01,step:.07,pin:.12,soft:true,tint:()=>[1.35,1.3,1.22]},a=[1.09,3.95,.45],b=[1.562,4.11,.53],c=[1.95,4,.75],d=[1.88,4.205,.822],e=[1.59,4.425,.822],f=[1.2,4.722,.822]
-    plate([a,b,e,f],sheet,stiff);plate([b,c,d,e],sheet,{...stiff,bend:.006,swell:.002})
+    const stiff={bend:.012,size:.42,swell:.016,step:.05,pin:.2,soft:true,tint:()=>[1.35,1.3,1.22]},a=[1.09,3.95,.475],b=[1.562,4.11,.51],c=[1.95,4,.75],d=[1.88,4.205,.822],e=[1.59,4.425,.822],f=[1.2,4.722,.822]
+    plate([a,b,e,f],sheet,stiff);plate([b,c,d,e],sheet,{...stiff,bend:.005,swell:.012,pin:.14})
     rivets([1.54,4.14,.56],[1.565,4.41,.825],[0,-.4,.9],{gap:.045,rgb:GREY});rivets(add(a,[.05,.04,.025]),add(b,[-.03,.03,.02]),[0,-.4,.9],{gap:.06,rgb:GREY});rivets(add(f,[.03,-.04,.004]),add(d,[-.03,-.01,.004]),[0,-.1,1],{gap:.07,rgb:GREY})
     shut([[1.17,3.4,.4],[2,3.4,.4],[2,4.4,.4],[1.17,4.7,.4]],COAL);shut([[1.18,3.4,.82],[1.18,3.4,.4],[1.2,4.72,.4],[1.2,4.72,.82]],black);shut([[1.17,3.75,.82],[1.95,3.97,.82],[1.95,3.97,.4],[1.17,3.75,.4]],COAL)
     shut([[1.324,4.656,.826],[1.444,4.552,.826],[1.448,4.728,.826],[1.331,4.739,.826]],tanned);tape([[1.2,4.735,.826],[1.88,4.215,.826]],[0,0,1],.016,PALE,{lift:.004})
@@ -484,13 +493,13 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // Sunlight thrown up by the foil on the deck below makes it glow brown in
     // AS11-40-5924 and 5927. Our light does not bounce like that, so its paint is
     // much lighter than the real one. The Sun itself never reaches it.
-    const ribs=low?14:29,rib=(x,k)=>[x*(1-.6*k),3.934-.072*k,z+1.022*k],lit=[2,1.42,1.38],ridge=lit.map(c=>c*1.35),valley=lit.map(c=>c*.76)
+    const ribs=low?14:29,rib=(x,k)=>[x*(1-.6*k),3.934-.072*k,z+1.022*k],lit=[2,1.42,1.38],ridge=lit.map(c=>c*1.2),valley=lit.map(c=>c*.86)
     weave((u,v)=>{const j=Math.round(v*ribs*2),[x,y,w]=rib(-1.035+2.055*u,((j>>1)+(j&1?.66:0))/ribs);return [x,y-(j&1)*.0035,w]},1,ribs*2,lit,{facets:true,uv:[0,0,1,1],tint:(u,v)=>v*ribs*2%2<1?valley:ridge})
     strap([[.0325,3.943,-1.775],[.031,3.921,-1.69],[.004,3.855,-.78]],[[0,-1,0]],.042,.012,ridge);if(!low)for(let i=0;i<13;i++)cap([.0305-.026*i/13,3.914-.0665*i/13,-1.67+.89*i/13],[0,-1,0],.0055,[.5,.3,.28])
     for(const s of [1,-1])strap([[s*1.02,3.943,-1.775],[s*.985,3.921,-1.69],[s*.414,3.852,-.78]],[[0,-1,0]],.02,.012,lit)
     if(!low)for(let i=0;i<8;i++)cap([-1.0+.025*i,3.917-.0035*i,-1.67+.043*i],[0,-1,0],.004,[.45,.28,.26])
     // A crumpled scrap of foil fills its corner on crew right.
-    crumple(look([[-.79,3.916,-1.772],[-1.028,3.918,-1.79],[-1.008,3.91,-1.685],[-.868,3.908,-1.63]],[0,-1,-.2]),{step:.03,bend:.02,tint:()=>{const k=.5+.8*roll();return [.95*k,.8*k,.66*k]}});amber([[-1.028,3.915,-1.788],[-1.008,3.906,-1.685],[-.92,3.903,-1.629],[-.868,3.906,-1.63]],[0,-1,0],.01,{lift:.012})
+    crumple(look([[-.79,3.916,-1.772],[-1.028,3.918,-1.79],[-1.008,3.91,-1.685],[-.868,3.908,-1.63]],[0,-1,-.2]),{step:.03,bend:.02,tint:()=>{const k=.3+1.2*roll();return [.75*k,.6*k,.5*k]}},PALE);amber([[-1.028,3.915,-1.788],[-1.008,3.906,-1.685],[-.92,3.903,-1.629],[-.868,3.906,-1.63]],[0,-1,0],.01,{lift:.012})
     tape([on(1.03,3.936),on(-1.035,3.936)],out,.008,[.24,.235,.215],{lift:.012})
   }
 
@@ -601,7 +610,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   function recess(s,S){
     // The film on crew left is seen from the sunlit side: AS11-40-5872.
     const front=[[4.66,.411,2.238],[4.52,.42,2.21],[4.14,.488,2.085],[3.97,.512,1.985],[3.62,.532,1.862]]
-    const edge=y=>between(front,y).slice(1),wall=s>0?REDFILM.map(([k,c])=>[k,[c[0]*3,c[1]*4,c[2]*4.4]]):REDFILM,a=folds(seed+=3,{size:.09,depth:.014}),b=folds(seed+=3,{size:.2,depth:.016}),nv=low?10:quality==='high'?40:27
+    const edge=y=>between(front,y).slice(1),wall=s>0?REDFILM.map(([k,c])=>[k,[c[0]*4.2,c[1]*6.5,c[2]*6]]):REDFILM,a=folds(seed+=3,{size:.09,depth:.014}),b=folds(seed+=3,{size:.2,depth:.016}),nv=low?10:quality==='high'?40:27
     const round=y=>s>0?.015+.027*ease((4.62-y)/.5):.021+.007*ease((4.16-y)/.12)
     const rows=Array.from({length:nv+1},(_,j)=>{const y=3.55+1.095*j/nv,[x,z]=edge(y);return [y,x,z,round(y),.511+(4.523-y)*.124]}),at=v=>rows[Math.round(v*nv)]
     weave((u,v)=>{
@@ -699,7 +708,8 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // The housing seen from above, from the body out, round its end and back:
     // across, along, then the heights of its lower edge, its taped seam and its
     // lid. Measured aft on crew right and in front on crew left, then mirrored.
-    const aft=[[1.297,1.777,4.15,4.595,5.02],[1.575,1.797,4.42,4.603,4.845],[1.705,1.812,4.49,4.662,4.855],[1.835,1.781,4.455,4.612,4.768],[1.885,1.7,4.44,4.6,4.775],[1.83,1.47,4.43,4.59,4.82],[1.53,1.21,4.44,4.62,4.96]]
+    // Past its fourth corner the aft one lies in the shade, AS11-40-5922.
+    const aft=[[1.297,1.777,4.15,4.595,5.02],[1.575,1.797,4.42,4.603,4.845],[1.705,1.812,4.49,4.662,4.855],[1.835,1.781,4.455,4.612,4.768],[1.853,1.7,4.44,4.6,4.775],[1.83,1.47,4.43,4.59,4.82],[1.53,1.21,4.44,4.62,4.96]]
     // The front one on crew right was measured by itself, and both were moved a
     // little toward each other: the photographs disagree by eight centimetres, and
     // the ship was even.
@@ -712,7 +722,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
       const M=p=>[sx*p[0],p[1],sz*p[2]],P=(i,h)=>M(h===4&&!ahead&&peak[i]||[plan[i][0],plan[i][h],plan[i][1]]),heart=M([1.6,4.6,1.5])
       const outward=l=>look(l,add([0,1,2].map(i=>l.reduce((s,a)=>s+a[i],0)/l.length),heart,-1)),normal=(a,b)=>{const n=unit(cross(add(b,a,-1),[0,1,0]));return dot(n,add(a,heart,-1))<0?n.map(v=>-v):n}
       for(let i=0;i<6;i++){
-        plate(outward([P(i,3),P(i+1,3),P(i+1,4),P(i,4)]),ahead||i>2?black:lavender,{bend:.006,size:.2,pin:.03})
+        plate(outward([P(i,3),P(i+1,3),P(i+1,4),P(i,4)]),ahead||i>2?black:lavender,ahead&&i<4?{bend:.006,size:.2,pin:.03}:{bend:.018,size:.1,pin:.03,step:.045})
         // The corner of the aft groups is gathered in upright pleats.
         // In front long creases run across the foil, brown on the outer side.
         crumple(outward([P(i,2),P(i+1,2),P(i+1,3),P(i,3)]),ahead?{step:.023,bend:.02,size:.042,grain:[sx>0?.35:.8,3],blur:i<3,tint:i<3?stain(.05):sx<0?scorched:null}:{step:.028,more:i===2?(u=>.012*Math.abs((u*5)%1-.5)):null},ahead?satin:crisp)
@@ -761,8 +771,11 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
         for(const [i,k,l] of [[3,.45,.4],[3,.75,.62]])patch(mix(mix(P(i,2),P(i+1,2),k),deep,l),face(P(i+1,2),P(i,2),deep).map((v,j)=>v*[sx,1,sz][j]*(face(P(i+1,2),P(i,2),deep)[1]<0?1:-1)),.05,.052,[.34,.29,.29])
         amber(Array.from({length:7},(_,i)=>M([1.703+.056*Math.cos(i*.785),4.405,1.719+.056*Math.sin(i*.785)])),[0,-1,0],.016,{lift:.006,rag:1.4,every:.03})
         // Pale blue labels on its corner, and small ones beside it.
-        const a=P(2,3),b=P(3,3),n=normal(a,b),e=unit(add(b,a,-1)),label=(k,y,w,h,rgb)=>{const c=add(add(mix(a,b,k),n,.016),[0,y,0]);shut(look([[-w,-h],[w,-h],[w,h],[-w,h]].map(([d,g])=>add(add(c,e,d/2),[0,g/2,0])),n),rgb)}
-        if(sx<0){label(.5,.1,.042,.058,[.03,.046,.08]);label(.5,-.075,.042,.062,[.035,.055,.09])}else label(.7,.03,.032,.032,[.03,.046,.08])
+        const a=P(2,3),b=P(3,3),label=(k,l,w,h,rgb)=>{
+          const o=l>0?4:2,m=mix(P(2,o),P(3,o),k),f=face(a,b,m),n=dot(f,normal(a,b))<0?f.map(v=>-v):f,e=unit(cross([0,1,0],n)),u=cross(n,e),c=add(mix(mix(a,b,k),m,Math.abs(l)),n,.025)
+          shut([[-w,-h],[w,-h],[w,h],[-w,h]].map(([d,g])=>add(add(c,e,d/2),u,g/2)),rgb)
+        }
+        if(sx<0){label(.5,.6,.042,.058,[.03,.046,.08]);label(.5,-.45,.042,.062,[.035,.055,.09])}else label(.7,.2,.032,.032,[.03,.046,.08])
         // A bolt mirrors the Sun, on each side in another place.
         ball(M(sx>0?[1.796,4.77,1.795]:[1.562,4.606,1.81]),.013,bare([.9,.86,.78]))
         for(const [x,y,z] of [[1.325,4.945,1.782],[1.32,4.79,1.782]])shut(look([[-.012,-.019],[.012,-.019],[.012,.019],[-.012,.019]].map(([a,b])=>M([x+a,y+b,z+.012])),[0,0,sz]),[.055,.075,.12])
@@ -776,22 +789,27 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // One bell, 146 mm across its mouth. Heat has drawn colours along it: mauve at
   // the throat and bronze toward the mouth in front, steel with a breath of plum
   // behind. Those that point aft turn from silver to plum to gold: sunlit foil just
-  // below lights them, which ours does not, so their tones are lifted. Nine fine
-  // ribs. The side toward the ship mirrors its black wall. The front ones are
-  // painted dull, or in the shade they would mirror nothing but the black sky.
+  // below lights them, which ours does not, so their tones are lifted. Nine round
+  // ribs, each with its own glint, so the Sun draws a line down them. The side toward the ship mirrors its black wall. The front ones are
+  // painted dull where they look forward, or in the shade they would mirror nothing
+  // but the black sky. Their aft side, in the Sun, is as bright as the others.
   function nozzle(from,way,warm,lit){
     way=unit(way)
-    const l=.176,[x,y]=frame(way),n=low?8:quality==='high'?26:12,rows=low?2:quality==='high'?20:18,q=pen(warm?WHITE:polish),k=q.n,turn=roll()*6,tone=[0,0,0]
-    const [a,b,c]=warm?way[2]>.5?[[.2,.13,.12],[.34,.2,.125],[.2,.11,.08]]:[[.25,.18,.205],[.36,.265,.185],[.21,.14,.125]]:lit?[[.95,.9,1],[.8,.48,.52],[.9,.65,.36]]:[[.42,.36,.4],[.5,.5,.52],[.42,.35,.385]]
+    const l=.176,[x,y]=frame(way),n=low?8:quality==='high'?26:12,rows=low?2:quality==='high'?20:18,turn=roll()*6,tone=[0,0,0],ahead=way[2]>.5,steel=[[.32,.275,.305],[.38,.38,.395],[.32,.265,.29]]
     const wide=v=>.0225+.0505*v**.8,wall=[-Math.sign(from[0])*.9,Math.sign(from[2])*.43],rib=low?0:.15,dark=.45
-    for(let i=0;i<=n;i++){
-      const t=i%n/n*Math.PI*2,c1=Math.cos(t),s1=Math.sin(t),X=x[0]*c1+y[0]*s1,Y=x[1]*c1+y[1]*s1,Z=x[2]*c1+y[2]*s1
-      const streak=ease(.5+.9*Math.sin(t*2+turn)*Math.cos(t*3+turn*2))*.85,shade=(warm&&way[1]<-.5?.55:1)*(1-dark*ease((X*wall[0]+Z*wall[1]-.5)/.35))
-      for(let j=0;j<=rows;j++){
-        const v=j/rows,r=wide(v),h=l*v,up=low?-.25:-.25+(j&1?.03:-.03),m=1/Math.hypot(1,up),near=ease(v*1.6-.2),late=lit?ease(v*2.2-1.1):streak,d=shade*(j&1?1+rib:1-rib)
-        for(let e=0;e<3;e++)tone[e]=(a[e]+(b[e]+(c[e]-b[e])*late-a[e])*near)*d
-        corner(q,from[0]+X*r+way[0]*h,from[1]+Y*r+way[1]*h,from[2]+Z*r+way[2]*h,(X+way[0]*up)*m,(Y+way[1]*up)*m,(Z+way[2]*up)*m,t*r,h,tone)
-        if(i<n&&j<rows){const e=k+i*(rows+1)+j;four(q,e,e+rows+1,e+rows+2,e+1)}
+    for(const half of warm?ahead?[1]:[1,-1]:[0]){
+      const dull=half>0,q=pen(dull?WHITE:polish),k=q.n,ripple=dull?.12:.3
+      const [a,b,c]=dull?ahead?[[.19,.12,.11],[.31,.17,.1],[.19,.1,.07]]:[[.2,.135,.165],[.29,.195,.125],[.17,.105,.09]]:lit?[[.62,.58,.65],[.5,.31,.34],[.57,.42,.24]]:steel
+      for(let i=0;i<=n;i++){
+        const t=i%n/n*Math.PI*2,c1=Math.cos(t),s1=Math.sin(t),X=x[0]*c1+y[0]*s1,Y=x[1]*c1+y[1]*s1,Z=x[2]*c1+y[2]*s1,next=t+Math.PI/n
+        const streak=ease(.5+.9*Math.sin(t*2+turn)*Math.cos(t*3+turn*2))*.85,shade=(dull?(way[1]<-.5?.7:1)*(1-.7*ease((.1-Z)/.3)):1)*(1-dark*ease((X*wall[0]+Z*wall[1]-.5)/.35))
+        const here=!half||ahead||(x[2]*Math.cos(next)+y[2]*Math.sin(next))*half>0
+        for(let j=0;j<=rows;j++){
+          const v=j/rows,r=wide(v),h=l*v,up=low?-.25:-.25+(j&1?ripple:-ripple),m=1/Math.hypot(1,up),near=ease(v*1.6-.2),late=lit?ease(v*2.2-1.1):streak,d=shade*(j&1?1+rib:1-rib)
+          for(let e=0;e<3;e++)tone[e]=(a[e]+(b[e]+(c[e]-b[e])*late-a[e])*near)*d
+          corner(q,from[0]+X*r+way[0]*h,from[1]+Y*r+way[1]*h,from[2]+Z*r+way[2]*h,(X+way[0]*up)*m,(Y+way[1]*up)*m,(Z+way[2]*up)*m,t*r,h,tone)
+          if(here&&i<n&&j<rows){const e=k+i*(rows+1)+j;four(q,e,e+rows+1,e+rows+2,e+1)}
+        }
       }
     }
     spin([[.036,-.05],[.036,-.014],[.024,-.01],[.024,.004]],from,way,warm?[.075,.068,.08]:[.05,.042,.04],8)
@@ -874,9 +892,9 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // shows it from below and 5872 from the side: three legs in foil, a pleated
   // drum, two arms, and a box with cooling fins.
   function mount(){
-    for(const [top,foot,r] of [[[-1.66,6.072,-.09],[-1.37,5.8,-.475],.034],[[-1.66,6.035,-.05],[-1.37,5.787,-.23],.054],[[-1.66,6.05,.03],[-1.335,5.815,.305],.052]]){
-      const way=add(foot,top,-1),l=Math.hypot(...way);wrap([0,.35,.7,1].map((k,i)=>[add(top,way,k),way,r*(i%2?1.02:.9)]),{rows:4,sides:10,deep:r*.22,size:.035,tint:mixed([.55,FOIL],[.37,DULL],[.08,BRONZE])})
-      spin([[r*.3,-.03],[r,-.02],[r*1.06,.0],[r*1.05,.05/l*.6]],top,way,[.2,.095,.028],9,.12);spin([[r*.97,-.008],[r*1.03,0],[r*.97,.008]],add(top,way,.86),way,RUST,9,.1)
+    for(const [top,foot,r,tint] of [[[-1.66,6.072,-.09],[-1.37,5.8,-.475],.034,mixed([.5,DULL],[.3,BRONZE],[.2,[.2,.15,.15]])],[[-1.66,6.035,-.05],[-1.37,5.787,-.23],.054,mixed([.6,FOIL],[.28,DULL],[.12,STAIN])],[[-1.66,6.05,.03],[-1.335,5.815,.305],.052,mixed([.45,BRONZE],[.35,DULL],[.2,STAIN])]]){
+      const way=add(foot,top,-1),l=Math.hypot(...way);wrap([0,.35,.7,1].map((k,i)=>[add(top,way,k),way,r*(i%2?1.02:.9)]),{rows:5,sides:10,deep:r*.22,size:.035,tint})
+      spin([[r*.3,-.03],[r,-.02],[r*1.06,.0],[r*1.05,.05/l*.6]],top,way,[.16,.066,.019],9,.12);spin([[r*.97,-.014],[r*1.04,0],[r*.97,.014]],add(top,way,.9),way,[.13,.055,.016],9,.1)
     }
     // A crumpled sleeve rises from their meeting place and widens. On its end sits
     // the drum of the joint that turns the dish, 24 cm across, in pleated foil.
@@ -908,13 +926,13 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   }
   // The dish itself turns, so it is a piece of its own. Its middle is the hub.
   function steerable(){
-    const holder=new T.Group(),R=.333,D=.11,H=.13,n=low?4:8,sides=low?20:quality==='high'?48:36,inner=[],back=like('aluminium_grey','dish',WHITE,.36,1,.7,{vertexColors:true})
+    const holder=new T.Group(),R=.333,D=.11,H=.13,n=low?4:8,sides=low?20:quality==='high'?48:36,inner=[],back=like('aluminium_grey','dish',[1,1,1],.36,1,.9,{vertexColors:true})
     for(let i=n;i>=0;i--)inner.push([R*i/n*.985,H+D*(i/n)**2-D+.007])
     // Its back is satin brown with a cold gloss toward the Sun, as in AS11-40-5923
     // and 5927. Its hollow side glows in AS11-40-5872 although the Sun stands
     // behind it: light seems to come through the thin shell. Ours does not let light
     // through, so its paint is much lighter than the real one.
-    weave((u,v)=>{const a=1.92-u*Math.PI*2,r=Math.max(.09,v);return [R*r*Math.cos(a),H+D*r*r-D,R*r*Math.sin(a)]},sides,n,back,{uv:[0,0,2,.33],tint:(u,v)=>{const a=1.92-u*Math.PI*2;return mix([.25,.165,.165],[.175,.19,.22],ease(v*(.341*Math.cos(a)-.94*Math.sin(a))*1.4-.1))}})
+    weave((u,v)=>{const a=1.92-u*Math.PI*2,r=Math.max(.09,v);return [R*r*Math.cos(a),H+D*r*r-D,R*r*Math.sin(a)]},sides,n,back,{uv:[0,0,2,.33],tint:(u,v)=>{const a=1.92-u*Math.PI*2;const t=v*(.341*Math.cos(a)-.94*Math.sin(a));return mix(mix([.5,.4,.41],[.17,.11,.12],ease(t*1.8+1.1)),[.36,.39,.46],ease(t*2-.85))}})
     spin([[R,H,PALE],[R+.004,H+.001,PALE],[R+.004,H+.006,PALE],[R-.002,H+.008],...inner],[0,0,0],[0,1,0],[3.2,2.75,2.7],36)
     // Its small feed stands on a stem where the dish gathers the beam.
     const f=H+.145
@@ -926,38 +944,45 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // They belong to the descent stage and stayed on the Moon. Their hollow side
   // looks outward, their tubes stand behind them. The two in front are flatter.
   function deflectors(){
-    const aft={foot:[[1.58,3.165,2.045],[2.045,3.14,1.62]],head:[[1.49,4.23,1.81],[1.82,4.17,1.53]],bow:0,deep:[.115,.085],U:[1.57,4.2,1.583],J:[1.706,3.09,1.724],
+    const aft={foot:[[1.58,3.165,2.045],[2.045,3.14,1.62]],head:[[1.49,4.23,1.81],[1.82,4.17,1.53]],bow:[0,0],deep:[.115,.085],U:[1.57,4.2,1.583],J:[1.706,3.09,1.724],
       ends:[[1.94,3.29,.86],[.85,3.29,1.99],[1.95,3.16,.85],[.82,3.16,2],[1.97,2.85,.86],[.85,2.85,2]]}
-    const fore={foot:[[1.565,3.14,1.985],[2.02,3.133,1.55]],head:[[1.475,4.262,1.718],[1.805,4.2,1.458]],bow:.012,deep:[.088,.064],U:[1.574,4.242,1.521],J:[1.704,3.1,1.695],
+    const fore={foot:[[1.537,3.16,2.035],[2.02,3.133,1.55]],head:[[1.456,4.222,1.71],[1.805,4.2,1.458]],bow:[.012,.012],deep:[.08,.05],U:[1.574,4.242,1.521],J:[1.704,3.1,1.695],
       ends:[[1.926,3.281,.883],[.873,3.296,1.922],[1.893,3.095,.911],[.887,3.141,1.974],[1.9,2.8,.966],[.86,2.83,2.01]]}
+    // On crew right the aft one stands a little farther out, and its inner edge is
+    // bent in by seven centimetres: solved from AS11-40-5922, 5923 and 5924.
+    const bent={...aft,foot:[[1.614,3.134,2.065],[2.06,3.104,1.651]],head:[[1.549,4.209,1.778],[1.802,4.152,1.577]],bow:[.07,0],U:[1.573,4.177,1.618],J:[1.733,3.081,1.744],
+      ends:aft.ends.map((e,i)=>i===0?[2.018,3.212,.913]:i===4?[1.953,2.819,.865]:e)}
     const cover=like('deflector_sheet','deflector',[1,1,1],.6,1.7,1,{vertexColors:true})
     for(const sx of [1,-1])for(const sz of [1,-1]){
-      const {foot,head,bow,deep,U,J,ends}=sz>0?fore:aft,M=p=>[sx*p[0],p[1],sz*p[2]],odd=sx*sz<0,wave=folds(seed+=3,{size:.16,depth:.02}),fine=folds(seed+=3,{size:.05,depth:.007}),k0=roll()*5
+      const {foot,head,bow,deep,U,J,ends}=sz>0?fore:sx<0?bent:aft,M=p=>[sx*p[0],p[1],sz*p[2]],odd=sx*sz<0,wave=folds(seed+=3,{size:.16,depth:.02}),fine=folds(seed+=3,{size:.05,depth:.007}),k0=roll()*5
       // A round line from a to b that bends 'deep' toward the ship.
       const arc=([a,b],deep)=>{const c=mix(a,b,.5),half=far(a,b)/2,R=(half*half+deep*deep)/(2*deep),m=Math.asin(Math.min(1,half/R)),e=unit(add(b,a,-1)),n=unit([-c[0],0,-c[2]]);return u=>{const t=(u*2-1)*m,i=R*Math.sin(t),j=R*Math.cos(t)-R+deep;return [c[0]+e[0]*i+n[0]*j,c[1]+e[1]*i,c[2]+e[2]*i+n[2]*j]}}
       const below=arc(foot,deep[0]),above=arc(head,deep[1])
-      const on=(u,v)=>{const a=below(u),b=above(u),d=bow*Math.sin(Math.PI*Math.min(1,v*1.1));return [a[0]+(b[0]-a[0])*v-d*(1-u),a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v-d*u]},how={uv:[.03,.03,1.2,.9]}
+      const on=(u,v)=>{const a=below(u),b=above(u),d=Math.sin(Math.PI*Math.min(1,v*1.1));return [a[0]+(b[0]-a[0])*v-d*bow[0]*(1-u)**3,a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v-d*bow[1]*u**3]},how={uv:[.03,.03,1.2,.9]}
       // It hangs like cloth: long folds that run from edge to edge. Over the tube
       // in the middle they can only go outward.
       const cloth=(u,v,d)=>{const [x,y,z]=on(u,v),l=Math.hypot(x,z),w=wave(u*.72+k0,v*.33)+fine(u*1.1+k0,v*.35)+.008*Math.sin(u*17+v*2+k0),k=(d+ease(Math.min(u,1-u,v,1-v)*8)*(w<0?w*ease(Math.abs(u-.5)*6-.5):w))/l;return [sx*x*(1+k),y,sz*z*(1+k)]}
-      // Soft upright streaks. In front only the half toward the ladder is brown and
-      // catches light, the rest stays black: AS11-40-5862, 5866 and 5872.
-      const dye=(u,v)=>{const k=1+.3*Math.sin(u*21+Math.sin(v*3.5+k0)*1.6)*Math.sin(u*8+k0*2),d=ease(u*1.7-.25);return sz<0?[.027*k,.0175*k,.0185*k]:[(.1-.078*d)*k,(.055-.037*d)*k,(.047-.028*d)*k]},inside=sz<0?[.1,.081,.083]:[.075,.045,.04]
+      // Soft upright streaks. The ship's side is lighter: in front it shows as a
+      // brown band beside the tube, AS11-40-5862. Behind, the sunlit foil of the
+      // deck throws light on it, AS11-40-5924. Our light does not bounce like that,
+      // so there the paint does it: the Sun never comes to that side.
+      const outside=(u,v)=>{const k=1+.3*Math.sin(u*21+Math.sin(v*3.5+k0)*1.6)*Math.sin(u*8+k0*2);return sz<0?[.05*k,.034*k,.036*k]:[.026*k,.02*k,.021*k]}
+      const inside=(u,v)=>sz<0?sx<0&&u<.05&&v<.5?[.8,.4,.1]:mix([.95,.76,.74],[.5,.34,.28],v):mix([.095,.052,.046],[.045,.034,.036],ease(u*2.4-.1)),turn=u=>odd?u:1-u
       const nu=low?8:quality==='high'?40:30,nv=low?5:quality==='high'?24:14
-      weave((u,v)=>cloth(odd?u:1-u,v,0),nu,nv,cover,{...how,facets:true,tint:(a,b)=>{const u=(a-.03)/1.2;return dye(odd?u:1-u,(b-.03)/.9)}});weave((u,v)=>cloth(odd?1-u:u,v,-.006),nu,nv>>1,cover,{...how,tint:()=>inside})
+      weave((u,v)=>cloth(1-turn(u),v,0),nu,nv,cover,{...how,facets:true,tint:(a,b)=>outside(1-turn((a-.03)/1.2),(b-.03)/.9)});weave((u,v)=>cloth(turn(u),v,-.006),nu,nv>>1,cover,{...how,tint:(u,v)=>inside(turn(u),v)})
       // Its two long edges are folded over, thin light lines from the side. Rivets
       // run closely beside them.
-      if(!low)for(const [u,k] of [[0,-1],[1,1]]){const p=[0,1,2,3,4,5,6,7,8,9,10].map(i=>cloth(u,i/10,-.003)),a=below(0),b=below(1);tape(p,unit([sx*(b[0]-a[0])*k,0,sz*(b[2]-a[2])*k]),.009,sz>0?[.1,.08,.08]:[.2,.165,.155],{lift:.002,every:.2})}
-      const line=(f,n)=>{for(let i=0;i<=n;i++){const [u,v]=f(i/n),a=on(u,v),o=unit([a[0],0,a[2]]);for(const d of quality==='high'?[1,-1]:[1])cap(M(add(a,o,d>0?.002:-.008)),M(o.map(x=>x*d)),.0044,sz>0?[.15,.125,.11]:[.34,.32,.3])}}
-      if(!low){line(t=>[.018,t],38);line(t=>[.982,t],38);line(t=>[t,.014],22)}
+      if(!low)for(const [u,k] of [[0,-1],[1,1]]){const p=[0,1,2,3,4,5,6,7,8,9,10].map(i=>cloth(u,i/10,-.003)),a=below(0),b=below(1);tape(p,unit([sx*(b[0]-a[0])*k,0,sz*(b[2]-a[2])*k]),.009,sz>0?[.1,.08,.08]:[.07,.056,.052],{lift:.002,every:.2})}
+      const line=(f,n,through)=>{for(let i=0;i<=n;i++){const [u,v]=f(i/n),a=on(u,v),o=unit([a[0],0,a[2]]);for(const d of through||quality==='high'?[1,-1]:[1])cap(M(add(a,o,d>0?.002:-.008)),M(o.map(x=>x*d)),.0044,sz>0?[.15,.125,.11]:[.34,.32,.3])}}
+      if(!low){line(t=>[.018,t],38,sz<0);line(t=>[.982,t],38);line(t=>[t,.014],22)}
       // A pale curved rib with pointed ends holds the lower edge, a small one the upper.
       const rib=(e,h,out)=>weave((u,v)=>{const a=add(e(odd===out>0?u:1-u),[0,1,0],(v-.4)*h*(.25+.75*Math.sin(Math.PI*u))),n=unit([a[0],0,a[2]]);return M(add(a,n,out>0?-.004:-.016))},low?6:12,1,[.3,.245,.21])
       rib(below,.05,-1);rib(below,.05,1);rib(above,.035,-1)
       for(const u of [0,1])box(M(add(below(u),[0,1,0],.006)),square,.024,.028,.024,PALE)
       // The frame of tubes: a spine, and six struts to the corners below.
       const u=M(U),j=M(J),tube=(a,b,r=.0205,rgb=sz>0?[.4,.35,.345]:[.42,.415,.42])=>{rod(a,b,r,rgb,9);for(const [p,q] of [[a,b],[b,a]])spin([[r*.55,-.012],[r*1.22,.022],[r*1.18,.05],[r,.056]],p,add(q,p,-1),[.2,.185,.185],7)}
-      tube(u,j,.018,sz>0?[.09,.055,.05]:[.13,.1,.1])
-      ends.forEach((b,i)=>{const a=i<2?u:j;tube(a,M(b));spin([[.021,0],[.026,.02],[.022,.05]],M(b),add(a,M(b),-1),i%3?[.055,.045,.043]:AMBER,7)})
+      tube(u,j,sz>0?.018:.022,sz>0?[.09,.055,.05]:[.85,.7,.68])
+      ends.forEach((b,i)=>{const a=i<2?u:j;tube(a,M(b),undefined,sz<0&&sx<0&&!(i&1)?[.7,.55,.52]:undefined);spin([[.021,0],[.026,.02],[.022,.05]],M(b),add(a,M(b),-1),i%3?[.055,.045,.043]:AMBER,7)})
       spin([[.03,-.03],[.034,0],[.026,.035],[0,.04]],j,[sx*.4,-.3,sz*.4],[.24,.215,.2],8);spin([[.024,-.025],[.026,0],[.02,.03],[0,.034]],u,[0,1,0],[.3,.28,.26],8)
     }
   }
@@ -978,17 +1003,16 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   }
 
   // --- The clock --------------------------------------------------------------
-  const earth=new T.Vector3(),flat=new T.Quaternion(),up=new T.Vector3(0,1,0);let shown=''
+  const earth=new T.Vector3(),flat=new T.Quaternion(),up=new T.Vector3(0,1,0);let shown=null
   function time(t){
-    const here=t>=LANDING,flying=t<LIFTOFF,k=(from,length)=>ease((t-from)/length)
-    stays.visible=here;goes.visible=here&&flying
+    const stands=t<LIFTOFF,k=(from,length)=>ease((t-from)/length)
     // The hatch opens inward, is drawn nearly shut, and closes behind the crew.
     hatch.rotation.y=1.5*k(HATCH,20)-1.34*k(AJAR,15)-.16*k(INSIDE-12,12)
     if(sky?.earth){
       group.getWorldQuaternion(flat).invert();earth.copy(sky.earth).applyQuaternion(flat).normalize()
       dish.holder.quaternion.setFromUnitVectors(up,earth);dish.holder.position.set(...DISH).addScaledVector(earth,-dish.H)
     }
-    if(shown!==here+'|'+flying){shown=here+'|'+flying;sun?.touch?.()}
+    if(shown!==stands){shown=goes.visible=stands;sun?.touch?.()}
   }
 
   const about=(id,[x,y,z],r,name,line,source,kind='photographed',rest)=>{const p=at(x,y,z);return {id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind,until:LIFTOFF,...rest}}

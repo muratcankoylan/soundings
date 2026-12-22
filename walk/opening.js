@@ -43,8 +43,9 @@ export function opening(el,now=()=>performance.now()/1000){
 // A driver or another program can take the graphics card away. When it is back,
 // three.js sends every picture again, but the sheets in spent.js are gone. So the
 // museum opens again by itself, once. A card that keeps failing would never let it
-// finish, so within ten minutes the second time is up to the visitor.
-export function comeback(canvas,el,{lost=()=>{},store=()=>window.sessionStorage,reload=()=>location.reload(),now=()=>Date.now()}={}){
+// finish, so within ten minutes the second time is up to the visitor. 'place' says
+// where they stand, as [x, z, yaw], and they find themselves there again.
+export function comeback(canvas,el,{lost=()=>{},place=()=>null,store=()=>window.sessionStorage,reload=()=>location.reload(),now=()=>Date.now()}={}){
   const say=text=>{el('opening').textContent=text;el('status').hidden=el('recovery').hidden=false}
   canvas.addEventListener('webglcontextlost',()=>{
     canvas.ownerDocument?.exitPointerLock?.()
@@ -52,9 +53,21 @@ export function comeback(canvas,el,{lost=()=>{},store=()=>window.sessionStorage,
     say('The graphics card dropped out. The museum opens again when it is back.')
   })
   canvas.addEventListener('webglcontextrestored',()=>{
-    let last
-    try{last=Number(store().getItem('soundings.card'));store().setItem('soundings.card',now())}catch{last=now()}
+    let last,at=null
+    // Nobody has a place yet while the museum opens.
+    try{at=place()}catch{}
+    try{
+      last=Number(store().getItem('soundings.card'));store().setItem('soundings.card',now())
+      if(at)store().setItem('soundings.place',JSON.stringify([...at,now()]))
+    }catch{last=now()}
     if(now()-last>600_000)reload()
     else say('The graphics card is back. Retry opens the museum again.')
   })
+}
+// The place that was kept, once, and only for the opening that follows.
+export function returning({store=()=>window.sessionStorage,now=()=>Date.now()}={}){
+  try{
+    const at=JSON.parse(store().getItem('soundings.place'));store().removeItem('soundings.place')
+    return Array.isArray(at)&&at.length===4&&at.every(Number.isFinite)&&now()-at[3]<600_000&&Math.abs(at[0])<90&&Math.abs(at[1])<90?at.slice(0,3):null
+  }catch{return null}
 }

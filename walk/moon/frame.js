@@ -13,6 +13,11 @@ export const print=t=>{
 }
 export const LANDING=time(102,45,40),HATCH=time(109,7,33),STEP=time(109,24,15),INSIDE=time(111,39,13),LIFTOFF=time(124,22,1)
 // Compass bearing in degrees to a direction on the ground, and back.
+// What the museum has put here is on a layer that only the visitor's own eyes see,
+// and no camera.
+export const MUSEUM=4
+export const ours=what=>{what.traverse(o=>o.layers.set(MUSEUM));return what}
+
 export const bearing=(x,z)=>(Math.atan2(x,-z)*180/Math.PI+360)%360
 export const toward=deg=>[Math.sin(deg*Math.PI/180),-Math.cos(deg*Math.PI/180)]
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))

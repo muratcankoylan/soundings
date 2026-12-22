@@ -3,6 +3,9 @@ const arcs=[-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7
 import {press,loadPage} from './register.js'
 import {spent} from './spent.js'
 import {choir,held,lane,span} from './sentence.js'
+import {patina,wear} from './patina.js'
+import {sky,around,crystals,bezel} from './firststep-glass.js'
+import {swing,engraved,blade} from './firststep-needles.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const tau=2*Math.PI, Z=-9.6, N=52, R=4.8, H=1.42
@@ -89,9 +92,12 @@ function engrave(T,channels){
       c.fillStyle='#9e2f0d';c.fillRect(-2,-122,4,24)
       c.restore()
     }
+    engraved(c,(text,y,k)=>label(text,y,k,'#4a3626'))
+    c.save();c.translate(6,0)
     if(available){
       label(code,-38,14,'#67240d')
     }else label(code,-39,17)
+    c.restore()
     label(available?'109 h 24 m':'NO SAMPLE',50,11)
     label('± 2.5 s',62,9)
     c.restore()
@@ -116,11 +122,18 @@ function names(T,channels){
   return spent(t)
 }
 
+// 'kind' is 1 for a box, 2 for a cylinder, 3 for a bezel and 4 for a hand. With
+// it the shader knows how far a point is from the next edge of its own piece.
 const vertex=`
- varying vec3 X,P,n,base;
+ attribute float kind;
+ varying vec3 X,P,n,base,seat;
  varying vec2 cell;
+ flat varying vec3 span,up,along;
+ flat varying float sort;
  void main(){
    mat3 b=mat3(instanceMatrix);
+   span=vec3(length(b[0]),length(b[1]),length(b[2]));
+   along=b[0]/span.x;up=b[1]/span.y;seat=position*span;sort=kind;
    n=normalize(b*(normal/vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2]))));
    X=(instanceMatrix*vec4(position,1.0)).xyz;
    P=(modelMatrix*vec4(X,1.0)).xyz;
@@ -129,10 +142,13 @@ const vertex=`
    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
 const fragment=`
-  varying vec3 X,P,n,base;
+  varying vec3 X,P,n,base,seat;
   varying vec2 cell;
+  flat varying vec3 span,up,along;
+  flat varying float sort;
   uniform sampler2D scan,normals,arm,face;
   uniform float grade,flatMode,currentSlot,selected,glow[52];
+  uniform vec2 turns[52];
   uniform mat3 toLocal;
   const float pi=3.14159265359;
   float groove(float x,float w){
@@ -142,6 +158,30 @@ const fragment=`
   float bell(float x){return exp(-x*x);}
   float aof(float x,float width){return smoothstep(.0,width,x);}
   float low(float x,float mid,float width){return bell((x-mid)/width);}
+  ${wear}${sky}${around}
+  // A line of light gets weaker with the distance, and not with its square. 'to'
+  // is the way to it across the line, and 'n' the face in the same plane.
+  float tube(vec2 n,vec2 to){float d=max(.05,length(to));return max(0.,.10+.90*dot(n,to)/d)/d;}
+  // How far a point of the face is from one of its hands.
+  float hand(vec2 p,float turn,float tail,float tip){
+    vec2 d=vec2(sin(turn),cos(turn));
+    return length(p-d*clamp(dot(p,d),-tail,tip));
+  }
+  // What a waxed floor shows: the drum and its lamps, or the lamps of the wall.
+  // The further away a thing is, the softer.
+  vec3 mirrored(vec3 Q,vec3 d){
+    float A=max(dot(d.xz,d.xz),1e-4),B=dot(Q.xz,d.xz),R=dot(Q.xz,Q.xz);
+    float t=(sqrt(max(0.,B*B-A*(R-66.4)))-B)/A,h=Q.y+t*d.y,soft=.05+.12*t;
+    vec3 wall=vec3(.020,.026,.034)+vec3(6.,3.4,1.5)*stripe(h-3.526,.012,soft)+vec3(6.,3.4,1.5)*stripe(h-.267,.010,soft);
+    float beside=sqrt(max(0.,R-B*B/A))-4.83;
+    t=max(0.,(-B-sqrt(max(0.,B*B-A*(R-23.3))))/A);h=Q.y+t*d.y;soft=.03+.10*t;
+    vec2 w=Q.xz+t*d.xz;
+    float line=atan(w.x,w.y)*8.276057,red=low(line,0.,.7);
+    vec3 drum=vec3(.030,.034,.034)+vec3(3.6,1.,.2)*stripe(h-.302,.015,soft)
+      +vec3(1.,.78,.54)*stripe(h-1.42,.2,soft)*(.30+.45*red)*(.4+.6*pow(cos(3.14159*line),2.))
+      +vec3(5.,2.9,1.3)*stripe(h-2.388,.014,soft);
+    return mix(wall,drum,(1.-smoothstep(-.6,.25,beside))*step(B,0.));
+  }
   void main(){
     vec3 Q=X+vec3(0.,0.,9.6);
     float r=length(Q.xz),h=Q.y;
@@ -173,9 +213,31 @@ const fragment=`
     float grain=texture2D(arm,uv/.183).g-.66;
     float polish=grade==1.?.87:grade==2.?.57:.14;
     float gloss=clamp(1.24-rough.g+.69*grain,.08,.98);
+    // No edge is a knife. Its last three millimetres turn towards the next face,
+    // and there the paint has gone.
+    float edge=9.,narrow=1.,rub=0.;
+    if(sort==1.||sort==2.){
+      vec3 away=cross(along,up),beyond;
+      if(sort==1.){
+        vec3 own=step(.75,abs(vec3(dot(N,along),dot(N,up),dot(N,away))));
+        vec3 gap=.5*span-abs(seat)+9.*own,wide=span+9.*own;
+        edge=min(gap.x,min(gap.y,gap.z));narrow=min(wide.x,min(wide.y,wide.z));
+        vec3 k=step(gap,vec3(edge+1e-6))*(step(0.,seat)*2.-1.);
+        beyond=normalize(along*k.x+up*k.y+away*k.z);
+      }else if(abs(dot(N,up))>.7){
+        edge=span.x-length(seat.xz);narrow=2.*span.x;
+        beyond=normalize(along*seat.x+away*(seat.z+1e-6));
+      }else{
+        edge=.5*span.y-abs(seat.y);narrow=span.y;
+        beyond=up*(step(0.,seat.y)*2.-1.);
+      }
+      float wide=min(.0032,.16*narrow),pixel=max(fwidth(edge),1e-5);
+      rub=(1.-smoothstep(.35*wide,max(wide,1.3*pixel),edge))*min(1.,wide/pixel);
+      N=normalize(mix(N,beyond,.62*rub));
+    }
     vec3 B=normalize(N+(.55+.37*polish)*(U*bump.x+W*bump.y));
     vec3 H=reflect(-V,B);
-    float rim=pow(1.-max(0.,dot(V,B)),3.);
+    float rim=pow(1.-clamp(dot(V,B),0.,1.),3.);
     vec3 L=normalize(vec3(-.72,.76,.45)+vec3(e.x,0.,e.y)*.6*sign(6.-r));
     float nl=max(dot(B,L),0.);
     float light=.17+.83*max(.0,.45+.55*az);
@@ -190,46 +252,65 @@ const fragment=`
     float castShadow=.34+.66*pow(.5+.5*cos(13.*a-.65*h),3.);
     vec3 localLamp=lamp*(max(turn*.7,voice*1.9)+focus*.72+lit*.38)*nearCenter;
     float lampGlow=low(h,1.83,.18)*low(localX,0.,.136);
-    if(grade==3.){
-      vec3 body=texture2D(face,cell).rgb;
-      float glass=step(1.131,h);
-      float nearRim=smoothstep(.17,.25,dial);
-      float gasket=1.-.55*nearRim;
-      float spindle=length(vec2(localX-.015,h-1.385));
-      float shadow=.17+.83*smoothstep(.048,.126,spindle);
-      float wash=.35+.65*low(h,1.53,.48);
-      vec3 lightField=(sky*.17+vec3(1.,.812,.60)*(.42+.48*spot+.34*lit))*wash;
-      lightField+=.37*localLamp*low(h,1.64,.3)+voice*vec3(1.,.66,.34)*.62;
-      C=body*lightField*(.76+.31*patina+.31*grain);
-      if(glass>.5){
-        vec3 bend=B+U*(-localX*.66)+vec3(0.,(h-1.42)*.72,0.);
-        vec3 reflected=reflect(-V,normalize(bend));
-        float aperture=low(reflected.y,.38,.042)+.32*low(reflected.y,.46,.026);
-        float rail=pow(max(0.,cos(atan(reflected.x,reflected.z)*13.)),18.);
-        C*=shadow*gasket;
-        C+=sky*(aperture*(.19+.29*gloss)+rail*.11*low(reflected.y,.38,.29));
-        C+=sky*.24*low(reflected.y,.253,.017)*low(localX,-.088,.124);
-        C+=lamp*low(reflected.y,-.24,.049)*.11;
-        C+=sky*(.02+.24*rim)*(.68+.34*patina);
-        C+=lamp*.21*groove(dial-.243,.0016);
+    // The white light over the red dial. Everything else in the house is amber.
+    float chosen=1.-smoothstep(.44,.60,abs(line));
+    float wash=.35+.65*low(h,1.53,.48);
+    // The lower line of a plate stands in the shade of the ledge.
+    if(grade==3.&&h<1.131)wash=.55+.85*(1.-smoothstep(.925,1.,h));
+    vec3 lightField=(sky*.17+vec3(1.,.812,.60)*(.42+.48*spot+.34*lit))*wash;
+    lightField+=.37*localLamp*low(h,1.64,.3)+voice*vec3(1.,.66,.34)*.62;
+    lightField*=mix(vec3(.88,.81,.72),vec3(1.10,1.16,1.22),chosen);
+    if(sort==4.)C=base*lightField*(.8+.35*max(0.,N.y));
+    else if(grade==3.){
+      C=texture2D(face,cell).rgb*lightField*(.90+.12*patina+.08*grain);
+      if(h>1.131){
+        // The ring throws a little shade on its dial, and so do the hands and
+        // the nut that holds them.
+        vec2 p=vec2(localX,h-1.42),q=p+vec2(-.002,.005),t=turns[int(mod(col+76.,52.))];
+        float gap=min(t.x<90.?hand(q,t.x,.02,.23):1.,hand(q,t.y,.020,.096));
+        C*=(1.-.5*smoothstep(.219,.247,length(p+vec2(0.,.011))))
+          *(1.-.42*(1.-smoothstep(.002,.012,gap)))*(1.-.55*(1.-smoothstep(.014,.032,length(q))));
       }else C+=shine*.037;
+      C*=min(1.,.97/max(C.r,max(C.g,C.b)));
+    }else if(sort==3.&&h<2.3){
+      // Turned brass. Hands keep its front bright between the hip and the eyes.
+      // Nobody polishes what is higher, or the side that turns to the wall.
+      vec4 age=worn(vec3(a*6.063,h,0.),vec3(0.,0.,1.));
+      float held=clamp(.30+.95*age.x,0.,1.)*(1.-.7*smoothstep(1.53,1.68,h))*smoothstep(.1,.5,dot(N,vec3(e.x,0.,e.y)));
+      vec3 M=normalize(N+.10*(1.-held)*(U*bump.x+W*bump.y)),R=reflect(-V,M);
+      vec3 seen=around(Q,R,mix(.5,.10,held));
+      // The faces and the plates opposite throw their light back on it.
+      seen+=lightField*(1.45*pow(max(0.,dot(R,normalize(vec3(e.x,.85,e.y)))),mix(4.,13.,held))+.16);
+      seen+=vec3(.9,.38,.12)*.35*pow(max(0.,dot(R,normalize(vec3(e.x,-1.1,e.y)))),6.);
+      C=mix(vec3(.46,.36,.25),vec3(1.,.82,.54),held)*seen;
+      C=mix(C,vec3(.30,.275,.235)*lightField*.7,smoothstep(.3,.95,N.y)*(.2+.7*age.x)*(1.-.75*held));
+      C=min(C,vec3(.95));
     }else if(grade!=4.){
       vec3 direct=sky*nl*(.25+.88*castShadow)*light;
       vec3 indirect=sky*.081+lamp*.041;
       vec3 tint=base*(.48+.62*patina+.56*grain);
+      // Years of use, laid round the drum and round the wall.
+      bool level=abs(N.y)>.6;
+      vec4 age=worn(level?Q:vec3(a*(r>6.5?9.0946:6.063)+r,h,0.),level?N:vec3(0.,N.y,1.));
+      float reach=1.-smoothstep(1.7,3.2,h);
+      tint*=1.32*age.x;
+      tint=mix(tint,tint*2.1+.018,.6*rub*(.5+.5*reach));
+      tint=mix(tint,tint*1.7+.01,.55*age.w*reach);
+      tint=mix(tint,vec3(.23,.205,.17),.34*age.z+(1.-reach)*.10*age.x);
+      gloss=clamp(gloss-age.y+.3*rub,.05,.98);
       float occlusion=.65+.35*rough.x;
       float under=.09+.91*smoothstep(.02,.36,h);
       if(grade==2.){
-        float contact=smoothstep(4.72,5.47,r)*(1.-.78*smoothstep(7.68,8.52,r));
+        float contact=smoothstep(4.72,5.47,r)*(1.-.45*smoothstep(7.68,8.52,r));
         float field=low(r,6.58,1.18);
         float slit=.13+.87*pow(.5+.5*cos(a*13.+.58*r),5.);
         float seam=groove(sin(a*13.),.011)+groove(sin((r-5.02)*2.553),.016);
-        float nearLamp=low(r,5.165,.35);
-        float rimWash=low(r,8.031,.46);
-        float shimmer=pow(max(0.,.54+.46*cos(line*6.283)),4.);
-        vec3 incident=sky*(.068+.83*slit*field)*light+lamp*.23*rimWash;
-        vec3 toeLight=lamp*nearLamp*(.09+.27*shimmer)*spot;
-        incident+=toeLight*.32;
+        // The ledge of the drum keeps its lamp from the floor right under it.
+        float nearLamp=.36*smoothstep(5.02,5.45,r)*pow(tube(vec2(0.,1.),vec2(4.79-r,.302)),2.);
+        float rimWash=smoothstep(.17,.24,abs(a))*min(1.4,2.*pow(tube(vec2(0.,1.),vec2(8.177-r,.267)),2.));
+        vec3 incident=sky*(.068+.83*slit*field)*light+vec3(1.,.62,.31)*.20*rimWash;
+        vec3 toeLight=lamp*nearLamp*(.30+.30*spot);
+        incident+=toeLight;
         float scraped=.51+.49*gloss+.44*grain;
         C=tint*incident*contact;
         C+=((field*slit*sky*.082+toeLight+lamp*.043*rimWash)*(.28+.54*gloss)+shine*.051)*scraped;
@@ -239,16 +320,26 @@ const fragment=`
         C+=lamp*.09*low(r,5.57,.275)*low(a,.168,.29)*gloss;
         C+=lamp*voice*(.34*low(r,5.18,.42)+.15*low(r,5.75,.62))*(.4+.6*gloss);
         C+=sky*.1*field*slit*pow(max(.0,dot(H,L)),3.);
+        // Thousands of feet have polished the way past the dials. Beside it, along
+        // the wall, the wax is dull.
+        float lane=min(1.,low(r,6.2,.95)+.7*low(r,7.9,.9)*low(a,0.,.2));
+        // No two slabs lie quite level, so a light breaks at their joints.
+        vec2 slab=vec2(floor(a*4.138),floor((r-5.02)*.8126));
+        vec2 off=fract(sin(vec2(dot(slab,vec2(12.99,78.23)),dot(slab,vec2(39.35,11.14))))*43758.5453)-.5;
+        C*=(1.+.44*off.x)*(.60+.40*lane);
+        vec3 M=normalize(vec3(bump.x*.03+(age.x-.75)*.05+off.x*.022,1.,bump.y*.03+(age.w-.05)*.05+off.y*.022));
+        float graze=pow(1.-clamp(V.y,0.,1.),4.);
+        C+=mirrored(Q,reflect(-V,M))*(.07+.9*graze)*(.22+.78*lane)*(1.-.5*seam)*(.55+.6*gloss);
+        C+=vec3(1.,.86,.68)*tint*.44*low(r,5.75,.8)*low(a,0.,.16);
       }else{
         float seam=abs(localX);
         if(r<5.1&&h<2.43){
-          float shell=1.-smoothstep(4.72,4.762,r);
+          float shell=1.-smoothstep(4.752,4.774,r);
           float faceMask=smoothstep(.79,.89,h)*(1.-smoothstep(1.86,1.935,h));
-          float off=length(vec2(localX-.022,h-1.375));
-          float recess=(.16+.84*smoothstep(.24,.319,off))*(.54+.46*smoothstep(.248,.283,dial));
+          float recess=.72+.28*smoothstep(.262,.300,length(vec2(localX-.006,h-1.404)));
           float head=length(vec2(abs(localX)-.225,min(abs(h-.854),min(abs(h-1.1),abs(h-1.761)))));
           float screws=.34+.66*smoothstep(.013,.031,head);
-          float seams=.37+.63*(1.-smoothstep(.225,.282,seam));
+          float seams=.45+.55*(1.-smoothstep(.256,.286,seam));
           float slots=length(vec2(max(0.,seam-.12),h-1.749));
           float trim=.42+.58*smoothstep(.031,.071,slots);
           float border=low(h,1.861,.084)+low(h,.847,.118)+low(h,1.091,.058);
@@ -262,7 +353,8 @@ const fragment=`
           shine+=vec3(1.,.75,.36)*bead*low(h,1.605,.034)*.6;
           direct+=lamp*.38*low(h,1.638,.36)*(.2+spot)*(.34+.66*nl);
           direct+=localLamp*(.9*lampGlow+.103);
-          direct+=lamp*low(h,.409,.103)*(.23+.5*spot);
+          direct+=lamp*low(h,.33,.11)*(.23+.5*spot);
+          direct+=lightField*(.22+.65*chosen)*faceMask;
           if(h>1.906&&h<2.254){
             float g=fract((h-1.943)/.047+.5)-.5;
             occlusion*=.24+.76*smoothstep(-.29,.17,g);
@@ -276,11 +368,23 @@ const fragment=`
           indirect+=lamp*.13*low(h,2.97,.64);
         }else{
           float flute=.41+.59*pow(.5+.5*cos(line*6.283*6.+h*.6),2.);
+          // The slats stand before the flutes and have none of their own.
+          flute=mix(.66,flute,max(smoothstep(8.19,8.225,r),step(3.75,h)));
           float fade=.22+.78*smoothstep(.0,.9,h);
           float strip=low(abs(side),.123,.038);
           occlusion*=r>8.?(.13+.87*(1.-smoothstep(8.06,8.42,r)))*flute:1.;
-          direct+=lamp*(.63*low(h,3.49,.37)+.79*low(h,.37,.18)+.72*strip);
+          // The lamps that run round the room: on the cornice, at the foot of the
+          // wall and on the shoulder of the drum. A fourth stands in the gap beside
+          // every fourth bay, and the mullion keeps it from the next one.
+          vec2 way=vec2(dot(N.xz,e),N.y);
+          float by=(side-.1095)*3.96;
+          direct+=vec3(1.,.64,.33)*mix(1.,.16,smoothstep(4.,5.2,h))
+            *(1.05*tube(way,vec2(8.079-r,3.526-h))+.85*tube(way,vec2(8.177-r,.267-h))+.5*tube(way,vec2(4.64-r,3.80-h))
+            +.42*step(by,.045)*step(7.9,r)*smoothstep(.45,.7,h)*(1.-smoothstep(3.2,3.4,h))*tube(vec2(dot(N,vec3(e.y,0.,-e.x)),way.x),vec2(-by,8.21-r)));
+          direct+=lamp*.72*strip*smoothstep(3.9,4.5,h);
           indirect+=sky*.31*smoothstep(4.82,6.95,h);
+          // Whatever carries the panes has their light on its edges.
+          direct+=vec3(.50,.60,.72)*(1.6*smoothstep(6.7,7.32,h)*max(0.,.55+.45*N.y)+.8*rub*smoothstep(6.3,6.9,h));
           direct*=fade;
         }
         float metallic=.38+.47*polish;
@@ -309,11 +413,19 @@ const fragment=`
         }
       }
       if(flatMode>.5)C=base*.75;
-    }else{
+    }else if(h>7.)C=pane(Q,-V,r,line);
+    else{
       float k=(.49+.84*spot)*(.49+.51*lit);
-      // A window is as bright as paper. A lamp is brighter, a small red one less.
-      C*=h>7.?1.67:1.76*k*(C.g<.3?1.6:2.6);
-      C*=min(1.,1.8/max(C.r,max(C.g,C.b)));
+      // A lamp is brighter than paper, a small red one less.
+      C*=1.76*k*(C.g<.3?1.6:2.6);
+      // The lamps of the house are amber and settled. Only the red dial and the
+      // way out have them at their full. The lamp of a dial still has something
+      // to add when its tape speaks.
+      float white=low(line,0.,1.35)*step(r,5.3)*step(abs(h-2.35),.06)+step(8.2,r)*step(abs(line),2.)*step(abs(h-2.4),.9)
+        +.6*step(abs(line),.6)*step(r,4.8)*step(abs(h-1.368),.52);
+      if(abs(h-2.388)<.03)C=mix(C,vec3(1.8,1.49,1.14),white);
+      float full=abs(h-1.839)<.03?1.2+.6*min(1.,2.*voice):mix(.82,1.8,min(1.,white));
+      C*=min(1.,full/max(C.r,max(C.g,C.b)));
     }
     float dist=distance(cameraPosition,P);
     vec3 haze=vec3(.125,.19,.25);
@@ -330,19 +442,23 @@ function hall(T,root,channels,maps,simplified){
   const cube=new T.BoxGeometry(),band=new T.CylinderGeometry(1,1,1,128)
   const spindle=new T.CylinderGeometry(1,1,1,32)
   const nut=new T.CylinderGeometry(1,1,1,6)
-  const bead=new T.TorusGeometry(1,.033,5,36)
+  const bead=bezel(T),pointer=blade(T)
   const ring=new T.TorusGeometry(1,.006,4,144)
   const badge=new T.CircleGeometry(1,64),plane=new T.PlaneGeometry()
+  for(const [k,...list] of [[1,cube,casting],[2,band,spindle],[3,bead],[4,pointer]])for(const g of list){
+    g.setAttribute('kind',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(k),1))
+  }
   const groups=new Map(),materials=new Map(),probe=new T.Object3D()
-  const localOrientation=new T.Matrix3(),active={value:99},selectedSlot={value:99},level={value:new Float32Array(N)}
+  const localOrientation=new T.Matrix3(),active={value:99},selectedSlot={value:99},level={value:new Float32Array(N)},turns={value:new Float32Array(2*N)}
   const bronze=0xa77344,alloy=0xc6af8a,iron=0x243239,gun=0x4b5451,velvet=0x131c21
-  const mineral=0x455960,enamel=0x366963,ivory=0xddd2b8,silk=0xffead1,orange=0xf86a27
+  const mineral=0x455960,enamel=0x366963,ivory=0xddd2b8,silk=0xffead1,orange=0xf86a27,amber=0xffc68c
   function material(mode){
     if(!materials.has(mode)){
       const uniforms={
         scan:{value:maps.diff},normals:{value:maps.nor_gl},arm:{value:maps.arm},
         grade:{value:typeof mode==='string'?3:mode},face:{value:mode==='clock'?atlas:caption},
-        toLocal:{value:localOrientation},currentSlot:active,selected:selectedSlot,glow:level,flatMode:{value:Number(simplified)}
+        toLocal:{value:localOrientation},currentSlot:active,selected:selectedSlot,glow:level,flatMode:{value:Number(simplified)},
+        turns,patinaMap:{value:patina()}
       }
       materials.set(mode,new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms}))
     }
@@ -393,7 +509,7 @@ function hall(T,root,channels,maps,simplified){
     if(!door){
       arch(iron,a,8.31,.24,0,1.03,.48,.24)
       brass(bronze,a,8.18,.44,0,1.025,.029,.033)
-      lit(silk,a,8.186,.267,0,1.021,.019,.018)
+      lit(amber,a,8.186,.267,0,1.021,.016,.018)
       arch(column?bronze:gun,a,8.318,1.98,0,.946,2.94,.098)
       box(column?enamel:iron,a,8.254,1.96,0,.89,2.795,.057)
       if(!simplified)for(let j=0;j<6;j++){
@@ -403,8 +519,9 @@ function hall(T,root,channels,maps,simplified){
         box(iron,a,8.18,y-1.004+.26,x,.074,.093,.119)
       }
       if(column){
-        // Keep the mullion clear of the visitor's 7.94 m outer limit.
-        lit(0xffb071,a,8.20,1.94,.435,.042,2.79,.078)
+        // Keep the mullion clear of the visitor's 7.94 m outer limit. Its lamp
+        // stands in the gap beside it.
+        lit(amber,a,8.215,1.94,.434,.020,2.79,.03)
         box(velvet,a,8.18,1.96,.498,.07,3.82,.24)
       }
     }
@@ -416,7 +533,7 @@ function hall(T,root,channels,maps,simplified){
       if(!simplified)brass(iron,a,8.003,5.33,j*.392,.063,2.81,.14,-.112)
       brass(bronze,a,8.18,3.938,j*.285,.1,.51,.12,-.112)
     }
-    lit(0xffdda0,a,8.089,3.528,0,.985,.032,.052)
+    lit(amber,a,8.092,3.526,0,.985,.018,.026)
     brass(gun,a,6.44,7.13,0,.068,.39,4.08,.126)
     brass(iron,a,6.44,6.947,0,.145,.056,4.08,.126)
     const depth=5.56+.56*Math.sin(a*3+.68)
@@ -434,45 +551,47 @@ function hall(T,root,channels,maps,simplified){
   // carry every observation, including explicitly empty supports.
   flange(4.70,.145,.29,iron)
   flange(4.815,.244,.067,bronze)
-  flange(4.774,.32,.068,orange,4)
+  // A lip over the lamp at the foot leaves one clean line of it.
+  flange(4.774,.302,.03,orange,4)
+  flange(4.757,.38,.124,iron)
   flange(4.545,1.86,3.19,velvet)
   flange(4.802,.61,.34,gun)
   flange(4.84,.805,.076,alloy)
   flange(4.752,2.196,.055,bronze)
   flange(4.856,2.295,.14,iron)
-  flange(4.824,2.396,.046,silk,4)
+  flange(4.824,2.388,.032,amber,4)
   flange(4.405,4.29,3.15,iron)
   flange(4.654,3.58,.207,gun)
   flange(4.74,3.7,.047,alloy)
-  flange(4.632,3.79,.071,silk,4)
+  flange(4.632,3.782,.03,amber,4)
   flange(4.57,5.93,.165,mineral)
   flange(4.35,6.14,.24,iron)
-  flange(4.31,6.29,.061,silk,4)
+  flange(4.31,6.275,.03,amber,4)
 
-  const targets=[]
+  const targets=[],glass=[]
   for(let i=0;i<N;i++){
     const a=angle(i),row=channels[i],live=!!row.clips.length,center=i===24
     const coverage=row.marks.reduce((s,n)=>s+Number(n!==0),0)/240
     const count=row.hits.filter(x=>x!==null).length
-    const r=4.623
+    const r=4.663
     arch(center?0xaf4025:live?enamel:gun,a,r,1.366,0,.544,1.066,.151)
-    brass(iron,a,4.705,.977,0,.512,.193,.025)
-    arch(bronze,a,4.73,.977,0,.496,.167,.027)
-    add(plane,'code',0xffffff,a,4.747,.977,0,.466,.12,1)
+    brass(iron,a,4.745,.977,0,.512,.193,.025)
+    arch(bronze,a,4.77,.977,0,.496,.167,.027)
+    add(plane,'code',0xffffff,a,4.787,.977,0,.466,.12,1)
     const disc=(geo,colour,y,x,radius,z,thickness,m=1)=>add(geo,m,colour,a,z,y,x,radius,thickness,radius,Math.PI/2)
     disc(spindle,iron,H,0,.271,4.711,.112)
     disc(spindle,live?bronze:gun,H,0,.256,4.76,.036)
     add(badge,'clock',0xffffff,a,4.782,H,0,.247,.247,1)
-    add(bead,1,alloy,a,4.787,H,0,.249,.249,.254)
-    if(!simplified)add(bead,1,bronze,a,4.773,H,0,.261,.261,.263)
-    disc(nut,iron,H,0,.019,4.801,.012)
-    disc(nut,bronze,H,0,.010,4.808,.006)
+    disc(bead,bronze,H,0,.272,4.769,.272)
+    glass.push(transform(a,4.784,H,0,1,1,1,Math.PI/2).clone())
+    disc(nut,iron,H,0,.019,4.789,.012)
+    disc(nut,bronze,H,0,.010,4.7955,.006)
     if(!simplified){
       for(const x of [-.225,.225])for(const y of [1.774,1.113,.866]){
-        disc(nut,alloy,y,x,.016,4.708,.022)
-        disc(nut,iron,y,x,.007,4.72,.007)
+        disc(nut,alloy,y,x,.016,4.748,.022)
+        disc(nut,iron,y,x,.007,4.76,.007)
       }
-      for(let j=0;j<7;j++)brass(iron,a,4.71,1.76,(j-3)*.042,.018,.078,.042,.21)
+      for(let j=0;j<7;j++)brass(iron,a,4.75,1.76,(j-3)*.042,.018,.078,.042,.21)
       for(const x of [-.172,.172]){
         brass(iron,a,4.772,.555,x,.042,.39,.12)
         disc(nut,bronze,.54,x,.036,4.828,.047)
@@ -540,8 +659,9 @@ function hall(T,root,channels,maps,simplified){
     box(iron,a,4.81,4.924,0,.25,height-.09,.189,-.21)
     for(let j=0;j<count;j++)brass(bronze,a,4.958+(j-2)*.047,4.981-(j-2)*.201,0,.277,.061,.215,-.21)
     if(center){
-      lit(silk,a,4.912,2.337,0,.492,.029,.164)
-      for(const x of [-.251,.251])lit(0xffad61,a,4.71,1.368,x,.014,1.024,.022)
+      arch(gun,a,4.910,2.352,0,.516,.034,.172)
+      lit(silk,a,4.934,2.331,0,.470,.010,.090)
+      for(const x of [-.251,.251])lit(0xffad61,a,4.75,1.368,x,.014,1.024,.022)
     }
     targets.push({x:Math.sin(a)*R,y:H,z:Z+Math.cos(a)*R,s:Math.sin(a),c:Math.cos(a)})
   }
@@ -558,7 +678,7 @@ function hall(T,root,channels,maps,simplified){
     for(const s of [-1,1]){
       const c=s*.386
       const wheel=(colour,x,y,r,z,d)=>add(spindle,1,colour,0,z,y,x,r,d,r,Math.PI/2)
-      const lip=(colour,x,y,r,z)=>add(bead,1,colour,0,z,y,x,r,r,r)
+      const lip=(colour,x,y,r,z)=>add(bead,1,colour,0,z-.04*r,y,x,1.05*r,1.05*r,1.05*r,Math.PI/2)
       wheel(velvet,c,3.067,.351,4.80,.082)
       wheel(bronze,c,3.067,.338,4.836,.047)
       wheel(0x130f09,c,3.067,.318,4.866,.061)
@@ -584,7 +704,7 @@ function hall(T,root,channels,maps,simplified){
     arch(iron,0,4.851,2.561,0,.31,.182,.172)
     arch(bronze,0,4.948,2.554,0,.27,.091,.05)
     lit(silk,0,4.973,2.57,0,.165,.015,.011)
-    lit(silk,0,4.803,3.469,0,1.417,.024,.079)
+    lit(amber,0,4.803,3.469,0,1.417,.016,.05)
     arch(iron,0,4.836,3.51,0,1.647,.073,.336)
   }
 
@@ -593,20 +713,30 @@ function hall(T,root,channels,maps,simplified){
     for(const [i,[m,color]] of list.entries()){
       mesh.setMatrixAt(i,m);mesh.setColorAt(i,color)
     }
+    // What stands in front is drawn first, so that nobody has to shade what it
+    // hides: the faces, the castings round them and the drum. Then the room.
+    mesh.renderOrder=typeof mode==='string'?-3:mode!==1?0:geo===bead||geo===casting?-2:geo.type==='CylinderGeometry'?-1:0
     root.add(mesh)
   }
-  const hands=new T.InstancedMesh(cube,material(1),N)
+  const crystal=crystals(T,patina(),localOrientation)
+  const covers=new T.InstancedMesh(crystal.geometry,crystal.material,N)
+  covers.name='Dial glass'
+  glass.forEach((m,i)=>covers.setMatrixAt(i,m))
+  // A red hand for the second and a dark one for the level, on every dial. They
+  // lie so close to the face that they need no room under the glass.
+  const hands=new T.InstancedMesh(pointer,material(1),2*N)
+  hands.name='Dial hands'
   const bulbs=new T.InstancedMesh(casting,material(4),N)
   bulbs.name='Channel lamps'
   for(let i=0;i<N;i++){
-    hands.setColorAt(i,new T.Color(0xbd2c0e))
-    bulbs.setMatrixAt(i,transform(angle(i),4.736,1.839,0,.165,.026,.048))
+    hands.setColorAt(i,new T.Color(0xbd2c0e));hands.setColorAt(i+N,new T.Color(0x1d2326))
+    bulbs.setMatrixAt(i,transform(angle(i),4.776,1.839,0,.165,.026,.048))
   }
-  root.add(hands,bulbs)
+  root.add(hands,bulbs,covers)
   // Every hand waits at the second where its own tape holds the sentence.
   const rest=channels.map((row,i)=>held(i)?.from??row.clips[0]?.start??0),paint=new T.Color(),warm=new T.Color(0xff5a16)
   let rolling=.3
-  function dial(where,time,selected,glow,turning){
+  function dial(where,time,selected,glow,turning,calm=true){
     rolling+=turning
     active.value=where<0?99:Math.atan2(Math.sin(angle(where)),Math.cos(angle(where)))*N/tau
     selectedSlot.value=selected<0?99:Math.atan2(Math.sin(angle(selected)),Math.cos(angle(selected)))*N/tau
@@ -620,9 +750,12 @@ function hall(T,root,channels,maps,simplified){
       drive.instanceMatrix.needsUpdate=true
     }
     for(let i=0;i<N;i++){
-      const angleRad=time(i,rest[i])*tau/60
-      hands.setMatrixAt(i,transform(angle(i),4.796,H+.135*Math.cos(angleRad),.135*Math.sin(angleRad),
-          .009,channels[i].clips.length?.191:.0001,.008,0,-angleRad))
+      const {marks,clips}=channels[i],second=time(i,rest[i]),angleRad=second*tau/60
+      const slope=swing(marks,second,rest[i],calm)
+      hands.setMatrixAt(i,transform(angle(i),4.7885,H+.105*Math.cos(angleRad),.105*Math.sin(angleRad),
+          .010,clips.length?.2505:.0001,.003,0,-angleRad))
+      hands.setMatrixAt(i+N,transform(angle(i),4.785,H+.038*Math.cos(slope),.038*Math.sin(slope),.0105,.116,.003,0,-slope))
+      turns.value[2*i]=clips.length?angleRad:99;turns.value[2*i+1]=slope
       paint.setHex(selected===i?0xffedbf:i===24?0xff852e:0x402417).lerp(warm,Math.min(1,glow[i]*1.25))
       bulbs.setColorAt(i,paint)
     }
@@ -633,8 +766,8 @@ function hall(T,root,channels,maps,simplified){
   hands.computeBoundingSphere();hands.boundingSphere.radius+=.33
   function orient(){localOrientation.setFromMatrix4(root.matrixWorld).transpose()}
   function destroy(){
-    for(const g of [cube,band,spindle,bead,ring,nut,badge,casting,plane])g.dispose()
-    for(const m of materials.values())m.dispose()
+    for(const g of [cube,band,spindle,bead,ring,nut,badge,casting,plane,pointer,crystal.geometry])g.dispose()
+    for(const m of [...materials.values(),crystal.material])m.dispose()
     for(const mesh of root.children)mesh.dispose()
     if(simplified)drive.dispose()
     atlas.dispose();caption.dispose()
@@ -787,7 +920,7 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
     const key=index+'/'+chosen
     if(!bright&&t===null&&!lit&&key===last)return
     lit=bright||t!==null;last=key
-    dial(index,hand,chosen,glow,stats.playing&&!stats.reduced?dt:0)
+    dial(index,hand,chosen,glow,stats.playing&&!stats.reduced?dt:0,stats.reduced)
   }
   function use(hit){
     if(gone||!hit?.step)return false

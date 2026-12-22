@@ -107,7 +107,8 @@ These files outside the folder belong to it:
 | `walk/stepin.js` | The two other ways out: a print whose camera has a known place, and the console at the end of The Descent. Whoever walks on against one of them is there |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
-| `walk/lines-outside.js`, `walk/guide-outside.js` | What the companion says by radio, and the delay |
+| `walk/lines-outside.js` | What the companion answers to a call with **E** |
+| `walk/guide-outside.js`, `walk/guide-abroad.js`, `walk/guide-line.js` | What can be asked out there, typed or spoken, the answers, and [the delay](voice-guide.md#while-you-are-on-the-moon) |
 
 ## A part
 

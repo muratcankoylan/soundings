@@ -40,8 +40,14 @@ export function developer(renderer,{lean=false}={}){
   // Without a canvas for real light the rooms are drawn as they always were.
   if(!extensions.has('EXT_color_buffer_float')&&!extensions.has('EXT_color_buffer_half_float'))
     return {target:null,finished:1,info:renderer.info.render,lean:true,prime:(what,camera,scene=what)=>renderer.compileAsync(what,camera,scene),
-      render(scene,camera,{box=null}={}){
+      render(scene,camera,{box=null,to=null}={}){
         const r=renderer.getPixelRatio()
+        if(to){
+          if(box)to.scissor.set(...box)
+          to.scissorTest=!!box;renderer.setRenderTarget(to)
+          try{renderer.render(scene,camera)}finally{to.scissorTest=false;renderer.setRenderTarget(null)}
+          return
+        }
         if(box){renderer.setScissor(box[0]/r,box[1]/r,box[2]/r,box[3]/r);renderer.setScissorTest(true)}
         try{renderer.render(scene,camera)}finally{renderer.setScissorTest(false)}
       },
@@ -146,9 +152,9 @@ export function developer(renderer,{lean=false}={}){
       gl_FragColor=vec4(texture2D(add,at).rgb+c/16.,1.);
     }`)
   const develop=pass({map:value(target.texture),depth,texel:value(texel),lens:value(lens),soft:value(soft.texture),
-    halo:value(up[0].texture),shade:value(1),glow:value(.14),grain:value(1),seed:value(0)},`
+    halo:value(up[0].texture),shade:value(1),glow:value(.14),grain:value(1),seed:value(0),stored:value(0)},`
     ${metres}${shoulder}
-    uniform sampler2D map,soft,halo;uniform float shade,glow,grain,seed;varying vec2 at;
+    uniform sampler2D map,soft,halo;uniform float shade,glow,grain,seed,stored;varying vec2 at;
     float rand(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
     // The four nearest looks, and of those the ones at the same distance.
     vec2 near(ivec2 p){
@@ -183,6 +189,8 @@ export function developer(renderer,{lean=false}={}){
       float n=rand(gl_FragCoord.xy+seed*vec2(17.13,9.71))+rand(gl_FragCoord.xy*1.7+seed*7.3)-1.;
       float l=dot(c,vec3(.3,.6,.1));
       c+=n*(1.-done)*(.0025+grain*.008*(1.-.7*l)*smoothstep(0.,.1,l));
+      // A picture that is kept has a curve of its own.
+      if(stored>0.){c=clamp(c,0.,1.);c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
       gl_FragColor=vec4(c,1.);
     }`)
 
@@ -191,8 +199,8 @@ export function developer(renderer,{lean=false}={}){
   const black=new T.Color(0,0,0),before=new T.Color(),info={calls:0,triangles:0,points:0,lines:0}
   let turn=0,wide=0,high=0,lamp=null
   function run(material,to){sheet.material=material;renderer.setRenderTarget(to);renderer.render(sheet,flat)}
-  function fit(){
-    renderer.getDrawingBufferSize(size)
+  function fit(to=null){
+    if(to)size.set(to.width,to.height);else renderer.getDrawingBufferSize(size)
     const w=Math.max(4,size.x),h=Math.max(4,size.y)
     if(target.width!==w||target.height!==h)target.setSize(w,h)
     if(w===wide&&h===high)return
@@ -233,9 +241,10 @@ export function developer(renderer,{lean=false}={}){
       await rooms
     },
     // The visitor's view, or with 'box' only that part of the screen, in pixels
-    // from the lower left. 'still' keeps the grain from moving.
-    render(scene,camera,{box=null,still=false}={}){
-      fit()
+    // from the lower left. 'still' keeps the grain from moving. 'to' is a target that
+    // stores colours like a screen, for a picture that somebody takes.
+    render(scene,camera,{box=null,still=false,to=null}={}){
+      fit(to)
       if(box){
         renderer.getClearColor(before);const alpha=renderer.getClearAlpha()
         target.scissorTest=false;renderer.setRenderTarget(target)
@@ -258,6 +267,13 @@ export function developer(renderer,{lean=false}={}){
       const u=develop.uniforms
       u.shade.value=shade?1:0
       if(!still)u.seed.value=turn=(turn+1)%977
+      u.stored.value=to?1:0
+      if(to){
+        if(box)to.scissor.set(...box)
+        to.scissorTest=!!box
+        try{run(develop,to)}finally{to.scissorTest=false}
+        return
+      }
       if(box){
         const r=renderer.getPixelRatio()
         renderer.setScissor(box[0]/r,box[1]/r,box[2]/r,box[3]/r);renderer.setScissorTest(true)

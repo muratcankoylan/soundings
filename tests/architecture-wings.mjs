@@ -1,6 +1,7 @@
 // Run node tests/architecture-wings.mjs [_site] after the local Pages build.
 // Build the installed meshes from verified archive data, without WebGL.
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {root} from './installed-museum.mjs'
 import * as T from 'three'
 
@@ -23,6 +24,21 @@ for(let i=4;i<52;i+=4){
   assert.ok(clearance>.1,`Pilaster ${i} clears the camera by ${clearance} m`)
   minClearance=Math.min(minClearance,clearance)
 }
+// The dark hand of every dial stands at the level that the archive has for the
+// second in which its tape rests, and at zero where the archive has nothing.
+const {channels}=JSON.parse(readFileSync(new URL('firststep.json',root))),{held}=await import(new URL('sentence.js',root))
+const hands=clock.root.getObjectByName('Dial hands'),put=new T.Matrix4(),long=new T.Vector3()
+let speaking=0
+for(const [i,{marks,clips}] of channels.entries()){
+  const a=(i-24)*Math.PI/26,from=Math.floor(4*(held(i)?.from??clips[0]?.start??0)+1e-6)
+  const loud=Math.max(...marks.slice(from,from+4).map(Math.abs))
+  hands.getMatrixAt(52+i,put);long.setFromMatrixColumn(put,1)
+  const turn=(Math.atan2(long.x*Math.cos(a)-long.z*Math.sin(a),long.y)*180/Math.PI+360)%360
+  assert.ok(Math.abs(turn-235-3.75*loud)<1,`Dial ${i} shows ${turn} degrees for a level of ${loud}`)
+  if(!clips.length)assert.equal(loud,0)
+  speaking+=loud>0
+}
+assert.equal(speaking,41)
 clock.dispose()
 
 const bank=await descent(T)
@@ -68,4 +84,4 @@ bank.root.traverse(frame=>{
 bank.dispose()
 assert.equal(hangers,56)
 assert.equal(cleats,48)
-console.log('First Step and Descent geometry verified',{minClearance,hangers,cleats})
+console.log('First Step and Descent geometry verified',{minClearance,speaking,hangers,cleats})

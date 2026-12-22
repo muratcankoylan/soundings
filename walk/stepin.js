@@ -1,9 +1,10 @@
-// Two ways out of the museum that ask for no key and no click, only for feet.
+// Ways out of the museum that ask for no key and no click, only for feet.
 //
 // Every photograph whose camera has a known place on the Moon is one. Its large
 // print on the easel says so. The console at the end of The Descent is the other. It
 // plays the first alarm, and four and a half minutes later, on the same channel, the last
-// stretch of the landing begins. Whoever walks on toward one of them, although it is
+// stretch of the landing begins. A photograph that came with a link is a third, on an
+// easel of its own: see letter.js. Whoever walks on toward one of them, although it is
 // in the way, hears a shutter: it closes, it opens, and they are there.
 const NEED=.9,REACH=1.5
 const LAMP=[0,.905,-24.49],FAR=-24.054 // the console's front, and how far a visitor gets, in the room's own metres
@@ -33,7 +34,7 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
   const signs=[-1,1].map(side=>sign(easel,prints,'Way into the photograph',.514*side,.683,.02))
   const console=descent&&sign(descent,write('WALK ON, AND STAND AT EAGLE’S WINDOW'),'Way into the landing',...LAMP)
   if(console)signs.push(console)
-  let push=0,busy=false,done=false
+  let push=0,busy=false,done=false,letter=null,own=null
   const stats={lead:null,push:0,entered:0}
   async function enter(id){
     busy=done=true
@@ -52,6 +53,8 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     return ahead.z<-.72
   }
   return {stats,
+    // The easel with the photograph that somebody sent.
+    offer(easel){letter=easel;own=sign(easel.group,prints,'Way into the photograph for you',0,easel.top,.02);signs.push(own)},
     // 'pressing' is how long the visitor has been walking against something.
     update(dt,pressing){
       const pair=vault.lifting?vault.stats.active:null
@@ -67,6 +70,10 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
         if(deep&&!outside.ready)outside.call?.()
         console.slip.visible=outside.ready&&local.z<-10&&local.z>FAR-1
         if(!lead&&facing&&outside.ready&&deep&&local.z<FAR+.5&&Math.abs(local.x)<.62){which=2;lead='eagle'}
+      }
+      if(letter){
+        const id=outside.letter?.id;own.slip.visible=letter.ready&&outside.leads(id)
+        if(!lead&&own.slip.visible&&from(letter.group)&&local.z>0&&local.z<REACH&&Math.abs(local.x)<.62){which=signs.indexOf(own);lead=id}
       }
       if(busy)return
       if(lead!==stats.lead){push=0;stats.lead=lead}

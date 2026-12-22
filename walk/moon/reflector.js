@@ -16,17 +16,18 @@
 import {panel,sheet,folds} from './shapes.js'
 import {parse} from './frame.js'
 import {soilCode} from './regolith.js'
-import {coat,heap,lay,borrow,stout,SUIT} from './tools.js'
+import {TURNED,coat,heap,lay,borrow,stout,SUIT} from './tools.js'
 
-// The middle of the tray, in metres east and south of the lander's middle. The
-// orbiter saw it at x -2.1, z 21.8 or x -1.5, z 20.6. From the seismometer the
-// photographs say 2.39 m to the west and 7.15 m to the north, good to .3 m.
+// The middle of the tray, in metres east and south of the lander's middle. Six
+// photographs that also show the lander say x -2.33, z 21.16 from true north, and the
+// orbiter saw it at x -2.1, z 21.8 or x -1.5, z 20.6. Here it is turned with the
+// lander, see TURNED in tools.js.
 // https://pdfs.semanticscholar.org/da05/350af666349aada3d5fc8247878487aaac76.pdf
-export const PLACE={x:-2.19,z:21.15,error:.7}
+export const PLACE={x:-2.92,z:21.09,error:.25}
 // In 5945, at 110:59:28, it still stands folded two metres farther east. "Installed,
 // levelled, aligned" is heard at 111:03:57. The minutes between are not shown.
 export const TIMES={down:parse('111:00:30'),aimed:parse('111:03:57')}
-const TURN=.087,TILT=.446,HIGH=.43 // radians, radians, metres
+const TURN=.087+TURNED,TILT=.446,HIGH=.43 // radians, radians, metres
 const WHITE=[.76,.76,.74],GREY=[.36,.36,.36],DARK=[.035,.03,.028],SILVER=[.88,.88,.88],OLIVE=[.19,.145,.075],RED=[.60,.06,.03]
 
 // A hundred cubes in one flat pane. For every spot of it the way of the light is

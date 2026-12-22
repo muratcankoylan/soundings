@@ -1,5 +1,5 @@
 import {readRecord,readAhead,onArrival} from './records.js'
-import {opening as arrivals,comeback} from './opening.js'
+import {opening as arrivals,comeback,returning} from './opening.js'
 import {print,later,shadow,openMedia,beginMedia,firstView,modern,opened,updateMedia,furnished,mediaStats} from './media.js'
 import {createFriend} from './friend.js'
 import {presence} from './friend-presence.js'
@@ -25,7 +25,7 @@ import {asking} from './asking.js'
 import {body} from './body.js'
 import {pace} from './pace.js'
 import {developer} from './develop.js'
-import {wayOut} from './outside.js'
+import {wayOut,carried} from './outside.js'
 import {stepIn} from './stepin.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
@@ -33,6 +33,7 @@ import {guide} from './guide.js'
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
 const mark=performance.now(),arriving=arrivals(el)
+if(carried(location.hash).photo)el('meanwhile').textContent='Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
 let received=0
 
 async function read(url,expected,signal){
@@ -113,8 +114,8 @@ async function main(){
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
   openMedia(renderer)
-  comeback(canvas,el,{lost:arriving.failed})
   const camera=new T.PerspectiveCamera(60,1,.035,105)
+  comeback(canvas,el,{lost:arriving.failed,place:()=>started?[camera.position.x,camera.position.z,new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y]:null})
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
   camera.position.set(1.40,1.64,4.69)
@@ -125,6 +126,8 @@ async function main(){
     camera.position.set(-.6,1.64,5.10)
     camera.lookAt(-4.6,1.78,-3.2)
   }
+  const again=returning()
+  if(again){camera.position.set(again[0],1.64,again[1]);camera.rotation.set(0,again[2],0,'YXZ')}
   // The Moon has a pace of its own, on top of what the rooms have settled for.
   // Its picture has the grain of a film, so it may go below the screen's pixels.
   const speed=pace({spare:true}),afar=pace({slow:21}),grain=.7
@@ -379,19 +382,22 @@ async function main(){
     storage:(()=>{try{return window.localStorage}catch{return null}})(),
     opening(){visits.reset();repeat=null},
     out(){
-      escort?.end();hush();continuation.stop();wish.pause();friend?.suspend(true);wings.spare()
+      hush();continuation.stop();wish.pause();friend?.suspend(true);wings.spare()
       audio?.world(0);stale=afar.scale<1
       document.body.classList.add('outside')
     },
     back(){
-      friend?.suspend(false);audio?.world(1);stale=afar.scale<1
+      friend?.suspend(false);escort?.abroad(null);audio?.world(1);stale=afar.scale<1
       document.body.classList.remove('outside')
     }
   }
   let arrived=false
   outside=wayOut(beyond)
+  // The easel of a photograph that came with the link: see letter.js.
+  const rooms=boundary(wings.constrain)
+  let letter=null
   const walker=beyond.walker=body(T,camera,canvas,{
-    reduced:state.reduced,constrain:outside.constrain(boundary(wings.constrain)),
+    reduced:state.reduced,constrain:outside.constrain((p,last)=>{rooms(p,last);letter?.block(p,last)}),
     onStep(p,v,side){
       audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())
       outside.trod(p,side,camera.rotation.y)
@@ -401,6 +407,11 @@ async function main(){
   })
   const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:interrupted,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
+  const posted=outside.letter?import('./letter.js').then(async m=>{
+    const easel=m.createLetter({T,outside,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
+    await picture.prime(easel.group,camera,scene).catch(()=>{})
+    letter=easel;scene.add(easel.group);inward.offer(easel)
+  }).catch(()=>interrupted('The photograph from the link could not be shown.')):null
   const nearby=pointAnswer({read,record,
     describe(text){caption=text;captions()},
     view:mountView(T,wings,camera,listening,[{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"tape","p":[2.36,1.25,1.62],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"paper0","p":[-4.871,1.24,-3.57],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369922.976,"id":"radio-1-15-369600-5138432","mount":"paper1","p":[-3.869,1.24,-3.57],"sha":"411012d0a8b1d3059b683dbd7d95806a893439788521e4a53eff7d5f06424ecb","start":369921.152,"uncertainty":2.5}],description.panel.voices.voices)})
@@ -546,6 +557,7 @@ async function main(){
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
     el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!trip.scenes?.pictures;el('tvfilm').hidden=!outside.film()
     el('beyond').hidden=[...el('beyond').children].every(b=>b.hidden)
+    pictures()
     annex.pause();wish.pause();pause.showModal()
   }
   function enter(){
@@ -599,7 +611,8 @@ async function main(){
           get escort(){return escort},outside,running:()=>running,reduced:()=>state.reduced,sounding,
           caption(text){caption=text;captions()}}
         for(const make of scenes)friend.add(make(kit))
-        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running&&!outside.active,friend,sounding,
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,outside,
+          dry:()=>el('dry').checked,quiet:()=>el('quiet').checked,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
           describe(text){spoken=text;if(text)friend.forget();captions()},
@@ -636,10 +649,25 @@ async function main(){
   })
   pause.oncancel=e=>{e.preventDefault();enter()}
   el('home').onclick=()=>{outside.home();enter()}
-  el('send').onclick=()=>{
-    const link=outside.link();if(!link)return
-    navigator.clipboard.writeText(link).then(()=>{el('reason').textContent='The link is copied. Whoever opens it finds your footprints behind the big photograph.'},
-      ()=>{el('reason').textContent='Your browser did not allow copying. '+link})
+  async function hand(link,done){
+    if(!link)return
+    // A telephone passes things on in its own way.
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({url:link})}catch(error){if(error?.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(link);el('reason').textContent=done}
+    catch{el('reason').textContent='Your browser did not allow copying. '+link}
+  }
+  el('send').onclick=()=>hand(outside.link(),'The link is copied. Whoever opens it finds your footprints behind the big photograph.')
+  // The visitor's own pictures of the Moon. Each is also a link into itself.
+  function pictures(){
+    const shots=outside.shots
+    el('shots').hidden=!shots.length
+    el('shots').lastElementChild.replaceChildren(...shots.map((shot,i)=>{
+      const b=document.createElement('button'),p=document.createElement('img')
+      b.type='button';p.src=shot.image;p.alt='';b.append(p)
+      b.setAttribute('aria-label',`Copy a link that leads into picture ${i+1}`)
+      b.onclick=()=>hand(outside.card(i),`The link is copied. Whoever opens it finds picture ${i+1} on an easel, and can walk into it.`)
+      return b
+    }))
   }
   const keep=(file,name)=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()
@@ -662,8 +690,9 @@ async function main(){
   // A frame on the other side. The museum stands still, but its film runs on.
   function moonlit(dt){
     if(location!==outside.name){location=outside.name;record('threshold',location)}
+    escort?.abroad(outside.place)
     outside.live(dt)
-    if(running)score?.update('Shadow',0)
+    if(running){score?.update('Shadow',0);escort?.after(dt)}
     outside.draw(dt)
     drawn++
   }
@@ -689,6 +718,7 @@ async function main(){
       annex.update(dt)
       audio?.update(camera)
       wings.update(dt,now*.001)
+      letter?.update(dt)
       inward.update(dt,running?walker.pressing:0)
       transport.update(dt,camera)
       printer.update()
@@ -748,7 +778,7 @@ async function main(){
     render:{...picture.info,lean:picture.lean},memory:{...renderer.info.memory,programs:renderer.info.programs.length}})
   // Nothing is drawn before all that the first view shows is on the graphics card.
   stage='pictures'
-  await Promise.all([shaders,complete])
+  await Promise.all([shaders,complete,posted])
   window.house=Object.freeze({snapshot})
   requestAnimationFrame(paint)
 }

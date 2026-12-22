@@ -11,7 +11,7 @@ import {createScenes} from './scenes.js'
 import {createBroadcast} from './broadcast.js'
 import {createFilm} from './film.js'
 import {portrait,azimuth,hung} from './poses.js'
-import {clamp,smooth} from './frame.js'
+import {clamp,smooth,MUSEUM} from './frame.js'
 
 // The print in the museum's metres. Its kerb stops the eye at STOP, and only the
 // middle of the opening lets a visitor through.
@@ -65,6 +65,7 @@ export async function openMoon(kit){
   // eye is outside, lens is what it would see without the doorway's own
   // mathematics, and glance looks back into the museum.
   const eye=new T.PerspectiveCamera(60,1,.06,9000),lens=new T.PerspectiveCamera(60,1,.06,9000),glance=new T.PerspectiveCamera()
+  eye.layers.enable(MUSEUM)
   const out={world:new Float64Array(16),projection:new Float64Array(16)},scale=new T.Vector3(),size=new T.Vector2()
   let ride=null,seat=null,boarding=null
   let active=false,blend=0,warm=1,since=9,saved=0,steps=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
@@ -118,7 +119,7 @@ export async function openMoon(kit){
       const s=gait.update(dt,input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
     }
   }
-  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,height:()=>renderer.domElement.clientHeight,board,ride:()=>ride}})
+  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
 
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
   async function board(){
@@ -181,9 +182,15 @@ export async function openMoon(kit){
     if(eye.aspect===camera.aspect&&eye.fov===camera.fov&&eye.near===.06&&since>0)return
     eye.fov=camera.fov;eye.aspect=camera.aspect;eye.updateProjectionMatrix()
   }
-  function museum(box){
+  // The room behind the way back, for any camera out there, on the screen or on 'to'.
+  // True when some of it can be seen.
+  function behind(from,[wide,,away],w,h,to=null){
+    pane.outside(away,grown(Math.hypot(Math.max(0,Math.abs(wide)-PRINT.width/2),away)))
+    const box=away<=0&&away>-60?door.box(pane.museum(from,glance,camera).matrixWorld.elements,from.projectionMatrix.elements,w,h,pane.area):null
+    if(!box)return false
     wings.show(glance,'Shadow')
-    picture.render(scene,glance,{box,still:kit.reduced()})
+    picture.render(scene,glance,{box,still:kit.reduced(),to})
+    return true
   }
 
   look();renderer.getDrawingBufferSize(size);pane.resize(size.x,size.y)
@@ -204,6 +211,10 @@ export async function openMoon(kit){
     kit.heavy(performance.now()-from)
   }
   pane.frame.visible=false
+  // A photograph that came as a link is made here, before anybody goes out.
+  await next()
+  let letter=null
+  try{letter=scenes.develop()}catch(error){issue('The photograph from the link could not be made.');console.warn('Soundings: no picture from the link.',error)}
 
   return {
     world,gait,door,eye,scenes,ground,place:scenes.place,get ride(){return ride},
@@ -258,12 +269,8 @@ export async function openMoon(kit){
       }
       if(active){
         scenes.hold(eye);eye.updateMatrixWorld()
-        const [wide,,away]=beside
-        pane.outside(away,grown(Math.hypot(Math.max(0,Math.abs(wide)-PRINT.width/2),away)))
-        const box=away<=0&&away>-60?door.box(pane.museum(eye,glance,camera).matrixWorld.elements,eye.projectionMatrix.elements,size.x,size.y,pane.area):null
-        if(box)museum(box)
-        const picture=scenes.views.behind(renderer,eye,!!box)
-        world.render(eye,null,{seconds:dt,hole:!!box||picture})
+        const room=behind(eye,beside,size.x,size.y),picture=scenes.views.behind(renderer,eye,room)
+        world.render(eye,null,{seconds:dt,hole:room||picture})
         return true
       }
       const shut=way.value<=0&&blend<=0
@@ -310,6 +317,9 @@ export async function openMoon(kit){
     trail:()=>packTrail(world.prints.list),landed:()=>scenes.landfall.link(),
     // The visitor's pictures on one sheet, or null.
     sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
+    // Each of them, and what a link needs to lead into it. The other way round,
+    // the photograph that a link brought.
+    shots:()=>scenes.magazine.shots,card:i=>scenes.card(i),get letter(){return letter},
     // The visitor's television film, when it has run once.
     film:()=>broadcast.kept,
     // What has been done out there, in a sentence.

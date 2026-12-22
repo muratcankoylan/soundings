@@ -52,11 +52,11 @@ function print(T,w){
   const c=document.createElement('canvas'),k=w/WIDE,g=c.getContext('2d'),ink=(r,b,l)=>{g.fillStyle='#'+new T.Color().setRGB(r,b,l).getHexString()}
   c.width=w;c.height=Math.round(k*.2)
   const y=h=>c.height-h*k
-  ink(.80,.80,.82);g.fillRect(0,0,w,c.height)
-  ink(.50,.375,.31);g.fillRect(0,y(BAND),w,BAND*k)
-  ink(.38,.28,.23);g.fillRect(0,y(BAND),w,.0015*k)
+  ink(.77,.80,.86);g.fillRect(0,0,w,c.height)
+  ink(.62,.48,.42);g.fillRect(0,y(BAND),w,BAND*k)
+  ink(.48,.37,.32);g.fillRect(0,y(BAND),w,.0015*k)
   // A thin frame stands on the strip, and the word above it.
-  ink(.27,.22,.21);g.fillRect(.047*k,y(.1365),.206*k,.0017*k);for(const m of [.047,.2513])g.fillRect(m*k,y(.1365),.0017*k,(.1365-BAND)*k)
+  ink(.31,.26,.25);g.fillRect(.047*k,y(.1365),.206*k,.002*k);for(const m of [.047,.251])g.fillRect(m*k,y(.1365),.002*k,(.1365-BAND)*k)
   // North is on the left from there, so the word runs the other way on the canvas.
   g.font=`${Math.round(.029*k)}px "Helvetica Neue",Arial,sans-serif`;g.textAlign='center';g.setTransform(-1,0,0,1,w,0)
   Array.from('SHADE').forEach((l,i)=>g.fillText(l,(.15+(i-2)*.0345)*k,y(.158)))
@@ -77,12 +77,16 @@ const FOLDS=[
   [0,1,2,2,2,3,5,6,5,3,2,1,0,0,1,2,3,4,6,8,11],
   Array(21).fill(0)
 ]
-// It is crumpled along its foot and near the roller, and between them it is smooth.
-// One tile of crumples is as wide as the foil, so that no glint repeats beside
-// another. As in 5916 they lie level at the foot and stand upright near the roller.
+// It is crumpled along its foot and near the roller. In 5916 the small creases at the
+// foot lie level. Above them it is smooth, with long soft folds that lean a little, and
+// they break up into short creases toward the roller, on the north side sooner than on
+// the south side. One tile of crumples is as wide as the foil, so that no glint repeats
+// beside another.
 const TILE=.15,PIECES=[[10,22,.26],[34,40,.26]]
-const crumpled=`float up=vNormalMapUv.y*${TILE},side=vNormalMapUv.x*${WIDE},rag=max(.40-.40*smoothstep(.10,.33,up),.85*smoothstep(.85,1.15,up)*smoothstep(.05,.14,side));
-  vec2 crumpleAt=up>.6?vec2((up+.35*side)*${(1/WIDE).toFixed(4)},side*${(1/TILE).toFixed(4)}):vec2((1.35*side+.9*up)*${(1/WIDE).toFixed(4)},up*${(1/TILE).toFixed(4)});`
+const crumpled=`float up=vNormalMapUv.y*${TILE},side=vNormalMapUv.x*${WIDE},north=up+1.5*(side-.15),over=max(up-.75,0.),turn=smoothstep(.25,.43,up-.03*sin(side*25.));
+  float rag=max(.46-.46*smoothstep(.10,.33,up),.70*smoothstep(.90,1.22,north)*smoothstep(.03,.12,side));
+  vec2 levelAt=vec2((1.35*side+.9*up)*${(1/WIDE).toFixed(4)},up*${(1/TILE).toFixed(4)}),foldAt=vec2((.04*up+.7*over*over+.35*side)*${(1/WIDE).toFixed(4)},(side+.1*up)*${(1/TILE).toFixed(4)});`
+const pieces='mix(texture2D(normalMap,levelAt),mix(texture2D(normalMap,foldAt*vec2(1.,.3)),texture2D(normalMap,foldAt*vec2(1.,.75)),smoothstep(.85,1.15,north)),turn)'
 // The foil is a dull mirror. Seen from the north it shows the lander, lit from the
 // side, as streaks of gold. Here the lander is a round body of its size and place.
 const gold=`{
@@ -96,13 +100,15 @@ const gold=`{
 // Near its edges sit two brown frames, no larger than a thumb, and a thin line runs from
 // one to the other. They are seen in 5916. What they were for is not known here.
 const marks=`{
-    vec2 box=abs(side<.15?vec2(side-.0487,up-.1432):vec2(side-.2770,up-.1217))-vec2(.0150,.0109);
-    vec2 off=vec2(abs(max(box.x,box.y)),side>.066&&side<.260?abs(up-.1515+.035*side):1.),r=vec2(.0021,.0011);
+    bool south=side<.15;
+    vec2 box=abs(vec2(side,up)-(south?vec2(.0270,.1432):vec2(.2764,.1217)))-vec2(south?.0165:.0195,.0109);
+    vec2 off=vec2(abs(max(box.x,box.y)),side>.046&&side<.255?abs(up-.1515+.035*side):1.),r=vec2(.0021,.0011);
     float fine=max(max(fwidth(side),fwidth(up)),1e-5);
     off=clamp((r-off)/fine+.5,0.,1.)*min(vec2(1.),2.*r/fine);
-    outgoingLight*=mix(vec3(1.),vec3(.68,.42,.36),off.x)*(1.-.66*off.y);
-    // In 5916 the upper half is a fifth darker than so even a mirror would be.
-    outgoingLight*=1.-.2*smoothstep(.5,.9,up);
+    outgoingLight*=mix(vec3(1.),vec3(.72,.52,.44),off.x)*(1.-.66*off.y);
+    // Against such a mirror the foil of 5916 is a quarter darker across its middle, and at
+    // its foot, where it is most crumpled, up to two thirds brighter.
+    float middle=(up-.8)/.3;outgoingLight*=(1.-.26*exp(-middle*middle))*(1.65-.70*smoothstep(.02,.20,up));
   }
 `
 
@@ -128,7 +134,7 @@ export function create(kit){
   // ---- the staff ----
   // Its faces that are seen edge on are drawn a little farther away. Else they shine
   // through the foil in front of them, as a line of light dashes.
-  const paint=finer(matter({color:0xffffff,roughness:.5,vertexColors:true,polygonOffset:true,polygonOffsetFactor:1})),b=gather(T),arm=gather(T),sides=quality==='low'?8:14
+  const paint=finer(matter({color:0xffffff,roughness:.5,vertexColors:true,polygonOffset:true,polygonOffsetFactor:1})),b=gather(T),arm=gather(T),sides=quality==='low'?12:14
   // The foil hangs between the Sun and the staff, too close for the shadow map of the
   // site. So the staff itself knows where the foil covers it: north of its southern edge.
   // There two light lines run down the shaded staff, one on its north side and one on its
@@ -138,9 +144,9 @@ export function create(kit){
     plain(shader,r);shader.uniforms.behindFoil=behind
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 onStaff;').replace('#include <begin_vertex>','#include <begin_vertex>\n  onStaff=vec4(-position.z,position.y,normal.x,-normal.z);')
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 onStaff;uniform float behindFoil;').replace('directLight.color*=moonEclipse(',`directLight.color*=1.-behindFoil*step(.176,onStaff.y)*step(onStaff.y,1.4)*smoothstep(-.0005,.0005,onStaff.x-(${EDGE.top[0][0].toFixed(4)})+${slope.toFixed(4)}*(${EDGE.top[0][2].toFixed(4)}-onStaff.y)-${EDGE.bow[0]}*exp(-pow(abs((onStaff.y-${EDGE.bow[1]})/${EDGE.bow[2]}),2.)));
-        directLight.color*=moonEclipse(`).replace('#include <opaque_fragment>',`{
+        directLight.color*=moonEclipse(`).replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vec3(.94,.98,1.06);\n  #include <aomap_fragment>').replace('#include <opaque_fragment>',`{
     vec2 way=normalize(onStaff.zw+vec2(1e-5,0.));
-    outgoingLight*=1.+.9*behindFoil*(smoothstep(.86,.95,dot(way,vec2(-.82,-.57)))*smoothstep(.2,.9,onStaff.y)*step(onStaff.y,1.38)+smoothstep(.86,.95,dot(way,vec2(.17,.98)))*smoothstep(.3,.5,onStaff.y)*(1.-smoothstep(.95,1.1,onStaff.y)));
+    outgoingLight*=1.+1.6*behindFoil*(smoothstep(.80,.92,dot(way,vec2(-.74,-.67)))*smoothstep(.2,.9,onStaff.y)*step(onStaff.y,1.38)+smoothstep(.86,.95,dot(way,vec2(.17,.98)))*smoothstep(.3,.5,onStaff.y)*(1.-smoothstep(.95,1.1,onStaff.y)));
   }
   #include <opaque_fragment>`)
   }
@@ -151,7 +157,7 @@ export function create(kit){
   }
   // Five tubes slide into each other. A thin red ring marks the lowest joint, and the
   // red clip that held the foil down stayed on the staff.
-  const pale=k=>[.62*k,.60*k,.54*k],cream=pale(1),red=[.42,.022,.034]
+  const pale=k=>[.63*k,.60*k,.50*k],cream=pale(1),red=[.42,.022,.034]
   const tubes=[[-.14,.198,.0172,.95],[.198,.507,.0162,1.08],[.507,.826,.0153,.86],[.826,1.13,.0146,.92],[1.13,1.386,.0140,1]]
   tubes.forEach(([from,to,r,k],i)=>{
     b.add(tint(bar(T,on(from),on(to),r,{sides}),pale(k)),paint)
@@ -169,8 +175,8 @@ export function create(kit){
   const [low0,low1]=EDGE.low,foot=(m,h=0,out=0)=>place(...[0,2,1].map(i=>low0[i]+(low1[i]-low0[i])*m+(i===2?h:i===1?out:0)))
   arm.add(tint(bar(T,foot(0),foot(1),.0021,{sides:6}),[.60,.55,.42]),paint)
   b.add(tint(bar(T,foot(.425,0,.002),foot(.470,0,.002),.0055,{sides:8}),red),paint)
-  const loop=[[.09,0],[.10,-.028],[.20,-.038],[.42,-.041],[.64,-.031],[.84,-.012],[.87,0]].map(([m,h])=>foot(m,h,.004-h*.2))
-  for(let i=1;i<loop.length;i++)arm.add(tint(bar(T,loop[i-1],loop[i],.0013,{sides:4}),cream),paint)
+  const loop=new T.CatmullRomCurve3([[.09,0],[.10,-.022],[.18,-.043],[.34,-.042],[.55,-.031],[.72,-.023],[.85,-.010],[.88,0]].map(([m,h])=>foot(m,h,.004-h*.2)),false,'centripetal').getPoints(quality==='low'?7:16)
+  for(let i=1;i<loop.length;i++)arm.add(tint(bar(T,loop[i-1],loop[i],.0013,{sides:4}),[.30,.33,.35]),paint)
   arm.build(sheet,{shadow:false});b.build(root,{shadow:false})
 
   // ---- the foil ----
@@ -211,12 +217,12 @@ export function create(kit){
     const skin=matter({metalness:1,normalMap:crinkle,...options}),before=skin.onBeforeCompile
     skin.onBeforeCompile=(shader,r)=>{
       before(shader,r)
-      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',crumpled+'\n'+T.ShaderChunk.normal_fragment_maps.replaceAll('normalMap, vNormalMapUv','normalMap,crumpleAt').replace('mapN.xy *= normalScale;','mapN.xy*=normalScale*(.11+.06*smoothstep(.45,.75,up)+.58*rag);roughnessFactor+=.02*rag;')).replace('#include <opaque_fragment>',mirror+'#include <opaque_fragment>')
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',crumpled+'\n'+T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )',pieces).replace('mapN.xy *= normalScale;','mapN.xy*=normalScale*(.11+.58*rag);roughnessFactor+=.02*rag;')).replace('#include <opaque_fragment>',mirror+'#include <opaque_fragment>')
     }
     skin.customProgramCacheKey=()=>'solar wind sheet'+(mirror===dim?'':'|sunlit')
     const m=new T.Mesh(g,skin);sheet.add(m);return m
   }
-  foil(back,gold+marks,{color:new T.Color().setRGB(.70,.79,.86),roughness:.28,normalScale:new T.Vector2(2,1)})
+  foil(back,gold+marks,{color:new T.Color().setRGB(.71,.79,.83),roughness:.28,normalScale:new T.Vector2(2,1)})
   const matt=foil(index,dim,{map:words,roughness:.62,normalScale:new T.Vector2(.2,.1)})
   matt.userData.clear=true
   // The staff and the arm are too thin for the shadow map of the site.

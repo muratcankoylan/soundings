@@ -48,7 +48,7 @@ test('every word arrives as late as light needs for question and answer, at any 
 test('two soft tones open and close a transmission, not every phrase',()=>{
   const {tones}=play({talk:[[12,13],[13.5,14.2],[14.9,16],[30,31]]})
   assert.deepEqual(tones.map(o=>o.hz),[TONES.open,TONES.close,TONES.open,TONES.close])
-  assert.deepEqual([TONES.open,TONES.close,TONES.seconds],[2525,2475,.25])
+  assert(TONES.open>TONES.close&&TONES.seconds===.25,'the voice of a line goes down at the end')
   // The first ends before the first word, the second begins after the last.
   assert(tones[0].at+TONES.seconds<12+2.6&&tones[0].at>12+2.6-.5)
   assert(tones[1].at>16+2.6&&tones[1].at<16+2.6+.4)
@@ -194,7 +194,7 @@ test('the helmet may come later, and breath makes way for a friend as for a tape
   assert.equal(path(line.input).at(-1),'helmet')
   assert.deepEqual(breath,[true,false])
   const tones=ctx.nodes.filter(n=>n.kind==='tone')
-  assert.deepEqual(tones.map(o=>o.frequency.value),[2525,2475])
+  assert.deepEqual(tones.map(o=>o.frequency.value),[TONES.open,TONES.close])
   for(const o of tones)within(o.until-o.from,.26,.001,'a quarter of a second')
   const levels=tones.map(o=>Math.max(...o.to[0].gain.events.filter(e=>e[0]==='ramp').map(e=>e[1])))
   assert(levels.every(v=>v<=.02),'very soft')
@@ -214,6 +214,28 @@ test('a tape closes the ear within a hundredth of a second and takes a tone alon
   place.tape=false
   for(let t=12.44;t<17;t+=.02)tick(t,false)
   assert.deepEqual(texts,['It is quiet.'])
+})
+
+test('breath makes way again when the friend goes on after a tape',()=>{
+  const ctx=sound(),place=stand(),line=createLine({ctx,place}),{breath}=place
+  const tick=(t,speaking)=>{ctx.currentTime=t;line.update(t,speaking)}
+  for(let t=10;t<13;t+=.02)tick(t,t<13)
+  assert.deepEqual(breath,[true])
+  // The player of the tape has the breath for itself, and gives it back.
+  place.tape=true;for(let t=13;t<14;t+=.02)tick(t,false)
+  assert.deepEqual(breath,[true]);breath.push(false);place.tape=false
+  for(let t=14;t<22;t+=.02)tick(t,false)
+  assert.deepEqual(breath,[true,false,true,false])
+})
+
+test('nobody takes the friend for Houston, and no tone comes along through the photograph',()=>{
+  // On the tapes a tone of about 2520 Hz opens the words of Houston, and one of
+  // about 2475 Hz closes them. Measured on the cuts of the walk.
+  for(const hz of [TONES.open,TONES.close])assert(hz<2000&&hz>600)
+  const ctx=sound(),place=stand(),line=createLine({ctx,place})
+  line.ring();const bell=ctx.nodes.find(n=>n.kind==='tone').to[0].gain
+  ctx.currentTime=10.1;line.close()
+  const [kind,value,at]=bell.events.at(-1);assert.deepEqual([kind,value],['ramp',0]);assert(at<10.13)
 })
 
 test('without room effects or machinery the line has no tones, and home cuts it at once',()=>{

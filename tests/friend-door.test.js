@@ -81,6 +81,13 @@ test('somebody who came with a link hears about the footprints first',()=>{
   const late=shadow({guest:true,ready:false});late.run(5);assert.deepEqual(late.said,[]);late.outside.ready=true;late.run(1);assert.deepEqual(late.said,['shadow.guest'])
 })
 
+test('footprints that belong to a photograph are not announced on their own',()=>{
+  const v=shadow({guest:true});v.outside.letter={state:'ready'}
+  v.run(60);assert.deepEqual(v.said,[])
+  // The big photograph is still a door as well.
+  v.stand(4.4,-3);v.run(2);assert.deepEqual(v.said,['shadow.door'])
+})
+
 test('looking for the photographer ends at the door, or goes on as before when there is none',()=>{
   for(const [ready,last] of [[true,'door.stood'],[false,'visor.lead']]){
     const v=shadow({ready}),room={objects:{look:{near:true,found:false}}}
