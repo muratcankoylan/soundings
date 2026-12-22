@@ -4,11 +4,18 @@ import {answers,lines} from './friend-lines.js'
 // claims a fact about the mission. Those live in the reviewed line files.
 export const tidy=text=>String(text).slice(0,320).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
 const yes=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:yes|yeah|yep|yup|sure|of course|definitely|absolutely|i think so|i do|please do|go on|why not|ok|okay|it is|thats right|that is right|right|correct)(?: please| it is| i do| i think so| lets do it| lets)?$/
-const no=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:no|nope|nah|not really|not now|no thanks|no thank you|i dont think so|i do not|i dont|it isnt|it is not|thats wrong|wrong|definitely not|never)(?: thanks| thank you| it isnt| its not| i dont| not now)?$/
+const no=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:no|nope|nah|not really|not now|no thanks|no thank you|i dont think so|i do not|i dont|it isnt|it is not|thats wrong|wrong|definitely not|never)(?: thanks| thank you| it isnt| its not| i dont| not now| not really)?$/
 const unsure=/^(?:(?:i )?(?:dont|do not) know|no idea|not sure|im not sure|i am not sure|maybe|perhaps|i cant tell|cant tell|you decide|who knows|hard to say)(?: really| honestly)?$/
 export function reply(text){
   const s=tidy(text)
   return yes.test(s)?'yes':no.test(s)?'no':unsure.test(s)?'unsure':null
+}
+
+// “No, it looks like a rock” answers an open question. Without one it is just talk.
+export function leaning(text){
+  const s=tidy(text)
+  if(s.split(' ').length>8)return null
+  return /^(?:yes|yeah|yep)\b/.test(s)?'yes':/^(?:no|nope|nah)\b/.test(s)?'no':null
 }
 
 const talk=[

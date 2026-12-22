@@ -32,9 +32,10 @@ place(shadow,'screen','shadow','the film screen',-4.35,2.24,-6.35,
   'The film runs on its own clock. The radio can keep going through a cut.',
   'The projector has 96 shots from twelve reels. There’s no verified mission time for every frame.')
 place(shadow,'portrait','shadow','the portrait of Buzz Aldrin',4.38,2.858,-6.36,
-  'Look in Aldrin’s visor. The astronaut taking the picture is in the reflection.',
+  'The catalogue names the man facing us. Someone else is taking the picture. The magnifier goes where you look.',
+  'Look in the visor. The astronaut taking the picture is in the reflection.',
   'That’s frame 5903. The crew discussed a shadow during descent, hours before this portrait.',
-  'The round lens enlarges the reflection. Look for a small figure where the long shadow ends.')
+  'Look for a small white figure where the long shadow ends.')
 place(shadow,'prints','shadow','the two contact prints',4.97,1.21,-1.72,
   'In frame 5903 the photographer turns up in a visor. In 5906 his shadow falls across the ground.',
   'Three frame numbers separate those two views of the photographer.')

@@ -49,7 +49,7 @@ const studies=[alarm,tapes,overlap]
 const printNotes=new Map([
   ['AS11-36-5291','The catalogue identifies Armstrong in the cabin.'],
   ['AS11-36-5393','The catalogue identifies Aldrin in the cabin.'],
-  ['AS11-40-5903',landmarks.portrait.facts[0]],
+  ['AS11-40-5903',landmarks.portrait.facts[1]],
   ['AS11-40-5930',landmarks.panorama.facts[0]],
   ['AS11-40-5931','This is the next exposure after 5930. '+landmarks.panorama.facts[1]],
   ['AS11-44-6674',landmarks.earthPrint.facts[0]]

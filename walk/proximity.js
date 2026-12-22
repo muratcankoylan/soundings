@@ -48,7 +48,8 @@ export function proximity({nearest,arrive,depart}){
     }
     if(id!==pending){pending=id;elapsed=0}
     elapsed+=Math.min(.075,Math.max(dt,0))
-    const delay=next==null ? .32 : active ? .23 : .13
+    // People walk under the hanging frames on their way to something else.
+    const delay=next==null ? .32 : next.printer ? 1.4 : active ? .23 : .13
     if(elapsed<delay)return
     leave()
     elapsed=0

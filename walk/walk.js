@@ -315,6 +315,7 @@ async function main(){
     const i=hit.id==='tape'?nextTape:hit.id==='paper0'?0:hit.id==='paper1'?1:-1
     return description.recordings[i]?.id
   }
+  let from=null
   const visits=proximity({
     nearest(name,held){
       if(annex.active||friend?.claim.exhibits)return null
@@ -363,7 +364,9 @@ async function main(){
       }
       if(!hit.photo)links.stop()
       const uid=fixedID(hit)
-      if(uid&&memory.has(uid)&&!walker.inspecting){
+      // Turning from one page to the other is a comparison. Always play it.
+      const turned=hit.id?.startsWith?.('paper')&&from?.id.startsWith('paper')&&ctx.currentTime-from.at<6
+      if(uid&&memory.has(uid)&&!walker.inspecting&&!turned){
         repeat=hit
         if(hit.id==='tape'||hit.id.startsWith('paper'))room.objects.use(hit.id,true)
         record('already-heard',uid)
@@ -375,7 +378,7 @@ async function main(){
       Promise.resolve(result).catch(()=>interrupted('The selected record is unavailable.'))
     },
     depart(hit){
-      repeat=null
+      repeat=null;from={id:String(hit.id),at:ctx?.currentTime??0}
       record('withdraw',hit.id)
       printer.focus(null);wings.focus(null)
       if(hit.printer||hit.projector)bench.withdraw()

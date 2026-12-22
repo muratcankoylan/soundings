@@ -1,0 +1,212 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createFriend} from '../walk/friend.js'
+import {converse,reply} from '../walk/friend-talk.js'
+import {sharedWalk} from '../walk/friend-walk.js'
+import {lines,answers,isLine} from '../walk/friend-lines.js'
+import {inLight} from '../walk/scene-shadow.js'
+import {visor} from '../walk/scene-visor.js'
+import {intent,isIntent,rooms} from '../walk/guide-intent.js'
+import {proximity} from '../walk/proximity.js'
+
+function company(options={}){
+  const pose={x:0,z:0,yaw:0,pitch:0},shown=[],questions=[],moves=[]
+  let room='Shadow',on=true,wall=null
+  const friend=createFriend({
+    walker:{pose:()=>pose,passable:(from,to)=>!wall||!wall(to)},
+    where:()=>room,running:()=>true,enabled:()=>on,
+    show:(text,sure)=>shown.push([text,sure]),question:q=>questions.push(q?.id??null),
+    body:{prints(){},reveal(){moves.push('reveal')},wave(){moves.push('wave')},gesture(kind){moves.push(kind)},update(){},lit:1},
+    ...options
+  })
+  const run=(seconds,dt=.05)=>{for(let t=0;t<seconds-1e-9;t+=dt)friend.update(dt,pose)}
+  return {friend,pose,shown,questions,moves,run,
+    go(name){room=name},alone(value){on=!value},block(test){wall=test}}
+}
+
+test('every line has a source, reads as one breath and makes no unsourced claim',()=>{
+  for(const [id,line] of Object.entries(lines)){
+    assert.match(id,/^[a-z]+\.[a-z0-9.]+$/,id)
+    assert.ok(typeof line.source==='string'&&line.source.length>3,id)
+    assert.ok(line.text.split(/\s+/).length<=26,id+' is too long to say while walking')
+    assert.doesNotMatch(line.text,/[—;!]/,id)
+    if(line.source==='host')assert.doesNotMatch(line.text,/“|\d/,id+' quotes or counts without a source')
+  }
+  for(const {ask,id} of answers){assert.ok(ask instanceof RegExp);assert.ok(isLine(id),id)}
+  assert.ok(!isLine('constructor'))
+})
+
+test('the companion keeps to one side in view and never stands inside a wall',()=>{
+  const {friend,pose,run,block}=company()
+  run(3)
+  assert.ok(friend.at.z<-.8&&Math.abs(friend.at.x)>.5,'ahead and to one side')
+  const side=Math.sign(friend.at.x)
+  block(p=>Math.sign(p[0])===side)
+  run(4)
+  assert.equal(Math.sign(friend.at.x),-side)
+  pose.yaw=Math.PI
+  run(4)
+  assert.ok(friend.at.z>.8,'it walks round when the visitor turns')
+})
+
+test('a question takes a nod, a key, a typed answer or silence, once',()=>{
+  const c=company()
+  c.run(1)
+  const heard=[]
+  const ask=()=>c.friend.ask({id:'q',text:'Is that a person?',yes:how=>{heard.push(['yes',how]);return {text:'I think so too.'}},
+    no:how=>{heard.push(['no',how])},unsure:()=>({text:'Hard to say.'}),silence:()=>{heard.push(['silence'])},seconds:8})
+  assert.ok(ask())
+  c.run(.2)
+  assert.equal(c.shown.at(-1)[0],'Is that a person?')
+  assert.equal(c.friend.say('shadow.come'),false,'nothing talks over an open question')
+  for(let i=0;i<30;i++){c.pose.pitch=.06*Math.sin(i*.9);c.friend.update(.05,c.pose)}
+  assert.deepEqual(heard,[['yes','head']])
+  assert.equal(c.friend.asking,null)
+  assert.equal(c.moves.at(-1),'yes')
+  c.pose.pitch=0;c.run(1)
+  assert.equal(c.friend.answer(true),null,'a late answer has nothing to answer')
+  ask();assert.equal(c.friend.hear('No, not really.'),'')
+  assert.deepEqual(heard.at(-1),['no','words'])
+  ask();c.friend.hear('No, it looks like a rock');assert.deepEqual(heard.at(-1),['no','words']);assert.equal(heard.length,3)
+  ask();assert.equal(c.friend.hear('I don’t know'),'Hard to say.')
+  ask();c.run(9)
+  assert.deepEqual(heard.at(-1),['silence'])
+  assert.equal(c.questions.at(-1),null)
+})
+
+test('an open question hears any words, and commands still belong to the museum',()=>{
+  const c=company();c.run(1)
+  let said=null
+  const open=()=>c.friend.ask({id:'ear',text:'What do you hear?',words(text){said=text;return {text:'Then that’s your line.'}}})
+  open()
+  assert.equal(c.friend.hear('take me to The Descent'),null)
+  assert.ok(c.friend.asking)
+  assert.equal(c.friend.hear('We can see the Earth'),'Then that’s your line.')
+  assert.equal(said,'We can see the Earth')
+  assert.equal(c.friend.asking,null)
+})
+
+test('leaving a room ends its scene, its question and its words, coming back shows the footprints',()=>{
+  const c=company(),log=[]
+  c.friend.add({rooms:['Shadow'],enter:again=>log.push(['enter',again]),leave:()=>log.push(['leave']),update(){}})
+  c.run(1)
+  c.friend.hold({exhibits:true,radio:true})
+  c.friend.ask({id:'q',text:'Shall we?'})
+  c.run(.2)
+  c.go('The Descent');c.run(.2)
+  assert.deepEqual(log,[['enter',false],['leave']])
+  assert.equal(c.friend.asking,null)
+  assert.deepEqual(c.friend.claim,{})
+  assert.equal(c.shown.at(-1)[0],'')
+  c.go('Shadow');c.run(.2)
+  assert.deepEqual(log.at(-1),['enter',true])
+  assert.equal(c.moves.at(-1),'reveal')
+})
+
+test('walk alone silences everything at once and gives the room its sounds back',()=>{
+  const c=company();let left=0
+  c.friend.add({rooms:['Shadow'],leave(){left++}})
+  c.run(1)
+  c.friend.hold({exhibits:true});c.friend.say('shadow.come');c.run(.2)
+  c.alone(true);c.run(.2)
+  assert.equal(left,1)
+  assert.deepEqual(c.friend.claim,{})
+  assert.equal(c.shown.at(-1)[0],'')
+  assert.equal(c.friend.say('shadow.come'),false)
+  assert.equal(c.friend.ask({id:'q',text:'Anyone?'}),false)
+})
+
+test('quiet is respected, and it lasts until the visitor asks for company',()=>{
+  const c=company({scene:()=>({ahead:'screen'})})
+  Object.assign(c.pose,{x:-4.35,z:-3})
+  assert.match(c.friend.hear('please be quiet'),/quietly/)
+  c.run(60)
+  assert.equal(c.shown.filter(([text])=>text).length,0)
+  assert.match(c.friend.hear('come back'),/here/)
+  c.run(40)
+  assert.ok(c.shown.some(([text])=>text),'one remark after a long look')
+})
+
+test('small talk answers people and leaves the museum’s own requests alone',()=>{
+  const c={room:'Shadow',live:false,recap:'So far.',goodbye:'Bye.',hint:null,next:null,facing:null}
+  for(const [words,expected] of [['Hello!',/two of us/],['Thank you',/walking/],['Can you see me?',/can’t see you/],
+    ['I’m lost',/one thing/i],['Where have we been?',/So far/],['bye',/Bye/],['Are these recordings real?',/NASA/]])
+    assert.match(converse(words,c)?.text??'',expected,words)
+  for(const words of ['Show me the crew','Play the alarm','Go to The Descent','What am I looking at?','Stop','Bring me frame 5903'])
+    assert.equal(converse(words,c),null,words)
+  assert.match(converse('are you a robot',{...c,live:true}).text,/I’m an AI/)
+  assert.equal(reply('yes please'),'yes')
+  assert.equal(reply('no thanks'),'no')
+  assert.equal(reply('no people'),null)
+})
+
+test('the shared walk counts steps, held views and rooms, and claims nothing it cannot know',()=>{
+  const w=sharedWalk()
+  assert.equal(w.enter('Shadow'),false)
+  let prints
+  for(let i=0;i<50;i++)prints=w.step({x:0,z:-i*.7,yaw:0,side:i%2?1:-1,beside:[1,-i*.7]})
+  assert.deepEqual(prints.map(p=>p.own),[true,false])
+  w.face('portrait',9);w.face('doorDescent',30);w.face('nothing',30)
+  assert.equal(w.longest(),'portrait')
+  assert.match(w.recap('Shadow'),/around Shadow, about 30 metres/)
+  assert.match(w.recap('Shadow'),/stayed longest with the portrait/)
+  assert.equal(w.enter('Shadow'),true)
+  w.enter('The Descent')
+  assert.match(w.recap('Shadow'),/through Shadow and The Descent/)
+  w.keep('goodbye','AS11-44-6642')
+  assert.match(w.recap('Shadow'),/For “goodbye” you kept AS11-44-6642/)
+  assert.ok(JSON.stringify(w.wire('Shadow')).length<200)
+  assert.doesNotMatch(JSON.stringify(w.wire('Shadow')),/goodbye/,'the visitor’s own word stays in the page')
+})
+
+test('the light lane is the one the projector draws',()=>{
+  assert.ok(inLight({x:-4.35,z:-2.05}))
+  assert.ok(inLight({x:-3.75,z:-2.1}))
+  assert.ok(!inLight({x:-4.35,z:.4}),'behind the projector')
+  assert.ok(!inLight({x:-2.6,z:-2.1}))
+})
+
+test('finding the photographer is the visitor’s own discovery, walking off is fine',()=>{
+  const look={near:false,found:false},said=[],asked=[]
+  const friend={asking:null,speaking:false,say:id=>said.push(id),line:id=>lines[id].text,lead(){said.push('lead')},
+    ask(q){asked.push(q)}}
+  const v=visor({friend,room:{objects:{look}}})
+  const me={x:4.4,z:-3.5,still:2,ahead:'portrait'},run=(s,to=me)=>{for(let t=0;t<s;t+=.1)v.update(.1,to)}
+  run(1);assert.deepEqual(said,[])
+  look.near=true;run(.2);assert.deepEqual(said,['visor.find'])
+  look.near=false;run(.2);assert.equal(v.phase,'wait')
+  look.near=true;run(14);assert.deepEqual(said.slice(1),['visor.find','visor.hint'])
+  look.found=true;run(1)
+  assert.equal(asked.length,1)
+  assert.equal(asked[0].yes(),'visor.yes')
+  run(6);assert.deepEqual(said.slice(-2),['visor.lead','lead'])
+  run(1,{x:4.97,z:-.4,still:1,ahead:'prints'})
+  assert.equal(said.at(-1),'visor.shadow')
+  v.leave();run(5);assert.equal(said.at(-1),'visor.shadow','once per visit')
+})
+
+test('a person in a hurry can pass under a hanging frame without changing the film',()=>{
+  const log=[]
+  let here={id:'frame',printer:true}
+  const visits=proximity({nearest:()=>here,arrive:h=>log.push(h.id),depart(){}})
+  for(let i=0;i<20;i++)visits.update(.05,'Shadow')
+  here=null;visits.update(.05,'Shadow')
+  assert.deepEqual(log,[])
+  here={id:'frame',printer:true}
+  for(let i=0;i<32;i++)visits.update(.05,'Shadow')
+  assert.deepEqual(log,['frame'])
+})
+
+test('new requests keep their old neighbours',()=>{
+  const at={room:rooms.shadow}
+  for(const [words,expected] of [['Look at the portrait','see_portrait'],['take me to the red dial','see_dial24'],
+    ['Look at the photo','go_photographs'],['I don’t want to stop',null],['Don’t play the tape','refuse'],
+    ['Do not turn left','refuse'],['Do not take me to 5930','refuse'],['stop, actually Houston','stop'],
+    ['Find Michael Collins','seek_collins'],['Is that my shadow?','own_shadow'],['play the first step','hear_step'],['yes',null]]){
+    const action=intent(words,at)
+    assert.equal(action,expected,words)
+    if(action)assert.ok(isIntent(action))
+  }
+  assert.equal(intent('yes',{...at,asking:'q'}),'answer_yes')
+  assert.equal(intent('no thanks',{...at,asking:'q'}),'answer_no')
+})

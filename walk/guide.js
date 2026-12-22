@@ -46,6 +46,10 @@ const control=(r)=>r.state==='moving'||r.state==='pointing'||r.state==='turning'
 
 // The route and the work waiting at its end have different lifetimes.
 // Changing a subject in the aisle replaces just the latter.
+// What the two of you heard, in the words of a recap.
+const tapeNames={request:'the crew asking about the 1202 alarm',reply:'Houston’s answer',earth:'the Earth call',
+  echo:'its possible relay',step:'the words at the first step',columbia:'a line for the man in Columbia'}
+
 export function visit({route,catalog,floor,room,display,atlas,friend=null,visible=()=>[],pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
   const thread=story({room,pose,read})
   const sight=createSight({room,read,atlas})
@@ -106,6 +110,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       if(job!==mediaJob)return
       if(s.state==='started'||s.state==='ended'){
         cue=s.cue
+        if(tapeNames[cue])friend?.walk.hear(cue,tapeNames[cue])
         report(seq,'started','Archive · '+s.channel+' · '+s.duration.toFixed(2)+' s')
       }else{
         mediaJob=null

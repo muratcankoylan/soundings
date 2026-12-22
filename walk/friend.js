@@ -2,7 +2,7 @@ import {gesture,pressed} from './asking.js'
 import {landmarks} from './guide-map.js'
 import {rooms} from './guide-intent.js'
 import {lines} from './friend-lines.js'
-import {converse,reply,tidy} from './friend-talk.js'
+import {converse,leaning,reply,tidy} from './friend-talk.js'
 import {sharedWalk} from './friend-walk.js'
 
 // Someone to walk with. This layer needs no key and no network. It decides
@@ -73,7 +73,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   // Typed and transcribed sentences arrive here before the command grammar.
   function hear(text){
     if(asking){
-      const kind=reply(text)
+      const kind=reply(text)??(asking.words?null:leaning(text))
       if(kind==='yes'||kind==='no')return answer(kind==='yes','words')
       if(kind==='unsure'){
         const job=finish()
@@ -209,7 +209,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     body?.prints(made)
     if(at&&!stand)sound([at.x,0,at.z],v,-foot,material,me.yaw)
   }
-  return {add,say,ask,answer,hear,update,step,walk,
+  return {add,say,ask,answer,hear,update,step,walk,line:id=>lines[id]?.text??'',
     // Send the lamp somewhere, as {x,z} or as a function of the visitor's pose.
     // It comes back by itself after a while, or when leave(pose) says so.
     go(spot,{seconds=30,leave,done}={}){stand={spot,until:clock+seconds,leave,done}},

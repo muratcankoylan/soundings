@@ -1,6 +1,7 @@
 import {photograph} from './finish.js'
 import {shuttle} from './shuttle.js'
 import {pickup} from './pickup.js'
+import {visor} from './scene-visor.js'
 
 // Two shadows. The visitor steps sideways in the projector beam and hears one
 // printed second on several recorders. The words above them are the machine's.
@@ -47,7 +48,7 @@ export function scene(kit){
   const lookup=w=>head.seek(w.code,w.met).catch(()=>null)
 
   let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
-  const el=id=>document.getElementById(id)
+  const el=id=>document.getElementById(id),portrait=visor(kit,()=>{if(phase==='waiting')finish()})
   function to(next){phase=next;time=0}
   async function witness(i){
     const w=witnesses[i],mine=++ticket
@@ -85,7 +86,7 @@ export function scene(kit){
       friend.hold({radio:true})
       el('walkhelp').hidden=false
     },
-    leave(){el('walkhelp').hidden=true;if(phase!=='idle')finish()},
+    leave(){el('walkhelp').hidden=true;portrait.leave();if(phase!=='idle')finish()},
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
     update(dt,me){
@@ -101,6 +102,7 @@ export function scene(kit){
         if(!lit&&time>46)return to('idle')
       }
       if(phase==='idle'||phase==='waiting'){
+        if(friend.walk.metres>1)portrait.update(dt,me)
         if(!lit||me.still<.18||kit.escort?.moving||friend.asking||seen.size>3&&time<20)return
         side=me.x>lamp.x+.1?-1:1
         friend.hold({exhibits:true,radio:true})
@@ -141,7 +143,14 @@ export function scene(kit){
         else if(friend.walk.said.has('shadow.learn')&&!offered&&!friend.speaking&&time>1.5)offer()
       }
     },
-    snapshot:()=>({phase,at,seen:seen.size,agree,playing:player.stats.playing})
+    idle({ahead}){
+      const lines=seen.size>2?['shadow.count']:[]
+      if(ahead==='screen'||ahead==='projector')lines.push('shadow.film')
+      if(ahead==='papers')lines.push('shadow.second')
+      return lines.find(id=>!friend.walk.said.has(id))??null
+    },
+    hint:()=>seen.size?null:friend.line('shadow.come'),
+    snapshot:()=>({visor:portrait.phase,phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){
     offered=true
