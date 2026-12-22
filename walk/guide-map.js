@@ -172,7 +172,7 @@ for(const side of [-1,1]){
     place(bank,(side<0?'west':'east')+'Tapes'+i,'descent','the row of tape sleeves',
       side*1.736,1.32,-12.816-3.99*i,
       'Ninety-eight recordings hang on these two rails. Walk along them and one sentence about Earth comes with you.',
-      'Thirty-four tapes carry that sentence. For ten of them the machine wrote no words at all.')
+      'Thirty-four tapes sound like that sentence. For ten of them the machine wrote no words at all.')
   }
 }
 place(bank,'directory','descent','the tape directory',-1.296,1.16,-9.774,

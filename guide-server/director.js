@@ -49,9 +49,10 @@ export const session={
   ].join('\n')
 }
 // This message contains only validated catalogue identifiers and our room descriptions.
-const floorPlan='Shadow connects The Photographs (search, compare and float prints), The Descent (Mission Control), The First Step (52 clocks) and Investigations. Entering Investigations, The missing voice is left, Twenty-three seconds straight ahead and Beyond the photograph right. A request to see the first steps calls for photographs. Six recordings play anywhere, the alarm request, Houston’s reply, the Earth call, its possible relay, the words at the first step and a line for Columbia.'
+const floorPlan='Shadow connects The Photographs (search, compare and float prints), The Descent (Mission Control), The First Step (52 clocks) and Investigations. Entering Investigations, The missing voice is left, Twenty-three seconds straight ahead and Beyond the photograph right. A request to see the first steps calls for photographs. Six recordings play anywhere, the alarm request, Houston’s reply, the Earth call, its possible relay, the words at the first step and a line from Columbia.'
 export function sessionFor(context,voice=guideVoices[0],walk=null){
-  const text=['Opening view. Read silently.',sceneNote(context),floorPlan,memories(walk)].filter(Boolean).join(' ')
+  const alone=walk?'':'They walk alone. There is no lamp beside them and there are no second footsteps.'
+  const text=['Opening view. Read silently.',sceneNote(context),floorPlan,memories(walk),alone].filter(Boolean).join(' ')
   return {...session,audio:{output:{voice}},input:[{role:'developer',content:[{type:'input_text',text}]}]}
 }
 
@@ -77,6 +78,8 @@ export function view(raw){
     local.asking=asks(raw.asking)
   }
   if(raw.tape===true)local.tape=true
+  // An exhibit beside them plays by itself. Only the goodbye waits for that.
+  else if(raw.sounding===true)local.sounding=true
   if(typeof raw.moving==='boolean')local.moving=raw.moving
   if(typeof raw.reduced==='boolean')local.reduced=raw.reduced
   if(raw.paused!==undefined){
@@ -297,7 +300,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     clearTimeout(partTimer)
     const now=Date.now()
     if(!active||!context||parting==='said'||now>until)return
-    if(context.tape||pending||hearing||span.length||job&&!job.ready&&!job.deferred||now-lastInput<1200||now-lastOutput<1200){
+    if(context.tape||context.sounding||pending||hearing||span.length||job&&!job.ready&&!job.deferred||now-lastInput<1200||now-lastOutput<1200){
       partTimer=setTimeout(()=>farewell(until),1000)
       return
     }

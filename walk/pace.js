@@ -5,12 +5,12 @@
 const settle=4,span=2,slow=26,step=.8
 
 export function pace(){
-  let scale=1,age=0,frames=[],length=0,late=0,before=0,over=false
+  let scale=1,age=0,frames=[],length=0,late=0,before=0,prior=1,over=false
   return {
     get scale(){return scale},
     // 'least' is the scale at which one pixel is drawn for one on the screen.
     frame(ms,least){
-      if(over||scale<=least)return false
+      if(over||scale<=least&&!before)return false
       age+=ms/1000
       // Loading, or a hidden tab, says nothing about the card.
       if(age<settle||ms>400){frames=[];length=0;return false}
@@ -19,13 +19,15 @@ export function pace(){
       const median=frames.sort((a,b)=>a-b)[frames.length>>1]
       frames=[];length=0
       if(before){
-        if(median>before*.92){over=true;scale=Math.min(1,scale/step);return true}
+        if(median>before*.92){over=true;scale=prior;return true}
         before=0
       }
       late=median>slow?late+1:0
       if(late<2)return false
-      late=0;before=median
-      scale=Math.max(least,scale*step)
+      const next=Math.max(least,scale*step)
+      // A last small step at the limit proves nothing either way.
+      late=0;before=(next/scale)**2<.92?median:0;prior=scale
+      scale=next
       return true
     }
   }

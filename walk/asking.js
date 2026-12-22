@@ -2,8 +2,8 @@
 // models are unsure, a nod or a shaken head settles it for the visitor.
 import {SURE} from './words.js'
 
-// At least two quick reversals along one axis, with the other axis quiet.
-// Looking around is slower or wider, and turns back once at most. After an answer
+// At least three quick reversals along one axis, with the other axis quiet.
+// Aiming at something overshoots and corrects itself, which makes two. After an answer
 // the head must come to rest before it can give another.
 export function gesture({swing=.03,limit=.34,seconds=1.5,rest=.3}={}){
   let seen=[],ready=true
@@ -31,8 +31,8 @@ export function gesture({swing=.03,limit=.34,seconds=1.5,rest=.3}={}){
         return null
       }
       const up=reversals(1),side=reversals(2)
-      const yes=up.turns>1&&up.span<limit&&side.span<up.span*.6
-      const no=side.turns>1&&side.span<limit&&up.span<side.span*.6
+      const yes=up.turns>2&&up.span<limit&&side.span<up.span*.6
+      const no=side.turns>2&&side.span<limit&&up.span<side.span*.6
       if(!yes&&!no)return null
       seen=[];ready=false
       return yes?'yes':'no'

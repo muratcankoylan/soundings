@@ -14,7 +14,7 @@ The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,30
 
 A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. It asks more than it explains.
 
-When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every sentence about the mission has a [source written next to it](docs/companion.md). It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
+When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every line written for it has a [source next to it](docs/companion.md). Its short remarks about exhibits come from the [exhibit list](walk/guide-map.js), which doesn’t name sources yet. It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
 
 Each room has one thing for the two of you to do.
 

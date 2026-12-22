@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {scene} from '../walk/scene-descent.js'
 import {shelve,neighbour} from '../walk/chorus.js'
+import {lines} from '../walk/friend-lines.js'
 
 // A page small enough for one form.
 class Element extends EventTarget{
@@ -39,7 +40,7 @@ function rig(t){
     sort(){return true}}
   const bank={sing,stats:{mode:'sound',runs:0},use:async()=>true}
   const friend={said:[],walk:{said:new Set()},question:null,asking:null,speaking:false,
-    say(id){friend.said.push(id);friend.walk.said.add(id)},unsay(){},wave(){},hold(v){log.push('radio')},
+    line:id=>lines[id].text,say(id){friend.said.push(id);friend.walk.said.add(id)},unsay(){},wave(){},hold(v){log.push('radio')},
     ask(q){friend.question=q;friend.asking=q.id},dismiss(){friend.question=friend.asking=null},go(){},lead(){}}
   const room=scene({friend,wings:{bank},el,reduced:false,record(){},walker:{pose:()=>me}})
   const me={x:.2,z:-11.2,yaw:0,still:2,busy:false}
@@ -94,6 +95,15 @@ test('nobody speaks over the uncut run, and only a finished one earns the last l
   assert.deepEqual(r.friend.said,[],'walked away early')
   r.sing.uncut.at=0;r.run(1);r.bank.stats.runs=1;r.sing.uncut.at=null;r.run(1)
   assert.deepEqual(r.friend.said,['descent.six'])
+})
+
+test('asked for help, the room answers in words',t=>{
+  const r=rig(t)
+  assert.equal(r.room.hint(),lines['descent.hint'].text)
+  let spoken=0
+  r.sing.speak=()=>spoken++
+  r.room.leave()
+  assert.equal(spoken,1,'a line that waited for a gap does not follow the visitor out')
 })
 
 test('walking away or walking alone puts the question away',t=>{

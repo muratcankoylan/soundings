@@ -167,7 +167,7 @@ test('the live panel respects reduced motion, takeover and the final receipt bef
 test('when the voice runs out, the walk, the prints and the companion stay',async t=>{
   const revealed=[],written=[]
   const friend={asking:null,at:null,walk:sharedWalk(),hear:()=>null,write:id=>written.push(id),
-    reveal:seconds=>revealed.push(seconds),wave(){},dismiss(){}}
+    reveal:seconds=>revealed.push(seconds),wave(){},dismiss(){},with:true,wake(){}}
   const {tour,route,floor,el,state,sent,receive,ui}=await voiced(t,friend)
   assert.deepEqual(sent.find(m=>m.type==='offer').walk,{rooms:[],heard:[],seen:[],said:[],behind:'screen'})
   receive({type:'action',seq:1,action:'team',expected:tour.view().revision})
@@ -191,7 +191,7 @@ test('when the voice runs out, the walk, the prints and the companion stay',asyn
 
 test('a spoken answer reaches the companion only while its own question is open',async t=>{
   const heard=[]
-  const friend={asking:null,at:null,walk:sharedWalk(),reveal(){},wave(){},write(){},dismiss(){},
+  const friend={asking:null,at:null,walk:sharedWalk(),reveal(){},wave(){},write(){},dismiss(){},wake(){},
     hear(text){heard.push(text);this.asking=null;return 'This way. Follow the light.'}}
   const {sent,receive}=await voiced(t,friend)
   receive({type:'words',seq:1,text:'yes',asking:'shadow.next'})
@@ -215,8 +215,8 @@ test('the voice is captioned beside the lamp, and what it heard stays in the pan
   t.mock.timers.enable({apis:['setTimeout']})
   const written=[]
   const friend={asking:null,at:null,playing:false,walk:sharedWalk(),reveal(){},wave(){},dismiss(){},hear:()=>null,
-    write(id){written.push(id);return true}}
-  const {el,on,ui,receive}=await voiced(t,friend)
+    write(id){written.push(id);return true},wake(){},with:true}
+  const {el,on,ui,receive,floor,sent}=await voiced(t,friend)
   const friendLine=el('friend-voice'),yours=el('voice-line')
   on['session.input_transcript.delta']({delta:'where are we',start_ms:0,end_ms:400})
   assert.equal(yours.textContent,'where are we')
@@ -232,6 +232,23 @@ test('the voice is captioned beside the lamp, and what it heard stays in the pan
   t.mock.timers.tick(200)
   assert.equal(friendLine.hidden,true)
   assert.deepEqual(written,['shadow.next'])
+  // A tape that starts in the middle of a question puts it back in writing.
+  on['session.output_transcript.delta']({delta:'Shall we go?',start_ms:6000,end_ms:6400})
+  const state={active:true,owner:'archive',background:true,mic:false,muted:false}
+  floor.snapshot=()=>({...state})
+  ui.update()
+  assert.equal(friendLine.hidden,true)
+  assert.deepEqual(written,['shadow.next','shadow.next'])
+  assert.equal(el('guide-mic').textContent,'On tape')
+  // An exhibit beside the visitor closes the microphone, and the button says so.
+  state.owner='guide';floor.sounding=true
+  ui.update()
+  assert.equal(el('guide-mic').textContent,'Mic paused')
+  assert.equal(sent.at(-1).view.sounding,true)
+  assert.equal(sent.at(-1).view.tape,undefined)
+  state.mic=true;floor.sounding=false
+  ui.update()
+  assert.equal(el('guide-mic').textContent,'Mic on')
   friend.playing=true
   assert.equal(ui.speak('host.still'),false,'never over a recording of the room')
   on['session.output_transcript.delta']({delta:'There.',start_ms:9000,end_ms:9400})

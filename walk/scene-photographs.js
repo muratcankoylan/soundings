@@ -62,6 +62,9 @@ export function question(answer,row,{lone=false,tries=0}={}){
   return tries===1?'photographs.next':tries>1?'photographs.third':answer.feeling?'photographs.fits':'photographs.is'
 }
 
+// “Why this one?” and “How did you choose?”
+export const chosen=/^(?:how (?:do|did) (?:you|it|they|the room|the prints) (?:know|choose|pick|decide)(?: that| these| this| them)?|why (?:this|that|these|those)(?: one| ones| prints?| photos?| pictures?)?(?: first)?|why is (?:it|this|that one) first)$/
+
 export function scene(kit){
   const {friend,wish,wings,camera,links,walker}=kit
   const asked=wings.vault.asked
@@ -203,8 +206,9 @@ export function scene(kit){
       const guided=!!kit.escort?.active
       // The guide panel already shows the question. The buttons are ours.
       friend.unsay(friend.snapshot().id)
-      friend.ask({id:'photographs.walk',text:guided?null:lines['photographs.walk'].text,seconds:40,yes:lead,no:()=>'photographs.nowalk'})
-      return lines['photographs.walk'].text
+      const open=friend.ask({id:'photographs.walk',text:guided?null:lines['photographs.walk'].text,seconds:40,yes:lead,no:()=>'photographs.nowalk'})
+      // Somebody who walks alone is told the way instead of being asked.
+      return lines[open?'photographs.walk':'photographs.alone'].text
     }
     if(!asked.parted){
       if(mine())friend.dismiss()
@@ -303,7 +307,10 @@ export function scene(kit){
     doubt:()=>phase==='roll'&&asked.roll?.unsure?1:phase==='fits'&&asked.lone>=0?1:0,
     hint:()=>lines['photographs.hint'].text,
     otherwise(text){
-      const s=tidy(text),row=asked.out&&!asked.parted?asked.held?.index??(offer>=0?offer:asked.first):-1
+      const s=tidy(text)
+      // Only about the prints that came for a word. The guide explains its own.
+      if(answer&&chosen.test(s))return lines['photographs.how'].text
+      const row=asked.out&&!asked.parted?asked.held?.index??(offer>=0?offer:asked.first):-1
       if(row>=0){
         const r=asked.rows[row]
         if(/^(?:where (?:is|does|was) (?:it|this|that|this one|that one)(?: from)?(?: (?:on|hang|hanging|on the wall|hang on the wall|normally|usually))*|where on the wall is (?:it|this|that))$/.test(s)){

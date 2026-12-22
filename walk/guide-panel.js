@@ -77,7 +77,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   const currentView=()=>{
     const {asking,...view}=tour.view(),open=waiting()
     return {...view,reduced:!!reduced(),...(open?{asking:open}:{}),
-      ...(floor.snapshot().owner==='archive'?{tape:true}:{})}
+      ...(floor.snapshot().owner==='archive'?{tape:true}:floor.sounding?{sounding:true}:{})}
   }
   let mode=null,preferred='walk',live=null,lastDebug='',standing=''
   const lamp=new T.Vector3()
@@ -98,12 +98,13 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(text)fades.set(line,setTimeout(()=>{
       caption('',who)
       if(line!==mine||!friend)return
-      // A question stays, in writing, with its two buttons. A line that was
-      // written while the voice talked gets its time to be read.
-      if(!friend.asking||!friend.write(friend.asking.id))friend.write()
+      written()
     },line===mine&&el('friend-line').textContent?1600:5000))
     if(text&&line===mine)caption('','you')
   }
+  // A question stays, in writing, with its two buttons. A line that was
+  // written while the voice talked gets its time to be read.
+  function written(){if(friend&&(!friend.asking||!friend.write(friend.asking.id)))friend.write()}
   const hear=(text,asked)=>waiting()===asked?friend.hear(text):null
   function updateMode(){
     mode=reduced()?'point':preferred
@@ -118,6 +119,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(document.pointerLockElement)document.exitPointerLock()
     wish.pause()
     if(!running())enter()
+    friend?.wake()
     updateMode()
     tour.enter(mode)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
@@ -185,7 +187,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     lastDebug=''
     live=liveVisit({code,voice:el('guide-speaker').value,floor,view:currentView,action:execute,status:say,caption,hear,
       unsaid:id=>friend?.write(id),
-      shared:()=>friend?keepsakes(friend.walk,room()):null,
+      // Somebody who walks alone has no walk to share.
+      shared:()=>friend?.with?keepsakes(friend.walk,room()):null,
       // Your two sets of footprints light up while the voice says goodbye.
       farewell(){
         if(friend?.farewell)friend.farewell()
@@ -236,7 +239,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(live?.ready){
       live.remember()
       // A nod, a key or the end of a tape changes what the voice may say next.
-      const now=(waiting()??'')+'/'+s.owner
+      const now=(waiting()??'')+'/'+s.owner+'/'+!!floor.sounding
       if(now!==standing){standing=now;live.observe()}
       if(friend?.at){
         lamp.set(friend.at.x,1.1,friend.at.z).applyMatrix4(camera.matrixWorldInverse)
@@ -276,10 +279,12 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
         write(clock,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'))
       }
       const tape=s.owner==='archive'
-      write(mic,!live?'Voice':!live.ready?'Cancel':tape?'On tape':s.muted?'Mic off':'Mic on')
+      // An exhibit beside the visitor closes the microphone as well.
+      const deaf=!tape&&live?.ready&&!s.muted&&!s.mic
+      write(mic,!live?'Voice':!live.ready?'Cancel':tape?'On tape':s.muted?'Mic off':deaf?'Mic paused':'Mic on')
       mic.disabled=tape
       mic.setAttribute('aria-pressed',String(s.mic))
-      if(tape&&!line.hidden)caption('')
+      if(tape&&!mine.hidden){caption('');written()}
     }
   }
   return {end,update,say,visible:vision.visible,live:()=>!!live?.ready,

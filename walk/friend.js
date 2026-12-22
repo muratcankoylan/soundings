@@ -10,13 +10,14 @@ import {sharedWalk} from './friend-walk.js'
 // panel, the live voice and the rooms all share it.
 const angle=.60,ahead=1.95,near=1.45
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
+export const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
     reduced=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false
+  let replying=false,latest=null,missed=null
   const acts=new Map()
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
@@ -24,13 +25,15 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
 
   function say(what,{sure,hold,after=0}={}){
     const entry=typeof what==='string'?lines[what]:what
-    if(!entry?.text||!enabled())return false
+    // Asked to be quiet, it speaks only when it is spoken to.
+    if(!entry?.text||!enabled()||muted&&!replying)return false
     const id=typeof what==='string'?what:entry.id??null
     // Nothing talks over an open question.
     if(asking&&id!==asking.id)return false
     if(id)walk.said.add(id)
     const certain=sure??entry.sure??true
-    line={id,text:entry.text,until:clock+after+(hold??reading(entry.text)),from:clock+after,shown:false,sure:certain!==false}
+    line={id,text:entry.text,until:clock+after+Math.max(hold??0,reading(entry.text)),from:clock+after,shown:false,sure:certain!==false}
+    latest={text:entry.text,at:clock+after}
     nextAt=Math.max(nextAt,line.until+16)
     record('friend',id??'line')
     return true
@@ -42,7 +45,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   function write(l){l.given=null;l.written=true;show(l.text,l.sure)}
   // One question at a time. A nod, a key, a typed or a spoken word can answer.
   function ask({id=null,text,yes=()=>{},no=()=>{},words=null,unsure=null,silence=null,seconds=26,sure=true,choices=['yes','no'],how=null}){
-    if(!enabled())return false
+    if(!enabled()||muted&&!replying)return false
     if(asking)finish()
     asking={id,text,yes,no,words,unsure,silence,until:clock+seconds,choices,how}
     head.clear()
@@ -72,32 +75,45 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     say(next)
     return typeof next==='string'?lines[next]?.text??'':next.text
   }
+  const recap=()=>walk.recap(room??'Shadow',{keepsake:!live()})
   // Typed and transcribed sentences arrive here before the command grammar.
   function hear(text){
-    if(asking){
+    replying=true
+    try{return understand(text)}finally{replying=false}
+  }
+  function understand(text){
+    // “Leave me alone” is never an answer. One word such as “silence” can be,
+    // when the question was what they hear.
+    const away=converse(text,context())?.act==='hush'&&(!asking?.words||/^shh|\s/.test(tidy(text)))
+    if(asking&&!away){
       const kind=reply(text)??(asking.words?null:leaning(text))
       if(kind==='yes'||kind==='no')return answer(kind==='yes','words')
       if(kind==='unsure'){
         const job=finish()
         return tell(job.unsure?.()??{text:'No answer is an answer too.'})
       }
-      if(asking.words&&!/^(?:stop|end|cancel|enough|go to|take me|show|play|find|bring)\b/.test(tidy(text))){
+      if(asking.words&&!/^(?:stop|end|cancel|enough|go to|take me|walk me|lead me|help|show|play|find|bring)\b/.test(tidy(text))){
         const job=asking,next=job.words(text)
         if(next!==false&&next!=null){finish();return tell(next)}
       }
     }
     // A request that only this room understands.
     const local=acts.get(room)?.hear?.(text)
-    if(local)return tell(local)
+    if(local){muted=false;return tell(local)}
     const said=converse(text,context())
     // The last chance before the museum's commands. One word is enough for the photographs.
-    if(!said)return acts.get(room)?.otherwise?.(text)??null
+    if(!said){
+      const word=acts.get(room)?.otherwise?.(text)??null
+      if(word!=null)muted=false
+      return word
+    }
     if(said.act==='hush'){muted=true;drop();finish()}
     if(said.act==='wake'){muted=false;quiet.clear()}
     if(said.act==='reveal')reveal()
     if(said.act==='goodbye')farewell()
     if(said.act==='point')beside(walk.behind(room??'Shadow'),40)
-    if(said.act==='listen')ask({id:'host.listen',choices:null,seconds:40,
+    // “What do you think?” gets the same reply, and an open question stays open.
+    if(said.act==='listen'&&!asking)ask({id:'host.listen',choices:null,seconds:40,
       words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:'Then let’s stay with that for a while.'}})
     if(said.sure===false)doubt=1
     if(said.id)walk.said.add(said.id)
@@ -121,8 +137,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   }
   function context(){
     const act=acts.get(room)
-    return {room,live:live(),recap:walk.recap(room??'Shadow'),goodbye:walk.goodbye(room??'Shadow').text,
-      hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead)}
+    return {room,live:live(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
+      hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead),
+      last:latest&&clock-latest.at<60?latest.text:null}
   }
   function near5(id){
     const p=landmarks[id],me=walker.pose()
@@ -171,7 +188,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   function update(dt,me){
     if(!running())return
     clock+=dt
-    const name=where(),on=enabled()
+    const name=where(),on=enabled(),awake=on&&!muted
     const moved=last?Math.hypot(me.x-last.x,me.z-last.z):0
     const turned=last?Math.abs(wrap(me.yaw-last.yaw)):0
     still=moved>.012||turned>.014||!last?0:still+dt
@@ -185,12 +202,16 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       drop();claim=null
       if(!stand?.through)stand=null
       if(again)reveal(5)
-      acts.get(name)?.enter?.(again,previous)
+      missed=awake?null:{again,previous}
+      if(awake)acts.get(name)?.enter?.(again,previous)
     }
-    // “Walk alone” takes effect at once, wherever a scene had got to.
-    if(on!==was){
-      was=on
-      if(!on){acts.get(room)?.leave?.();finish();drop();stand=claim=null}
+    // “Walk alone” and “leave me alone” take effect at once, wherever a scene
+    // had got to. When company is back the scene starts again from update(), or
+    // from the door if the visitor came through it alone.
+    if(awake!==was){
+      was=awake
+      if(!awake){acts.get(room)?.leave?.();finish();drop();stand=claim=null}
+      else if(missed){acts.get(room)?.enter?.(missed.again,missed.previous);missed=null}
     }
     const target=follow(me,dt)
     at??={x:target.x,z:target.z}
@@ -213,7 +234,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       }
     }
     const act=acts.get(room)
-    if(on&&!suspended)act?.update?.(dt,{...me,still,seconds:clock-entered,ahead,busy:busy()})
+    if(awake&&!suspended)act?.update?.(dt,{...me,still,seconds:clock-entered,ahead,busy:busy()})
 
     if(line&&!line.shown&&clock>=line.from){
       line.shown=true
@@ -233,7 +254,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       const move=head.update(clock,me.pitch,me.yaw)
       if(move)answer(move==='yes','head')
       else if(clock>asking.until){const job=finish();tell(job.silence?.())}
-    }else if(on&&!line&&!muted&&!quiet.has(room)&&talkative()&&clock>nextAt&&clock-entered>5&&
+    }else if(awake&&!line&&!quiet.has(room)&&talkative()&&clock>nextAt&&clock-entered>5&&
         still>4&&idles<6&&!busy()&&!moving()){
       const next=act?.idle?.({ahead,still})??remark()
       if(next){
@@ -272,13 +293,15 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       }}
     },
     // A scene can keep other exhibits or the room radio silent for a while.
-    hold(value){claim=value?{exhibits:!!value.exhibits,radio:!!value.radio}:null},
+    hold(value){claim=value&&enabled()&&!muted?{exhibits:!!value.exhibits,radio:!!value.radio}:null},
     get claim(){return claim??{}},
     come(){stand=null},
     wave:seconds=>body?.wave(seconds),reveal,farewell,
     tremble(){doubt=1},
     suspend(value){suspended=!!value},
     hush(){muted=true;drop();finish()},
+    // Opening the guide is asking for company again.
+    wake(){muted=false;quiet.clear()},
     dismiss(){drop();return !!finish()},
     // The voice was given this line and did not say it. Write it after all.
     // Without an id, a line already in writing gets its reading time again.
@@ -295,7 +318,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     // Take back one line that has stopped being true.
     unsay(...ids){if(line&&ids.includes(line.id))drop()},
     overheard:()=>overheard(hearing()??{})?.text??null,
-    recap:()=>walk.recap(room??'Shadow'),goodbye:()=>walk.goodbye(room??'Shadow'),
+    // Somebody walks here, unless the visitor chose to walk alone.
+    get with(){return !!enabled()},
+    recap,goodbye:()=>walk.goodbye(room??'Shadow'),
     get asking(){return asking&&{id:asking.id,text:asking.text}},
     get at(){return at&&{...at}},get still(){return still},get clock(){return clock},get quiet(){return muted||quiet.has(room)},
     get speaking(){return !!line?.shown},get saying(){return line?.text??null},

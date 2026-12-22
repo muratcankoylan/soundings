@@ -128,6 +128,65 @@ test('quiet is respected, and it lasts until the visitor asks for company',()=>{
   assert.ok(c.shown.some(([text])=>text),'one remark after a long look')
 })
 
+test('leave me alone ends a scene, holds across rooms, and is never an answer to a question',()=>{
+  const c=company(),log=[]
+  for(const room of ['Shadow','The Descent'])c.friend.add({rooms:[room],enter:again=>log.push('enter '+room+' '+again),leave:()=>log.push('leave '+room),update:()=>log.push('update')})
+  c.run(1)
+  c.friend.hold({exhibits:true,radio:true})
+  // Even while it waits for somebody's own words.
+  c.friend.ask({id:'q',text:'What do you hear?',words:()=>({text:'On the label.'}),seconds:60})
+  assert.match(c.friend.hear('leave me alone'),/walk quietly/)
+  c.run(.2)
+  assert.deepEqual([c.friend.asking,c.friend.claim],[null,{}])
+  assert.equal(log.at(-1),'leave Shadow')
+  c.go('The Descent');c.run(6)
+  assert.equal(log.filter(l=>l==='enter The Descent false').length,0)
+  assert.deepEqual([c.friend.say('shadow.come'),c.friend.ask({id:'q',text:'Anyone?'})],[false,false])
+  c.friend.hold({radio:true});assert.deepEqual(c.friend.claim,{})
+  // Opening the guide is asking for company. The room starts from its door.
+  c.friend.wake();c.run(.2)
+  assert.ok(log.includes('enter The Descent false')&&log.at(-1)==='update')
+  // One word can be what somebody heard.
+  c.friend.ask({id:'q',text:'What do you hear?',words:heard=>({text:'You wrote '+heard}),seconds:60})
+  assert.equal(c.friend.hear('silence'),'You wrote silence')
+  assert.equal(c.friend.quiet,false)
+})
+
+test('a line stays as long as it takes to read, and can be asked for again',()=>{
+  const c=company()
+  c.run(1)
+  assert.match(c.friend.hear('what did you say?')??'nothing',/nothing/)
+  const text=lines['descent.close'].text,need=1.5+.38*text.split(' ').length
+  c.friend.say('descent.close',{hold:2});c.run(need-.3)
+  assert.equal(c.shown.at(-1)[0],text)
+  c.run(.6)
+  assert.equal(c.shown.at(-1)[0],'')
+  for(const words of ['What did you say?','I didn’t get that','pardon?','Can you repeat that?'])assert.equal(c.friend.hear(words),text,words)
+  assert.equal(converse('say that again',{last:text}).text,text)
+  assert.equal(converse('say that again',{last:text,hearing:{text:'HR1.03'}}),null,'that one belongs to the recording')
+  c.run(70)
+  assert.notEqual(c.friend.hear('pardon?'),text)
+})
+
+test('it says that it is a program and what the microphone does, and leaves the museum’s questions alone',()=>{
+  const c={room:'Shadow',live:false,recap:'',goodbye:'',hint:null,next:null,facing:null}
+  for(const words of ['Are you a real person?','are you human','Are you an AI?','Is there a real person here?','Am I talking to a person?','Are you a computer?','are you actually alive','Who made you?','is someone there?','who are you'])
+    assert.match(converse(words,c)?.text??'',/a program, not a person/,words)
+  for(const words of ['Who is this person?','What is the program alarm?','Is Michael Collins alive?','Is this machine caption right?','Is this tape real?','who made this photograph'])
+    assert.doesNotMatch(converse(words,c)?.text??'',/not a person/,words)
+  assert.match(converse('Are you recording me?',c).text,/not listening/)
+  assert.match(converse('Are you recording me?',{...c,live:'listening'}).text,/goes to OpenAI/)
+  for(const live of [false,'listening'])assert.doesNotMatch(converse('are you recording me',{...c,live}).text,/Nothing else/)
+})
+
+test('the landing and the first step are two moments',()=>{
+  const c=company()
+  c.run(1)
+  for(const words of ['When did they land on the moon?','When did Armstrong land on the moon?','when was the moon landing'])
+    assert.match(c.friend.hear(words)??'',/102:46:04/,words)
+  assert.match(c.friend.hear('when did he walk on the moon'),/first step at 109:24:48/)
+})
+
 test('small talk answers people and leaves the museum’s own requests alone',()=>{
   const c={room:'Shadow',live:false,recap:'So far.',goodbye:'Bye.',hint:null,next:null,facing:null}
   for(const [words,expected] of [['Hello!',/two of us/],['Thank you',/walking/],['Can you see me?',/can’t see you/],
@@ -156,6 +215,7 @@ test('the shared walk counts steps, held views and rooms, and claims nothing it 
   assert.match(w.recap('Shadow'),/through Shadow and The Descent/)
   w.keep('goodbye','AS11-44-6642')
   assert.match(w.recap('Shadow'),/For “goodbye” you kept AS11-44-6642/)
+  assert.doesNotMatch(w.recap('Shadow',{keepsake:false}),/goodbye|6642/,'nor is it read out by the voice')
   assert.ok(JSON.stringify(w.wire('Shadow')).length<200)
   assert.doesNotMatch(JSON.stringify(w.wire('Shadow')),/goodbye/,'the visitor’s own word stays in the page')
 })

@@ -390,7 +390,10 @@ test('the goodbye waits for a recording and for the visitor, and gives up rather
   const v=await visit(t)
   for(let i=0;i<26;i++)await v.tick(10000)
   v.observe({tape:true})
-  await v.tick(8000)
+  await v.tick(4000)
+  // An exhibit beside them counts as well.
+  v.observe({sounding:true})
+  await v.tick(4000)
   assert.equal(v.spoken.length,0)
   v.observe()
   v.say('Was that Houston?')
@@ -435,6 +438,12 @@ test('everything the voice is given stays short, sourced and free of ids',()=>{
   assert.equal(memories(null),'')
   assert.equal(memories(added(full,full)),'')
   assert.match(goodbye(null),/Say goodbye/)
+  // Somebody who walks alone has no lamp beside them and nobody to go on writing.
+  assert.doesNotMatch(goodbye(null),/walked with them|in writing/)
+  assert.match(sessionFor(context,'gleam',null).input[0].content[0].text,/walk alone/)
+  assert.doesNotMatch(sessionFor(context,'gleam',full).input[0].content[0].text,/walk alone/)
+  // What the page has put together quotes the archive, so it is not reworded.
+  assert.match(spoken('A machine wrote “We’re go on that alarm.” Nobody has checked it.'),/word for word/i)
   assert.ok(Object.values(landmarks).every((place,i)=>reviewed('fact.'+Object.keys(landmarks)[i]+'.0')?.text===place.facts[0]))
   assert.match(sessionFor(context,'gleam').input[0].content[0].text,/Six recordings/)
 })

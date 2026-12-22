@@ -108,6 +108,8 @@ test('the companion asks for a word, says which print came first, and a yes is t
   await v.run(4)
   assert.equal(v.friend.asking.id,'photographs.fits')
   assert.ok(v.log.some(e=>e[0]==='front'&&e[1]===7))
+  // The guide's own sets have no word, and it explains those itself.
+  assert.equal(v.friend.hear('why that one?'),lines['photographs.how'].text)
   assert.equal(v.friend.hear('it fits'),lines['photographs.agree'].text)
   assert.deepEqual(v.answers,[[7,true]])
   assert.deepEqual(v.friend.walk.kept,{word:'loneliness',frame:'AS11-40-5907'})

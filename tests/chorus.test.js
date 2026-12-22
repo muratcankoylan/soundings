@@ -153,6 +153,23 @@ test('the companion’s lines are short and sourced',()=>{
   for(const {ask,id} of descent.answers){assert.ok(ask instanceof RegExp);assert.ok(descent.lines[id],id)}
 })
 
+test('a dropped line costs a tape a few seconds and not the visit',async t=>{
+  t.mock.timers.enable({apis:['Date']})
+  let line=false,asked=0
+  const context={currentTime:5,createGain:()=>({gain:{value:0},connect(){}}),
+    createBuffer:(_,n,hz)=>({duration:n/hz,copyToChannel(){}}),
+    decodeAudioData:async()=>({duration:3,sampleRate:16000,getChannelData:()=>new Float32Array(48000).fill(.1)})}
+  const voice=singer({notify:()=>({context,destination:{}}),read:async()=>{asked++;if(!line)throw Error('offline');return new ArrayBuffer(8)}})
+  const row={id:'a',hash:'a',begin:0,end:2.94,sync:1}
+  assert.equal(voice.failed('a'),false)
+  await voice.prepare(row);await voice.prepare(row)
+  assert.equal(asked,1);assert.ok(voice.failed('a'))
+  line=true;t.mock.timers.tick(7000)
+  assert.equal(voice.failed('a'),false)
+  await voice.prepare(row)
+  assert.ok(voice.ready('a'))
+})
+
 test('changing tapes never restarts the sentence, and leaving stops it once',async()=>{
   const events=[],nodes=[]
   const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}})

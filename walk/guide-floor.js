@@ -25,7 +25,7 @@ const tapes = new Map([
     note:'No machine caption · Possible relay of the Earth call'
   }],
   ['step', {
-    id:'radio-1-03-393360-8074240', channel:'HR1.03', start:393384.640, duration:2.912,
+    id:'radio-1-03-393360-8074240', channel:'HR1.03', start:393864.640, duration:2.912,
     sha:'1e23a1a2e8cfb351e089bafdfe7631b3c884a818598e13ea1028e9c22c19a087',
     note:'Printed page 377 · The words at the first step'
   }],

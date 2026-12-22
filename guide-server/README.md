@@ -47,7 +47,7 @@
 
 After you enter the code and grant microphone access, you can put the controls away. Choose **Gleam** (default) or **Delta** before connecting. The [voice stays fixed](https://developers.openai.com/api/docs/guides/live-conversations#voice-options) during a visit.
 
-Try “Let’s walk to The Descent.” Partway there, say “Pause our walk.” Ask about a photograph, then say “Let’s continue that walk.” Try “I’ll steer, just point the way” and “Take over the walking.” To clear the aisle, say “Put those photographs away.” “End the visit” disconnects the microphone and leaves you in the museum. If you mute the microphone or an archive excerpt takes the floor, the guide cannot hear you. The controls remain available.
+Try “Let’s walk to The Descent.” Partway there, say “Pause our walk.” Ask about a photograph, then say “Let’s continue that walk.” Try “I’ll steer, just point the way” and “Take over the walking.” To clear the aisle, say “Put those photographs away.” “End the visit” disconnects the microphone and leaves you in the museum. If you mute the microphone or an archive excerpt takes the floor, the guide cannot hear you. The microphone also pauses while an exhibit beside you plays, and the button then says **Mic paused**. Stop and X still work. The controls remain available.
 
 **Radio** lists six short recordings. You can listen from any room, even during a walk. Try “Can we hear the alarm?” followed by “And Houston’s reply?” To visit the source, ask to see the 1202 timeline. The **Room radio** switch controls the background programme separately.
 
@@ -109,14 +109,15 @@ A valid code yields a connection ticket before the browser requests the micropho
 
 The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after the service checks the code. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The browser sends the service the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, the current and previous focused photographs, the comparison source, the top image and title matches, the next exposure, the number of matched points, the tracked print, remaining distance, label state and action results. The service also reads transcript fragments from the call. Coordinates stay in the browser. There is no webcam or screen capture.
 
-Five more things travel for the companion. All of them are ids from lists that both sides hold, except the one marked as text.
+Six more things travel for the companion. All of them are ids from lists that both sides hold, except the one marked as text.
 
 | Direction | Message | What it carries |
 | --- | --- | --- |
 | Browser to service | `moment` | The id of one [reviewed line](../walk/friend-lines.js) or exhibit fact. The service looks the words up. An id it does not know is dropped and never spoken. |
 | Browser to service | `asking` in the view | The id of the question the companion has just asked, or the word `question` if it has no reviewed id. The view also says when an archive excerpt is playing. |
-| Browser to service | `walk` | At most 24 ids of places you stood at and lines you were given, plus the rooms, the requested recordings, the place you stayed longest and one you have not faced. No path, no coordinates, no saved prints, nothing you said or typed. It goes with the offer and at most every 15 seconds when it changes. |
-| Browser to service | `did` | Which named action a typed request became. The typed words stay in the page. A typed free search is not reported at all, because its name would contain the words. |
+| Browser to service | `walk` | At most 24 ids of places you stood at and lines you were given, plus the rooms, the requested recordings, the place you stayed longest and one you have not faced. No path, no coordinates, no saved prints, nothing you said or typed. Nobody who walks alone sends it. It goes with the offer and at most every 15 seconds when it changes. |
+| Browser to service | `did` | Which named action a typed request became. The typed words stay in the page. A typed search is not reported at all, because its name would contain the word. |
+| Browser to service | settings in the view | Whether auto-walk, reduced motion and the room radio are on, and which radio excerpt was requested last. Reduced motion is an accessibility setting. The voice needs it to describe an arrow instead of a walk. |
 | Service to browser | `words`, as text | What you said, up to 320 characters, only while a question from the companion is open. It goes back to your own page, which decides whether it is an answer. The page returns `heard` or `unheard` and the companion’s reply. |
 
 The page also shows your words as they were understood. That text comes straight from the call. It is not stored or sent on. The service sends one message without content, `goodbye`, when the voice is about to stop.

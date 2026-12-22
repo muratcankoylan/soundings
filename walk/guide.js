@@ -13,7 +13,7 @@ const wall={'S69-39600':'descent','S69-39601':'wall39601','S69-39817':'wall39817
 const roomFor=stop=>rooms[stop]??rooms.descent
 const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
-  descent:'Ninety-eight tapes hang on these rails. Thirty-four carry one sentence. For ten of those the machine wrote no words.',
+  descent:'Ninety-eight tapes hang on these rails. Thirty-four sound like one sentence. For ten of those the machine wrote no words.',
   photographs:'The Photographs, 1,361 of them. The big Earth at the far end was taken on the way home.',
   alarm:'On printed page 312, the crew asks for a reading at 102:38:48. The next line is Houston’s. What would you have said?',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
@@ -48,7 +48,7 @@ const control=(r)=>r.state==='moving'||r.state==='pointing'||r.state==='turning'
 // Changing a subject in the aisle replaces just the latter.
 // What the two of you heard, in the words of a recap.
 const tapeNames={request:'the crew asking about the 1202 alarm',reply:'Houston’s answer',earth:'the Earth call',
-  echo:'its possible relay',step:'the words at the first step',columbia:'a line for the man in Columbia'}
+  echo:'its possible relay',step:'the words at the first step',columbia:'a line from Columbia'}
 
 export function visit({route,catalog,floor,room,display,atlas,friend=null,visible=()=>[],pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
   const thread=story({room,pose,read})
@@ -385,7 +385,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       if(!action)return answer('That’s the end of this trail. We can follow a different one from another room.')
     }
     if(action==='recordings')
-      return answer('Six radio clips are ready here. Hear the crew ask about the 1202 alarm, Houston’s reply, the Earth sighting, a possible relay of that call, the words at the first step, or a line for the third man, in Columbia.')
+      return answer('Six radio clips are ready here. Hear the crew ask about the 1202 alarm, Houston’s reply, the Earth sighting, a possible relay of that call, the words at the first step, or a line from the third man, in Columbia.')
     if(action==='heard')return answer(cue?played[cue]:friend?.overheard?.()??'We haven’t played a recording together yet.')
     if(action==='inspect'&&c.frames.length&&c.held)return answer(c.held+' · '+c.detail)
     if(atlas&&room()===rooms.photographs&&['inspect','look_ahead','detail','print_left','print_right'].includes(action)&&!c.frames.length){

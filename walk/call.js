@@ -214,6 +214,8 @@ export function yourCall({stage,friend,where,record=()=>{},steered=()=>false,ask
         return
       }
       if(!put)return
+      // The question was dismissed or another one took its place.
+      if(asking()!=='call.ask')return lapse()
       walked=Math.max(0,z-from)
       // Walking on is an answer too, once the question has been asked and the
       // five lights are out.

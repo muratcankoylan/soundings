@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {createFloor} from '../walk/guide-floor.js'
 import {filmBench} from '../walk/print.js'
 import {audio as comparisons} from '../walk/lab/audio.js'
@@ -261,6 +262,13 @@ test('original request and reply have separate clocks, captions and terminal rec
   assert.deepEqual(room,['stop',true,false,'stop',true,false])
   await lab.cue('manual',[])
   assert.equal(lab.key,'manual')
+})
+
+test('every ready recording states the time that its own name carries',async()=>{
+  const source=await readFile(new URL('../walk/guide-floor.js',import.meta.url),'utf8')
+  const cuts=[...source.matchAll(/id:'radio-\d-\d\d-(\d+)-(\d+)'.*?start:([\d.]+)/g)]
+  assert.equal(cuts.length,6)
+  for(const [id,base,sample,start] of cuts)assert.ok(Math.abs(+base+sample/16000-start)<1e-6,id)
 })
 
 test('an exhibit keeps the microphone closed, a sentence only lowers it',async t=>{

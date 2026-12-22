@@ -121,12 +121,9 @@ uniform float hasNow,hasLast,slip,turn,light;
 varying vec2 c;
 vec3 film(sampler2D m,vec4 at,vec2 p){return texture2D(m,at.xy+clamp(p,0.,1.)*at.zw).rgb;}
 void main(){
-  // The next frame is pulled up into the gate, with a dark bar between the two.
-  float shift=(1.-slip)*1.045,y=c.y+shift;
-  vec4 lit=vec4(0.);
-  if(y<=1.)lit=vec4(film(now,nowAt,vec2(c.x,y)),1.)*hasNow;
-  else if(y>=1.045)lit=vec4(film(last,lastAt,vec2(c.x,y-1.045)),1.)*hasLast;
-  else lit=vec4(vec3(.004),max(hasNow,hasLast));
+  // One frame turns into the next. A frame that slides up with a dark bar in
+  // front of it flashes too fast at a normal walk for some people's eyes.
+  vec4 lit=mix(vec4(film(last,lastAt,c),1.)*hasLast,vec4(film(now,nowAt,c),1.)*hasNow,slip);
   // Upright slats, as on a printed card that changes when you pass it.
   float slat=fract(c.x*24.),cut=turn*1.12-.06;
   float over=1.-smoothstep(cut-.05,cut+.05,slat);
@@ -300,6 +297,8 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
     leave(earth){
       if(mode!=='held')return
       mode='left';since=clock;put=place.clone();lens.clear();picture.visible=false
+      // Nobody sees the film any more. Give its pictures back.
+      for(const i of [...cache.keys()])discard(i)
       hung=null;tidy=false;beyond=earth
     },
     // Sent away before the end, it goes back down the room the way it came.

@@ -176,7 +176,7 @@ export async function panorama(g,kit,data,baseline){
     companion.scale.set(Math.min(1,2.49*aspect/2.38),Math.min(1,2.38/(2.49*aspect)),1)
     // The caption stays under the pair, and out of the companion's corner.
     rail.mesh.position.x=clamp(x-1.5*f,-3,3)
-    board.mesh.visible=rail.mesh.visible=!staged
+    board.mesh.visible=!staged;rail.mesh.visible=!staged&&!scanning
     const display=(scanning?'scanning':mode)+(show??'')
     if(display!==prev){
       board.paint((c,w,h)=>{

@@ -2,6 +2,8 @@ import {shuttle} from './shuttle.js'
 import {pickup} from './pickup.js'
 import {yourCall} from './call.js'
 import {lines} from './friend-lines.js'
+import {asks} from './friend-talk.js'
+import {paper} from './friend-paper.js'
 
 const hall='Twenty-three seconds',passage='Investigations'
 const voice='The missing voice',photo='Beyond the photograph'
@@ -54,12 +56,18 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
       friend.go({x:edge-.35,z:22.35},{seconds:120})
       to('come')
     },
-    lapse(){if(live()){friend.unsay('edge.come','edge.feet','edge.look');finish();to('done')}},
+    lapse(){
+      if(!live())return
+      if(friend.asking?.id==='edge.gold')friend.dismiss()
+      friend.unsay('edge.come','edge.feet','edge.look');finish()
+    },
     update(dt,me){
       if(!live())return
       time+=dt
       if(!stage.free)return this.lapse()
       const offset=middle-me.x,out=stage.reveal
+      // Somebody who walks up to the small prints has other plans.
+      if(Math.abs(offset)>2.9&&me.z>20.4)return this.lapse()
       // Nobody has to answer first. A step to the right is enough at any time.
       if(out>.04&&['come','ask','searches','feet'].includes(phase)){
         if(phase==='ask')friend.dismiss()
@@ -67,6 +75,8 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
         stage.show({});to('out')
         friend.go(p=>({x:Math.max(-18.2,p.x-1.5),z:Math.min(22.3,p.z+1.1)}),{seconds:120})
       }
+      // Their question was dismissed or another one took its place.
+      if(phase==='ask'&&friend.asking?.id!=='edge.gold')return this.lapse()
       if(phase==='come'){
         if(!told.has('come')&&time>.8&&!busy()){told.add('come');friend.say('edge.come')}
         if(Math.abs(offset)<1.7&&me.still>(me.z>16?.35:4)&&time>1.4&&!busy()){
@@ -107,14 +117,14 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
 // The blank label. One tape has no caption, though somebody is speaking on it.
 // The visitor listens, and may fill in the label. Then the same seconds sound
 // from a tape that has one, and nobody is told whether they are the same.
-export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}){
+export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>{},sheet=null}){
   const blank='radio-2-28-369000-7982080',other='radio-1-15-369000-7982592'
   const caption='Roger, we copy. At the earth, right out our front window.'
-  let phase='new',time=0,own=0,mark=null,words='',plays=0,told=new Set()
+  let phase='new',time=0,mark=null,words='',plays=0,told=new Set()
   const live=()=>!['new','done'].includes(phase)
   function to(next){phase=next;time=0}
   function finish(){
-    stage.close();friend.hold(null);friend.come()
+    sheet?.close();stage.close();friend.hold(null);friend.come()
     to('done')
   }
   const mine=()=>words?'YOUR WORDS   ·   “'+words+'”':''
@@ -130,33 +140,47 @@ export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>
     mark=null
     to(next)
     void Promise.resolve(stage.cue('label '+which+' '+plays++,[{id:which}])).then(at=>{
-      if(phase===next&&!mark)mark=at==null?{at:own,clock:()=>own}:{at,clock:()=>stage.clock}
-    },()=>{})
+      if(phase!==next||mark)return
+      if(at==null)lost()
+      else mark={at}
+    },()=>{if(phase===next)lost()})
   }
+  // Nobody is asked about a tape that did not sound.
+  function lost(){finish();friend.say('ear.lost')}
   // How far into the tape we are, in seconds, or null while it is fetched.
-  function since(){
-    if(!mark&&time>2.4)mark={at:own,clock:()=>own}
-    return mark?mark.clock()-mark.at:null
-  }
+  const since=()=>mark?stage.clock-mark.at:null
   const seconds=which=>stage.clip(which)?.duration??3
   function heard(){
     friend.ask({id:'ear.words',text:lines['ear.words'].text,choices:['I heard some','play it again'],seconds:40,
-      yes(){compare();return null},
+      yes(){write();return null},
       no(){if(plays>3){compare();return null}play(blank,'listen');return null},
-      words(text){
-        if(/^(?:again|play|repeat|once more)\b/i.test(text.trim())){play(blank,'listen');return true}
-        words=text.trim().replace(/\s+/g,' ').replace(/^["“”]+|["“”]+$/g,'').slice(0,64)
-        record('label',{words:words.length})
-        compare()
-        return 'ear.yours'
-      },
-      unsure(){compare();return 'ear.fine'},silence(){compare();return null}})
+      words:text=>take(text),unsure(){compare();return 'ear.fine'},silence(){compare();return null}})
   }
-  function compare(){to('turn')}
+  // Somebody who heard some words gets a line to write them on.
+  function write(){
+    friend.ask({id:'ear.write',text:lines['ear.write'].text,choices:null,seconds:80,
+      words:text=>take(text),unsure(){compare();return 'ear.fine'},silence(){compare();return null}})
+    sheet?.open({label:lines['ear.write'].text,done(text){
+      const next=take(text,true)
+      if(typeof next==='string'){friend.dismiss();friend.say(next)}
+    }})
+  }
+  function take(text,sheeted=false){
+    if(/^(?:again|play|repeat|once more)\b/i.test(text.trim())){sheet?.close();play(blank,'listen');return true}
+    const said=text.trim().replace(/\s+/g,' ').replace(/^["“”]+|["“”]+$/g,'').slice(0,64)
+    // A question in the guide's box is for the guide. On the label it is a guess.
+    if(!said||!sheeted&&asks(text))return false
+    words=said
+    record('label',{words:words.length})
+    compare()
+    return 'ear.yours'
+  }
+  function compare(){sheet?.close();to('turn')}
   return {
     enter(){
       if(phase!=='new'||!stage.free)return
       stage.open('voice');plate(blank)
+      stage.load?.([blank,other])
       friend.hold({exhibits:true,radio:true})
       friend.go({x:12.2,z:22.2},{seconds:120})
       to('come')
@@ -168,8 +192,11 @@ export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>
     },
     update(dt,me){
       if(!live())return
-      time+=dt;own+=dt
+      time+=dt
       if(!stage.free)return this.lapse()
+      // The question went away without an answer. Give the wall back.
+      if(['offer','words','same'].includes(phase)&&!friend.asking?.id?.startsWith('ear.'))return this.lapse()
+      if(['listen','other','both'].includes(phase)&&!mark&&time>12)return lost()
       if(phase==='come'){
         plate(blank)
         if(!told.has('come')&&time>.8&&!busy()){told.add('come');friend.say('ear.come')}
@@ -231,7 +258,8 @@ export function scene(kit){
   }
   const call=yourCall({stage,friend,record,steered,asking,busy,where:()=>annex.name,echo,after:onward})
   const edge=walkOff({stage,friend,record,busy,after:onward})
-  const label=blankLabel({stage,friend,record,busy,after:onward})
+  const label=blankLabel({stage,friend,record,busy,after:onward,
+    sheet:kit.el&&paper(kit.el,()=>kit.camera&&kit.el('room').focus({preventScroll:true}))})
   let left=false,room=null
   function gone(){
     if(room!==hall&&room!==passage||left)call.lapse()

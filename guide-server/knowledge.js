@@ -26,7 +26,7 @@ export const museumGuide=[
   'Soundings connects five spaces in Three.js. Blender baked the opening room’s light. Web Audio places voices around you. Keep tool names silent.',
   shadow+' (go_shadow) is the hub. Four doors lead to '+photographs+' (go_photographs, the embeddings gallery), '+descent+' (go_descent, Mission Control and 98 tapes), '+step+' (visit_52_dials_room, 52 clocks) and '+passage+'. For pictures of the first moonwalk use show_first_steps.',
   passage+' is one open hall. Entering from '+shadow+', '+tapes+' (go_tapes, Earth call) is to the left, '+alarm+' (go_alarm, 1202 timeline and entrance to the hall) straight ahead and '+overlap+' (go_overlap, comparison table) to the right.',
-  'recordings lists six radio excerpts. Listen with hear_request for the crew asking about 1202 or hear_reply for Houston’s go, both from HR2.13. hear_earth plays the front-window call on HR1.15. hear_echo plays its possible relay on HR2.28, hear_step the first step, hear_columbia a line for the command module pilot. again replays the last cut. radio_on and radio_off control room radio. Only play on request.',
+  'recordings lists six radio excerpts. Listen with hear_request for the crew asking about 1202 or hear_reply for Houston’s go, both from HR2.13. hear_earth plays the front-window call on HR1.15. hear_echo plays its possible relay on HR2.28, hear_step the first step, hear_columbia a line from the command module pilot. again replays the last cut. radio_on and radio_off control room radio. Only play on request.',
   'For the Mission Control film use play in '+shadow+'. hold freezes the picture and release restarts it. another visits another room. resume_walk continues a paused route.'
 ].join('\n')
 

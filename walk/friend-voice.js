@@ -8,7 +8,7 @@ import {rooms} from './guide-intent.js'
 const fact=/^fact\.([A-Za-z0-9]{1,24})\.(\d)$/
 export const cues=Object.freeze({
   request:'the crew’s 1202 call',reply:'Houston’s reply',earth:'the Earth call',echo:'its possible relay',
-  step:'the words at the first step',columbia:'the line for Columbia'
+  step:'the words at the first step',columbia:'the line from Columbia'
 })
 // A companion line, or one fact from a landmark that it can point out.
 export function reviewed(id){

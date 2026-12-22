@@ -6,6 +6,8 @@ export const tidy=text=>String(text).slice(0,320).toLowerCase().replace(/[’']/
 const yes=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:yes|yeah|yep|yup|sure|of course|definitely|absolutely|i think so|i do|please do|go on|why not|ok|okay|it is|thats right|that is right|right|correct)(?: please| it is| i do| i think so| lets do it| lets)?$/
 const no=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:no|nope|nah|not really|not now|no thanks|no thank you|i dont think so|i do not|i dont|it isnt|it is not|thats wrong|wrong|definitely not|never)(?: thanks| thank you| it isnt| its not| i dont| not now| not really)?$/
 const unsure=/^(?:(?:i )?(?:dont|do not) know|no idea|not sure|im not sure|i am not sure|maybe|perhaps|i cant tell|cant tell|you decide|who knows|hard to say)(?: really| honestly)?$/
+// A question is meant for the guide, even where words are asked for.
+export const asks=text=>/\?\s*$/.test(text)||/^(?:what|who|where|why|how|when|which|can you|can we|could you|tell me)\b/.test(tidy(text))
 export function reply(text){
   const s=tidy(text)
   return yes.test(s)?'yes':no.test(s)?'no':unsure.test(s)?'unsure':null
@@ -29,6 +31,11 @@ export function overheard({text='',now=true}={}){
 }
 
 const talk=[
+  // It has said something and it is gone. Nobody reads at the same speed.
+  [/^(?:sorry )?(?:what did you (?:just )?say|what was that you said|(?:i )?(?:didnt|did not) (?:get|catch|read|hear) (?:that|it|you|what you said)|pardon(?: me)?|(?:repeat|say) what you said(?: again)?|too fast|that was too fast)(?: please)?$/,
+    c=>c.last?{text:c.last}:null],
+  // “Say that again” means the recording, if there has just been one.
+  [/^(?:please )?(?:(?:can|could) you )?(?:say|repeat) (?:that|it)(?: again)?(?: please)?$/,c=>c.last&&!c.hearing?{text:c.last}:null],
   [/^(?:what (?:am i|are we) (?:hearing|listening to)|(?:whats|what is) (?:playing|on the (?:radio|tape))|(?:whos|who is|who was) (?:talking|speaking|that|that voice)|what (?:is|was) that(?: sound| voice| tape| recording)?|what (?:tape|channel|recording) (?:is|was) (?:this|that))(?: now| just now)?$/,
     c=>c.hearing?overheard(c.hearing):null],
   [/^(?:what do you think|whats your (?:opinion|favou?rite)|what do you (?:like|see|notice)|(?:do you )?have a favou?rite)(?: here| about (?:this|that|it))?$/,
@@ -38,7 +45,7 @@ const talk=[
       {text:'We’ve faced everything in here. Pick a doorway and I’ll come along.'}],
   [/^i (?:dont|do not) want to (?:stop|leave|go|finish)$/,()=>({text:'Then we won’t.'})],
   [/^(?:were|was|did|do you think) .*\b(?:scared|afraid|frightened|nervous|worried|happy|excited|sad|lonely|feel|feeling)\b/,
-    ()=>({text:'The tapes kept their voices and the time. Nobody wrote down what they felt, so I won’t guess. What do you hear?',sure:false})],
+    ()=>({text:'The tapes kept their voices and the time. I can’t tell from them how it felt, so I won’t guess. What do you hear?',sure:false})],
   [/\bmy (?:grand)?(?:father|mother|dad|mom|mum|pa|ma|uncle|aunt|parents|grandpa|grandma)\b/,
     c=>({text:c.live?'Then you may know more than I do. Tell me, if you like.':'Then you may know more than I do. Tell me, if you like. What you type to me stays on this page.'})],
   [/^(?:thats|that is|its|it is|this is) (?:so |really |very )?(?:beautiful|amazing|cool|great|incredible|lovely|nice|wonderful|awesome|wild|crazy)$/,
@@ -51,11 +58,12 @@ const talk=[
     ()=>({text:'You’re welcome. You did the walking.'})],
   [/^(?:how are you|how are you doing|how do you do|you ok|are you ok)(?: today)?$/,
     ()=>({text:'Steady. When I’m not sure of something, my light trembles. You’ll see it.'})],
-  [/^(?:who|what) are you$|^whats your name$|^what is your name$|^do you have a name$|^who am i talking to$|^are you (?:real|human|a person|a robot|a bot|alive|ai|an ai|there)$|^is anyone there$|^who is (?:there|this)$/,
+  [/^(?:who|what) (?:exactly )?are you$|^whats your name$|^what is your name$|^do you have (?:a name|feelings)$|^who am i talking to$|^who (?:is there|is this|made you|built you|wrote you|programmed you)$|^is (?:there )?(?:an? )?(?:real )?(?:person|human|anyone|anybody|someone|somebody) (?:here|there)$|\bare you (?:(?:an?|really|actually|just|even) )*(?:real|human|person|robot|bot|computer|machine|program|alive|ai|chatgpt|there)\b|\bam i (?:talking|speaking|writing) (?:to|with) (?:an? )?(?:real )?(?:person|human|robot|bot|computer|machine|ai|someone|somebody)\b/,
     c=>({text:c.live?'I’m an AI, not a person. In here I’m a small lamp, a second set of footprints and a shadow next to yours.':
-      'I’m not a person. I’m a small lamp, a second set of footprints and a shadow next to yours. People wrote and checked what I say here.'})],
+      'I’m a program, not a person. In here I’m a small lamp, a second set of footprints and a shadow next to yours. What I say here was written in advance, with an AI’s help.'})],
   [/\b(?:can|do) you see me\b|\bare you (?:watching|recording|filming) me\b|\bis (?:my|the) camera on\b/,
-    ()=>({text:'I can’t see you. I know where you stand in this museum and which way you’re turned. Nothing else.'})],
+    c=>({text:c.live?'I can’t see you. While the mic is on I hear you, and your voice goes to OpenAI. End stops it.':
+      'I can’t see you and I’m not listening. I remember where we’ve walked until you close this page.'})],
   [/^(?:why (?:are you|is there) (?:a |the )?(?:lamp|light|green light|shadow)|what is (?:this|that|the) (?:green )?(?:light|lamp|glow)(?: next to me)?|whats (?:this|that|the) (?:green )?(?:light|lamp|glow)|whose footprints are (?:these|those|they)|whose shadow is that|who is that shadow)$/,
     ()=>({text:'That’s me. The amber footprints are yours. The green ones are mine.'})],
   [/^(?:im|i am|we are|were|i feel|im feeling)(?: a bit| a little| totally| completely| so| kind of| pretty)? (?:lost|confused|stuck)$|^i dont (?:understand|get it|know what to do|know where to go)$|^what (?:do|should|can) (?:i|we) do(?: here| now)?$|^where (?:do|should) (?:i|we) (?:start|begin|go)(?: now| next)?$|^(?:now )?what now$|^help me$/,

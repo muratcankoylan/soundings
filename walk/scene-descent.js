@@ -1,4 +1,6 @@
-import {tidy} from './friend-talk.js'
+import {tidy,asks} from './friend-talk.js'
+import {paper} from './friend-paper.js'
+import {reading} from './friend.js'
 
 // The two of you walk side by side along the rail. One sentence comes along.
 // The companion keeps a little ahead, steps away from words it does not
@@ -22,7 +24,7 @@ export function awaiting(order,at,dir,notes,skip){
 export const written=text=>String(text??'').replace(/[\u0000-\u001f<>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)
 
 // In the guide's box a question is for the guide, not for the tape.
-export const inquiry=text=>/\?\s*$/.test(text)||/^(?:what|who|where|why|how|when|which|can you|can we|could you|tell me)\b/.test(tidy(text))||command(text)!=null
+export const inquiry=text=>asks(text)||command(text)!=null
 
 export function command(text){
   const s=tidy(text)
@@ -37,56 +39,24 @@ export function command(text){
 export function scene(kit){
   const {friend,wings,el,reduced}=kit,bank=wings.bank,sing=bank.sing
   let phase='idle',time=0,breath=0,dir=-1,lastZ=null,stop=null,skip=new Set(),asked=new Set(),mine=null
-  let order=null,quietUntil=0,clock=0,reach=2,runs=0,offered=false,field=null,open=null,seen=0,passes=0,steps=0,lastRow=null,visited=false,greeted=null
+  let order=null,quietUntil=0,clock=0,reach=2,runs=0,offered=false,open=null,seen=0,passes=0,steps=0,lastRow=null,visited=false,greeted=null
   const to=next=>{phase=next;time=0}
   const row=()=>sing.state?.row??null
 
   // One line, in a silence the sentence makes for it.
+  // The tape keeps still for as long as the words are up.
+  const span=id=>reading(friend.line(id))
   function whisper(id,hold=3.4){
     if(friend.asking||friend.speaking||sing.resting||clock<quietUntil||friend.walk.said.has(id))return false
     if(!sing.state?.sounding&&breath<.6)return false
     quietUntil=clock+hold+9
-    sing.hush(hold+.7,()=>friend.say(id,{hold}))
+    sing.hush(Math.max(hold,span(id))+.7,()=>friend.say(id,{hold}))
     return true
   }
 
-  // A line to write on, under the question. Enter or a tap reaches it.
-  function paper(){
-    if(field)return field
-    const form=document.createElement('form'),input=document.createElement('input')
-    form.hidden=true;form.id='friend-write';form.autocomplete='off'
-    form.style.cssText='pointer-events:auto;margin:.5em 0 0'
-    Object.assign(input,{type:'text',maxLength:90,spellcheck:false,enterKeyHint:'done'})
-    input.setAttribute('aria-label','What do you hear?')
-    input.style.cssText='width:100%;min-height:44px;padding:4px 0;border:0;border-bottom:1px solid #c9e9dd99;border-radius:0;background:none;color:#ffd9bd;font:italic clamp(18px,1.5vw,23px)/1.3 Georgia,serif;text-shadow:inherit;outline-offset:6px'
-    form.append(Object.assign(document.createElement('style'),{textContent:style}),input);el('friend').append(form)
-    input.oninput=()=>{if(open)sing.draft(open.id,input.value)}
-    input.onfocus=()=>{input.placeholder='Then press Enter'}
-    input.onblur=()=>{input.placeholder=prompt()}
-    input.onkeydown=e=>{
-      e.stopPropagation()
-      if(e.key==='Escape')home()
-    }
-    form.onsubmit=e=>{
-      e.preventDefault()
-      const next=open&&receive(input.value)
-      home()
-      if(next){friend.dismiss();friend.say(next,{hold:2.6})}
-    }
-    // The guide's box is another way to answer. The paper follows it too.
-    el('guide-query').addEventListener('input',e=>{if(open)sing.draft(open.id,e.target.value)})
-    window.addEventListener('keydown',e=>{
-      if(!open||form.hidden||e.key!=='Enter'||e.repeat||e.target.closest?.('input,textarea,button,dialog,a'))return
-      e.preventDefault();input.focus()
-    })
-    return field={form,input}
-  }
-  const style='#friend-write input::placeholder{color:#f3dfc9;opacity:.92}#friend-write input:focus{outline:none;border-bottom:2px solid #ffb98c}'
-  const prompt=()=>matchMedia('(hover:none)').matches?'Tap here and write it down':'Press Enter and write it down'
-  const home=()=>kit.camera&&el('room').focus({preventScroll:true})
+  const home=()=>kit.camera&&el('room').focus({preventScroll:true}),sheet=paper(el,home)
   function question(tape){
     open=tape
-    const {form,input}=paper()
     friend.ask({id:'descent.ask',text:'The machine wrote nothing here. What do you hear?',seconds:80,
       // A nod while reading the sleeve is not an answer to this one.
       yes(){setTimeout(()=>{if(open===tape)question(tape)});return null},
@@ -95,11 +65,13 @@ export function scene(kit){
         return close('descent.blank')
       },
       unsure:()=>close('descent.unsure'),silence:()=>{close();return null},words:text=>inquiry(text)?false:receive(text)})
-    el('friend-ask').hidden=true
-    form.hidden=false;input.placeholder=prompt()
+    sheet.open({label:'What do you hear?',draft:text=>{if(open)sing.draft(open.id,text)},done(text){
+      const next=open&&receive(text)
+      if(next){friend.dismiss();friend.say(next,{hold:2.6})}
+    }})
   }
   function close(line=null){
-    if(field){field.form.hidden=true;if(document.activeElement===field.input)home();field.input.value=''}
+    sheet.close()
     open=null;stop=null
     sing.draft(null);sing.pin(false);sing.limit(4)
     if(phase==='ask')to('walk')
@@ -153,12 +125,12 @@ export function scene(kit){
       else{to('greet');friend.wave(3)}
     },
     leave(){
-      close();mine=null
+      close();sing.speak();mine=null
       sing.hold(false);sing.carry(null);sing.hang()
       to('idle')
     },
     doubt:()=>phase==='walk'&&sing.state?.sounding?unlike(row()):0,
-    hint:()=>sing.uncut.at!=null?null:friend.walk.said.has('descent.hint')?null:'descent.hint',
+    hint:()=>sing.uncut.at!=null?null:friend.line('descent.hint'),
     idle:()=>friend.walk.said.has('descent.twice')||!row()?.match||!sing.state.sounding?null:'descent.twice',
     hear(text){
       if(sing.uncut.at!=null)return null
@@ -259,7 +231,7 @@ export function scene(kit){
         sing.pin(false);sing.carry(mine.id)
         friend.go(()=>({x:(sing.state?.at%2?1:-1)*edge,z:sing.z-.34}),{seconds:60,done:walk})
         if(bank.stats.mode==='sound'){
-          sing.hush(3.8,()=>friend.say('descent.fell',{hold:3.4}))
+          sing.hush(Math.max(3.8,span('descent.fell')+.3),()=>friend.say('descent.fell',{hold:3.4}))
           sing.drop();to('fall')
         }else to('fetch')
       }else if(phase==='fall'&&!sing.turning&&time>6.4)to('fetch')
@@ -267,7 +239,7 @@ export function scene(kit){
         if(mine.note.beside){sing.refile();to('bring')}
         else{
           sing.hang();sing.carry(null)
-          sing.hush(4.6,()=>friend.say('descent.alone',{hold:4.4}))
+          sing.hush(Math.max(4.6,span('descent.alone')+.3),()=>friend.say('descent.alone',{hold:4.4}))
           walk();to('compare')
         }
       }else if(phase==='bring'&&!sing.turning&&time>3){
@@ -277,10 +249,10 @@ export function scene(kit){
         // Close by, the paper stays on their tape until they move. Otherwise
         // the light waits there.
         if(Math.abs(spot.z-me.z)<2.2){mine.from={...me};sing.pin(true);to('follow')}
-        else{sing.hush(4.4,()=>friend.say('descent.move',{hold:4.2}));to('follow')}
+        else{sing.hush(Math.max(4.4,span('descent.move')+.3),()=>friend.say('descent.move',{hold:4.2}));to('follow')}
       }else if(phase==='follow'){
         const near=Math.abs(mine.spot.z-me.z)<1.2
-        if(near&&time>.6&&!friend.speaking&&!sing.resting){sing.hush(4.4,()=>friend.say('descent.compare',{hold:4.2}));to('compare')}
+        if(near&&time>.6&&!friend.speaking&&!sing.resting){sing.hush(Math.max(4.4,span('descent.compare')+.3),()=>friend.say('descent.compare',{hold:4.2}));to('compare')}
         else if(time>50){walk();to('walk');quietUntil=clock+4}
       }else if(phase==='compare'&&(time>16||s.row?.id===mine.note.beside&&s.passes>0)){
         walk();to('walk');quietUntil=clock+12

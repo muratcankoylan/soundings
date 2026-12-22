@@ -98,8 +98,9 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     get playing(){return audio.current??null},clip:id=>clips.get(id),
     seal(value){sealed=value&&accompanied()},get sealed(){return sealed},
     page:pages.mark,
-    // A print brought from The Photographs has the table to itself.
-    get carrying(){return carried.carried!=null}
+    // A print brought from The Photographs has the table to itself, on the way
+    // there and for as long as it lies on it.
+    get carrying(){return carried.carried!=null||instruments.photo.status.comparison!=null}
   }
   // The old walk fragments and plate sightlines use exhibit-local metres.
   // A pose carries no renderer, world, or separate movement controller.
@@ -240,6 +241,8 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
       if(s.mode==='reset')line='Move forward and the tapes start.'
     }
     if(el('detail').textContent!==line)el('detail').textContent=line
+    // The page folds runs of spaces, so the choices get a mark between them.
+    hint=hint.replace(/\s{3,}[·•\/]\s{3,}|\s{5,}/g,' · ')
     if(el('trail').textContent!==hint)el('trail').textContent=hint
   }
 

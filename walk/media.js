@@ -11,7 +11,7 @@ const doors={'The Descent':[0,-8],'The Photographs':[8,3.6],'The First Step':[-8
 const hands=3,idle=8,patience=.9,glow=.9
 const known=new Map(),queue=[],going=new Set(),rack=[],lamps=[],listeners=[]
 const stats={fetched:0,hung:0,failed:0}
-let opening=false,begun=false,clock=0,still=0,breath=0,turn=0,gpu=null,world=null,report=()=>{}
+let told=false,opening=false,begun=false,clock=0,still=0,breath=0,turn=0,gpu=null,world=null,report=()=>{}
 
 export const mediaStats=()=>({...stats,waiting:queue.length+going.size+rack.length,opening})
 export function openMedia(renderer){opening=true;gpu=renderer}
@@ -52,7 +52,8 @@ function picture(sha,read,{width,height,room=shadow,first=false,small=0,signal}=
   p.ready=p.later
     ?later(p.rooms,()=>collect(p)).then(()=>new Promise(resolve=>rack.push({p,since:clock,resolve})))
     :collect(p).then(()=>place(p))
-  p.ready.catch(()=>{})
+  // What failed once is asked for again by the next wall that needs it.
+  p.ready.catch(()=>{if(shared&&known.get(sha)?.deref()===p)known.delete(sha)})
   return p
 }
 
@@ -150,6 +151,8 @@ export function later(rooms,run){
     if(begun&&opening)dispatch()
   })
 }
+// The line is back. Nobody has to sit out the rest of a long pause.
+globalThis.window?.addEventListener?.('online',()=>{for(const job of queue)job.after=0;told=false})
 // Resolves once nothing is on its way any more.
 export const furnished=()=>new Promise(resolve=>listeners.push(resolve))
 
@@ -185,8 +188,14 @@ function dispatch(){
     queue.splice(queue.indexOf(next),1)
     going.add(next)
     next.run().then(next.resolve,error=>{
-      // A tunnel, or a dropped line. Ask again, each time a little later.
-      if(++next.tries<5){next.after=clock+3*2**next.tries;queue.push(next);return}
+      // A tunnel, or a dropped line. Ask again, each time a little later, and
+      // go on asking. The visitor hears about it once.
+      const away=error?.cause instanceof TypeError||/HTTP 5/.test(error?.message)
+      if(++next.tries<5||away){
+        next.after=clock+Math.min(48,3*2**next.tries);queue.push(next)
+        if(next.tries===5&&!told){told=true;report(error)}
+        return
+      }
       stats.failed++
       report(error)
       next.reject(error)

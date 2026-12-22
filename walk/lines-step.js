@@ -42,7 +42,7 @@ const room='The First Step'
 const answers=[
   {ask:/^(?:please )?(?:(?:can|could) (?:you|we|i) )?(?:play|hear|replay|repeat|let me hear|start)(?: (?:it|this|that|this dial|that dial|this tape|this one|that one|the tape|the sentence|this sentence|armstrong|neil|him))?(?: again| once more| one more time)?(?: please)?$/,id:'step.replay',room},
   {ask:/^(?:again|once more|one more time|i missed (?:it|that)|say (?:it|that) again|what was that|come again)$/,id:'step.replay',room},
-  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) .*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: .*)?)$/,id:'step.when',room},
+  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) (?!.*\bland).*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: .*)?)$/,id:'step.when',room},
   {ask:/\b(?:why|whats with|what are)\b.*\b(?:52|fifty two|so many|all these|these) ?(?:dials|clocks|channels|tapes)?\b|^how many (?:dials|clocks|channels|tapes)\b/,id:'step.fifty',room},
   {ask:/\bwhat (?:do|does|are|is) (?:the|these|those|this|that) (?:numbers?|plus|minus|plates?|signs?|\d+)\b|\b(?:plus|minus) \d+\b.*\bmean\b|^what (?:do|does) \d+ mean$|\bdials from red\b/,id:'step.numbers',room},
   {ask:/^what (?:did|does|is|was) (?:he|armstrong|neil|neil armstrong|the astronaut) (?:say|saying)(?: .*)?$|^what (?:is|was|are) (?:the|this|that) (?:sentence|words|line)$|^what (?:am i|are we) hearing$/,id:'step.said',room},
@@ -97,7 +97,7 @@ export default {
     'step.who':{text:'The page gives the sentence to CDR, the commander. That was Neil Armstrong. The other voices have no names here.',source:page},
     'step.empty':{text:'Six of the 52 have no sound for this minute. Five of them start 21 dials to the right of the red one.',source:minute},
     'step.copies':{text:'Two copies of the sentence run through these tapes, about 1.4 seconds apart. I don’t know why.',sure:false,source:copies},
-    'step.seconds':{text:'About 23 until the voice comes back, about 26 until “surface”. That’s one tape, HR1.03, and it still needs a second pair of ears.',sure:false,source:'HR1.03, onsets at 24.64, 47.86 and 51.07 s'},
+    'step.seconds':{text:'About 23 until the voice comes back, about 26 until “surface”. That’s one tape, HR1.03, and nobody has checked it by ear.',sure:false,source:'HR1.03, onsets at 24.64, 47.86 and 51.07 s'},
     'step.lights':{text:'One light for each second. A full one has a voice in it. An open ring has none.',source:'HR1.03, voice read from its waveform'},
     'step.headset':{text:'I can’t know that. This is what the channel carried, not what anyone had in a headset.',source:'PAPER.md'},
     'step.machine':{text:'A speech program called Whisper wrote those slips from the tapes. Nobody corrected them.',source:'PAPER.md, machine captions'},

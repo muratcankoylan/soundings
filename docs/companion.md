@@ -6,12 +6,14 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 
 ## Rules
 
-- Every sentence it can say about the archive is written in advance in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive.
+- Every sentence it can say about the archive is written in advance in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. One gap is left. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
 - It never names a person by their looks, never invents a quotation and never says what somebody heard or felt.
 - Machine captions are always called machine captions. Tape time and printed time stay separate. A tape is placed within ±2.5 seconds.
 - Stillness is certainty and trembling is doubt. An unsure line has `sure:false`. The lamp trembles, the text dot trembles and the companion steps back.
 - “Page 312” is a printed page. The scan numbers in `mission.js` are two higher. Always say which one you mean.
-- A room’s scene never blocks the way. Walking off is always an answer.
+- A room’s scene never blocks the way. Walking off is always an answer. So is a question that somebody sends away, and the scene must then give the room back.
+- “Leave me alone” holds in every room until the visitor asks for something, says “come back” or opens the guide again. It works like **Walk alone** and the lamp stays.
+- A line stays up for as long as it takes to read. “What did you say?” brings the last one back.
 
 ## Parts
 
@@ -22,6 +24,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 | [friend-presence.js](../walk/friend-presence.js) | Lamp, floor light, footprints, the pose of the second shadow |
 | [friend-talk.js](../walk/friend-talk.js) | Small talk, and yes, no or not sure |
 | [friend-lines.js](../walk/friend-lines.js) | Collects every reviewed line. It has no Three.js import, so the voice server reads the same file |
+| [friend-paper.js](../walk/friend-paper.js) | The line to write on, under a question that asks for the visitor’s own words |
 | `lines-<room>.js` | `{lines:{'room.id':{text,source,sure?}},answers:[{ask:RegExp,id,room?}]}` |
 | `scene-<room>.js` | The one thing two people can do in that room |
 
@@ -38,7 +41,7 @@ export function scene(kit){
     update(dt,me){},              // me: x z yaw pitch still seconds ahead busy
     leave(){},                    // put everything back. Also runs on “Walk alone”
     idle({ahead,still}){},        // a line id for a quiet moment, or null
-    hint(){},                     // a line for “I’m lost” or “I’m bored”
+    hint(){},                     // the text for “I’m lost”, or null
     hear(text){},                 // a request only this room understands: a line id or {text}, else null
     otherwise(text){},            // what no conversation understood, just before the commands: a reply, or null
     doubt(){return 0},            // 0 to 1, makes the lamp tremble
@@ -65,7 +68,7 @@ The friend must stay silent while a recording speaks. `me.busy` is true while an
 
 ## The Descent
 
-Thirty-four of the 98 tapes carry one sentence. [chorus.js](../walk/chorus.js) loops it on a clock that never restarts, and the visitor’s position only chooses the tape. The strip of paper shows the machine caption of the whole cut and says so.
+Thirty-four of the 98 tapes match one sentence by sound. The test is a cutoff and not a proof, so a line says *sound like* or *match*. [chorus.js](../walk/chorus.js) loops it on a clock that never restarts, and the visitor’s position only chooses the tape. The strip of paper shows the machine caption of the whole cut and says so.
 
 Ten matching tapes have no caption. At the first one the companion asks what the visitor hears. Their words stay on that tape for the visit, in another colour and marked as theirs. The tape then moves beside the machine caption that shares the most words in the same order. That is the only rule, and the sleeve prints it. A tape whose words match nothing stays where it was.
 
@@ -94,7 +97,7 @@ The walk with the lights stays on one tape, HR1.03. Its voice starts at 24.64, s
 
 **You decide.** A word sends the prints to the visitor. The companion says which one the room put first and asks if it fits. A nod, a shake, Y, N, a button, a typed or spoken answer and walking up to another print all decide. The chosen print stays, its nearest lookalikes come round it, and it returns once later in the visit. “You kept” is only ever said about `friend.walk.kept`. An answer that was on the device before this visit is announced as someone’s.
 
-**The empty frame.** “Michael Collins”, “who is missing” or “the third man” parts the prints for a brass frame with nothing in it. No title names him, so nothing is shown in his place. [roll.js](../walk/roll.js) then turns AS11-44-6565 to 6643 by the metres the visitor walks. Stepping back rewinds, and a step to the side shows AS11-37-5443 to 5448, the view back from Eagle before landing. Frames 6601 to 6620 carry only “Lunar orbit” in the catalogue, so they tremble and their part of the ruler is dotted. A longer lens is listed up to 6599 and a wider one from 6600, so the plate says that the jump in size isn’t distance. After the last frame the prints go home and the empty frame stays, hung so that the Earth on the end wall is seen through it.
+**The empty frame.** “Michael Collins”, “who is missing” or “the third man” parts the prints for a brass frame with nothing in it. No title names him, so nothing is shown in his place. [roll.js](../walk/roll.js) then turns AS11-44-6565 to 6643 by the metres the visitor walks. Stepping back rewinds, and a step to the side shows AS11-37-5443 to 5448, the view back from Eagle before landing. Frames 6601 to 6620 carry only “Lunar orbit” in the catalogue, so they tremble and their part of the ruler is dotted. The catalogue lists a longer lens up to 6599, a wider one for 6600 to 6605, the longer one again to 6620 and the wider one from 6621, so the plate says that the jump in size isn’t distance. After the last frame the prints go home and the empty frame stays, hung so that the Earth on the end wall is seen through it.
 
 ## Investigations
 

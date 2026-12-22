@@ -173,6 +173,7 @@ test('the walk goes with the offer and again only when it has changed',async t=>
   assert.deepEqual(c.of('walk').map(m=>m.walk.seen),[seen])
   c.live.did('go_descent')
   c.live.did('search_my grandmother')
+  c.live.did('show_loneliness');c.live.did('show_first_steps')
   assert.deepEqual(c.sent.at(-1),{type:'did',action:'go_descent'})
 })
 

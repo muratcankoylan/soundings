@@ -16,7 +16,7 @@ function nameplate(T,order){
     c.strokeStyle='#a4906f';c.lineWidth=3;c.strokeRect(9,9,1006,228)
     c.textAlign='center';c.textBaseline='middle'
     c.fillStyle='#f8e7c6';c.font='bold 38px Menlo, monospace'
-    c.fillText('34 OF 98 CARRY THE SAME SENTENCE',512,47,955)
+    c.fillText('34 OF 98 SOUND LIKE ONE SENTENCE',512,47,955)
     c.font='30px Menlo,monospace';c.fillStyle='#e8cba3'
     c.fillText('For 10 of those, the machine wrote no words.',512,98,960)
     c.fillStyle='#0d1112';c.fillRect(26,139,972,79)

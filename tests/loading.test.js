@@ -128,20 +128,26 @@ test('a picture that arrives in front of the visitor comes up from the dark',asy
   for(let i=1;i<light.length;i++)assert.ok(light[i]>=light[i-1]&&light[i]-light[i-1]<.1)
 })
 
-test('a dropped line is tried again, and the picture that never comes is reported once',async t=>{
+test('a dropped line is tried again for as long as it takes, and is reported once',async t=>{
   pictures(t)
   t.mock.method(console,'warn',()=>{})
   const {print,openMedia,opened,updateMedia,mediaStats}=await shelf('retry')
   openMedia({initTexture(){}})
-  let tries=0,never=0
+  let tries=0,never=0,line=false,wrong=0
   await print('late',async()=>{if(++tries<3)throw Error('offline');return new ArrayBuffer(8)},{width:3,height:2})
-  await print('lost',async()=>{never++;throw Error('offline')},{width:3,height:2})
+  await print('lost',async()=>{never++;if(!line)throw Error('offline',{cause:TypeError('Failed to fetch')});return new ArrayBuffer(8)},{width:3,height:2})
+  await print('bad',async()=>{wrong++;throw Error('Checksum mismatch')},{width:3,height:2})
   const told=[]
   opened(new Group(),error=>told.push(error.message))
-  for(let i=0;i<2400;i++){updateMedia(.05,pose());await tick()}
-  assert.equal(tries,3);assert.equal(never,5)
-  assert.deepEqual(told,['offline'])
-  assert.deepEqual(mediaStats(),{fetched:1,hung:1,failed:1,waiting:0,opening:false})
+  for(let i=0;i<4000;i++){updateMedia(.05,pose());await tick()}
+  assert.equal(tries,3);assert.ok(never>5&&never<9,'every 48 seconds at most')
+  // A wrong file will not get better.
+  assert.equal(wrong,5)
+  assert.deepEqual(told.toSorted(),['Checksum mismatch','offline'])
+  assert.deepEqual(mediaStats(),{fetched:1,hung:1,failed:1,waiting:1,opening:false})
+  line=true
+  for(let i=0;i<1000;i++){updateMedia(.05,pose());await tick()}
+  assert.deepEqual(mediaStats(),{fetched:2,hung:2,failed:1,waiting:0,opening:false})
 })
 
 test('the nearest door comes first, and one behind the visitor counts as further',async()=>{
@@ -210,6 +216,10 @@ test('a slow graphics card gets fewer pixels, and gets them back if that does no
   const poor=pace()
   run(poor,scale=>8+200*scale*scale,60)
   assert.equal(poor.scale,.5)
+  // On a screen with 125 % scaling the first step already reaches the limit.
+  const laptop=pace()
+  for(let t=0;t<30;t+=.0333)laptop.frame(33.3,.8)
+  assert.equal(laptop.scale,1)
   // A screen held at thirty frames a second is not a weak card.
   const held=pace()
   assert.equal(run(held,()=>33.3,60),2)

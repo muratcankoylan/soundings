@@ -16,7 +16,8 @@ export function phrase(line,{asks=false}={}){
 }
 // A reply comes back from the page as text. Most replies are reviewed lines.
 const written=new Map(Object.values(lines).map(line=>[line.text,line]))
-export const spoken=text=>phrase(written.get(text)??{text,source:'host'})
+// The rest are facts the page has put together, such as what they are looking at.
+export const spoken=text=>phrase(written.get(text)??{text,source:'page'})
 
 const names=ids=>list(ids.map(id=>landmarks[id].name))
 // One quiet note from the ids of a shared walk. For referring back, never for reciting.
@@ -45,8 +46,10 @@ export const remembered=walk=>walk?{rooms:walk.rooms.map(key=>rooms[key]),stoodA
 export const winding='Your voice has less than a minute left. Start no new subject, walk or offer. Answer briefly if they speak. Say nothing about the time until you are asked to say goodbye.'
 export function goodbye(walk){
   const {longest,behind}=walk??{}
-  return ['Say goodbye now, once, as the friend who walked with them. One or two short sentences.',
-    'Tell them your voice stops soon, and that you keep walking with them in writing.',
+  return ['Say goodbye now, once'+(walk?', as the friend who walked with them':'')+'. One or two short sentences.',
+    // Without a walk there is no lamp beside them either.
+    walk?'Tell them your voice stops soon, and that you keep walking with them in writing.':
+      'Tell them your voice stops soon, and that the museum stays open.',
     longest?'You may remember that they stayed longest with '+landmarks[longest].name+'.':'',
     behind&&behind!==longest?'You did not stop at '+landmarks[behind].name+' together. You may leave them that for later.':'',
     'No question and no new subject.'].filter(Boolean).join(' ')

@@ -56,7 +56,9 @@ export function sharedWalk(){
   function behind(room){
     return Object.keys(landmarks).find(id=>landmarks[id].room===room&&!faced.has(id)&&!ways.test(id)&&!series.test(id))??null
   }
-  function recap(room){
+  // With the voice on, the reply leaves the page. A word the visitor asked for
+  // and the print they kept stay here.
+  function recap(room,{keepsake=true}={}){
     const lines=['So far we’ve walked '+(visited.length>1?'through '+list(visited.map(plain)):'around '+plain(visited[0]??room))+
       (metres>30?', about '+Math.round(metres/10)*10+' metres':'')+'.']
     const id=longest()
@@ -64,7 +66,7 @@ export function sharedWalk(){
     const cuts=[...heard.values()]
     if(cuts.length)lines.push('We heard '+list(cuts.slice(-2))+'.')
     const word=kept.at(-1)
-    if(word)lines.push('For “'+word.word+'” you kept '+word.frame+'.')
+    if(word&&keepsake)lines.push('For “'+word.word+'” you kept '+word.frame+'.')
     return lines.join(' ')
   }
   function goodbye(room){

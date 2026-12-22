@@ -229,6 +229,53 @@ test('Walk off the edge: the step to the right works at any time and the proof c
   await w.until(()=>w.friend.asking?.id==='edge.gold',8)
   w.reveal=.4;await w.step(.2)
   assert.equal(w.friend.asking,null);assert.equal(w.act.on.snapshot().phase,'out')
+  // Walking up to the small prints ends it at once, question and all.
+  const u=hall(t,{at:18.5});u.room='Beyond the photograph';u.pose.x=-13
+  u.act.on=walkOff({stage:u.stage,friend:u.friend})
+  await u.until(()=>u.friend.asking?.id==='edge.gold',8)
+  u.pose.x=-9;u.pose.z=21.2;await u.step(.2)
+  assert.equal(u.friend.asking,null);assert.equal(u.open,'')
+})
+
+test('a question that is sent away gives the wall and the room back',async t=>{
+  const c=hall(t)
+  await c.step(.8,[0,1.2]);await c.step(7);await c.step(2.2,[0,1.6])
+  await c.until(()=>c.friend.asking?.id==='call.ask',6)
+  c.friend.dismiss();await c.step(.4)
+  assert.deepEqual([c.open,c.friend.claim],['',{}])
+  for(const [room,make,x,id] of [['Beyond the photograph',walkOff,-13,'edge.gold'],['The missing voice',blankLabel,14,'ear.offer']]){
+    const v=hall(t,{at:18.5});v.room=room;v.pose.x=x
+    v.act.on=make({stage:v.stage,friend:v.friend})
+    await v.until(()=>v.friend.asking?.id===id,12)
+    assert.equal(v.friend.claim.radio,true)
+    v.friend.dismiss();await v.step(.3)
+    assert.deepEqual([v.open,v.friend.claim],['',{}],room)
+  }
+})
+
+test('“I heard some” opens a line to write on, and a tape that never sounds is not asked about',async t=>{
+  const v=hall(t,{at:18.5});v.room='The missing voice';v.pose.x=14
+  let page=null
+  v.act.on=blankLabel({stage:v.stage,friend:v.friend,sheet:{open(job){page=job},close(){page=null}}})
+  await v.until(()=>v.friend.asking?.id==='ear.offer',8)
+  v.friend.answer(true,'key')
+  await v.until(()=>v.friend.asking?.id==='ear.words',10)
+  v.friend.answer(true,'button')
+  assert.equal(v.friend.asking.id,'ear.write')
+  // The guide's box still takes a question. The sheet takes everything.
+  v.friend.hear('who is speaking?')
+  assert.equal(v.friend.asking.id,'ear.write')
+  page.done('what’s that, the Earth?')
+  await v.until(()=>v.friend.asking?.id==='ear.same',40)
+  assert.match(text(v),/what’s that, the Earth/)
+  assert.equal(page,null)
+
+  const lost=hall(t,{at:18.5,sound:false});lost.room='The missing voice';lost.pose.x=14
+  lost.act.on=blankLabel({stage:lost.stage,friend:lost.friend})
+  await lost.until(()=>lost.friend.asking?.id==='ear.offer',8)
+  lost.friend.answer(true,'key')
+  await lost.until(()=>lost.open==='',4)
+  assert.ok(lost.log.includes(lines['ear.lost'].text)&&!lost.log.includes(lines['ear.words'].text))
 })
 
 test('The blank label takes the visitor’s own words and never says whether they were right',async t=>{

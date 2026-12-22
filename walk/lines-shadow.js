@@ -10,7 +10,7 @@ export default {
     'shadow.battle':{text:'Here the machine wrote “battle”. I’m not sure, so I’m backing away.',sure:false,source:captions+', HR1.11'},
     'shadow.panel':{text:'And here a “panel”. I wouldn’t bet on that one either.',sure:false,source:captions+', HR1.27'},
     'shadow.page':{text:'This is the printed page. It’s a witness too, not the answer.',source:page},
-    'shadow.learn':{text:'That’s how this whole place works. Stay with one moment, step sideways, and the witness changes.',source:'host'},
+    'shadow.learn':{text:'That’s how this place works. Stay in one moment and step sideways. You hear the same second on another tape.',source:'host'},
     'shadow.next':{text:'Shall we go and hear it happen? I’ll walk ahead with the light.',source:'host'},
     'shadow.lead':{text:'This way. Follow the light.',source:'host'},
     'shadow.free':{text:'Then we just wander. Go anywhere, I’ll keep up.',source:'host'},

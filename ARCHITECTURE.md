@@ -156,7 +156,7 @@ It decides when to talk from your body. Stand still in front of something for a 
 
 [Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. The memory lives in the page and is gone when you reload.
 
-Each room adds [one scene](docs/companion.md#writing-a-scene). Every sentence about the archive is [written in advance with its source](walk/friend-lines.js), and a [test](tests/friend.test.js) checks that no line lacks one.
+Each room adds [one scene](docs/companion.md#writing-a-scene). Its lines are [written in advance with their sources](walk/friend-lines.js), and a [test](tests/friend.test.js) checks that no line lacks one. Its short remarks about exhibits are the facts in the [exhibit list](walk/guide-map.js), which doesn’t name sources yet.
 
 ### Which way is right?
 

@@ -43,12 +43,12 @@ export function board(g){
   let key='',part=1
   function paint({head='',lines=[],blank,calls=[],lamps,shown=1,silent,wave,played=0}){
     face.paint((c,w,h)=>{
-      const across=w*part,room=across-90,tall=wave?part<1?182:112:300
+      const across=w*part,room=across-90,tall=wave?part<1?182:112:lamps&&part<1?240:300
       c.fillStyle=ground;c.fillRect(0,0,w,h)
       label(c,head,w/2,60,42,amber,'center',room,small)
       const folded=part<1?fold(lines):lines
       const rows=fit(folded,room,tall)>fit(lines,room,tall)?folded:lines
-      const size=Math.min(wave?92:138,fit(rows,room,tall)),centre=wave?344:lamps?200:232
+      const size=Math.min(wave?92:138,fit(rows,room,tall)),centre=wave?344:lamps&&rows.length<2?200:232
       if(wave){
         // The tape itself. What has already sounded is lit.
         const long=across*.8,step=long/wave.length,high=part<1?116:172
@@ -78,8 +78,7 @@ export function board(g){
     if(!state){key='';return}
     // Fill the part of the bay in front of the visitor, from any distance and
     // at either end, so no line runs out of sight.
-    if(place(x,z,span)[0]<(part<1?.66:.58))part=column
-    else part=1
+    part=span<1.15||place(x,z,span)[0]<(part<1?.66:.58)?column:1
     const [scale,centre]=place(x,z,span,part)
     face.mesh.scale.x=part
     face.mesh.material.map.repeat.x=part;face.mesh.material.map.offset.x=(1-part)/2

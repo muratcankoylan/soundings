@@ -196,9 +196,9 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
       const walk=shared(),next=JSON.stringify(walk)
       if(walk&&next!==kept){kept=next;send({type:'walk',walk})}
     },
-    // A typed request stays here. The voice learns which action it became. A
-    // free search would carry the typed words, so only its prints are reported.
-    did(action){if(ready&&!isSearch(action))send({type:'did',action})},
+    // A typed request stays here. The voice learns which action it became. The
+    // name of a search would carry the typed word, so only its prints are reported.
+    did(action){if(ready&&!isSearch(action)&&(action==='show_related'||!action.startsWith('show_')))send({type:'did',action})},
     receipt(seq,state,message){if(ready&&!pendingCancels&&seq>0&&seq<=latest)receipt(seq,state,message)},
     cancel(){if(ready){pendingCancels++;send({type:'cancel'})}}}
 }

@@ -107,7 +107,7 @@ export function excerpt(samples,hz,at){
 }
 
 export function singer({notify,read}){
-  const loops=new Map(),busy=new Set()
+  const loops=new Map(),busy=new Set(),retry=new Map()
   let ctx=null,bus=null,out=null,voice=null,zero=null,active=null,loud=0,spot=null
   function open(){
     if(ctx)return true
@@ -117,8 +117,10 @@ export function singer({notify,read}){
     out=ctx.createGain();out.gain.value=0;out.connect(bus)
     return true
   }
+  // A dropped line is not a missing tape. Ask again a little later.
+  const failed=id=>!loops.has(id)&&Date.now()<(retry.get(id)??0)
   async function prepare(row){
-    if(loops.has(row.id)||busy.has(row.id)||busy.size>1||!open())return
+    if(loops.has(row.id)||busy.has(row.id)||busy.size>1||!open()||failed(row.id))return
     busy.add(row.id)
     try{
       const buffer=await decode(ctx,await read('/loops/media/'+row.id,row.hash))
@@ -126,7 +128,7 @@ export function singer({notify,read}){
       const held=ctx.createBuffer(1,cut.samples.length,buffer.sampleRate)
       held.copyToChannel(cut.samples,0)
       loops.set(row.id,{buffer:held,gain:cut.gain})
-    }catch(e){loops.set(row.id,{error:String(e)})}
+    }catch{retry.set(row.id,Date.now()+6000)}
     finally{busy.delete(row.id)}
   }
   function end(v,seconds=swap){
@@ -161,7 +163,7 @@ export function singer({notify,read}){
     notify({type:'stop',id:active,descent:true});active=null
   }
   return {prepare,sing,rest,
-    ready:id=>!!loops.get(id)?.buffer,failed:id=>!!loops.get(id)?.error,
+    ready:id=>!!loops.get(id)?.buffer,failed,
     get now(){return ctx?.currentTime??0},get zero(){return zero},get id(){return voice?.id??null},
     get loaded(){return loops.size}}
 }
@@ -409,7 +411,7 @@ export function chorus(T,{parent,rows,shelf,rail,start,pitch,centres,seat,notify
     try{
       const book=JSON.parse(new TextDecoder().decode(await read('/spindle/369480',words)))
       captions=new Map(Object.values(book.tracks).flat().map(r=>[r[0],r[6]]))
-    }catch{captions=new Map();captions.failed=true}
+    }catch{captions=new Map();captions.failed=true;setTimeout(()=>{asked=false},6000)}
   }
   // Nearest first. At most two at a time, and only the thirty-four.
   function fetchNear(order,at,z){

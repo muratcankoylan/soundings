@@ -221,7 +221,7 @@ export function scene(kit){
       ++ticket
       if(phase!=='meet')clock.stop()
       clock.rest();clock.wait(false)
-      friend.hold(null);friend.come()
+      friend.hold(null)
       sweep();to('meet');goal=null
       for(const id of ['look','touch','both'])told.delete(id)
     },

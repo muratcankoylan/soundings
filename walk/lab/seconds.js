@@ -211,7 +211,7 @@ export function seconds(g,kit,data,audio,baseline){
     status.matches=concurrent?1+concurrent.peers.length:0
     status.line=m==='reset'?'Walk forward and the tapes start.':
       m==='flow'?(t>=26?'Walk back past the gold line to hear it again.':select.note):
-      (cut?cut.status==='noise'?'Only noise on this tape in this second.':'One second, held. Listen to it as long as you like.':'No tape for this second. The gap stays empty.')+
+      (cut?cut.status==='noise'?'The archive marked this part as noise.':'One second, held. Listen to it as long as you like.':'No tape for this second. The gap stays empty.')+
         (concurrent?' “'+concurrent.name+'” sounds alike on '+(1+concurrent.peers.length)+' recordings.':'')
     status.hint=m==='reset'?'←  The missing voice       ↑  The 1202       Beyond the photograph  →':
       m==='flow'?'←  →  another desk     ↑  '+(baseline?'all 52 recordings':'hold one second')+'     ↓  start again':

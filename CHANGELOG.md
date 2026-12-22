@@ -10,6 +10,11 @@
 - The first view needs 13.4 MB instead of 37.4 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
 - On a phone the museum opens facing the projector. The page also has a picture when you share its link.
 - The gold at the edge of frame 5930, the 1202 reply and the blank tape are no longer explained before you’ve had a chance to look or listen.
+- A fast look around no longer counts as a nod. Before, turning to aim at something could answer a question for you.
+- The film roll fades from one frame to the next. The old sliding frames flashed too often for people who are sensitive to flashing light.
+- If your connection drops, pictures, tapes and captions come back when it does. Before, you had to reload.
+- The recording of the first step now shows the right tape time, 109:24:24.640. It was eight minutes early.
+- The companion’s words no longer cover the guide on a sideways phone or a zoomed page. The arrow keys that turn your view are now written down.
 - Asking the guide for one subject, such as **Houston**, now brings the prints that might fit instead of a fixed set of three.
 
 - Each room has its own [quiet instrumental](museum/CREDITS.md#room-music). Music and room radio have separate switches, and requested recordings play with the music down.

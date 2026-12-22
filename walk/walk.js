@@ -174,6 +174,11 @@ async function main(){
     rememberMusic()
     canvas.focus({preventScroll:true})
   }
+  // Somebody who wants to walk alone says so once.
+  const alone=el('alone')
+  try{alone.checked=window.localStorage.getItem('soundings.alone')==='on'}catch{}
+  alone.addEventListener('change',()=>{try{window.localStorage.setItem('soundings.alone',alone.checked?'on':'off')}catch{}})
+  document.body.classList.toggle('still',state.reduced)
   const memory=history(storage,'soundings.446')
   const events=[]
   function record(type,id){
@@ -248,6 +253,7 @@ async function main(){
     if(el('unmarked').checked)el('dispatch').hidden=true
     if(el('single').checked||el('dry').checked)continuation.stop()
     state.reduced=el('motion').checked
+    document.body.classList.toggle('still',state.reduced)
     walker.setReduced(state.reduced)
     wings.motion(state.reduced)
     wings.clock.setDry(el('dry').checked)

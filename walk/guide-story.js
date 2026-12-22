@@ -17,7 +17,7 @@ const stories={
     'Those gaps measure time between printed lines. Anyone listening on a headset could have heard another conversation in between. The wall has 52 channels.'
   ],
   descent:[
-    'Thirty-four tapes on these rails carry one sentence. Walk along and the voice stays. The paper shows what a machine wrote for each tape.',
+    'Thirty-four tapes on these rails sound like one sentence. Walk along and the voice stays. The paper shows what a machine wrote for each tape.',
     'For one tape the machine wrote “Raja week copy”. For another it wrote “our personal car”. By sound, both match the same remark about Earth.',
     'Ten of those tapes have no machine words at all. Someone who searches for the word “Earth” will never find them.',
     'At the far end, one stretch of tape plays uncut. The page puts six seconds between the window and “Program alarm.” Two short lines about DELTA-H sit in between.'

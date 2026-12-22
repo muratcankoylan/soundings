@@ -11,17 +11,20 @@ import investigations from './lines-investigations.js'
 const common={
   'host.hello':{text:'Hello. I’m the light next to you. Where shall we go?',source:'host'},
   'host.back':{text:'You’re back. So are your footprints.',source:'host'},
-  'host.alone':{text:'I’ll walk quietly. Press G when you want me.',source:'host'},
+  'host.alone':{text:'I’ll walk quietly. Tell me to come back when you want me, or open the guide again.',source:'host'},
   'host.still':{text:'Take your time. I’ll wait here.',source:'host'},
-  'any.when':{text:'The page prints his words at 109:24:48, counted from liftoff. One tape puts them about 23 seconds earlier. Both clocks are in The First Step.',
+  'any.landed':{text:'The page prints “The Eagle has landed” at 102:46:04, counted from liftoff.',
+    source:'Air-to-ground transcript, scan 319 (printed page 317), 102:46:04 (mission.js, met 369964)'},
+  'any.when':{text:'The page prints the words of the first step at 109:24:48, counted from liftoff. One tape puts them about 23 seconds earlier.',
     source:'Air-to-ground transcript 109:24:48. HR1.03 cut at 109:24:24.6 (guide-floor.js, step), ±2.5 s'},
-  'any.joke':{text:'The man in Columbia made a better one than I could. Say “play Columbia”.',source:'Air-to-ground transcript, 102:58, command module pilot (guide-floor.js, columbia)'},
-  'any.real':{text:'You don’t need my word for it. One sentence from the landing sits on fifteen recorders in here. Walk along them and check.',
-    source:'spindle/369840.json, 15 captioned cuts starting 4.8 to 6.2 s into the minute'}
+  'any.joke':{text:'The man in Columbia made a better one than I could. Say “play Columbia”.',source:'Air-to-ground transcript, scan 322 (printed page 320), 102:57:19, command module pilot (guide-floor.js, columbia)'},
+  'any.real':{text:'You don’t need my word for it. In The Descent, thirty-four recorders sound like one remark from the way down. Walk along them and listen.',
+    source:'front.json, match:true on 34 of 98 cuts'}
 }
 // A room's own answers come first.
 const everywhere=[
-  {ask:/^when did (?:he|neil|armstrong|neil armstrong|they|the first man) (?:first )?(?:step|walk|land|set foot)(?:ped)? on the moon$|^when was the first step$/,id:'any.when'},
+  {ask:/^when did (?:he|neil|armstrong|neil armstrong|they|the first man) (?:first )?(?:step|walk|set foot)(?:ped)? on the moon$|^when was the first step$/,id:'any.when'},
+  {ask:/^when did (?:he|neil|armstrong|neil armstrong|they|we|eagle|the eagle|apollo 11|the lunar module) (?:first )?(?:land|touch down)(?: on the moon)?$|^when was the (?:moon )?landing$|^what time (?:did they land|was the landing)$/,id:'any.landed'},
   {ask:/^(?:tell (?:me|us) a joke|do you know (?:a |any )?jokes?|say something funny|make me laugh)$/,id:'any.joke'},
   {ask:/^(?:did|have) (?:they|we|people|humans) (?:really|actually) (?:go|went|been|walk|land)(?: to| on)? the moon$|^(?:was|is) (?:it|the moon landing|this) (?:all )?(?:fake|faked|a hoax|staged)$/,id:'any.real'}
 ]
