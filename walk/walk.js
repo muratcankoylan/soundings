@@ -566,7 +566,8 @@ async function main(){
       if(running&&score){
         const bank=wings.bank.stats,clock=wings.clock.stats
         const foreground=current||activeChannel||questions.busy||nearby.busy||listening.busy||
-          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic
+          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic||
+          !!friend?.claim.radio // two people are listening
         score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats))
       }
       drawn++
