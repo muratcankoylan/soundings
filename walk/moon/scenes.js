@@ -311,7 +311,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     step(e){
       helmet?.step(e);++boots;if(clock<HATCH)++early
       const felt=world.part('seismometer')?.group
-      if(felt?.visible&&Math.hypot(e.x-felt.position.x,e.z-felt.position.z)<12)tick('quake')
+      if(clock<GONE&&felt?.visible&&Math.hypot(e.x-felt.position.x,e.z-felt.position.z)<12)tick('quake')
     },
     // Eagle came down in the visitor's hands. Later, out on the ground, they are
     // told where that was.
@@ -377,7 +377,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       up=clamp(up+(here.inspecting&&!views.match?dt:-dt)/.3,0,1)
       if(here.inspecting&&up>.4)words.hush(2)
       words.frame(up>.5?square(eye,kit.height()):0,String(magazine.left))
-      drum.update(dt,here);seek.update(dt,eye.position)
+      drum.update(dt,here,clock<GONE);seek.update(dt,eye.position)
       labels.update(dt,clock,!views.match&&!here.air&&goal===null&&!cuff)
       if(labels.seen.size!==shown)tick('label',shown=labels.seen.size)
       if(cuff)cloth.draw(clock)
@@ -393,7 +393,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       // Three hints, each once, and never over something else.
       if(since>1.6&&hint<1){hint=1;words.say(at(`This is where the photograph was taken. Eagle stands ${side(toward({x:0,z:0}).turn)}. The ground is rebuilt from photographs and measurements. There is no air, so nothing out here makes a sound.`),1,10)}
       else if(since>13&&hint<2){hint=2;words.say(at('Space jumps. Hold F to raise the camera. Q shows the list on your left cuff. Press / and ask the photographs a word.','Out here'),1,9)}
-      else if(since>25&&hint<3){hint=3;if(!radio?.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
+      else if(since>25&&hint<3){hint=3;if(clock<GONE&&!radio?.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
       else if(since>40&&walked>14&&hint<4){hint=4;words.say(at('Whatever throws no shadow was put here by the museum. The small pins mark places where a camera stood.','Out here'),1,9)}
       else if(since>58&&letter&&hint===4&&!magazine.shots.length){hint=5;words.say(at('You can send one back. Raise the camera and take a picture. The page behind Escape makes a link of it.','A photograph for you'),1,9)}
     },

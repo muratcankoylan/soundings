@@ -35,8 +35,9 @@ export function createDrum({T,parent,part,ground,reduced=()=>false}){
   let up=0,wait=0,time=0
   return {
     sheet,get up(){return up},
-    update(dt,{x,z}){
-      const s=part(),group=s?.group,stands=!!group?.visible&&!!s.draw
+    // The instrument stopped answering in August 1969, so in our own time no paper comes up.
+    update(dt,{x,z},works=true){
+      const s=works?part():null,group=s?.group,stands=!!group?.visible&&!!s.draw
       const {x:gx=0,z:gz=0}=group?.position??{},near=stands&&Math.hypot(x-gx,z-gz)<NEAR+(up>0?1:0)
       up=stands?clamp(up+(near?dt:-dt)/(reduced()?.01:.7),0,1):0
       sheet.visible=up>0
