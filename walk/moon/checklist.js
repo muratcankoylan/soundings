@@ -19,7 +19,8 @@ export const TASKS=[
   {id:'wish',cuff:'MAKE THE JUMP HOUSTON WANTED',said:'make the jump that Houston wanted at 111:24'},
   {id:'call',cuff:'CALL THE EARTH',said:'call the Earth'},
   {id:'crater',cuff:'RUN TO THE CRATER IN THE EAST',said:'run to the crater in the east'},
-  {id:'liftoff',cuff:'TURN THE CLOCK TO LIFTOFF',said:'turn the clock to liftoff'}
+  {id:'liftoff',cuff:'TURN THE CLOCK TO LIFTOFF',said:'turn the clock to liftoff'},
+  {id:'land',cuff:'LAND EAGLE YOURSELF',said:'land Eagle yourself'}
 ]
 const known=new Set(TASKS.map(t=>t.id))
 const tidy=v=>Number.isFinite(v)&&v>0?Math.min(9999,v):0
@@ -83,7 +84,7 @@ export function createPage({T,list,keys=true}){
       pen.font=face(36,700);pen.textAlign='left';pen.fillText('OUTSIDE',LEFT,62)
       pen.font=face(27);pen.textAlign='right';pen.fillText(now,WIDE-LEFT,60)
       pen.fillRect(LEFT,76,WIDE-2*LEFT,3)
-      const rows=list.lines(),step=37
+      const rows=list.lines(),step=34
       rows.forEach((row,i)=>{
         const y=118+i*step
         pen.strokeStyle='#16150f';pen.lineWidth=2.5;pen.strokeRect(LEFT+1,y-19,21,21)

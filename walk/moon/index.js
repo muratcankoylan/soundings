@@ -68,7 +68,7 @@ export async function openMoon(kit){
   eye.layers.enable(MUSEUM)
   const out={world:new Float64Array(16),projection:new Float64Array(16)},scale=new T.Vector3(),size=new T.Vector2()
   let ride=null,seat=null,boarding=null
-  let active=false,blend=0,warm=1,since=9,saved=0,steps=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
+  let active=false,blend=0,warm=1,since=9,saved=0,steps=0,came=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
   const here={},beside=[0,0,0]
 
   try{world.prints.load(window.localStorage.getItem(STORE)??'')}catch{}
@@ -107,7 +107,7 @@ export async function openMoon(kit){
     land(e){if(e.leap){record('outside/leap',Math.round(e.seconds*10)/10);scenes.landed(e.seconds)}}
   })
   const ground={
-    get keys(){return scenes.keys},get magnify(){return scenes.magnify},
+    get keys(){return scenes.keys},get magnify(){return scenes.magnify},get flying(){return !!ride?.on},
     key:code=>scenes.key(code),up:code=>scenes.up(code),tap:kind=>scenes.tap(kind),
     place:(x,z,o)=>gait.place(x,z,o),
     update(dt,input){
@@ -126,22 +126,24 @@ export async function openMoon(kit){
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
   async function board(){
     if(ride?.on||!kit.running())return false
+    const was=active
     try{
       const m=await(boarding??=import('./ride.js'))
       seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
       ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
         stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,landed:r=>scenes.eagle(r),out:ashore})
-      if(ride.on||!kit.running())return false
+      if(ride.on||!kit.running()||active!==was)return false
       if(active)walker.cross({camera:eye,ground,x:ASHORE[0],y:world.ground.height(...ASHORE),z:ASHORE[1],turn:m.WEST+.17-walker.pose().yaw,tilt:-.36,still:true})
       else goOut(null,m.WEST+.17)
-      ride.begin();return true
+      scenes.views.shut();ride.begin();return true
     }catch(error){boarding=null;ride?.leave();issue('Eagle could not be boarded.');console.warn('Soundings: no ride.',error);return false}
   }
   // Out of the hatch, the easy way: the clock goes on to the first hour on the ground.
   function ashore(){
     const [x,z]=ASHORE
     walker.cross({camera:eye,ground,x,y:world.ground.height(x,z),z,turn:Math.atan2(x,z)-walker.pose().yaw,tilt:.02,still:true})
-    scenes.place.turn('landed');scenes.ashore()
+    // The film of the walk before the flight does not go on after it.
+    broadcast.clear();scenes.place.turn('landed');scenes.ashore()
   }
 
   // Through the photograph on the wall, or straight to the place where another
@@ -155,7 +157,7 @@ export async function openMoon(kit){
     walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&Math.asin(clamp(down,-1,1)),still:!!far})
     camera.position.set(far?PRINT.x:x,EYE,PARK);camera.rotation.z=0
     if(far)camera.rotation.set(0,0,0)
-    active=true
+    active=true;came=steps
     beside.splice(0,3,...near(mx,mz))
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
@@ -167,7 +169,8 @@ export async function openMoon(kit){
     walker.cross({x,y:still?EYE:s.y+s.eye-stand.y,z,turn,still})
     active=false;since=0;way.value=1;blend=1;++trips
     scenes.leave()
-    trail.begin()
+    // Whoever never left Eagle has no dust on their boots.
+    if(steps>came)trail.begin()
     keep();waiting=true
     kit.back()
     record('outside/back',portrait.id)

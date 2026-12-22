@@ -195,7 +195,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   }
   // One word goes to all photographs of the archive. Those that were taken out
   // here answer from where their camera stood.
-  const ask=()=>kit.ask?.(text=>void find(text),'a word for the photographs: shadow, loneliness, flag…')??false
+  const ask=()=>!!ride()?.on||(kit.ask?.(text=>void find(text),'a word for the photographs: shadow, loneliness, flag…')??false)
   function quiet(){seek.clear();views.answer()}
   async function find(text){
     const mine=++word
@@ -316,7 +316,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // Eagle came down in the visitor's hands. Later, out on the ground, they are
     // told where that was.
     eagle(r){if(landfall.note(r))fresh=1;if(r.good)tick('land',Math.max(1,Math.round(r.left)))},
-    ashore(){if(fresh)fresh=9},
+    // In the black the clock need not turn: nobody walked there while Eagle still flew.
+    ashore(){if(fresh)fresh=9;hint=Math.max(hint,1);if(goal!==null)set(goal);halt()},
     // A leap has ended, so many seconds after it began.
     landed(seconds){
       longest=Math.max(longest,seconds)
@@ -330,8 +331,10 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       words.update(dt)
       helmet?.level(active?1:0,active?0:open);helmet?.update(dt,{speed:here?.speed??0,air:!!here?.air})
       if(!active){if(open>0)views.until(world.clock);return}
-      // In Eagle there is nothing else to do.
-      if(ride()?.update(dt)&&ride().on){halt();up=0;cuff=false;words.frame(0);set(ride().clock);witness.show(false);witness.update(9,clock);return}
+      // In Eagle there is nothing else to do. Whoever goes home from there finds the
+      // clock as it was.
+      const aboard=!!ride()?.on;for(const id of ['seen','cuff'])if(el(id).hidden!==aboard)el(id).hidden=aboard
+      if(ride()?.update(dt)&&ride().on){back??=goal??clock;halt();up=0;cuff=false;words.frame(0);set(ride().clock);witness.show(false);witness.update(9,clock);return}
       since+=dt;if(last)walked+=Math.hypot(here.x-last.x,here.z-last.z);last={x:here.x,z:here.z}
       if(goal!==null&&leap)crossing(dt)
       else if(goal!==null){
@@ -392,7 +395,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       }
       // Three hints, each once, and never over something else.
       if(since>1.6&&hint<1){hint=1;words.say(at(`This is where the photograph was taken. Eagle stands ${side(toward({x:0,z:0}).turn)}. The ground is rebuilt from photographs and measurements. There is no air, so nothing out here makes a sound.`),1,10)}
-      else if(since>13&&hint<2){hint=2;words.say(at('Space jumps. Hold F to raise the camera. Q shows the list on your left cuff. Press / and ask the photographs a word.','Out here'),1,9)}
+      else if(since>13&&hint<2){if(words.say(at('Space jumps. Hold F to raise the camera. Q shows the list on your left cuff. Press / and ask the photographs a word.','Out here'),1,9))hint=2}
       else if(since>25&&hint<3){hint=3;if(clock<GONE&&!radio?.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
       else if(since>40&&walked>14&&hint<4){hint=4;words.say(at('Whatever throws no shadow was put here by the museum. The small pins mark places where a camera stood.','Out here'),1,9)}
       else if(since>58&&letter&&hint===4&&!magazine.shots.length){hint=5;words.say(at('You can send one back. Raise the camera and take a picture. The page behind Escape makes a link of it.','A photograph for you'),1,9)}

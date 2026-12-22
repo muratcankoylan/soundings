@@ -1,14 +1,18 @@
 // The way down. The recorded data of the flight no longer exist, but Aldrin read
 // the height and the speed out loud all the way, and the archive has the tape. So
 // the path is a smooth curve through what he said, at the second at which he said
-// it: within a rounding of every number. It is reconstructed, and labelled so.
+// it: within seven feet of every height but the first two. His heights and his
+// speeds do not fit each other there, and the curve passes at 786 and 690 feet. It
+// is reconstructed, and labelled so.
 // Sources: NASA's Apollo 11 Technical Air-to-Ground Voice Transcription, printed
-// pages 316 to 318, on the tape of the capsule communicator (HR1.15). Height and
+// pages 314 to 317, on the tape of the capsule communicator (HR1.15). Height and
 // speed at the change to manual control (410 feet, 50 feet a second): NASA TN
-// D-6846. The control room's calls of 60 and 30 seconds agree on one moment, by
-// which Eagle had to land or turn back.
+// D-6846. The control room's calls of 60 and 30 seconds agree on one moment. Twenty
+// seconds after it Eagle had to be down or turn back.
 import {clamp} from './frame.js'
 
+// NASA's timeline has the engine off at 102:45:41.4 (SP-4029). At the speed at which
+// Eagle touched down the probes' length takes longer, so here it stops at the ground.
 export const CONTACT=369939.6,STOP=369943.5,LAST=369961.5
 export const FEET=.3048
 // [second on the tape, feet above the ground, feet a second down, feet a second forward], as called.
@@ -24,62 +28,62 @@ export const calls=[
 export const tape=["The last minutes","HR1.15",369600,0,221.68,
   [2845184,2876416,2982400,2999296,3048960,3067904,3098112,3131392,3190272,3217408,3255296,3281408,3368960,3383296,3397120,3437568,3475456,3552256,3566080,3586048,3614720,3625984,3686912,3697152,3707392,3730944,3760128,3792896,3806208,3916800,3945472,3961344,3991040,4020224,4048896,4089344,4131328,4155392,4178432,4203520,4283904,4338176,4423168,4434432,4448768,4460032,4470272,4497408,4563456,4606464,4621824,4636672,4654592,4669440,4712960,4817920,4830208,4851200,4860416,4877312,4887040,4896256,4926976,4946944,4988928,5001216,5018624,5048320,5057536,5074944,5101568,5123072,5138432,5167616,5188096,5202432,5220352,5229568,5261312,5294080,5320192,5335552,5353984,5440512,5456896,5495808,5517312,5550592,5603840,5612544,5630464,5642240,5665792,5700608,5709824,5744640,5752832,5804544,5970944,6024704,6040064,6076928,6128128,6155264,6172160,6212608,6227968,6305280,6364160],
   [
-    [0,"H",316,"Roger. 1202. We copy it."],
-    [3.0,"B",316,"35 degrees. 35 degrees. 750. Coming down to 23."],
-    [9.5,"B",316,"700 feet, 21 down, 33 degrees."],
-    [13.7,"B",316,"600 feet, down at 19."],
-    [18.2,"B",316,"540 feet, down at 30. Down at 15."],
+    [0,"H",314,"Roger. 1202. We copy it."],
+    [3.0,"B",314,"35 degrees. 35 degrees. 750. Coming down to 23."],
+    [9.5,"B",314,"700 feet, 21 down, 33 degrees."],
+    [13.7,"B",314,"600 feet, down at 19."],
+    [18.2,"B",314,"540 feet, down at 30. Down at 15."],
     [27.4,"C",0,"I think we better be quiet."],
-    [28.0,"B",316,"At 400 feet, down at 9."],
+    [28.0,"B",314,"At 400 feet, down at 9."],
     [30.2,"C",0,"Okay, the only call-outs from now on will be fuel."],
-    [32.1,"B",316,"... forward."],
-    [35.0,"B",317,"350 feet, down at 4."],
-    [37.4,"B",317,"30, ... one-half down."],
-    [44.4,"B",317,"We’re pegged on horizontal velocity."],
-    [49.1,"B",317,"300 feet, down 3½, 47 forward."],
-    [53.5,"B",317,"... up."],
-    [54.4,"B",317,"On 1 a minute, 1½ down."],
-    [56.8,"A",317,"70."],
-    [66.4,"B",317,"Watch your shadow out there."],
-    [69.7,"B",317,"50, down at 2½, 19 forward."],
-    [75.6,"B",317,"Altitude-velocity light."],
-    [78.6,"B",317,"3½ down, 220 feet, 13 forward."],
-    [85.3,"B",317,"11 forward. Coming down nicely."],
-    [86.9,"B",317,"200 feet, 4½ down."],
-    [88.5,"B",317,"5½ down."],
-    [93.4,"B",317,"160, 6 - 6½ down."],
-    [95.3,"B",317,"5½ down, 9 forward. That’s good."],
-    [100.7,"C",0,"Low level."],
-    [102.2,"B",317,"120 feet."],
-    [107.0,"B",318,"100 feet, 3½ down, 9 forward. Five percent."],
-    [116.4,"B",318,"Okay. 75 feet. There’s looking good. Down a half, 6 forward."],
-    [123.9,"H",318,"60 seconds."],
-    [126.4,"B",318,"Lights on. ..."],
-    [130.2,"B",318,"Down 2½. Forward. Forward. Good."],
-    [139.1,"B",318,"40 feet, down 2½. Kicking up some dust."],
-    [143.1,"B",318,"30 feet, 2½ down. Faint shadow."],
-    [147.1,"B",318,"4 forward. 4 forward. Drifting to the right a little. Okay. Down a half."],
-    [152.8,"H",318,"30 seconds."],
-    [154.4,"A",318,"Forward drift?"],
-    [155.4,"B",318,"Yes."],
-    [156.4,"B",318,"Okay."],
-    [161.9,"B",318,"CONTACT LIGHT."],
-    [165.4,"B",318,"Okay. ENGINE STOP."],
-    [167.8,"B",318,"ACA - out of DETENT."],
-    [168.5,"A",318,"Out of DETENT."],
-    [169.5,"B",318,"MODE CONTROL - both AUTO. DESCENT ENGINE COMMAND OVERRIDE - OFF. ENGINE ARM - OFF."],
-    [174.9,"B",319,"413 is in."],
-    [179.1,"H",319,"We copy you down, Eagle."],
+    [32.1,"B",314,"... forward."],
+    [35.0,"B",315,"350 feet, down at 4."],
+    [37.4,"B",315,"30, ... one-half down."],
+    [44.4,"B",315,"We’re pegged on horizontal velocity."],
+    [49.1,"B",315,"300 feet, down 3½, 47 forward."],
+    [53.5,"B",315,"... up."],
+    [54.4,"B",315,"On 1 a minute, 1½ down."],
+    [59.2,"A",315,"70."],
+    [66.4,"B",315,"Watch your shadow out there."],
+    [69.7,"B",315,"50, down at 2½, 19 forward."],
+    [75.6,"B",315,"Altitude-velocity light."],
+    [78.6,"B",315,"3½ down, 220 feet, 13 forward."],
+    [85.3,"B",315,"11 forward. Coming down nicely."],
+    [86.9,"B",315,"200 feet, 4½ down."],
+    [88.5,"B",315,"5½ down."],
+    [93.4,"B",315,"160, 6 - 6½ down."],
+    [95.3,"B",315,"5½ down, 9 forward. That’s good."],
+    [99.4,"C",0,"Low level."],
+    [102.2,"B",315,"120 feet."],
+    [107.0,"B",316,"100 feet, 3½ down, 9 forward. Five percent."],
+    [116.4,"B",316,"Okay. 75 feet. There’s looking good. Down a half, 6 forward."],
+    [123.9,"H",316,"60 seconds."],
+    [126.4,"B",316,"Lights on. ..."],
+    [130.2,"B",316,"Down 2½. Forward. Forward. Good."],
+    [139.1,"B",316,"40 feet, down 2½. Kicking up some dust."],
+    [143.1,"B",316,"30 feet, 2½ down. Faint shadow."],
+    [147.1,"B",316,"4 forward. 4 forward. Drifting to the right a little. Okay. Down a half."],
+    [152.8,"H",316,"30 seconds."],
+    [154.4,"A",316,"Forward drift?"],
+    [155.4,"B",316,"Yes."],
+    [156.4,"B",316,"Okay."],
+    [161.9,"B",316,"CONTACT LIGHT."],
+    [165.4,"B",316,"Okay. ENGINE STOP."],
+    [167.8,"B",316,"ACA - out of DETENT."],
+    [168.5,"A",316,"Out of DETENT."],
+    [169.5,"B",316,"MODE CONTROL - both AUTO. DESCENT ENGINE COMMAND OVERRIDE - OFF. ENGINE ARM - OFF."],
+    [174.9,"B",317,"413 is in."],
+    [179.1,"H",317,"We copy you down, Eagle."],
     [181.2,"C",0,"Okay, everybody, T1. Stand by for T1."],
-    [184.9,"A",319,"Houston, Tranquility Base here."],
-    [186.6,"A",319,"The Eagle has landed."],
-    [188.4,"H",319,"Roger, Tranquility. We copy you on the ground. You got a bunch of guys about to turn blue. We’re breathing again. Thanks a lot."],
-    [198.6,"A",319,"Thank you."],
-    [200.5,"H",319,"You’re looking good here."],
-    [205.1,"A",319,"Okay. We’re going to be busy for a minute."],
-    [206.4,"B",319,"MASTER ARM, ON. Take care of the ... I’ll get this ..."],
+    [184.9,"A",317,"Houston, Tranquility Base here."],
+    [186.6,"A",317,"The Eagle has landed."],
+    [188.4,"H",317,"Roger, Tranquility. We copy you on the ground. You got a bunch of guys about to turn blue. We’re breathing again. Thanks a lot."],
+    [198.6,"A",317,"Thank you."],
+    [200.5,"H",317,"You’re looking good here."],
+    [205.1,"A",317,"Okay. We’re going to be busy for a minute."],
+    [207.9,"B",317,"MASTER ARM, ON. Take care of the ... I’ll get this ..."],
     [212.5,"C",0,"Okay, all flight controllers, about 45 seconds to T1 stay, no stay."],
-    [220.4,"B",319,"Very smooth touchdown."]
+    [220.4,"B",317,"Very smooth touchdown."]
   ]]
 // Every two seconds from START: metres above the ground, metres a second over it.
 export const START=369750,STEP=2

@@ -242,29 +242,35 @@ the film from Eagle's window are not counted.
 
 ## The landing
 
-The recorder of the flight's data is lost to us, but Aldrin read height and speed out
-loud, and the archive has the tape. So `landing.js` lays a smooth curve through his
-numbers, at the second at which he said them, and the lean of the ship follows from the
-curve: only its one engine slows it down. The camera hangs at the measured place of the
-commander's eye, 5.15 metres above the feet.
+The recordings of the flight's data are lost, and only small plots of them were printed
+(NASA/TM-20220007267). But Aldrin read height and speed out loud, and the archive has the
+tape. So `landing.js` lays a smooth curve through his numbers, at the second at which he
+said them, and the lean of the ship follows from the curve: only its one engine slows it
+down. Only at his first two heights, 750 and 700 feet, it passes at 786 and 690. The camera
+hangs behind the measured window, about where the commander's eye was, 5.15 metres above
+the feet. That place is an estimate.
 
 While the tape runs, the clock of the ride is the tape's own. The visitor may take the
 stick at any second. Then the tape ends, because no voice is played at a time that is not
 its own, and `pilot.js` goes on from the same place and speed. Leaning is the only way to
 change the speed over the ground, a click changes the descent by one foot a second, as in
-the program that Armstrong used (P66). The ring on the ground is the museum's: it is where
-Eagle would come down if nothing were changed, and it is broken where it could not stand.
+the program that Armstrong used (P66). The stick is easier than his: in P66 the ship kept
+its lean when the stick was let go, and here it comes upright again. The ring on the ground
+is the museum's: it is where Eagle would come down if nothing were changed, and it is
+broken where it could not stand.
 
 | Fact | Value | Source |
 | --- | --- | --- |
 | Manual control | 410 feet, 50 feet a second | NASA TN D-6846 |
 | Seconds left when the blue lamp came on | 22 | The control room's calls of 60 and 30 seconds on the tape |
+| After the count | 20 seconds more to land or to turn back; the fuel would have lasted about 45 after touchdown | Apollo 11 Lunar Surface Journal; NASA SP-4029 |
 | Limits of the legs | 10 feet a second down, 4 across, 12 degrees, boulders of two feet | Thomas J. Kelly, NASA oral history, 19 September 2000; NASA NTRS 20260000331 |
 | Eagle's own touchdown | 0.55 metres a second down, 0.67 across | The same |
 
 Two printed words differ from what can be heard on the tape. NASA printed “Kicking up some
 dust” and “Watch your shadow out there”. The tape sounds like “Picking up some dust” and
-“Got the shadow out there”. The museum shows what was printed.
+“Got the shadow out there”. Three heights are printed without their hundreds: “30”, “70.”
+and “50” are 330, 270 and 250 feet. The museum shows what was printed.
 
 West crater's size is known. Its exact place against our map, the boulders around it, the
 cabin's paint and panel and the look of the dust are reconstructed.

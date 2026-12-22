@@ -41,7 +41,7 @@ test('a careful visitor lands softly near Eagle, with seconds to spare',()=>{
   assert.ok(p.track.length>100&&p.track.length<500)
 })
 test('whoever does nothing comes down in the wrong place or too fast, and whoever waits runs out of time',()=>{
-  const ground=createGround(),stones=(x,z)=>Math.hypot(x-west.x,z-west.z)<west.d*.8?[{d:1.6}]:[]
+  const ground=createGround(),stones=(x,z)=>Math.hypot(x-west.x,z-west.z)<west.d*.8?[{d:1.6,tall:.6,sunk:.3}]:[]
   const idle=createPilot({height:ground.height,stones});for(let i=0;i<9000&&!idle.result;i++)idle.update(1/60)
   assert.ok(idle.result&&!idle.result.good,JSON.stringify(idle.result))
   const slow=createPilot({height:flat});for(let i=0;i<12;i++)slow.click(1)

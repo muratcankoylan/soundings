@@ -307,7 +307,8 @@ export function body(T, camera, canvas, options = {}) {
     if(!active())return
     inspecting=right || held.has('KeyF') || padZoom || !world && held.has('Space')
     for(const grip of grips.values()) {
-      if(grip.touch&&!grip.corner&&!grip.drag&&!grip.spent&&elapsed-grip.age>.36)grip.inspect=true
+      // A thumb that rests on the stick of Eagle is about to steer.
+      if(grip.touch&&!grip.corner&&!grip.drag&&!grip.spent&&elapsed-grip.age>.36&&!(grip.move&&world?.flying))grip.inspect=true
       if(grip.inspect)inspecting=true
     }
     // Each frame needs a fresh intent. Losing the guide cannot leave the
@@ -365,8 +366,8 @@ export function body(T, camera, canvas, options = {}) {
       const n=Math.ceil(dt*90)
       for(let i=0;i<n;i++)move(dx,dz,dt/n)
     }
-    // For how long the visitor has been walking against something.
-    pressing=(dx||dz)&&!steering&&travel<.25*Math.hypot(dx,dz)*dt?pressing+dt:0
+    // For how long the visitor has been walking ahead against something.
+    pressing=forward>0&&forward>=Math.abs(across)&&!steering&&travel<.25*Math.hypot(dx,dz)*dt?pressing+dt:0
     // One heel phase for height and alternating weight. Leave navigation untouched.
     const phase=Math.PI*stride/.73
     const gain=reduced||inspecting||!dt?0:Math.min(1.2,travel/dt/speed)*(1-lens)*(1-.5*bend)

@@ -278,7 +278,8 @@ export function createCabin({T,quality='high'}){
       lamp.contact.value=contact?.85:.012;lamp.low.value=low?.6:.012
       tell(clock)
       const sign=(v,n=5)=>(v<-.5?'-':'+')+String(Math.min(99999,Math.round(Math.abs(v)))).padStart(n,'0')
-      show(program,[['FORWARD, FEET A SECOND',sign(feet(forward))],['UP OR DOWN, FEET A SECOND',sign(-feet(descent))],['HEIGHT, FEET',sign(feet(h))]])
+      // While the computer lands by itself it shows where, and later the speed.
+      show(program,[program==='64'?['LANDING POINT, DEGREES DOWN',point?String(point):'--']:['FORWARD, FEET A SECOND',sign(feet(forward))],['UP OR DOWN, FEET A SECOND',sign(-feet(descent))],['HEIGHT, FEET',sign(feet(h))]])
       for(const a of [33,35]){lit[a]+=((point===a?1:0)-lit[a])*Math.min(1,dt*5);pointer[a].m.opacity=.95*lit[a];pointer[a].k.value=.95*lit[a]}
     },
     // How bright the ground outside is, against a full view of it.

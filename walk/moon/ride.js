@@ -13,8 +13,8 @@ import {print,clamp,smooth} from './frame.js'
 export const LAND=unfold([tape])[0]
 export const BEGIN=LAND.at-1.6,END=LAND.at+LAND.seconds
 export const WEST=Math.PI/2 // the way in which Eagle flies, as the angle of a visitor's eyes
-const LOW=369878.5          // 'Low level.' From here on the lamp for the fuel is lit.
-const PATIENCE=20           // seconds that the museum gives after the count has run out
+const LOW=369868            // 102:44:28, NASA SP-4029: the lamp for the fuel lights up. ‘Low level’ was said later.
+const PATIENCE=20           // seconds that were left after the count, to land or to turn back (Apollo 11 Lunar Surface Journal)
 const CALLS=[60,30,0]       // what the control room said, in seconds left
 const SETTLE=1.3            // seconds in which the last dust falls
 
@@ -25,18 +25,19 @@ const SETTLE=1.3            // seconds in which the last dust falls
 // https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html
 export const NOTES=[
   [.6,'An alarm. The computer has more to do than it has time for. It starts again with what matters most, and flies on.'],
-  [3.4,'Look along the lit mark on the window. The computer will land where it points: among the boulders of a crater.',35],
-  [10.5,'',33],
-  [17,'',0],
-  [33.6,'Armstrong has taken the stick. He lets Eagle lean back less, and so it flies on, over the crater.'],
-  [44.6,'Look at the two needles to the right of the window. They stop at twenty feet a second, and Eagle is faster.'],
-  [67,'Eagle’s own shadow should lie ahead of it on the ground.'],
-  [107.6,'Five percent of the fuel is left.'],
-  [124.2,'Sixty seconds. When they are over, the landing has to be called off.'],
+  [3.4,'',35],
+  [10.5,'“33 degrees”: look along the mark that the museum has lit. The computer will land where it points, among the boulders of a crater.',33],
+  [20.5,'Aldrin reads out the height in feet, and how many feet Eagle sinks in a second.',0],
+  [37.6,'Armstrong has taken the stick. He lets Eagle lean back less, and so it flies on, over the crater.'],
+  [45.1,'On the panel to the right, two needles show the speed over the ground. They stop at twenty feet a second. Eagle is faster.'],
+  [59.5,'That is 270 feet. The hundreds are missing here, and in the next height too.'],
+  [67,'The small dark patch far ahead is Eagle’s own shadow. The Sun stands low behind you.'],
+  [107.6,'Five percent of the fuel is left: enough for about a minute and a half.'],
+  [124.2,'Sixty seconds. When they are over, Eagle has twenty more to land, or must turn back.'],
   [139.6,'The engine blows the dust away on all sides. Without air it cannot swirl.'],
-  [153,'Thirty seconds.'],
-  [162.1,'Thin probes under three of the feet have touched the ground. They light a blue lamp.'],
-  [187.2,'Twenty-two seconds were left when the lamp came on.']
+  [153,'Watch the panel to the right. When a probe under one of the feet touches the ground, a blue lamp comes on.'],
+  [162.1,'The blue lamp is on: a thin probe under one of the feet has touched the ground.'],
+  [199,'When the blue lamp came on, twenty-two seconds of the count were left.']
 ]
 const feet=v=>Math.round(v/FEET),many=(n,one,more=one+'s')=>n+' '+(n===1?one:more)
 
@@ -46,6 +47,8 @@ const feet=v=>Math.round(v/FEET),many=(n,one,more=one+'s')=>n+' '+(n===1?one:mor
 export function createRide({view,words,names={},radio=()=>null,ear=()=>null,height,stones=()=>[],record=()=>{},captions=()=>true,coarse=false,landed=()=>{},out=()=>{}}){
   let phase='off',clock=BEGIN,pilot=null,from=0,veil=0,dark=false,then=null,wait=0,ready=false,job=0
   let said=-1,noted=-1,point=0,stick={fore:0,right:0},held={},result=null,since=0,thump=0,dial='',first=true,called=0
+  // Read the label once, landed well once, the ring still to explain, seconds without a button, seconds until the next numbers.
+  let boarded=false,able=false,teach=false,still=0,calm=0
   const state={}
   const say=(title,line,seconds,source='')=>words.say({title,source,line},3,seconds)
   // Black, and in the black the next thing.
@@ -53,40 +56,45 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
   function begin(){
     const mine=++job
     if(phase==='off')view.begin()
-    phase='waiting';clock=BEGIN;pilot=null;result=null;veil=1;dark=true;then=null;wait=0;ready=false;said=noted=-1;point=0;since=0;stick={fore:0,right:0}
-    words.aside();words.prompt('')
-    words.say({title:'The last minutes',source:'Eagle, at the left window',line:'You stand where Neil Armstrong stood. The voices are the tape. The ground and the ship are rebuilt.'},2,8)
-    radio()?.enable(true);record('outside/ride','begin')
+    phase='waiting';clock=BEGIN;pilot=null;result=null;veil=1;dark=true;then=null;wait=0;ready=false;said=noted=-1;point=0;since=still=0;stick={fore:0,right:0}
+    words.hush();words.aside();words.prompt('')
+    words.say({title:'The last minutes',source:'Eagle, at the left window',line:'You stand where Neil Armstrong stood. The voices are the tape. Ground, ship and flight path are rebuilt.'},2,8)
+    radio()?.enable(true);radio()?.moved?.();record('outside/ride','begin')
     Promise.resolve(view.ready?.()).catch(()=>{}).then(()=>{if(mine===job)ready=true})
   }
   function take(t=clock){
     radio()?.enable(false)
     pilot=createPilot({height,stones,takeover:clamp(t,LAND.at,CONTACT-4)});from=clock=clamp(t,LAND.at,CONTACT-4)
-    phase='yours';result=null;since=0;point=0;called=CALLS.findIndex(n=>n<LAST-clock);held={};words.hush();words.aside();words.prompt('')
+    phase='yours';result=null;since=0;point=0;called=CALLS.findIndex(n=>n<LAST-clock-13);held={};words.hush();words.aside();words.prompt('')
     record('outside/ride',first?'own':'again')
-    say('Eagle is yours',coarse?'Drag on the left to lean: only that changes your speed over the ground. Tap to sink a foot a second slower, or use the button to sink faster. The ring is where you would come down.'
-      :'W, A, S and D lean the ship: only that changes your speed over the ground. Space makes you sink a foot a second slower, E faster. The ring is where you would come down.',first?11:5)
-    first=false
+    say('Eagle is yours',coarse?'Drag down on the left to lean back and slow the flight, up to speed it up. Tap to sink slower. Land with less than 4 feet a second over the ground and 10 down.'
+      :'Hold S to lean back and slow the flight, W to speed it up, A and D to go sideways. Space sinks slower, E faster. Land with less than 4 feet a second over the ground and 10 down.',able?5:13,'The tape ends here')
+    first=false;teach=!able
   }
   function leave(){
+    veil=0;view.fade(0)
     if(phase==='off')return
     ++job;phase='off';pilot=null;then=null;dark=false;ear()?.engine?.(0);words.aside();words.prompt('');view.end()
+    // It fell silent when the visitor took the stick. Outside it speaks again.
+    radio()?.enable(true)
   }
   // One who has come down reads what the legs would have said to it.
   function judge(r){
-    const down=(r.down/FEET).toFixed(1),over=(r.over/FEET).toFixed(1),far=Math.round(r.far),left=Math.round(r.left)
+    // Rounded up, so that no number stands at its limit and is too much all the same.
+    const tenth=v=>(Math.ceil(v/FEET*10-1e-6)/10).toFixed(1),down=tenth(r.down),over=tenth(r.over),far=Math.round(r.far),left=Math.round(r.left)
     record('outside/ride',r.good?'landed':'broken');landed(r)
-    if(r.good)return say('You are down',`${down} feet a second down and ${over} across, ${far<9?'right where Eagle stood':many(far,'metre')+' from where Eagle stood'}, with ${many(left,'second')} to spare. Eagle itself came down at 1.8 and 2.2, and had 22.`,30,'Calculated by the museum')
-    const why=r.down>LIMITS.down?`That was ${down} feet a second. The legs were built for 10.`
-      :r.over>LIMITS.over?`Eagle slid sideways at ${over} feet a second. The legs were built for 4.`
-      :r.boulder?`One foot came down on a boulder ${r.boulder.toFixed(1)} metres wide. That is why Armstrong flew on.`
-      :`The ground tips by ${Math.round(r.slope)} degrees here. Twelve was the limit.`
+    if(r.good)able=true
+    if(r.good)return say('You are down',`${down} feet a second down and ${over} across, ${far<9?'right where Eagle stood':many(far,'metre')+' from where Eagle stood'}, with ${many(left,'second')} to spare. Eagle itself came down at 1.8 and 2.2, and had 22 when its lamp came on. ${coarse?'The arrow after the clock takes':'The key ] takes'} you outside, where a ring marks your place.`,30,'Calculated by the museum')
+    const why=r.over>LIMITS.over?`Eagle still flew ${over} feet a second over the ground. The legs were built for 4, a walking pace. Stop first, then come down: from full speed a stop takes more than half a minute.${r.down>LIMITS.down?` It also sank at ${down}, and the limit was 10.`:''}`
+      :r.down>LIMITS.down?`Eagle sank at ${down} feet a second. The legs were built for 10, like a jump from a chair on Earth. Slow the fall sooner.`
+      :r.boulder?`A boulder ${r.boulder.toFixed(1)} metres wide lay under Eagle. That is why Armstrong flew on.`
+      :`The ground tips by ${Math.ceil(r.slope)} degrees here. Twelve was the limit.`
     say('Not like this',why+' Try again.',30,'Calculated by the museum')
   }
-  const act=()=>phase==='tape'?clock>LAND.at+2&&clock<CONTACT-6?'Fly it yourself':clock>STOP+4?'Fly it yourself':''
-    :phase==='yours'?pilot.state.contact?'Stop the engine':'Come down faster':phase==='down'||phase==='over'?pilot?'Fly it again':'Fly it yourself':''
+  const act=()=>phase==='tape'?clock>LAND.at+2&&clock<CONTACT-6?'Fly it yourself':clock>LAND.at+205?'Fly it yourself':''
+    :phase==='yours'?pilot.state.contact?'Stop the engine':'Come down faster':still>0?'':phase==='down'||phase==='over'?pilot?'Fly it again':'Fly it yourself':''
   function press(){
-    if(then||phase==='waiting')return
+    if(then||phase==='waiting'||still>0)return
     if(phase==='tape'){if(!act())return;if(clock<CONTACT-6)take();else cut(()=>take(TAKEOVER))}
     else if(phase==='yours'){if(pilot.state.contact)pilot.stop();else pilot.click(-1)}
     else cut(()=>take(TAKEOVER))
@@ -95,8 +103,8 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
   function edge(name,now,what){if(now&&!held[name])what();held[name]=now}
   function speak([,who,page,text]){
     const line=page||captions()?'“'+text+'”':'Talk in the control room. The crew could not hear it.'
-    if(who==='C')words.aside((names.C??'Houston')+': '+line,5)
-    else words.say({title:names[who]??who,source:print(clock)+' · NASA’s transcript, page '+page,line},2,3+.07*text.length)
+    if(who==='C'){const heard=captions()?(names.C??'Houston')+'. A machine wrote: '+line:line;words.aside(heard,Math.max(5,1+heard.length/15))}
+    else words.say({title:names[who]??who,source:print(clock)+'  ±2.5 s · NASA’s transcript, page '+page,line},2,3+.07*text.length)
   }
   // As it was.
   function original(dt){
@@ -104,12 +112,14 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
     const t=radio()?.clock;clock=t!==null&&t!==undefined&&Math.abs(t-clock)<40?Math.max(clock,t):clock+dt
     const at=clock-LAND.at,i=LAND.words.findLastIndex(w=>w[0]<=at+.12),j=NOTES.findLastIndex(n=>n[0]<=at)
     if(i>said){said=i;speak(LAND.words[i])}
-    if(j>noted){noted=j;const [,line,mark=0]=NOTES[j];point=mark;if(line)words.aside(line,7.5)}
+    if(j>noted){noted=j;const [,line,mark=0]=NOTES[j];point=mark;if(line)words.aside(line,Math.max(7.5,1+line.length/15))}
     const f=flight(clock),stopped=clock-STOP
     Object.assign(state,{x:f.togo,z:0,height:f.height,above:f.height,lean:f.lean,roll:0,descent:f.down,forward:f.forward,right:0,
       thrust:stopped<0?1:0,dust:stir(f.height)*clamp(1-stopped/SETTLE,0,1),program:clock<LAND.at+27?'64':'66',
       contact:clock>CONTACT&&clock<STOP+9,low:clock>LOW,left:LAST-clock,since:stopped,fore:0,aside:0,ahead:null})
-    if(clock>END){phase='over';words.aside();say('Eagle has landed',`The hatch opened six hours and twenty-one minutes later. ${coarse?'The arrow after the clock takes':'The key ] takes'} you outside.`,20,print(clock)+' mission time')}
+    // What was said after the tape does not belong to this window.
+    if(clock>END)radio()?.enable(false)
+    if(clock>END+2){phase='over';words.aside();say('Eagle has landed',`The hatch opened six hours and twenty-one minutes later. ${coarse?'The arrow after the clock takes':'The key ] takes'} you outside.`,20,print(clock)+' mission time')}
   }
   function own(dt){
     const p=pilot,s=p.state,was=s.down
@@ -121,19 +131,22 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
       fore:stick.fore,aside:stick.right,ahead})
     // Small rockets turn the ship. The crew heard them as knocks.
     thump=Math.max(0,thump-dt);if(!s.down&&thump<=0&&Math.hypot(stick.fore,stick.right)>.2){thump=.42;ear()?.step?.({impact:.15})}
-    if(!was&&s.down){ear()?.step?.({impact:1.1,leap:true});result=p.result;phase='down';words.aside();dial='';judge(result);return}
+    if(!was&&s.down){ear()?.step?.({impact:1.1,leap:true});result=p.result;phase='down';still=4;words.aside();dial='';judge(result);return}
     // The two calls of the control room, as writing: nobody ever spoke them to this flight.
     const left=Math.ceil(s.left)
     if(!s.contact&&s.left<=CALLS[called]){
       const n=CALLS[called++]
-      if(n)say(n+' seconds','Then the landing has to be called off.',4,'What Houston would say now')
-      else say('The count is over','Land now, or turn back.',6,'What Houston would say now')
+      if(n)say(n+' seconds','After that, twenty more to land or to turn back.',5,'What Houston would say now')
+      else say('The count is over','Land within twenty seconds, or turn back.',6,'What Houston would say now')
     }
-    if(s.left<-PATIENCE&&!s.contact){phase='over';dark=true;words.aside();record('outside/ride','off');say('Called off','The time is used up. You would have to leave the legs behind and fly back up to Columbia. Try again.',30,'Calculated by the museum');return}
+    if(s.left<-PATIENCE&&!s.contact){phase='over';dark=true;still=4;words.aside();record('outside/ride','off');say('Called off','The time is used up. You would have to leave the legs behind and fly back up to Michael Collins in Columbia. Try again.',30,'Calculated by the museum');return}
     const v=feet(p.forward),r=feet(p.right),d=feet(p.descent)
-    const text=[many(feet(h),'foot','feet'),d<0?'up '+-d:'down '+d,v<0?'back '+-v:'forward '+v,Math.abs(r)>0?(r>0?'right ':'left ')+Math.abs(r):'',left>0?many(left,'second'):'no time',
-      ahead&&!ahead.fit&&h<60?ahead.boulder?'boulders in the ring':'too steep in the ring':''].filter(Boolean).join(' · ')
-    if(text!==dial){dial=text;words.aside(text,3)}
+    const text=[many(feet(h),'foot','feet'),d<0?'up '+-d:'down '+d,v<0?'back '+-v:'forward '+v,Math.abs(r)>0?(r>0?'right ':'left ')+Math.abs(r):'',left>0?'land within '+many(left,'second'):'no time',
+      h<60&&Math.hypot(p.forward,p.right)>LIMITS.over?'too fast over the ground':h<60&&p.descent>LIMITS.down?'sinking too fast':ahead&&!ahead.fit&&h<60?ahead.boulder?'boulders in the ring':'too steep in the ring'
+        :ahead&&h<30&&Math.hypot(ahead.x-s.x,ahead.z-s.z)<.8*(h+5.15)?'the ring is right below you':''].filter(Boolean).join(' · ')
+    // Nobody can read numbers that change with every picture.
+    calm-=dt;if(text!==dial&&calm<=0){calm=.4;dial=text;words.aside(text,3)}
+    if(teach&&s.seconds>13&&ahead&&h>9&&h<130){teach=false;say('The ring','The ring is where you would come down now. If it is broken, Eagle could not stand there.',7.5)}
   }
   return {
     begin,take,leave,state,
@@ -147,20 +160,22 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
     key(code){
       if(code==='KeyE')press()
       else if(code==='BracketLeft'&&!then&&phase!=='waiting')cut(begin)
-      else if(code==='BracketRight'&&!then)cut(()=>{leave();veil=1;out()})
+      else if(code==='BracketRight'&&!then)cut(()=>{leave();veil=1;view.fade(1);out()})
     },
     // True while there is something of it to see, even the last of the black.
     update(dt){
       if(phase==='off'){if(veil>0){veil=Math.max(0,veil-dt/.8);view.fade(smooth(0,1,veil))}return veil>0}
-      veil=clamp(veil+(dark?dt/.35:-dt/.9),0,1);view.fade(smooth(0,1,veil))
+      veil=clamp(veil+(dark?dt/.35:-dt/.9),0,1);view.fade(smooth(0,1,veil));still=Math.max(0,still-dt)
       if(then&&veil>=1){const next=then;then=null;dark=false;next();if(phase==='off')return true}
       if(phase==='waiting'){
         wait+=dt;original(0);words.stay?.(5)
         // Everything lies ready, or nobody waits any longer.
-        const r=radio();if(wait>.7&&(ready&&(!r||r.set)||wait>12)){phase='tape';dark=false}
+        const r=radio();if(wait>(boarded?.7:6.5)&&(ready&&(!r||r.set)||wait>12)){phase='tape';dark=false;boarded=true}
+        // Nobody should wonder in the black why nothing comes.
+        else if(r&&!r.set&&wait>7&&wait-dt<=7)words.say({title:'The last minutes',source:'Eagle, at the left window',line:'The tape has not arrived yet. If it does not come, you can read what was said.'},2,7)
       }else if(phase==='tape'){if(!then)original(dt)}
       else if(phase==='yours'){if(!then)own(dt)}
-      else if(state.since>=0){state.since+=dt;state.dust=0;state.ahead=null}
+      else if(state.since>=0){state.since+=dt;state.dust=0;state.ahead=null;state.lean*=Math.exp(-dt*5);state.roll*=Math.exp(-dt*5)}
       radio()?.update(dt,phase==='waiting'?BEGIN:clock)
       ear()?.engine?.(phase==='waiting'||veil>=1?0:state.thrust)
       state.clock=print(clock);state.point=point

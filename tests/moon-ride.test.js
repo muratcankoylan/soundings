@@ -17,7 +17,7 @@ function board(more={}){
 test('without sound the landing runs by its own clock, and every printed word is shown at its second',()=>{
   const v=board();v.ride.begin();v.run(3)
   assert.equal(v.ride.phase,'waiting','it waits for its shaders, which never come here');return Promise.resolve().then(async()=>{
-    await new Promise(r=>setTimeout(r));v.run(1);assert.equal(v.ride.phase,'tape')
+    await new Promise(r=>setTimeout(r));v.run(3.7);assert.equal(v.ride.phase,'tape')
     const at=new Map();let n=v.log.length
     while(v.ride.phase==='tape'){v.ride.update(1/20);for(;n<v.log.length;n++)at.set(v.log[n].line,v.ride.clock)}
     for(const [t,who,page,text] of LAND.words){
@@ -37,12 +37,12 @@ test('the tape leads the clock, and a slow computer cannot pull the two apart',(
   let t=null;const radio={get clock(){return t},set:true,on:null,enable(f){radio.on=f},update(){}}
   const v=board({radio:()=>radio});v.ride.begin();assert.equal(radio.on,true)
   return new Promise(r=>setTimeout(r)).then(()=>{
-    v.run(1.2);t=LAND.at+30;v.run(.1);assert.ok(Math.abs(v.ride.clock-t)<.3,'follows the tape')
+    v.run(6.7);t=LAND.at+30;v.run(.1);assert.ok(Math.abs(v.ride.clock-t)<.3,'follows the tape')
     t=LAND.at+31;v.ride.update(1/60);assert.equal(v.ride.clock,LAND.at+31)
     v.ride.key('KeyE');assert.equal(v.ride.phase,'yours');assert.equal(radio.on,false,'no voice at a time that is not its own')
   })
 })
-const flown=async(more={},t=TAKEOVER)=>{const v=board(more);v.ride.begin();await new Promise(r=>setTimeout(r));v.run(1.5);v.ride.take(t);return v}
+const flown=async(more={},t=TAKEOVER)=>{const v=board(more);v.ride.begin();await new Promise(r=>setTimeout(r));v.run(7);v.ride.take(t);return v}
 test('whoever takes the stick flies on from the same place, and comes down softly',async()=>{
   const ground=createGround(),v=await flown({height:ground.height}),{ride}=v,s=ride.pilot.state
   let last=0
@@ -54,7 +54,8 @@ test('whoever takes the stick flies on from the same place, and comes down softl
   }
   assert.equal(ride.phase,'down',JSON.stringify(s));assert.ok(ride.result.good,JSON.stringify(ride.result))
   const w=v.log.at(-1);assert.equal(w.title,'You are down');assert.match(w.line,/feet a second down and .* across.*to spare/)
-  assert.equal(v.words.offer||(v.run(.2),v.words.offer),'Fly it again')
+  v.run(.2);assert.equal(v.words.offer,'','a hand that still stops the engine starts no new flight');v.ride.key('KeyE');v.run(1);assert.equal(ride.phase,'down')
+  v.run(3);assert.equal(v.words.offer,'Fly it again')
   assert.ok(v.told.some(t=>/^\d+ feet · down \d+ · forward \d+ .*seconds$/.test(t)),v.told.at(-1))
   assert.ok(v.poses.some(p=>p.ahead&&typeof p.ahead.fit==='boolean'))
   v.ride.key('KeyE');v.run(1);assert.equal(ride.phase,'yours');assert.ok(Math.abs(ride.clock-TAKEOVER)<2,'and may try again')
@@ -66,7 +67,7 @@ test('one press is one click, however long the key is held',async()=>{
   v.ride.key('KeyE');assert.equal(rate(),was+1)
 })
 test('boulders, slopes, speed and time each have their own sentence',async()=>{
-  const rocks=await flown({stones:()=>[{d:1.3}]});while(rocks.ride.phase==='yours')rocks.ride.update(1/20)
+  const rocks=await flown({stones:()=>[{d:1.3,tall:.7,sunk:.2}]});while(rocks.ride.phase==='yours')rocks.ride.update(1/20)
   assert.equal(rocks.log.at(-1).title,'Not like this')
   const slow=await flown();for(let i=0;i<14;i++){slow.ride.steer({jump:true});slow.ride.steer({})}
   for(let i=0;i<60*400&&slow.ride.phase==='yours';i++)slow.ride.update(1/30)

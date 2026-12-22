@@ -36,7 +36,7 @@ test('the tape runs without a break from the last alarm to the quiet after the l
   assert.ok(Math.abs(s.at-369777.8)<.1&&Math.abs(s.at+s.seconds-369999.5)<.1)
   assert.ok(s.words.every((w,i)=>w[0]>=(i?s.words[i-1][0]:0)&&w[0]<s.seconds))
   // What was printed carries its page, and what a machine wrote carries none.
-  assert.ok(s.words.every(([,who,page])=>who==='C'?page===0:page>=316&&page<=319))
+  assert.ok(s.words.every(([,who,page])=>who==='C'?page===0:page>=314&&page<=317))
   const at=text=>s.at+s.words.find(w=>w[3].includes(text))[0]
   assert.ok(Math.abs(at('CONTACT LIGHT')-CONTACT)<.4&&Math.abs(at('ENGINE STOP')-STOP)<.6)
   // Every number of the table is one that can be read here at that second.

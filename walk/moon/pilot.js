@@ -1,7 +1,8 @@
 // Eagle in the visitor's own hands. The rules are those of the program with which
-// Armstrong landed (P66): the ship leans the way the stick is held and comes back
-// upright when it is let go, and one click of a switch changes the descent by one
-// foot a second. The computer sets the engine so that the descent stays as asked.
+// Armstrong landed (P66): one click of a switch changes the descent by one foot a
+// second, and the computer sets the engine so that the descent stays as asked. The
+// stick is easier than his: the ship comes back upright when it is let go. His kept
+// the lean that it had (Don Eyles, Tales from the Lunar Module Guidance Computer).
 // Leaning is the only way to gain speed over the ground, and the only way to lose
 // it. The numbers of the start are those of the second at which he took over.
 import {GRAVITY as G,clamp} from './frame.js'
@@ -34,12 +35,14 @@ export function createPilot({height,stones=()=>[],takeover=TAKEOVER,last=LAST}){
   // degrees, and the largest boulder among them, in metres.
   function site(x,z){
     const [w,e,n,o]=feet(x,z),slope=Math.atan(Math.hypot(e-w,o-n)/(2*LEG))*180/Math.PI
-    const boulder=stones(x,z,LEG+.6).reduce((most,q)=>q.d>.75?Math.max(most,q.d):most,0)
+    // The legs could stand on a stone two feet high (Kelly, see docs/tranquility.md).
+    const boulder=stones(x,z,LEG+.6).reduce((most,q)=>q.d*q.tall*(1-q.sunk)>2*FEET?Math.max(most,q.d):most,0)
     return {slope,boulder,fit:slope<=LIMITS.slope&&!boulder}
   }
   function touch(){
     const over=Math.hypot(s.vx,s.vz),down=-s.vy,here=site(s.x,s.z)
-    s.down=true;s.lean=s.roll=0
+    // The blue lamp was the sign to stop the engine. At the ground it is done for you.
+    s.down=s.stopped=true;s.thrust=0
     result={x:s.x,z:s.z,far:Math.hypot(s.x,s.z),down,over,slope:here.slope,boulder:here.boulder,left:Math.max(0,s.left),seconds:s.seconds,
       good:down<=LIMITS.down&&over<=LIMITS.over&&here.fit}
     s.vx=s.vy=s.vz=0
@@ -65,8 +68,6 @@ export function createPilot({height,stones=()=>[],takeover=TAKEOVER,last=LAST}){
     s.x+=s.vx*STEP;s.y+=s.vy*STEP;s.z+=s.vz*STEP
     const low=Math.max(ground(),...feet())
     if(!s.contact&&s.y-low<=FEELERS){s.contact=true;s.since=0}
-    // The blue lamp is the sign to stop the engine. After a breath it is done for you.
-    if(s.contact&&!s.stopped&&(s.since>66||s.y-low<.25))s.stopped=true
     if(s.y<=low){s.y=low;touch()}
     if(s.seconds-noted>.5){noted=s.seconds;track.push([+s.x.toFixed(1),+s.z.toFixed(1),+s.y.toFixed(1)])}
   }
@@ -79,7 +80,7 @@ export function createPilot({height,stones=()=>[],takeover=TAKEOVER,last=LAST}){
     get forward(){return -s.vx},get right(){return -s.vz},get descent(){return -s.vy},
     get spent(){return s.left<=0&&!s.contact},
     // One click of the switch: up slows the descent, down makes it faster.
-    click(n){if(!s.contact)s.rate=clamp(s.rate-n*FEET,-6*FEET,16*FEET);return s.rate/FEET},
+    click(n){if(!s.contact&&!(n<0&&s.rate>=16*FEET))s.rate=clamp(s.rate-n*FEET,-6*FEET,16*FEET);return s.rate/FEET},
     stop(){if(s.contact)s.stopped=true},
     // Where the ship would come down if nothing were changed, and whether it could
     // stand there. Null while it does not sink.
