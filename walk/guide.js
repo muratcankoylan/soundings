@@ -376,7 +376,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     }
     if(action==='recordings')
       return answer('Six radio clips are ready here. Hear the crew ask about the 1202 alarm, Houston’s reply, the Earth sighting, a possible relay of that call, the words at the first step, or a line for the third man, in Columbia.')
-    if(action==='heard')return answer(cue?played[cue]:'We haven’t played a recording together yet.')
+    if(action==='heard')return answer(cue?played[cue]:friend?.overheard?.()??'We haven’t played a recording together yet.')
     if(action==='inspect'&&c.frames.length&&c.held)return answer(c.held+' · '+c.detail)
     if(atlas&&room()===rooms.photographs&&['inspect','look_ahead','detail','print_left','print_right'].includes(action)&&!c.frames.length){
       const side=action.startsWith('print_')?action.slice(6):'ahead'

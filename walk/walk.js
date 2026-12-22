@@ -160,7 +160,9 @@ async function main(){
     if(events.length>=200)events.shift()
     events.push({type,id,t:performance.now()-mark,position:camera.position.toArray()})
   }
+  let lately=null
   function captions(){
+    if(caption)lately={text:caption,at:ctx?.currentTime??0}
     el('caption').textContent=spoken||caption
     el('caption').hidden=!spoken&&!(el('notes').checked&&caption)
   }
@@ -449,6 +451,8 @@ async function main(){
           enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
           moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':'listening':false,
           speak:id=>!!escort?.speak(id),
+          // The recording that is playing, or the one that just ended.
+          hearing:()=>lately&&(caption||ctx.currentTime-lately.at<25)?{text:lately.text,now:!!caption}:null,
           busy:()=>sounding()||questions.busy||nearby.busy||!!spoken||wish.typing||wings.vault.asked.out||
             !!wings.vault.asked.moving||!!escort?.recording||!!escort?.talking||annex.replay||!!annex.snapshot().recording,
           sound(p,v,side,material,yaw){audio?.step(p,v,side,material,yaw)},

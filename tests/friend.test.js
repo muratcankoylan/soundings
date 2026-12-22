@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFriend} from '../walk/friend.js'
-import {converse,reply} from '../walk/friend-talk.js'
+import {converse,overheard,reply} from '../walk/friend-talk.js'
 import {sharedWalk} from '../walk/friend-walk.js'
 import {lines,answers,isLine} from '../walk/friend-lines.js'
 import {inLight} from '../walk/scene-shadow.js'
@@ -222,4 +222,23 @@ test('new requests keep their old neighbours',()=>{
   }
   assert.equal(intent('yes',{...at,asking:'q'}),'answer_yes')
   assert.equal(intent('no thanks',{...at,asking:'q'}),'answer_no')
+})
+
+test('ordinary conversation gets an answer, and commands still reach the museum',()=>{
+  const c=company({hearing:()=>({text:'HR1.15 CAPCOM R · 102:45:21 · speech · Machine caption · Faint shadow',now:true})})
+  c.run(2)
+  assert.match(c.friend.hear('What am I hearing?'),/^That’s HR1\.15 CAPCOM R, tape time 102:45:21\. The machine wrote “Faint shadow”\. I wouldn’t swear to it\.$/)
+  assert.match(c.friend.hear('Hi! What is this place?'),/museum of one mission/)
+  assert.match(c.friend.hear('were they scared?'),/won’t guess/)
+  assert.match(c.friend.hear('what should we do next'),/haven’t turned to .* Look for my light/)
+  assert.match(c.friend.hear('when did he step on the moon'),/109:24:48/)
+  // An open question takes any sentence, but never a command or a question.
+  assert.match(c.friend.hear('what do you think?'),/You first/)
+  assert.equal(c.friend.asking.id,'host.listen')
+  assert.equal(c.friend.hear('play the alarm'),null)
+  assert.equal(c.friend.hear('Is that the lander?'),null)
+  assert.match(c.friend.hear('the way the ladder shines'),/stay with that/)
+  assert.equal(c.friend.asking,null)
+  assert.equal(overheard({text:'Moonwalk · Magazine 40 S'}),null)
+  assert.match(overheard({text:'Printed at 102:44:04 · “Watch your shadow” / HR1.15 CAPCOM R · Possible match.',now:false}).text,/^That was HR1\.15 CAPCOM R, printed at 102:44:04\. I know the channel, not the person\.$/)
 })

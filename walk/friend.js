@@ -1,8 +1,8 @@
 import {gesture,pressed} from './asking.js'
 import {landmarks} from './guide-map.js'
-import {rooms} from './guide-intent.js'
+import {intent,rooms} from './guide-intent.js'
 import {lines} from './friend-lines.js'
-import {converse,leaning,reply,tidy} from './friend-talk.js'
+import {converse,leaning,overheard,reply,tidy} from './friend-talk.js'
 import {sharedWalk} from './friend-walk.js'
 
 // Someone to walk with. This layer needs no key and no network. It decides
@@ -13,7 +13,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
-    reduced=()=>false,live=()=>false,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
+    reduced=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false
@@ -46,7 +46,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     asking={id,text,yes,no,words,unsure,silence,until:clock+seconds,choices}
     head.clear()
     if(text)say({id,text},{sure,hold:seconds})
-    question(asking)
+    // An open question has no buttons.
+    question(choices?asking:null)
     record('friend-ask',id)
     return true
   }
@@ -90,6 +91,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(said.act==='wake'){muted=false;quiet.clear()}
     if(said.act==='reveal')reveal()
     if(said.act==='goodbye')farewell()
+    if(said.act==='point')beside(walk.behind(room??'Shadow'),40)
+    if(said.act==='listen')ask({id:'host.listen',choices:null,seconds:40,
+      words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:'Then let’s stay with that for a while.'}})
     if(said.sure===false)doubt=1
     if(said.id)walk.said.add(said.id)
     nextAt=Math.max(nextAt,clock+14)
@@ -98,9 +102,12 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   const reveal=seconds=>body?.reveal(seconds,walk.stood(room))
   // The last thing it does is leave a light on beside what was never faced.
   function farewell(){
-    const id=walk.goodbye(room??'Shadow').point,p=landmarks[id]
     reveal(24);body?.wave(3)
-    if(p&&p.room===room)stand={spot:()=>before(p),until:clock+90}
+    beside(walk.goodbye(room??'Shadow').point,90)
+  }
+  function beside(id,seconds){
+    const p=landmarks[id]
+    if(p&&p.room===room)stand={spot:()=>before(p),until:clock+seconds}
   }
   // A step in front of an exhibit, on the visitor's side of it.
   function before(p){
@@ -110,7 +117,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   function context(){
     const act=acts.get(room)
     return {room,live:live(),recap:walk.recap(room??'Shadow'),goodbye:walk.goodbye(room??'Shadow').text,
-      hint:act?.hint?.()??null,next:null,facing:near5(scene().ahead)}
+      hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead)}
   }
   function near5(id){
     const p=landmarks[id],me=walker.pose()
@@ -263,6 +270,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     dismiss(){drop();return !!finish()},
     // Take back one line that has stopped being true.
     unsay(...ids){if(line&&ids.includes(line.id))drop()},
+    overheard:()=>overheard(hearing()??{})?.text??null,
     recap:()=>walk.recap(room??'Shadow'),goodbye:()=>walk.goodbye(room??'Shadow'),
     get asking(){return asking&&{id:asking.id,text:asking.text}},
     get at(){return at&&{...at}},get still(){return still},get clock(){return clock},get quiet(){return muted||quiet.has(room)},
