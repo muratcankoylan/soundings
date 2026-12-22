@@ -120,7 +120,7 @@ export function witnesses(clock,{read,describe=()=>{}}){
   let loading=false,told='',index=-1,first=0,fits={size:1,high:top}
   // The machine's captions for one minute, 128 KB, once somebody is here.
   async function learn(){
-    loading=true;stats.failed=false
+    loading=true
     try{
       const head=shuttle(read)
       for(let i=0;i<count;i++){
@@ -129,7 +129,7 @@ export function witnesses(clock,{read,describe=()=>{}}){
         const r=await head.seek(deskCodes[i],393840+w.from+(w.kind==='b'?.7:.5))
         notes.set(i,{caption:r.status==='speech'&&r.caption||null,start:r.start-393840,end:r.end-393840})
       }
-      stats.known=notes.size
+      stats.known=notes.size;stats.failed=false
     }catch{
       stats.failed=true
       setTimeout(()=>{loading=false},6000)

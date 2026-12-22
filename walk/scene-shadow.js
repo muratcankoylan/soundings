@@ -121,8 +121,8 @@ export function scene(kit){
         }
         return
       }
-      if(phase==='yours'&&time>3.2){friend.wave(2.4);friend.say('shadow.mine',{hold:2.8});to('mine')}
-      else if(phase==='mine'&&time>3){friend.say('shadow.listen',{hold:5});to('ask')}
+      if(phase==='yours'&&time>3.2&&!friend.speaking){friend.wave(2.4);friend.say('shadow.mine',{hold:2.8});to('mine')}
+      else if(phase==='mine'&&time>3&&!friend.speaking){friend.say('shadow.listen',{hold:5});to('ask')}
       else if(phase==='ask'&&time>2.2){
         anchor=Math.max(-4.72,Math.min(-3.98,me.x))
         // The first cut plays without words. Hear it before anyone writes it.

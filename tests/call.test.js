@@ -199,6 +199,13 @@ test('in the hall the call is offered once, and a visitor who walks on is left a
   await yes.until(()=>yes.friend.asking?.id==='call.offer',6)
   yes.friend.answer(true,'button')
   await yes.until(()=>yes.friend.asking?.id==='call.ask',14)
+  // Both answers in the question count, in its own words.
+  assert.match(lines['call.ask'].text,/Keep landing, or turn back\?/)
+  assert.equal(yes.friend.hear('Keep landing'),lines['call.taken'].text)
+  const no=hall(t,{at:15})
+  await no.until(()=>no.friend.asking?.id==='call.offer',6)
+  no.friend.dismiss();await no.step(.3)
+  assert.deepEqual([no.act.on.phase,no.open],['declined',''])
 })
 
 test('Walk off the edge: the step to the right works at any time and the proof comes after the picture',async t=>{
@@ -235,6 +242,17 @@ test('Walk off the edge: the step to the right works at any time and the proof c
   await u.until(()=>u.friend.asking?.id==='edge.gold',8)
   u.pose.x=-9;u.pose.z=21.2;await u.step(.2)
   assert.equal(u.friend.asking,null);assert.equal(u.open,'')
+  // One step too many to the right still gets the end of the story.
+  const far=hall(t,{at:18.5});far.room='Beyond the photograph';far.pose.x=-13
+  far.act.on=walkOff({stage:far.stage,friend:far.friend})
+  await far.until(()=>far.friend.asking?.id==='edge.gold',8)
+  far.pose.x=-16.1;far.pose.z=22;far.reveal=1;await far.step(.2)
+  await far.until(()=>far.log.includes(lines['edge.next'].text))
+  // Along the wall nothing begins. In front of the picture it does.
+  const wall=hall(t,{at:18.5});wall.room='Beyond the photograph';wall.pose.x=-6.5;wall.pose.z=21.5
+  const off=walkOff({stage:wall.stage,friend:wall.friend})
+  off.enter(wall.pose);assert.equal(off.fresh,true)
+  wall.pose.x=-13;off.enter(wall.pose);assert.equal(off.fresh,false)
 })
 
 test('a question that is sent away gives the wall and the room back',async t=>{
@@ -265,6 +283,10 @@ test('“I heard some” opens a line to write on, and a tape that never sounds 
   // The guide's box still takes a question. The sheet takes everything.
   v.friend.hear('who is speaking?')
   assert.equal(v.friend.asking.id,'ear.write')
+  // A nod that goes on, a second yes and a request to repeat keep the line open.
+  v.friend.answer(true,'head');v.friend.answer(false,'head');v.friend.hear('yes');v.friend.hear('say that again')
+  assert.equal(v.friend.asking.id,'ear.write')
+  assert.equal(page.most,64)
   page.done('what’s that, the Earth?')
   await v.until(()=>v.friend.asking?.id==='ear.same',40)
   assert.match(text(v),/what’s that, the Earth/)

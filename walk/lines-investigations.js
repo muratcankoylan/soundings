@@ -37,7 +37,7 @@ export default {
     'edge.gold':{text:'See the scrap of gold, high up at the right edge? What could it be?',source:gold},
     'edge.look':{text:'Two searches started from this picture too. Watch the left.',source:'lab/data.json, atlas ranks for 5930'},
     'edge.image':{text:'This one compared the whole picture. Do you see any gold?',source:'AS11-40-5941, first by DINOv2 in lab/data.json'},
-    'edge.title':{text:'This one could only read the titles.',source:'AS11-37-5502, first by SigLIP 2 title in lab/data.json'},
+    'edge.title':{text:'This one only had the title to go on.',source:'AS11-37-5502, first by SigLIP 2 title in lab/data.json'},
     'edge.feet':{text:'So trust your feet. Step to the right, off the edge of the picture.',source:'host'},
     'edge.next':{text:'It was the very next picture on the roll. The image search had it 725th.',source:'lab/data.json, photo.stats.imageRank'},
     'edge.proof':{text:'Forty-one points line up. They show how the pictures fit, not when they were taken.',source:'lab/data.json, photo.stats.ties'},

@@ -483,7 +483,7 @@ async function main(){
           speak:id=>!!escort?.speak(id),
           // The recording that is playing, or the one that just ended.
           hearing:()=>lately&&(caption||ctx.currentTime-lately.at<25)?{text:lately.text,now:!!caption}:null,
-          busy:()=>sounding()||questions.busy||nearby.busy||!!spoken||wish.typing||wings.vault.asked.out||
+          busy:()=>sounding()||questions.busy||nearby.busy||!!spoken||wish.typing||!el('consent').hidden||wings.vault.asked.out||
             !!wings.vault.asked.moving||!!escort?.recording||!!escort?.talking||annex.replay||!!annex.snapshot().recording,
           sound(p,v,side,material,yaw){audio?.step(p,v,side,material,yaw)},
           show(text,sure=true){
@@ -512,7 +512,7 @@ async function main(){
         escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
-          describe(text){spoken=text;captions()},
+          describe(text){spoken=text;if(text)friend.forget();captions()},
           interrupt(){
             visits.reset();repeat=null
             questions.stop();nearby.stop();stopTape()

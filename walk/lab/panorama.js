@@ -156,7 +156,7 @@ export async function panorama(g,kit,data,baseline){
     // A scene keeps the contact sheets dark and chooses what hangs on the left.
     const show=staged?staged.side:undefined
     const mode=modeAt(x),f=smooth((x-.14)/2.05)
-    const scanning=Math.abs(x)>3.03&&z<3.62
+    const scanning=!staged&&Math.abs(x)>3.03&&z<3.62
     const u=Math.max(smooth((x+2.65)/1.3),Math.abs(x)>3.03?smooth((4.31-z)/.69):0)
     field.visible=!scanning
     light+=((staged?.05:.55)-light)*(1-Math.exp(-dt/.35))

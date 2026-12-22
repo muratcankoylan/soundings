@@ -12,7 +12,7 @@ export function paper(el,home=()=>{}){
     form=document.createElement('form');input=document.createElement('input')
     form.hidden=true;form.id='friend-write';form.autocomplete='off'
     form.style.cssText='pointer-events:auto;margin:.5em 0 0'
-    Object.assign(input,{type:'text',maxLength:90,spellcheck:false,enterKeyHint:'done'})
+    Object.assign(input,{type:'text',spellcheck:false,enterKeyHint:'done'})
     input.style.cssText='width:100%;min-height:44px;padding:4px 0;border:0;border-bottom:1px solid #c9e9dd99;border-radius:0;background:none;color:#ffd9bd;font:italic clamp(18px,1.5vw,23px)/1.3 Georgia,serif;text-shadow:inherit;outline-offset:6px'
     form.append(Object.assign(document.createElement('style'),{textContent:css}),input);el('friend').append(form)
     input.oninput=()=>job?.draft?.(input.value)
@@ -35,8 +35,9 @@ export function paper(el,home=()=>{}){
     })
   }
   const sheet={
-    open({label,draft,done}){
+    open({label,draft,done,most=90}){
       if(!form)make()
+      input.maxLength=most
       job={draft,done}
       input.setAttribute('aria-label',label);input.placeholder=prompt()
       el('friend-ask').hidden=true;form.hidden=false

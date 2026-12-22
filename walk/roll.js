@@ -195,11 +195,12 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
       if(cache.get(i)!==item)return map.dispose()
       item.map=map
     }catch{
-      // Leave the small print up and try again when the visitor returns to it.
-      if(cache.get(i)===item)item.failed=true
+      // Leave the small print up and try again a little later.
+      if(cache.get(i)===item)item.failed=clock+6
     }finally{busy--}
   }
   function stock(list){
+    for(const i of list)if(cache.get(i)?.failed<clock)discard(i)
     for(const i of list)if(busy<3&&!cache.has(i))void fetchScan(i)
     // Nine decoded scans at most. Drop the one that was wanted longest ago.
     const extra=[...cache].filter(([i,item])=>!list.includes(i)&&(item.map||item.failed)).sort((a,b)=>a[1].used-b[1].used)

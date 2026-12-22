@@ -10,6 +10,7 @@
 - The first view needs 13.4 MB instead of 37.4 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
 - On a phone the museum opens facing the projector. The page also has a picture when you share its link.
 - The gold at the edge of frame 5930, the 1202 reply and the blank tape are no longer explained before you’ve had a chance to look or listen.
+- **Leave me alone** holds in every room. Say **come back**, or ask for something, and your companion is there again.
 - A fast look around no longer counts as a nod. Before, turning to aim at something could answer a question for you.
 - The film roll fades from one frame to the next. The old sliding frames flashed too often for people who are sensitive to flashing light.
 - If your connection drops, pictures, tapes and captions come back when it does. Before, you had to reload.

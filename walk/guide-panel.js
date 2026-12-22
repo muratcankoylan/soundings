@@ -5,6 +5,7 @@ import {pilotAvailable,liveVisit} from './guide-live.js'
 import {rooms,intent} from './guide-intent.js'
 import {pressed} from './asking.js'
 import {keepsakes,question} from './friend-voice.js'
+import {converse} from './friend-talk.js'
 
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
@@ -74,9 +75,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   // Only what the voice needs to know about this second. A question travels as
   // the id of its reviewed line.
   const waiting=()=>friend?.asking?question(friend.asking.id):null
+  // A subject they typed stays here. The voice only learns that they searched.
+  const compared=['team','related','image','title','next','overlap']
   const currentView=()=>{
     const {asking,...view}=tour.view(),open=waiting()
-    return {...view,reduced:!!reduced(),...(open?{asking:open}:{}),
+    return {...view,kind:view.kind&&!compared.includes(view.kind)?'search':view.kind,reduced:!!reduced(),...(open?{asking:open}:{}),
       ...(floor.snapshot().owner==='archive'?{tape:true}:floor.sounding?{sounding:true}:{})}
   }
   let mode=null,preferred='walk',live=null,lastDebug='',standing=''
@@ -95,6 +98,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   function caption(text,who='friend'){
     const line=who==='you'?theirs:mine
     clearTimeout(fades.get(line));line.hidden=!text;write(line,text)
+    // “Come back” works aloud too, when no question is open to answer.
+    if(text&&line===theirs&&friend?.quiet&&converse(text)?.act==='wake')friend.wake()
     if(text)fades.set(line,setTimeout(()=>{
       caption('',who)
       if(line!==mine||!friend)return
@@ -105,7 +110,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   // A question stays, in writing, with its two buttons. A line that was
   // written while the voice talked gets its time to be read.
   function written(){if(friend&&(!friend.asking||!friend.write(friend.asking.id)))friend.write()}
-  const hear=(text,asked)=>waiting()===asked?friend.hear(text):null
+  const hear=(text,asked)=>waiting()===asked?friend.hear(text,true):null
   function updateMode(){
     mode=reduced()?'point':preferred
     switcher.disabled=!!reduced()

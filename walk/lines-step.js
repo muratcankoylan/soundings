@@ -42,7 +42,7 @@ const room='The First Step'
 const answers=[
   {ask:/^(?:please )?(?:(?:can|could) (?:you|we|i) )?(?:play|hear|replay|repeat|let me hear|start)(?: (?:it|this|that|this dial|that dial|this tape|this one|that one|the tape|the sentence|this sentence|armstrong|neil|him))?(?: again| once more| one more time)?(?: please)?$/,id:'step.replay',room},
   {ask:/^(?:again|once more|one more time|i missed (?:it|that)|say (?:it|that) again|what was that|come again)$/,id:'step.replay',room},
-  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) (?!.*\bland).*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: .*)?)$/,id:'step.when',room},
+  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) (?!.*\b(?:land|touch(?:ed)? down|launch|lift|t(?:ake|ook) off|splash|return|(?:come|came|get|got|go|went) (?:home|back)|leave|left)).*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: .*)?)$/,id:'step.when',room},
   {ask:/\b(?:why|whats with|what are)\b.*\b(?:52|fifty two|so many|all these|these) ?(?:dials|clocks|channels|tapes)?\b|^how many (?:dials|clocks|channels|tapes)\b/,id:'step.fifty',room},
   {ask:/\bwhat (?:do|does|are|is) (?:the|these|those|this|that) (?:numbers?|plus|minus|plates?|signs?|\d+)\b|\b(?:plus|minus) \d+\b.*\bmean\b|^what (?:do|does) \d+ mean$|\bdials from red\b/,id:'step.numbers',room},
   {ask:/^what (?:did|does|is|was) (?:he|armstrong|neil|neil armstrong|the astronaut) (?:say|saying)(?: .*)?$|^what (?:is|was|are) (?:the|this|that) (?:sentence|words|line)$|^what (?:am i|are we) hearing$/,id:'step.said',room},

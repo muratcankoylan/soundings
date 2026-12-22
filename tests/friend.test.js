@@ -152,6 +152,58 @@ test('leave me alone ends a scene, holds across rooms, and is never an answer to
   assert.equal(c.friend.quiet,false)
 })
 
+test('quiet can be asked for politely, ended politely, and ends when a room is asked to do something',()=>{
+  for(const words of ['please leave me alone','Leave me alone, please','leave me alone now','quiet please','shh']){
+    const c=company();c.run(1)
+    assert.match(c.friend.hear(words)??'',/walk quietly/,words)
+    for(const back of ['come back please','please come back','you can come back','OK, come back now']){
+      c.friend.hear('leave me alone');assert.equal(c.friend.quiet,true)
+      assert.match(c.friend.hear(back)??'',/I’m here/,back);assert.equal(c.friend.quiet,false,back)
+    }
+  }
+  const c=company(),log=[]
+  c.friend.add({rooms:['The First Step'],enter:()=>log.push('enter'),update(){if(c.friend.walk.said.delete('step.replay'))log.push('replay')}})
+  c.friend.add({rooms:['The Descent'],enter:()=>log.push('welcome'),hear:text=>text==='far end'?'descent.lead':null})
+  c.run(1);c.friend.hear('leave me alone')
+  c.go('The First Step');c.run(1)
+  assert.deepEqual(log,[])
+  c.friend.hear('how many dials are there?');c.run(1)
+  assert.equal(c.friend.quiet,true,'an answer alone is not company')
+  assert.ok(c.friend.hear('play it again'));c.run(.2)
+  assert.deepEqual(log,['enter','replay'])
+  // A room that has begun already is not welcomed again over it.
+  c.friend.hear('leave me alone');c.go('The Descent');c.run(1)
+  assert.ok(c.friend.hear('far end'));c.run(.2)
+  assert.ok(!log.includes('welcome'))
+})
+
+test('a word for the photographs may be silence, and a question about a question is not the answer',()=>{
+  const c=company(),asked=[]
+  c.friend.add({rooms:['Shadow'],otherwise:text=>{asked.push(text);return text==='silence'?'':null}})
+  c.run(1)
+  assert.equal(c.friend.hear('silence'),'');assert.equal(c.friend.quiet,false)
+  assert.match(c.friend.hear('hush'),/walk quietly/)
+  c.friend.wake()
+  const heard=[]
+  c.friend.ask({id:'q',text:'What do you hear?',words:text=>{heard.push(text);return {text:'On the label.'}},seconds:60})
+  for(const words of ['say that again','pardon?','I didn’t catch that'])c.friend.hear(words)
+  assert.deepEqual(heard,[]);assert.equal(c.friend.asking.id,'q')
+  c.friend.hear('the Earth');assert.deepEqual(heard,['the Earth'])
+})
+
+test('say that again is about the last thing said or played, and Walk alone explains itself',()=>{
+  const c=company();c.run(1)
+  c.friend.say('descent.close');c.run(20)
+  const about=c.friend.hear('who made you?')
+  assert.equal(c.friend.hear('what did you say?'),about)
+  // Aloud, the voice repeats what the voice said.
+  assert.equal(c.friend.hear('what did you say?',true),null)
+  // After a recording the words belong to the recording.
+  c.friend.forget()
+  assert.equal(c.friend.hear('say that again'),null)
+  assert.match(converse('come back',{alone:true}).text,/Walk alone is on.*pause page/)
+})
+
 test('a line stays as long as it takes to read, and can be asked for again',()=>{
   const c=company()
   c.run(1)
@@ -185,6 +237,11 @@ test('the landing and the first step are two moments',()=>{
   for(const words of ['When did they land on the moon?','When did Armstrong land on the moon?','when was the moon landing'])
     assert.match(c.friend.hear(words)??'',/102:46:04/,words)
   assert.match(c.friend.hear('when did he walk on the moon'),/first step at 109:24:48/)
+  c.go('The First Step');c.run(.2)
+  assert.match(c.friend.hear('when did they touch down?')??'',/102:46:04/)
+  assert.match(c.friend.hear('when did he touch the surface?')??'',/109:24:48/)
+  for(const words of ['when did they launch?','when did they splash down?','when did they come home?'])
+    assert.doesNotMatch(c.friend.hear(words)??'',/109:24/,words)
 })
 
 test('small talk answers people and leaves the museum’s own requests alone',()=>{

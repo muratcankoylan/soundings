@@ -6,7 +6,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 
 ## Rules
 
-- Every sentence it can say about the archive is written in advance in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. One gap is left. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
+- Every sentence written for a room is in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. Two gaps are left. The small talk in `walk/friend-talk.js` has no sources, and two of its replies say what the recordings are and how the rooms are hung. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
 - It never names a person by their looks, never invents a quotation and never says what somebody heard or felt.
 - Machine captions are always called machine captions. Tape time and printed time stay separate. A tape is placed within ±2.5 seconds.
 - Stillness is certainty and trembling is doubt. An unsure line has `sure:false`. The lamp trembles, the text dot trembles and the companion steps back.

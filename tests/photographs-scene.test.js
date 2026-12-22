@@ -87,6 +87,7 @@ function visit({room='The Photographs',guided=false}={}){
   const wish={current:null,typing:false,get out(){return asked.out},hand:v=>log.push(['hand',v]),greet(){},
     async take({text}){wish.current={heard:text,text,feeling:true,before:new Set()};asked.out=true;asked.kept=-1;log.push(['take',text]);return true},
     reply(yes,i){answers.push([i,yes]);if(!yes)asked.order=asked.order.filter(k=>k!==i);return true},
+    say:text=>log.push(['sign',text]),
     dismiss(){wish.current=null;asked.out=asked.parted=false;asked.kept=-1;log.push(['dismiss'])},
     present(label,seats){wish.current={heard:label,seats};asked.out=true;log.push(['present',label,...seats]);return true}}
   const walker={pose:()=>me,passable:()=>true,assist(){}}
@@ -145,6 +146,10 @@ test('with the guide closed, a sentence typed after / answers the open question'
   const v=visit()
   await v.run(4);v.friend.hear('home');await v.run(4)
   assert.equal(v.wish.seek('a footprint'),false)
+  // Asking why keeps the prints and the question.
+  assert.equal(v.wish.seek('Why that one?'),true)
+  assert.deepEqual(v.log.at(-1),['sign',lines['photographs.how'].text])
+  assert.ok(v.friend.asking)
   assert.equal(v.wish.seek('it doesn’t fit'),true)
   assert.deepEqual(v.answers,[[7,false]])
   await v.run(5)

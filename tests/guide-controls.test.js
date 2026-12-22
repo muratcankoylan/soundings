@@ -256,3 +256,29 @@ test('the voice is captioned beside the lamp, and what it heard stays in the pan
   assert.equal(friendLine.hidden,true)
   assert.equal(yours.hidden,true)
 })
+
+test('a typed subject never leaves the page, whichever way the walk goes on',async t=>{
+  const {tour,sent,receive}=await voiced(t)
+  tour.ask('Show me loneliness')
+  assert.equal(tour.view().kind,'loneliness')
+  const issue=(seq,action)=>receive({type:'action',seq,action,expected:tour.view().revision})
+  issue(1,intent('Turn auto-walk off'))
+  assert.equal(sent.at(-2).view.kind,'search')
+  issue(2,intent('Pause the walk'));issue(3,intent('Continue our walk'))
+  tour.after(.1)
+  assert.ok(sent.length>6)
+  assert.doesNotMatch(JSON.stringify(sent),/lonel/)
+  // The names of its own sets are not the visitor's words.
+  issue(4,'team')
+  assert.equal(sent.at(-2).view.kind,'team')
+})
+
+test('after leave me alone, come back works aloud as well',async t=>{
+  let woken=0
+  const friend={asking:null,at:null,quiet:false,walk:sharedWalk(),reveal(){},wave(){},write(){},dismiss(){},hear:()=>null,wake(){woken++;this.quiet=false}}
+  const {on}=await voiced(t,friend)
+  const before=woken,say=(delta,start_ms)=>on['session.input_transcript.delta']({delta,start_ms,end_ms:start_ms+400})
+  friend.quiet=true
+  say('Who is that?',0);assert.equal(woken,before)
+  say('Come back',5000);assert.equal(woken,before+1)
+})

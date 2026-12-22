@@ -25,7 +25,7 @@ export const deskNear=x=>Math.max(0,Math.min(3,Math.floor((5.76-x)/2.88)))
 const lead='(?:(?:oh|um|uh|well|okay|ok|roger|houston|flight|eagle|apollo 11|this is houston|i say|id say|i would say|say|tell them|its|it is|its a|thats a|were|we are|you are|youre|theyre|my call is|i think|i think its) )*'
 const tail='(?: (?:on that|on the|for|with) (?:alarm|landing|it|that))?(?: (?:houston|eagle|flight|please|for landing|over|i think|i guess))*'
 const refuse=new RegExp('^'+lead+'(?:no go|nogo|not go|no go no go|abort|abort abort|abort the landing|turn back|turn around|come back|come home|hold|hold off|wait|dont land|do not land|dont go|get out|get out of there|negative|too risky|not safe)'+tail+'$')
-const agree=new RegExp('^'+lead+'(?:go|go go|go go go|a go|go ahead|go for it|go on|go for landing|keep going|carry on|continue|land|land it|proceed|affirmative|all good|its fine|fine)'+tail+'$')
+const agree=new RegExp('^'+lead+'(?:go|go go|go go go|a go|go ahead|go for it|go on|go for landing|keep going|keep(?: on)? landing|continue landing|carry on|continue|land|land it|proceed|affirmative|all good|its fine|fine)'+tail+'$')
 export function verdict(text){
   const s=tidy(text)
   return refuse.test(s)?'no go':agree.test(s)?'go':null
@@ -184,6 +184,8 @@ export function yourCall({stage,friend,where,record=()=>{},steered=()=>false,ask
         friend.ask({id:'call.offer',text:lines['call.offer'].text,yes(){begin('hall');return null},
           no(){decline();return 'call.later'},silence(){decline();return null},seconds:14})
       }
+      // The offer was sent away. Give the wall back.
+      if(put&&asking()!=='call.offer')return decline()
       if(z-from>3.4||!put&&time>7){friend.dismiss();decline()}
       return
     }

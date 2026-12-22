@@ -2,7 +2,7 @@ import {gesture,pressed} from './asking.js'
 import {landmarks} from './guide-map.js'
 import {intent,rooms} from './guide-intent.js'
 import {lines} from './friend-lines.js'
-import {converse,leaning,overheard,reply,tidy} from './friend-talk.js'
+import {converse,leaning,overheard,repeats,reply,tidy} from './friend-talk.js'
 import {sharedWalk} from './friend-walk.js'
 
 // Someone to walk with. This layer needs no key and no network. It decides
@@ -17,7 +17,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false
-  let replying=false,latest=null,missed=null
+  let replying=false,aloud=false,latest=null,missed=null
   const acts=new Map()
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
@@ -77,9 +77,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   }
   const recap=()=>walk.recap(room??'Shadow',{keepsake:!live()})
   // Typed and transcribed sentences arrive here before the command grammar.
-  function hear(text){
-    replying=true
-    try{return understand(text)}finally{replying=false}
+  function hear(text,spoken=false){
+    replying=true;aloud=spoken
+    try{return understand(text)}finally{replying=aloud=false}
   }
   function understand(text){
     // “Leave me alone” is never an answer. One word such as “silence” can be,
@@ -92,20 +92,23 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         const job=finish()
         return tell(job.unsure?.()??{text:'No answer is an answer too.'})
       }
-      if(asking.words&&!/^(?:stop|end|cancel|enough|go to|take me|walk me|lead me|help|show|play|find|bring)\b/.test(tidy(text))){
+      // “Say that again” is about the question. It is not what they heard.
+      if(asking.words&&!repeats(text)&&!/^(?:stop|end|cancel|enough|go to|take me|walk me|lead me|help|show|play|find|bring)\b/.test(tidy(text))){
         const job=asking,next=job.words(text)
         if(next!==false&&next!=null){finish();return tell(next)}
       }
     }
     // A request that only this room understands.
     const local=acts.get(room)?.hear?.(text)
-    if(local){muted=false;return tell(local)}
+    // The room has begun already. Its late welcome must not start over it.
+    if(local){if(muted)missed=null;muted=false;return tell(local)}
     const said=converse(text,context())
     // The last chance before the museum's commands. One word is enough for the photographs.
-    if(!said){
+    // “Silence” is a word for them too. Anywhere else it means quiet.
+    if(!said||tidy(text)==='silence'){
       const word=acts.get(room)?.otherwise?.(text)??null
       if(word!=null)muted=false
-      return word
+      if(word!=null||!said)return word
     }
     if(said.act==='hush'){muted=true;drop();finish()}
     if(said.act==='wake'){muted=false;quiet.clear()}
@@ -117,6 +120,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:'Then let’s stay with that for a while.'}})
     if(said.sure===false)doubt=1
     if(said.id)walk.said.add(said.id)
+    // A room carries these out by itself. Whoever asks for one wants company.
+    if(/^(?:step\.(?:walk|replay|round|find)|call\.redo)/.test(said.id??''))muted=false
+    latest={text:said.text,at:clock}
     nextAt=Math.max(nextAt,clock+14)
     return said.text
   }
@@ -137,9 +143,10 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   }
   function context(){
     const act=acts.get(room)
-    return {room,live:live(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
+    return {room,live:live(),alone:!enabled(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
       hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead),
-      last:latest&&clock-latest.at<60?latest.text:null}
+      // Asked aloud, it is about what the voice said last. The voice knows that.
+      last:latest&&!aloud&&clock-latest.at<60?latest.text:null}
   }
   function near5(id){
     const p=landmarks[id],me=walker.pose()
@@ -302,6 +309,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     hush(){muted=true;drop();finish()},
     // Opening the guide is asking for company again.
     wake(){muted=false;quiet.clear()},
+    // A recording came after the last line. “Say that again” is about that now.
+    forget(){latest=null},
     dismiss(){drop();return !!finish()},
     // The voice was given this line and did not say it. Write it after all.
     // Without an id, a line already in writing gets its reading time again.

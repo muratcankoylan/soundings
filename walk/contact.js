@@ -15,9 +15,10 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
   const {voices}=collection
   if(collection.schema!==1||collection.platesSha!==vault.manifest)throw Error('Different photograph sequence')
   const {choose,probes}=missionIndex(voices,i=>vault.point(i))
-  const seen=new Set(),cache=new Map(),failed=new Set()
+  const seen=new Set(),cache=new Map(),failed=new Map()
   const stats={playing:null,failed:0,count:0,manual:0,related:probes.size}
-  const heard=v=>failed.has(v.id)||heardOnAnyChannel(v.id,id=>seen.has(id)||memory?.has(id))
+  // A dropped line is not a missing recording. It may come again.
+  const heard=v=>ctx?.currentTime<failed.get(v.id)||heardOnAnyChannel(v.id,id=>seen.has(id)||memory?.has(id))
   const quiet=()=>ctx.state!=='running'||narration()
 
   // Rack inscriptions stay fixed. One reusable strip on the easel keeps the
@@ -186,7 +187,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       record('association',{id:v.id,photo:at.id,point:p,manual:false,scale,...proof})
     }catch(error){
       if(ticket===epoch){
-        failed.add(v.id)
+        failed.set(v.id,ctx.currentTime+30)
         stats.failed++;cooldown=ctx.currentTime+5
         issue('One related recording is unavailable. The photographs are still open.')
       }

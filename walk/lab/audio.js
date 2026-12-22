@@ -47,7 +47,8 @@ export function audio(){
     return cache.get(id)
   }
   function stop(){
-    ticket++;key='';liveStart=null
+    // A tape that is still missing says so again when it is next cued.
+    ticket++;key='';liveStart=null;failures.clear()
     if(!ctx)return
     const now=ctx.currentTime
     for(const {bus,p} of buses){

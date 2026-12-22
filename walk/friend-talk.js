@@ -30,12 +30,17 @@ export function overheard({text='',now=true}={}){
     (words?'The machine wrote “'+words+'”. I wouldn’t swear to it.':'I know the channel, not the person.')}
 }
 
+// Somebody missed a line, or wants to hear something once more.
+const missed=/^(?:sorry )?(?:what did you (?:just )?say|what was that you said|(?:i )?(?:didnt|did not) (?:get|catch|read|hear) (?:that|it|you|what you said)|pardon(?: me)?|(?:repeat|say) what you said(?: again)?|too fast|that was too fast)(?: please)?$/
+const again=/^(?:please )?(?:(?:can|could) you )?(?:say|repeat) (?:that|it)(?: again)?(?: please)?$/
+export const repeats=text=>missed.test(tidy(text))||again.test(tidy(text))
+
 const talk=[
   // It has said something and it is gone. Nobody reads at the same speed.
-  [/^(?:sorry )?(?:what did you (?:just )?say|what was that you said|(?:i )?(?:didnt|did not) (?:get|catch|read|hear) (?:that|it|you|what you said)|pardon(?: me)?|(?:repeat|say) what you said(?: again)?|too fast|that was too fast)(?: please)?$/,
+  [missed,
     c=>c.last?{text:c.last}:null],
   // “Say that again” means the recording, if there has just been one.
-  [/^(?:please )?(?:(?:can|could) you )?(?:say|repeat) (?:that|it)(?: again)?(?: please)?$/,c=>c.last&&!c.hearing?{text:c.last}:null],
+  [again,c=>c.last&&!c.hearing?{text:c.last}:null],
   [/^(?:what (?:am i|are we) (?:hearing|listening to)|(?:whats|what is) (?:playing|on the (?:radio|tape))|(?:whos|who is|who was) (?:talking|speaking|that|that voice)|what (?:is|was) that(?: sound| voice| tape| recording)?|what (?:tape|channel|recording) (?:is|was) (?:this|that))(?: now| just now)?$/,
     c=>c.hearing?overheard(c.hearing):null],
   [/^(?:what do you think|whats your (?:opinion|favou?rite)|what do you (?:like|see|notice)|(?:do you )?have a favou?rite)(?: here| about (?:this|that|it))?$/,
@@ -72,10 +77,10 @@ const talk=[
     ()=>({text:'Then let’s hear something. Walk up to anything that looks like a tape, or say “play the alarm”.'})],
   [/^(?:wow|amazing|cool|beautiful|incredible|this is (?:amazing|cool|beautiful|great|incredible|awesome|fun|nice)|i (?:love|like) (?:it|this|this place|it here)|nice|awesome|great|lovely)$/,
     ()=>({text:'Stay with it, then. There’s no closing time.'})],
-  [/^(?:shh+|(?:please )?(?:be )?quiet(?: please)?|shut up|stop talking|dont talk|leave me alone|(?:i want to|let me|can i|id like to) (?:walk|be|go) alone|hush|silence|give me (?:a moment|some space))$/,
+  [/^(?:please )?(?:shh+|(?:be )?quiet|shut up|stop talking|dont talk|leave me alone|(?:i want to|let me|can i|id like to) (?:walk|be|go) alone|hush|silence|give me (?:a moment|some space))(?: please| now)*$/,
     ()=>({text:lines['host.alone'].text,act:'hush'})],
-  [/^(?:come back|talk to me|say something|keep me company|walk with me|you can talk(?: again)?|are you still there)$/,
-    c=>({text:c.next??'I’m here. Let’s keep going.',act:'wake'})],
+  [/^(?:ok |okay |please |you can )*(?:come back|talk to me|say something|keep me company|walk with me|you can talk(?: again)?|are you still there)(?: to me| now| please)*$/,
+    c=>({text:c.alone?'Walk alone is on. You can change it on the pause page.':c.next??'I’m here. Let’s keep going.',act:'wake'})],
   [/\bwhere have (?:we|i) (?:been|walked|gone)\b|\bwhat have (?:we|i) (?:seen|done|heard)\b|\bshow (?:me |us )?(?:our|my|the) (?:footprints|footsteps|steps|path|trail)\b|\bour walk so far\b|\bwhat did (?:we|i) do\b/,
     c=>({text:c.recap,act:'reveal'})],
   [/^(?:good ?bye|bye|bye bye|see you|see you later|i have to go|i need to go|im leaving|good night|farewell|lets finish|im done)(?: friend| guide| now)?$/,

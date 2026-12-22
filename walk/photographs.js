@@ -908,7 +908,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       }
       for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
       root.add(item.mesh)
-    }catch(error){if(!session.signal.aborted){item.failed=true;stats.failures++;stats.lastError=String(error)}}
+    }catch(error){if(!session.signal.aborted){item.failed=true;item.wait=6;stats.failures++;stats.lastError=String(error)}}
     finally{developing--}
   }
   function putAway(i){
@@ -946,6 +946,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     air.write(position.array,color.array)
     position.needsUpdate=color.needsUpdate=true
     // Surest first and two at a time, so that opening them never holds up a frame.
+    // A scan that failed is asked for again a little later.
+    for(const [i,item] of near)if(item.failed&&(item.wait-=dt)<0)putAway(i)
     const close=new Set(air.seated)
     for(const i of [...close].sort((a,b)=>air.chance(b)-air.chance(a)))
       if(developing<2&&near.size<18&&!near.has(i))void develop(i)

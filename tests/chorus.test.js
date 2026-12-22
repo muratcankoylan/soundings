@@ -166,8 +166,25 @@ test('a dropped line costs a tape a few seconds and not the visit',async t=>{
   assert.equal(asked,1);assert.ok(voice.failed('a'))
   line=true;t.mock.timers.tick(7000)
   assert.equal(voice.failed('a'),false)
+  // The label keeps its words until the tape is there.
+  assert.equal(voice.missing('a'),true)
   await voice.prepare(row)
-  assert.ok(voice.ready('a'))
+  assert.ok(voice.ready('a'));assert.equal(voice.missing('a'),false)
+})
+
+test('while the line is down all tapes wait together, and one damaged tape holds up nobody',async t=>{
+  t.mock.timers.enable({apis:['Date']})
+  let error=null
+  const voice=singer({notify:()=>({context:{currentTime:5,createGain:()=>({gain:{value:0},connect(){}})},destination:{}}),read:async()=>{throw error}})
+  const row=id=>({id,hash:id,begin:0,end:2.94,sync:1})
+  error=Error('Checksum mismatch');await voice.prepare(row('a'))
+  assert.deepEqual([voice.failed('a'),voice.failed('b')],[true,false])
+  for(const cause of [new TypeError('fetch failed'),Object.assign(Error('HTTP 503'),{status:503})]){
+    t.mock.timers.tick(7000)
+    error=Error('Could not load',{cause});await voice.prepare(row('b'))
+    assert.deepEqual([voice.failed('b'),voice.failed('c')],[true,true])
+  }
+  t.mock.timers.tick(7000);assert.equal(voice.failed('c'),false)
 })
 
 test('changing tapes never restarts the sentence, and leaving stops it once',async()=>{

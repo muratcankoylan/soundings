@@ -41,7 +41,7 @@ function rig(t){
   const bank={sing,stats:{mode:'sound',runs:0},use:async()=>true}
   const friend={said:[],walk:{said:new Set()},question:null,asking:null,speaking:false,
     line:id=>lines[id].text,say(id){friend.said.push(id);friend.walk.said.add(id)},unsay(){},wave(){},hold(v){log.push('radio')},
-    ask(q){friend.question=q;friend.asking=q.id},dismiss(){friend.question=friend.asking=null},go(){},lead(){}}
+    ask(q){friend.question=q;friend.asking={id:q.id}},dismiss(){friend.question=friend.asking=null},go(){},lead(){}}
   const room=scene({friend,wings:{bank},el,reduced:false,record(){},walker:{pose:()=>me}})
   const me={x:.2,z:-11.2,yaw:0,still:2,busy:false}
   const run=(seconds,step=.05)=>{for(let t=0;t<seconds;t+=step){state.stay+=step;room.update(step,me)}}
@@ -56,15 +56,17 @@ test('a silent sleeve gets one question, and the answer finds its place on the r
   r.face(2);r.run(2)
   assert.equal(r.friend.question,null,'one whole pass comes first')
   r.state.passes=1;r.run(4)
-  assert.equal(r.friend.asking,'descent.ask')
+  assert.equal(r.friend.asking?.id,'descent.ask')
   assert.ok(r.pinned)
   // An empty answer keeps the question open.
   assert.equal(r.friend.question.words('  <>  '),false)
   assert.equal(r.friend.question.words('at the earth right out our front window'),'descent.yours')
   r.friend.dismiss()
   assert.equal(r.sing.notes.get('c').beside,'a')
-  // It drops to the silent ones first, and only then comes back.
-  r.run(4)
+  // Its own line can be read first. Then it drops to the silent ones, and only
+  // after that it comes back.
+  r.run(4);assert.equal(r.bank.stats.mode,'sound')
+  r.run(3)
   assert.equal(r.bank.stats.mode,'line')
   assert.equal(r.order.at(-1).id,'c')
   assert.ok(r.friend.said.includes('descent.fell'))
@@ -109,7 +111,7 @@ test('asked for help, the room answers in words',t=>{
 test('walking away or walking alone puts the question away',t=>{
   const r=rig(t)
   r.room.enter(true);r.face(2);r.state.passes=1;r.run(5)
-  assert.equal(r.friend.asking,'descent.ask')
+  assert.equal(r.friend.asking?.id,'descent.ask')
   r.me.z-=5;r.run(.2)
   assert.equal(r.friend.asking,null)
   assert.ok(!r.pinned)
@@ -119,4 +121,18 @@ test('walking away or walking alone puts the question away',t=>{
   q.el('alone').checked=true;q.room.enter(false)
   assert.deepEqual(q.friend.said,[])
   assert.ok(!q.log.includes('hold true'))
+})
+
+test('a question about a tape that is sent away gives the tape and the page back',t=>{
+  for(const away of [r=>r.friend.dismiss(),r=>r.friend.ask({id:'photographs.walk'})]){
+    const r=rig(t)
+    r.room.enter(false);r.run(6);r.face(2);r.state.passes=1;r.run(4)
+    assert.equal(r.friend.asking?.id,'descent.ask')
+    // A nod goes on asking.
+    r.friend.question.yes();r.run(.2)
+    assert.equal(r.friend.asking?.id,'descent.ask');assert.ok(r.pinned)
+    away(r);r.run(.2)
+    assert.equal(r.room.snapshot().phase,'walk')
+    assert.equal(r.pinned,false)
+  }
 })

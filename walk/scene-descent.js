@@ -59,9 +59,9 @@ export function scene(kit){
     open=tape
     friend.ask({id:'descent.ask',text:'The machine wrote nothing here. What do you hear?',seconds:80,
       // A nod while reading the sleeve is not an answer to this one.
-      yes(){setTimeout(()=>{if(open===tape)question(tape)});return null},
+      yes(){question(tape);return null},
       no(how){
-        if(how==='head'){setTimeout(()=>{if(open===tape)question(tape)});return null}
+        if(how==='head'){question(tape);return null}
         return close('descent.blank')
       },
       unsure:()=>close('descent.unsure'),silence:()=>{close();return null},words:text=>inquiry(text)?false:receive(text)})
@@ -84,7 +84,7 @@ export function scene(kit){
     close()
     if(!note)return false
     mine={id:tape.id,note};sing.pin(true)
-    sing.hush(2.8)
+    sing.hush(Math.max(2.8,span('descent.yours')))
     kit.record('descent-words',tape.id)
     to('said')
     return 'descent.yours'
@@ -159,7 +159,8 @@ export function scene(kit){
     update(dt,me){
       time+=dt;clock+=dt
       // Company came back in the middle of the room.
-      if(phase==='idle'){friend.hold({radio:true});walk();to('walk')}
+      // They may have asked for the way already, and it is leading.
+      if(phase==='idle'){friend.hold({radio:true});if(!friend.snapshot?.().standing)walk();to('walk')}
       const s=sing.state,run=sing.uncut
       if(mine?.from&&(time>14||Math.hypot(me.x-mine.from.x,me.z-mine.from.z)>.22||Math.abs(me.yaw-mine.from.yaw)>.3)){mine.from=null;sing.pin(false)}
       breath=me.busy||friend.speaking?0:breath+dt
@@ -222,10 +223,12 @@ export function scene(kit){
           friend.say('descent.gone',{hold:4.4})
         else if(!offered&&friend.walk.said.has('descent.gone')&&breath>2.4)invite()
       }else if(phase==='ask'){
+        // The question was sent away, or another one took its place.
+        if(open&&friend.asking?.id!=='descent.ask')return void close()
         const tape=open??sing.order[stop]
         const spot=tape&&sing.spot(tape.id)
         if(!spot||Math.abs(spot.z-me.z)>reach){friend.dismiss();close();to('walk')}
-      }else if(phase==='said'&&time>2.9){
+      }else if(phase==='said'&&time>Math.max(2.9,span('descent.yours'))){
         // By the machine's words this tape belongs with the silent ones. The
         // light runs down the rail after it and carries it back.
         sing.pin(false);sing.carry(mine.id)

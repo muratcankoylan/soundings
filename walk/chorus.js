@@ -118,7 +118,9 @@ export function singer({notify,read}){
     return true
   }
   // A dropped line is not a missing tape. Ask again a little later.
-  const failed=id=>!loops.has(id)&&Date.now()<(retry.get(id)??0)
+  // While the line itself is down, all of them wait together.
+  let pause=0
+  const failed=id=>!loops.has(id)&&Date.now()<Math.max(pause,retry.get(id)??0)
   async function prepare(row){
     if(loops.has(row.id)||busy.has(row.id)||busy.size>1||!open()||failed(row.id))return
     busy.add(row.id)
@@ -128,7 +130,11 @@ export function singer({notify,read}){
       const held=ctx.createBuffer(1,cut.samples.length,buffer.sampleRate)
       held.copyToChannel(cut.samples,0)
       loops.set(row.id,{buffer:held,gain:cut.gain})
-    }catch{retry.set(row.id,Date.now()+6000)}
+    }catch(error){
+      const later=Date.now()+6000,cause=error?.cause
+      retry.set(row.id,later)
+      if(cause instanceof TypeError||cause?.status>=500)pause=later
+    }
     finally{busy.delete(row.id)}
   }
   function end(v,seconds=swap){
@@ -163,7 +169,8 @@ export function singer({notify,read}){
     notify({type:'stop',id:active,descent:true});active=null
   }
   return {prepare,sing,rest,
-    ready:id=>!!loops.get(id)?.buffer,failed,
+    // The label keeps its words while another attempt is under way.
+    ready:id=>!!loops.get(id)?.buffer,failed,missing:id=>!loops.has(id)&&retry.has(id),
     get now(){return ctx?.currentTime??0},get zero(){return zero},get id(){return voice?.id??null},
     get loaded(){return loops.size}}
 }
@@ -435,7 +442,7 @@ export function chorus(T,{parent,rows,shelf,rail,start,pitch,centres,seat,notify
     const words=caption(row)
     return {id,desk:desk.join(' '),mine:mine??'',foot:note?.hung&&!draft?rule(note):'',waiting:draft?.id===row.id||row.match&&!row.captioned&&!mine,
       lines:words?strip(words):['',''],
-      label:row.match&&voice.failed(row.id)?'SOUND NOT AVAILABLE':draft?.id===row.id&&draft.open?'YOUR WORDS, THIS VISIT ONLY':mine?'YOU WROTE THIS. NOT IN THE ARCHIVE':
+      label:row.match&&voice.missing(row.id)?'SOUND NOT AVAILABLE':draft?.id===row.id&&draft.open?'YOUR WORDS, THIS VISIT ONLY':mine?'YOU WROTE THIS. NOT IN THE ARCHIVE':
         row.captioned?captions?.failed?'WORDS NOT AVAILABLE':'THE MACHINE WROTE, FOR THE WHOLE CUT':'THE MACHINE WROTE NOTHING'}
   }
   function update(dt,v){

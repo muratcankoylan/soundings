@@ -156,7 +156,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     // has the last word about it.
     if((subjects.includes(operation)||isSearch(operation))&&friend?.word?.(operation.replace(/^search_/,''))){
       kind=null
-      return report(seq,'visible','“'+operation.replace(/^search_/,'')+'”. The prints that might fit are leaving the wall.')
+      return report(seq,'visible',(seq?'':'“'+operation.replace(/^search_/,'')+'”. ')+'The prints that might fit are leaving the wall.')
     }
     if(series.includes(operation)||operation==='team'||operation==='related'||isSearch(operation)){
       if(task.source){
@@ -511,7 +511,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     }else if(trip?.phase==='printing'||trip?.phase==='loading'){
       trip.time+=dt
       if(trip.phase==='printing'&&c.ready&&room()===rooms.photographs){
-        const label=c.note??shown[trip.operation]??('Here’s what the gallery found for “'+trip.operation+'”.')
+        const label=c.note??shown[trip.operation]??(trip.seq?'Here’s what the gallery found.':'Here’s what the gallery found for “'+trip.operation+'”.')
         report(trip.seq,'visible',label);trip=null
       }else if(trip.phase==='printing'&&c.failed.length||trip.time>12||room()!==rooms.photographs){
         const seq=trip.seq

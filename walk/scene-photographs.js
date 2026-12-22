@@ -202,6 +202,8 @@ export function scene(kit){
     return {x,z}
   }
   function seek(){
+    // Whoever asks for this wants company, even after “leave me alone”.
+    friend.wake()
     if(!here()){
       const guided=!!kit.escort?.active
       // The guide panel already shows the question. The buttons are ours.
@@ -269,6 +271,7 @@ export function scene(kit){
   wish.seek=text=>{
     const said=mine()&&friend.asking.id!=='photographs.word'&&verdict(text)
     if(said){friend.answer(said==='yes','words');return true}
+    if(answer&&asked.out&&chosen.test(tidy(text))){wish.say(lines['photographs.how'].text,8.4);return true}
     if(intent(text,{})!=='seek_collins'||!here())return false
     seek();friend.say('photographs.empty',{hold:5.4})
     return true
@@ -296,7 +299,8 @@ export function scene(kit){
     enter(again){
       back=again
       if(!kit.el('alone').checked)wish.greet()
-      to('idle')
+      // The empty frame may be here already, for somebody who had asked for quiet.
+      if(!asked.parted)to('idle')
     },
     leave(){
       if(links.stats.playing===CLIP)links.stop()

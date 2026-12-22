@@ -38,6 +38,8 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
   const middle=-13,edge=-14.39
   let phase='new',time=0,told=new Set(),guess=null
   const live=()=>!['new','done'].includes(phase)
+  // Somebody beside the small prints has other plans.
+  const aside=me=>Math.abs(middle-me.x)>2.9&&me.z>20.4
   function to(next){phase=next;time=0}
   function finish(){
     stage.close();friend.hold(null);friend.come()
@@ -49,8 +51,8 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
     return 'edge.look'
   }
   return {
-    enter(){
-      if(phase!=='new'||!stage.free)return
+    enter(me){
+      if(phase!=='new'||!stage.free||me&&aside(me))return
       stage.open('photo');stage.show({});stage.settle()
       friend.hold({exhibits:true,radio:true})
       friend.go({x:edge-.35,z:22.35},{seconds:120})
@@ -66,8 +68,7 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
       time+=dt
       if(!stage.free)return this.lapse()
       const offset=middle-me.x,out=stage.reveal
-      // Somebody who walks up to the small prints has other plans.
-      if(Math.abs(offset)>2.9&&me.z>20.4)return this.lapse()
+      if(aside(me)&&['come','ask','searches','feet'].includes(phase)&&out<=.04)return this.lapse()
       // Nobody has to answer first. A step to the right is enough at any time.
       if(out>.04&&['come','ask','searches','feet'].includes(phase)){
         if(phase==='ask')friend.dismiss()
@@ -89,11 +90,11 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
         }else if(time>45)this.lapse()
       }else if(phase==='searches'){
         // Each search shows its first choice, long enough to look for gold.
-        const step=time<2.6?null:time<8.4?'image':time<14.2?'mixed':null
+        const step=time<2.6?null:time<10.4?'image':time<16.6?'mixed':null
         stage.show({side:step})
-        if(step==='image'&&!told.has('image')&&time>3.6){told.add('image');friend.say('edge.image',{hold:4.4})}
-        if(step==='mixed'&&!told.has('title')&&time>9.4){told.add('title');friend.say('edge.title',{hold:4.4})}
-        if(time>14.2){stage.show({});friend.say('edge.feet',{hold:12});to('feet')}
+        if(step==='image'&&!told.has('image')&&time>5.4){told.add('image');friend.say('edge.image',{hold:4.4})}
+        if(step==='mixed'&&!told.has('title')&&time>11.4){told.add('title');friend.say('edge.title',{hold:4.4})}
+        if(time>16.6){stage.show({});friend.say('edge.feet',{hold:12});to('feet')}
       }else if(phase==='feet'){
         if(time>30)this.lapse()
       }else if(phase==='out'){
@@ -158,15 +159,21 @@ export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>
   }
   // Somebody who heard some words gets a line to write them on.
   function write(){
+    // A nod that goes on, or a second yes, still means the same thing.
     friend.ask({id:'ear.write',text:lines['ear.write'].text,choices:null,seconds:80,
+      yes(){write();return null},
+      no(how){
+        if(how==='head'){write();return null}
+        compare();return 'ear.fine'
+      },
       words:text=>take(text),unsure(){compare();return 'ear.fine'},silence(){compare();return null}})
-    sheet?.open({label:lines['ear.write'].text,done(text){
+    sheet?.open({label:lines['ear.write'].text,most:64,done(text){
       const next=take(text,true)
       if(typeof next==='string'){friend.dismiss();friend.say(next)}
     }})
   }
   function take(text,sheeted=false){
-    if(/^(?:again|play|repeat|once more)\b/i.test(text.trim())){sheet?.close();play(blank,'listen');return true}
+    if(/^(?:again|play|repeat|once more|one more time)\b/i.test(text.trim())){sheet?.close();play(blank,'listen');return true}
     const said=text.trim().replace(/\s+/g,' ').replace(/^["“”]+|["“”]+$/g,'').slice(0,64)
     // A question in the guide's box is for the guide. On the label it is a guess.
     if(!said||!sheeted&&asks(text))return false
@@ -287,7 +294,7 @@ export function scene(kit){
       // Somebody who asks for the reply gets it, and the wall stops keeping it.
       if(stage.sealed&&kit.escort?.recording&&kit.escort.floor.snapshot().cue==='reply'){call.lapse();call.reveal()}
       if(!steered()){
-        if(room===photo&&edge.fresh&&!stage.carrying)edge.enter()
+        if(room===photo&&edge.fresh&&!stage.carrying)edge.enter(me)
         if(room===voice&&label.fresh)label.enter()
       }
       call.update(dt,me);edge.update(dt,me);label.update(dt,me)
