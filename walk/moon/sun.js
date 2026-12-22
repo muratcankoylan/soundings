@@ -15,20 +15,29 @@ vec2 moonDisk(int i,float n,float turn){
   float r=sqrt((float(i)+.5)/n),a=float(i)*2.399963+turn;
   return vec2(cos(a),sin(a))*r;
 }
+// How much of the light passes at one point of the map: its four nearest texels are
+// asked and weighed. One texel alone would show the grid as a halftone at the edge.
+float moonPass(sampler2D map,vec2 uv,float z){
+  vec2 p=uv*vec2(textureSize(map,0))-.5,f=fract(p);ivec2 i=ivec2(floor(p));
+  vec4 pass=step(vec4(z),vec4(texelFetch(map,i,0).r,texelFetch(map,i+ivec2(1,0),0).r,texelFetch(map,i+ivec2(0,1),0).r,texelFetch(map,i+ivec2(1,1),0).r));
+  return mix(mix(pass.x,pass.y,f.x),mix(pass.z,pass.w,f.x),f.y);
+}
 float moonCast(sampler2D map,vec3 at,vec4 size,float slack){
   if(any(lessThan(at,vec3(.001)))||any(greaterThan(at.xy,vec2(.999))))return 1.;
   float z=min(at.z,.9999),turn=moonGrain(gl_FragCoord.xy)*6.2831853,sum=0.,hit=0.;
-  float bias=slack/size.z,far=max(z*size.z,.4);
+  // The coarser the map, the more slack a face needs before it counts as in its own shadow.
+  float bias=(slack+max(0.,size.w-.03)*.5)/size.z,far=max(z*size.z,.4);
   vec2 wide=vec2(max(moonSunHalf*min(far,35.),size.w*1.4))/size.xy;
+  // The first look goes straight at the light, so that a thin rod is never missed.
   for(int i=0;i<SEARCH;i++){
-    float d=textureLod(map,at.xy+moonDisk(i,float(SEARCH),turn)*wide,0.).r;
+    float d=textureLod(map,at.xy+(i==0?vec2(0.):moonDisk(i,float(SEARCH),turn))*wide,0.).r;
     if(d<z-bias){sum+=d;hit+=1.;}
   }
   if(hit<.5)return 1.;
   float gap=(z-sum/hit)*size.z;
   vec2 soft=vec2(max(moonSunHalf*gap,size.w*.9))/size.xy;
   float lit=0.;
-  for(int i=0;i<TAPS;i++)lit+=step(z-bias,textureLod(map,at.xy+moonDisk(i,float(TAPS),turn+1.3)*soft,0.).r);
+  for(int i=0;i<TAPS;i++)lit+=moonPass(map,at.xy+moonDisk(i,float(TAPS),turn+1.3)*soft,z-bias);
   return lit/float(TAPS);
 }
 // 1 in the light, 0 in the shadow of anything that stands here.
@@ -51,8 +60,9 @@ export function createSun({T,renderer,quality='high'}){
     const view=new T.OrthographicCamera(-1,1,1,-1,0,1);view.layers.enable(1)
     return {target,view,from:new T.Matrix4(),size:new T.Vector4()}
   }
-  // The region whose contents throw shadows: x, z and height in metres.
-  const site={x:-1,z:-1,w:58,d:46,h:8.4}
+  // The region whose contents throw shadows: x, z and height in metres. It reaches from
+  // the television camera in the north to the seismometer in the south.
+  const site={x:-1,z:4.8,w:58,d:50.4,h:8.4}
   const still=make(wide,wide/2),moving=make(quality==='low'?256:512,quality==='low'?256:512)
   const flat=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
   const bias=new T.Matrix4().set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1)

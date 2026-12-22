@@ -95,7 +95,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
   const tilts=tiles.map(({shape})=>{let sum=0,n=0;for(let i=1;i<shape.length;i+=68){const v=T.DataUtils.fromHalfFloat(shape[i]);sum+=v*v;n++}return (sum/n).toFixed(5)})
   const recipe=(uniforms,more={})=>new T.ShaderMaterial({
     uniforms,
-    defines:{...more,TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?4:6,TAPS:quality==='low'?6:12,...(quality==='low'?{}:{BREAK:1})},
+    defines:{...more,TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?4:6,TAPS:quality==='low'?5:8,...(quality==='low'?{}:{BREAK:1})},
     vertexShader:`
       attribute vec4 place; // corner, side, whether the outer ring is coarser
       uniform vec3 eye;
