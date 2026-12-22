@@ -28,7 +28,7 @@ export const PLACES={
     {from:parse('111:11:55'),until:parse('111:13:12'),x:47.3,z:10.9,error:6,face:320,seen:'AS11-40-5954, 5957 and 5959'},
     // At the left end of the shelf in the television picture, "underneath the MESA" on
     // the radio. How it lay is not known, nor where it went when its film was out.
-    {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.85,z:-2.05,error:.6,face:200,lying:true,seen:'the television picture, and the radio about 111:20'}
+    {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.85,z:-2.05,error:.6,face:200,lying:true,seen:'the television picture, and the radio at 111:22:34'}
   ],
   // One fit to seven photographs whose cameras are known. The real bag lies in a hollow
   // about .15 m deep, which the ground here does not have.
@@ -37,8 +37,8 @@ export const PLACES={
   // it stands where that line of sight meets the ground as it is here. The size is that of
   // the one in the museum, 14.3 by 12.1 cm and 3.2 cm high:
   // https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
-  // The scoop's handle was pushed into the soil in the lander's shadow. It is left out,
-  // because our copy of 5869 shows nothing there.
+  // The scoop's handle was pushed into the soil in the lander's shadow at 109:35:56, and
+  // kicked away at 110:04:48. It may be the thin line on the left of 5869. Not built yet.
   ring:{from:parse('109:36:08'),x:-2.80,z:2.20,error:.2,seen:'AS11-40-5864'},
   // Beside the reflector, from the plate to the red tip.
   boom:{from:parse('111:04:30'),x:-1.59,z:21.18,tip:[-1.33,21.73],error:.3,seen:'AS11-40-5952'},

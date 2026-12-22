@@ -162,7 +162,11 @@ export async function rides(c){
     go(1,['KeyW'])
     if(!await outside.board())tell('door','nobody gets aboard')
     else{
-      go(60);await new Promise(done=>setImmediate(done));go(200)
+      // First a label to read, in the dark. Then the tape, and soon the stick.
+      go(60);await new Promise(done=>setImmediate(done))
+      for(let k=0;k<900&&outside.riding==='waiting';k++)go(1)
+      if(outside.riding==='waiting')tell('door','the flight never begins')
+      go(240)
       let far=go(120,['KeyW','KeyA'])
       if(own){go(1,['KeyE']);far=Math.max(far,go(300,['KeyW','KeyD','Space']))}
       if(own&&outside.riding!=='yours')tell('door','nobody gets hold of the stick')
