@@ -195,6 +195,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{opacity:.5}
 #walkhelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(3.2vh,env(safe-area-inset-bottom));margin:0;pointer-events:none;color:#f4ead8;font:15px/1.4 system-ui;text-align:center;width:max-content;max-width:92vw;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000;transition:opacity .8s}
 #walkhelp .touch{display:none}
+body:has(#companion:not([hidden])) #walkhelp{display:none}
 #walked{color:#c9e9dd;font:17px/1.4 Georgia,serif}
 #walked:empty{display:none}
 @media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#friend-ask kbd,#friend-ask .how{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
