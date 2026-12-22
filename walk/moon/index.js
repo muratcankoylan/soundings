@@ -11,7 +11,7 @@ import {createScenes} from './scenes.js'
 import {createBroadcast} from './broadcast.js'
 import {createFilm} from './film.js'
 import {portrait,azimuth,hung} from './poses.js'
-import {clamp,smooth,MUSEUM} from './frame.js'
+import {clamp,smooth,MUSEUM,GONE} from './frame.js'
 
 // The print in the museum's metres. Its kerb stops the eye at STOP, and only the
 // middle of the opening lets a visitor through.
@@ -98,8 +98,10 @@ export async function openMoon(kit){
       ++steps
       world.prints.add({x:e.x,z:e.z,yaw:e.yaw,side:e.side,deep:clamp(.34+e.impact*.42,0,1),kind:kinds[e.kind]??0})
       const boot={...e,y:world.ground.height(e.x,e.z),leap:e.kind==='leap'}
-      world.part('dust')?.kick?.(boot);broadcast.boot(boot)
-      world.part('seismometer')?.feel?.(e.x,e.z,e.impact)
+      if(world.clock<GONE){
+        world.part('dust')?.kick?.(boot);broadcast.boot(boot)
+        world.part('seismometer')?.feel?.(e.x,e.z,e.impact)
+      }
       scenes.step({x:e.x,z:e.z,impact:e.impact,leap:e.kind==='leap'})
     },
     land(e){if(e.leap){record('outside/leap',Math.round(e.seconds*10)/10);scenes.landed(e.seconds)}}
@@ -250,7 +252,7 @@ export async function openMoon(kit){
     },
     // What goes on outside while somebody is there, or looks in.
     live(dt){
-      if(active){const down=!ride?.on;world.update(dt,{camera:eye,here:down?here:null});if(down)broadcast.note(here,world.clock,dt)}
+      if(active){const down=!ride?.on;world.update(dt,{camera:eye,here:down?here:null});if(down&&world.clock<GONE)broadcast.note(here,world.clock,dt)}
       else if(way.value>0)world.update(dt,{camera:eye,here:null})
       scenes.update(dt,{here,open:way.value,active})
       if(active&&steps>saved+40&&!here.air)keep()

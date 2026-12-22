@@ -34,6 +34,7 @@ These rules come before looks.
 | Every object has a source in its file, and says what is measured, what is estimated and what is free | A visitor may ask |
 | Where a place or a shape is unknown it is left out, or the label says *reconstructed* | The Moon is real, our copy is not |
 | Sounds that no recorder caught are quiet and labelled | There was no microphone outside |
+| In our own time a visitor leaves no footprint, raises no dust and takes no stone | Nobody has stood there since 21 July 1969, and [NASA asks everybody](https://www.nasa.gov/wp-content/uploads/2017/10/617743main_nasa-usg_lunar_historic_sites_reva-508.pdf) to keep 75 metres away |
 | What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper | One look tells what is a copy of the Moon and what is a sign |
 | The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Seventy of the walk's 151 minutes are kept. The rest is not filled in |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |

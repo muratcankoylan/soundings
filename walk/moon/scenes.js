@@ -17,7 +17,7 @@ import {createList,createPage} from './checklist.js'
 import {hours,coming,today,dated,kept,desks} from './hours.js'
 import {tape as landing} from './landing.js'
 import {poses,nearest} from './poses.js'
-import {print,smooth,clamp,HATCH,LIFTOFF} from './frame.js'
+import {print,smooth,clamp,HATCH,LIFTOFF,GONE} from './frame.js'
 
 const LIGHT=299792.458 // kilometres a second
 // Who speaks, by the code that NASA's transcript prints: see voices.js.
@@ -120,6 +120,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // From the mission to our own time the Sun rose more than seven hundred times.
     // Nobody wants to see that in two seconds. The picture goes dark, the digits run.
     leap=Math.abs(goal-from)>2*86400?1:0
+    // A stone in the hand stays in 1969.
+    if(leap&&t>GONE&&world.part('throw')?.held)world.part('throw').release({eye,here:gait.state,strength:0})
   }
   function crossing(dt){
     turned=Math.min(1,turned+dt/(kit.reduced()?.5:3.4))
@@ -175,7 +177,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   const place={
     // Seconds for one way to the Earth.
     get way(){return (world.sky.now?.earth.km??385000)/LIGHT},
-    look:()=>({hour:(goal??clock)>LIFTOFF+86400?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
+    look:()=>({hour:(goal??clock)>GONE?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
       metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
     where,
     // Turns the clock to one of the hours. False when there is none of that name.
@@ -219,7 +221,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     if(act)return [act.name,()=>act.run({eye,here:gait.state})]
     if(views.near&&views.close)return [views.near.stand.ring?`See all ${COUNT[views.near.stand.places.length]} photographs from here`:'See what the camera saw from here',()=>views.act()]
     if(!call&&facing())return ['Call the Earth',ring]
-    const stone=hand?.nearest?.(gait.state,eye)
+    const stone=clock<GONE&&hand?.nearest?.(gait.state,eye)
     if(stone)return ['Pick up this stone',()=>{if(hand.take?.(stone)){words.say({title:stone.name,source:'Reconstructed · '+short(stone.source??''),line:stone.line},3);record('outside/stone',Math.round(stone.d*100))}}]
     return null
   }

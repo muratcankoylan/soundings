@@ -1,5 +1,6 @@
 // Footprints. There is no wind here, so nothing is ever swept away: a print
 // stays until something else lands on it.
+import {GONE} from './frame.js'
 import {SPAN} from './ground.js'
 
 const BYTES=8,reach=SPAN/2-2
@@ -128,7 +129,7 @@ export function createPrints({T,renderer,regolith,quality='high'}){
   const mesh=new T.Mesh(quad,material);mesh.frustumCulled=false
   const stage=new T.Scene(),view=new T.Camera();stage.add(mesh)
   // 'here' is how many of the crew's prints have been made by now.
-  let all=[],crew=[],here=0,guests=[],clock=Infinity,stale=true,fresh=[],whole=true
+  let all=[],crew=[],here=0,guests=[],clock=Infinity,alone=false,stale=true,fresh=[],whole=true
   const clear=new T.Color(),nothing=new T.Color(0,0,0)
   function draw(list,clean){
     list=list.filter(p=>p.kind!==kinds.pit)
@@ -144,7 +145,7 @@ export function createPrints({T,renderer,regolith,quality='high'}){
     }
     renderer.setRenderTarget(target);renderer.autoClear=auto;renderer.setClearColor(clear,alpha)
   }
-  const shown=()=>[...crew.slice(0,here),...guests,...all]
+  const shown=()=>[...crew.slice(0,here),...alone?[]:[...guests,...all]]
   const upto=t=>{let a=0,b=crew.length;while(a<b){const m=a+b>>1;if(crew[m].time>t)b=m;else a=m+1}return a}
   const within=(x,z,half)=>shown().filter(p=>Math.abs(p.x-x)<half&&Math.abs(p.z-z)<half)
   const u=regolith.uniforms
@@ -153,7 +154,7 @@ export function createPrints({T,renderer,regolith,quality='high'}){
     code,within,
     get count(){return all.length},get list(){return all},
     add(p){
-      if(Math.abs(p.x)>reach||Math.abs(p.z)>reach)return
+      if(alone||Math.abs(p.x)>reach||Math.abs(p.z)>reach)return
       all.push(p);if(all.length>12000){all=all.slice(-9000);stale=whole=true}
       fresh.push(p)
       if(!stale&&far.x!==undefined)draw([p],false)
@@ -165,6 +166,8 @@ export function createPrints({T,renderer,regolith,quality='high'}){
     // While the clock runs they come one at a time, like the visitor's own.
     time(t){
       const before=here;clock=t;here=upto(t)
+      // In our own time the only prints are the crew's.
+      if(alone!==t>GONE){alone=!alone;stale=whole=true;return}
       if(here===before)return
       if(here<before||here-before>40){stale=whole=true;return}
       const list=crew.slice(before,here);fresh.push(...list)

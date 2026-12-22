@@ -20,7 +20,7 @@ export const hours=[
 ]
 // The clock that started with the rocket was never stopped. This is what it says now.
 const START=Date.UTC(1969,6,16,13,32)
-export const today={id:'now',get t(){return (Date.now()-START)/1000},title:'This very minute',line:'The mission clock was never stopped. This is Tranquility Base as it is now.'}
+export const today={id:'now',get t(){return (Date.now()-START)/1000},title:'This very minute',line:'The mission clock was never stopped. This is Tranquility Base as it is now. Nobody has stood here since the crew left, so you leave no footprints.'}
 // The day on Earth that belongs to a second of the mission.
 export const dated=t=>new Date(START+t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
 // The minutes of radio that are left, as starts and ends in mission seconds.

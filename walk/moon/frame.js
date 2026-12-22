@@ -12,12 +12,15 @@ export const print=t=>{
   return `${s/3600|0}:${two((s/60|0)%60)}:${two(s%60)}`
 }
 export const LANDING=time(102,45,40),HATCH=time(109,7,33),STEP=time(109,24,15),INSIDE=time(111,39,13),LIFTOFF=time(124,22,1)
-// Compass bearing in degrees to a direction on the ground, and back.
+// From a day after the crew has gone, nobody has stood there. A visitor who comes in
+// our own time leaves no trace: no print, no dust, and every stone stays where it is.
+export const GONE=LIFTOFF+86400
 // What the museum has put here is on a layer that only the visitor's own eyes see,
 // and no camera.
 export const MUSEUM=4
 export const ours=what=>{what.traverse(o=>o.layers.set(MUSEUM));return what}
 
+// Compass bearing in degrees to a direction on the ground, and back.
 export const bearing=(x,z)=>(Math.atan2(x,-z)*180/Math.PI+360)%360
 export const toward=deg=>[Math.sin(deg*Math.PI/180),-Math.cos(deg*Math.PI/180)]
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
