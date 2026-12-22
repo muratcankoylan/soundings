@@ -33,8 +33,8 @@ for(const [key,found] of shared){
   }
   if(found.length<2)continue
   const id='step.which.'+key.replace(/[^a-z0-9]/g,'')
-  const at=i=>deskNames[i]+' is '+steps(i)+' to the '+side(i)
-  places[id]={text:'There are two of those. '+at(found[0])+' of the red dial, '+at(found[1])+'. Say which one.',source:order}
+  const at=i=>deskNames[i]+', '+steps(i)+' '+side(i)
+  places[id]={text:'Two of those. '+at(found[0])+' of the red dial. '+at(found[1])+'. Which one?',source:order}
   pairs.push({ask:new RegExp(go+key+'(?: dial| desk| channel| tape)?$'),id,room:'The First Step'})
 }
 

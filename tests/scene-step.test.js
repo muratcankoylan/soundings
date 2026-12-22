@@ -175,7 +175,7 @@ test('the room can answer for itself, and asks which when two dials share a name
   assert.equal(ask('Who is speaking?'),'step.who');assert.equal(ask('Which dials are empty?'),'step.empty')
   assert.equal(ask('What did he say?'),'step.said');assert.equal(ask('How many seconds?'),'step.seconds')
   assert.equal(ask('Take me to CAPCOM'),'step.which.capcom');assert.equal(ask('take me to CAPCOM L'),'step.find.36')
-  assert.equal(ask('Where is the flight director?'),'step.which.flight-director')
+  assert.equal(ask('Where is the flight director?'),'step.which.flightdirector')
   for(const s of ['go to the descent','show me earthrise','play the alarm','stop','go to the red dial','play the first step','when did the mission launch'])assert.equal(ask(s),undefined,s)
   assert.equal(converse('play it',{room:'Shadow'}),null)
   for(const [i,name] of deskNames.entries())assert.ok(lines['step.find.'+i].text&&route(i),name)
