@@ -27,7 +27,7 @@ Press **G** in the full museum to type a request. That path runs in the browser.
 | Tell me about the alarm → Go on → Give me a tour → Next chapter | Each “Go on” adds a detail. Each “Next chapter” advances one stop, leaving time to listen. |
 | Show me photographs of the team → Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
 | Middle → Where else is this? | A small copy travels with you. Brass corners mark the other copy in *The Descent*. Select by position if the order changes. |
-| Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on page 314 in *Investigations*. The photograph cannot establish what those observers heard. |
+| Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on printed page 312 in *Investigations*. The photograph cannot establish what those observers heard. |
 | Show me the 1202 timeline | Five seconds separate the printed request and reply. The entire exchange starts earlier. |
 | Compare 5930 → Use the title → Next frame | Keep 5930 in view. The other print changes from 5941 to 5502 to 5931. Look for the line joining a measured point in both scans. |
 | Hear the Earth call → Hear the same sound elsewhere | Compare HR1.15 and HR2.28. The second channel has no machine caption. |

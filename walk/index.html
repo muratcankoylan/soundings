@@ -11,8 +11,10 @@
 </span></p>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
+<p id="walked"></p>
 <p class="figures"><button type="button" id="start-guide">Explore with a guide</button> · Press G during your visit</p>
 <div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
+<label><input type="checkbox" id="alone">Walk alone, without the companion</label>
 <p class="figures">Infographics &nbsp; <a href="/paper/#museum" target="_blank" rel="noopener">Floor plan</a> · <a href="/paper/#access" target="_blank" rel="noopener">Photo pairs</a> · <a href="/paper/#sound" target="_blank" rel="noopener">Radio</a></p>
 <p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use W A S D to walk. Drag to look, or press L for free look. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
 <p class="touch">Drag on the left to walk and on the right to turn. Hold still to look closer. Hold the top left corner to pause.</p>
@@ -38,6 +40,9 @@
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>
 <div id="named" hidden><p id="said"></p><p id="about" role="status"></p><p id="settle" hidden><span id="which"></span> <span class="how">Nod, or shake your head.</span> <span class="keys"><button type="button" value="yes"><kbd>Y</kbd>yes</button><button type="button" value="no"><kbd>N</kbd>no</button></span></p></div>
 <button id="invite" type="button" hidden>Ask for something</button>
+<section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p>
+<p id="friend-ask" hidden><span class="how">Nod, or shake your head.</span> <button type="button" value="yes"><kbd>Y</kbd><span>yes</span></button><button type="button" value="no"><kbd>N</kbd><span>no</span></button></p></section>
+<p id="walkhelp" hidden><span class="desk">W A S D to walk · drag to look · Esc to pause</span><span class="touch">Drag left to walk · drag right to look · hold the top left corner to pause</span></p>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
 <button type="button" id="guide-open" hidden aria-keyshortcuts="G" aria-expanded="false" aria-controls="companion">Guide <kbd>G</kbd></button>
 <canvas id="guide-vision" role="img" hidden></canvas>
@@ -63,6 +68,8 @@
       <button type="button" data-tape="reply">Houston’s reply <small>2.24 s</small></button>
       <button type="button" data-tape="earth">Earth in the window <small>2.94 s</small></button>
       <button type="button" data-tape="echo">Possible relay <small>2.98 s</small></button>
+      <button type="button" data-tape="step">The first step <small>2.91 s</small></button>
+      <button type="button" data-tape="columbia">One in the command module <small>5.12 s</small></button>
     </div>
   </section>
   <form id="consent" hidden>

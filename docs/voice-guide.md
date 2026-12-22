@@ -78,8 +78,8 @@ The [gallery check](../tests/gallery.mjs) found 632 linked photographs, 37 disti
 | --- | --- |
 | Print | `record-photo-s69-39600`, catalogue attribution to Apollo 12 astronauts watching from Houston. Exposure time unknown. |
 | Linked cut | `radio-2-13-369000-8456192`, HR2.13, tape 102:38:48.512 ±2.5 s, duration 2.560 s. The [mission index](../walk/mission.js) has one candidate for this print alone. Recompute for the actual selected pair and history. |
-| Printed request | `record-line-314-369528-2`, page 314, CDR, 102:38:48 ±1 s. The crew asks for a reading on the 1202 alarm. |
-| Printed reply | `record-line-314-369533-3`, page 314, CC, 102:38:53 ±1 s. The transcript reports a go. The earlier cut ends before this line. |
+| Printed request | `record-line-314-369528-2`, scan 314 (printed page 312), CDR, 102:38:48 ±1 s. The crew asks for a reading on the 1202 alarm. |
+| Printed reply | `record-line-314-369533-3`, scan 314 (printed page 312), CC, 102:38:53 ±1 s. The transcript reports a go. The earlier cut ends before this line. |
 | Second room | The same cut ID is in the time exhibit. Its printed marks are +18 s and +23 s from the exhibit start. Select the reply separately and verify playback. |
 | Control | S69-39601 has a different default cut. AS11-36-5291 and AS11-36-5393 have no reviewed link. A silent exhibit is a valid outcome. |
 

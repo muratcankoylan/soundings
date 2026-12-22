@@ -11,8 +11,8 @@ const stories={
     'The voices in this room are talking about a different shadow. The lunar module was still descending when the crew spotted it.'
   ],
   alarm:[
-    'Eagle is coming down when a number flashes up. 1202 means the guidance computer has run out of space for waiting jobs. The crew needs to know whether to keep flying.',
-    'Find the two lines on page 314. The crew asks for a reading. Five seconds later Houston gives them the go to continue.',
+    'Eagle is coming down when a number comes up, 1202. The page has the crew saying it twice, then asking Houston for a reading. They need to know whether to keep flying.',
+    'Find the two lines on printed page 312. The crew asks for a reading. Five seconds later Houston gives them the go to continue.',
     'Now look further up the page. The number appears 23 seconds before that reply. Reading from the first mention and reading from the request give two different waits.',
     'Those gaps measure time between printed lines. Anyone listening on a headset could have heard another conversation in between. The wall has 52 channels.'
   ],

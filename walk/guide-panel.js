@@ -3,6 +3,7 @@ import {createVision} from './guide-vision.js'
 import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
 import {rooms,intent} from './guide-intent.js'
+import {pressed} from './asking.js'
 
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
@@ -31,7 +32,7 @@ function pointer(camera,bar){
   }
 }
 
-export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault,voiceTransport}){
+export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault,friend,voiceTransport}){
   const open=el('guide-open'),bar=el('companion'),query=el('guide-query'),mic=el('guide-mic')
   const clock=el('voice-time')
   const consent=el('consent'),access=el('access-code'),line=el('voice-line'),switcher=el('guide-mode')
@@ -97,7 +98,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     wish.pause()
     if(!running())enter()
     updateMode()
-    tour.enter(mode);annex.guide(true)
+    tour.enter(mode)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
     document.body.classList.add('escorted')
     say(mode==='point'?'I’ll point the way. You control the walk.':
@@ -108,14 +109,16 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(!floor.active)return
     menu(false)
     live?.close();live=null
-    tour.leave();annex.guide(false);draw(null);showPoint(null);vision.draw(null)
+    tour.leave();draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
     document.body.classList.remove('escorted')
     query.value=access.value='';caption('');focus()
   }
   function interrupt(){
     if(live&&!live.ready)live.close()
-    live?.cancel();caption('');tour.execute('stop');focus()
+    live?.cancel();caption('');friend?.dismiss()
+    if(wish.out)wish.dismiss()
+    tour.execute('stop');focus()
   }
   open.onclick=el('start-guide').onclick=begin
   switcher.onclick=()=>{execute(mode==='point'?'walk_on':'walk_off');focus()}
@@ -131,8 +134,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     const text=query.value.trim()
     if(!text)return
     live?.cancel();floor.hush();caption('')
-    const action=intent(text,tour.view())||'clarify'
-    execute(action);query.value='';focus()
+    query.value='';focus()
+    // Two people talking come first, then the commands of the museum.
+    const said=friend?.hear(text)
+    if(said!=null){if(said)say(said);live?.observe();return}
+    execute(intent(text,tour.view())||'clarify')
   }
   mic.onclick=()=>{
     if(live?.ready){floor.mute(!floor.snapshot().muted);focus();return}
@@ -152,10 +158,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     lastDebug=''
     live=liveVisit({code,voice:el('guide-speaker').value,floor,view:currentView,action:execute,status:say,caption,ended(reason){
       live=null
-      tour.stop();floor.disconnect()
+      // The walk, the prints and the subject belong to the visitor.
+      floor.disconnect()
       say(({device:'Microphone unavailable.',access:service.shared?'Check the invitation code. It may have expired or already been used.':'Check your private access code.',
         limit:'All voice visits have been used. You can still type here.',version:'Reload the museum to update the guide.',
-        expired:'The five-minute session has ended.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
+        expired:'My voice has run out for today. I’m still here, and you can type.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
         'Voice disconnected. You can still type here.')
     }},voiceTransport)
   }
@@ -173,6 +180,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(e.code==='KeyG'||(floor.active&&(e.code==='Slash'||e.key==='/'))){
       e.preventDefault();e.stopImmediatePropagation()
       if(!e.repeat){if(floor.active)query.focus();else begin()}
+    }else if(friend?.asking&&!e.repeat&&(pressed(e,'y')||pressed(e,'n'))){
+      e.preventDefault();e.stopImmediatePropagation()
+      friend.answer(pressed(e,'y'))
     }else if(floor.active&&['KeyX','KeyV','KeyR','KeyI'].includes(e.code)){
       if(e.code==='KeyX'){e.preventDefault();interrupt()}
       else if(e.code==='KeyI'){end();return}
@@ -227,5 +237,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       if(tape&&!line.hidden)caption('')
     }
   }
-  return {end,update,say,visible:vision.visible,live:()=>!!live?.ready}
+  return {end,update,say,visible:vision.visible,live:()=>!!live?.ready,
+    // Reviewed companion lines travel by id. Their words never leave this page.
+    speak:id=>!!live?.ready&&!!live.moment?.(id)}
 }

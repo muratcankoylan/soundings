@@ -60,10 +60,11 @@ function fixture(t,options={}) {
   lab.init(ctx)
   options.radio?.init(ctx)
   floor.enter()
+  const said=gains.length
   if (options.voice) floor.connect(mic,remote)
   t.after(()=>floor.leave())
   tick(.11)
-  return {ctx,floor,lab,tick,mic,remote,starts,heard,gains,reads,notes,receipts,room}
+  return {ctx,floor,lab,tick,mic,remote,starts,heard,voice:gains[said],reads,notes,receipts,room}
 }
 
 // From the checked shuttle boundary onward this exercises the real programme,
@@ -128,11 +129,11 @@ test('a typed guide keeps the radio, respects visitor settings and resets its ow
 
 test('Live ducks radio under speech, navigation preserves the answer, a requested tape plays alone',async t=>{
   const radio=programme()
-  const {floor,tick,ctx,starts,gains,mic}=fixture(t,{voice:true,radio})
+  const {floor,tick,ctx,starts,voice,mic}=fixture(t,{voice:true,radio})
   tick(1.2)
   radio.update()
   await flush()
-  const mix=starts[0].node.next.next.next.gain, voice=gains[2]
+  const mix=starts[0].node.next.next.next.gain
   const bed=mix.value
   assert.equal(floor.snapshot().broadcast.id,script[0].id)
   assert.ok(bed>0 && bed<1)
@@ -208,7 +209,8 @@ test('disconnecting voice preserves the typed walk, radio choice and last confir
   assert.equal(mic.readyState,'ended')
   assert.equal(remote.readyState,'ended')
   assert.equal(floor.active,true)
-  assert.deepEqual(room,['stop',true])
+  // The tape took the room, and gave it back when it stopped.
+  assert.deepEqual(room,['stop',true,false])
   assert.equal(floor.snapshot().background,false)
   assert.equal(radio.stats.level,0)
   tick(.6)
@@ -222,11 +224,16 @@ test('disconnecting voice preserves the typed walk, radio choice and last confir
 
 test('original request and reply have separate clocks, captions and terminal receipts',async t=>{
   const {floor,tick,heard,notes,receipts,starts,reads,lab,room}=fixture(t)
-  assert.deepEqual(room,['stop',true])
+  // Opening the guide leaves the museum's own exhibits playing.
+  assert.deepEqual(room,[])
   await lab.cue('automatic',[])
-  assert.equal(lab.key,'')
+  assert.equal(lab.key,'automatic')
   const cut=missionIndex([],()=>assert.fail()).choose(['record-photo-s69-39600'],()=>false)
   const request=floor.listen('request')
+  assert.deepEqual(room,['stop',true])
+  assert.equal(lab.key,'')
+  await lab.cue('blocked',[])
+  assert.equal(lab.key,'')
   await flush()
   assert.equal(reads[0].url,'/loops/media/'+cut.id)
   assert.equal(reads[0].sha,cut.sha)
@@ -241,18 +248,35 @@ test('original request and reply have separate clocks, captions and terminal rec
   starts[0].node.onended()
   assert.deepEqual(heard,[cut.id])
   assert.deepEqual(receipts.map(r=>r.state),['loading','started','ended'])
+  assert.deepEqual(room,['stop',true,false])
   tick(3)
   const reply=floor.listen('reply')
   await flush()
   tick(3.1)
   assert.equal((await reply).cut,'radio-2-13-369000-8535552')
   assert.equal(starts[1].length,2.24)
-  assert.match(notes.at(-1),/102:38:53.472 .*Print p. 314 · CC/)
+  assert.match(notes.at(-1),/102:38:53.472 .*Printed page 312 · CC/)
   floor.leave()
   assert.equal(notes.at(-1),'')
-  assert.deepEqual(room,['stop',true,false])
+  assert.deepEqual(room,['stop',true,false,'stop',true,false])
   await lab.cue('manual',[])
   assert.equal(lab.key,'manual')
+})
+
+test('an exhibit keeps the microphone closed, a sentence only lowers it',async t=>{
+  let loud=true
+  const {tick,ctx,mic,room}=fixture(t,{voice:true,sounding:()=>loud})
+  assert.equal(mic.enabled,false)
+  loud=false
+  tick(.2)
+  assert.equal(mic.enabled,true)
+  ctx.volume=.08
+  tick(.3)
+  assert.deepEqual(room,[.16])
+  ctx.volume=0
+  tick(.4)
+  tick(.8)
+  assert.deepEqual(room,[.16,false])
 })
 
 test('barge-in while decoding retires the ticket, including a late decoder and stale onended',async t=>{
@@ -291,7 +315,7 @@ test('barge-in while decoding retires the ticket, including a late decoder and s
 })
 
 test('speaker playback closes the mic, fades a long answer and discards speech over the tape',async t=>{
-  const {floor,tick,ctx,gains,starts,mic,remote}=fixture(t,{voice:true})
+  const {floor,tick,ctx,voice,starts,mic,remote}=fixture(t,{voice:true})
   assert.equal(mic.enabled,true)
   ctx.volume=.08
   const reply=floor.listen('reply')
@@ -301,7 +325,7 @@ test('speaker playback closes the mic, fades a long answer and discards speech o
   tick(2)
   assert.equal(mic.enabled,false)
   assert.equal(floor.snapshot().owner,'archive')
-  const [level,at]=gains[0].ramps.at(-1)
+  const [level,at]=voice.ramps.at(-1)
   assert.equal(level,0)
   assert.ok(at<starts[0].at)
   tick(2.03)
@@ -311,15 +335,15 @@ test('speaker playback closes the mic, fades a long answer and discards speech o
   assert.equal(mic.enabled,false)
   tick(4.4)
   assert.equal(mic.enabled,true)
-  assert.equal(gains[0].value,0)
+  assert.equal(voice.value,0)
   ctx.volume=0
   tick(4.5)
-  assert.equal(gains[0].value,0)
+  assert.equal(voice.value,0)
   tick(4.7)
   tick(4.74)
-  assert.equal(gains[0].value,1)
+  assert.equal(voice.value,1)
   floor.hush()
-  assert.equal(gains[0].value,0)
+  assert.equal(voice.value,0)
   floor.mute(true)
   tick(5)
   assert.equal(mic.enabled,false)
@@ -332,7 +356,7 @@ test('speaker playback closes the mic, fades a long answer and discards speech o
 })
 
 test('a natural pause grants the tape early, a stalled meter never reopens stale speech',async t=>{
-  const {floor,tick,ctx,gains,starts,mic}=fixture(t,{voice:true})
+  const {floor,tick,ctx,voice,starts,mic}=fixture(t,{voice:true})
   ctx.volume=.1
   const tape=floor.listen('earth')
   await flush()
@@ -350,10 +374,10 @@ test('a natural pause grants the tape early, a stalled meter never reopens stale
   tick(.72)
   assert.equal(mic.enabled,true)
   tick(1.9)
-  assert.equal(gains[0].value,0)
+  assert.equal(voice.value,0)
   tick(2)
   tick(2.2)
-  assert.equal(gains[0].value,1)
+  assert.equal(voice.value,1)
 })
 
 test('unknown, corrupt or truncated cuts leave the last confirmed tape intact',async t=>{

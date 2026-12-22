@@ -4,19 +4,28 @@ import {checked,clamp} from './stage.js'
 // Cancel every pending start as a group before giving the guide the floor.
 const holds=new WeakMap()
 export function holdComparisons(context,active){
-  holds.get(context)?.(active)
+  holds.get(context)?.hold(active)
+}
+// A spoken sentence only lowers a comparison. It keeps its place on the clock.
+export function lowerComparisons(context,level){
+  holds.get(context)?.lower(level)
 }
 
 // One audio clock per visitor. Never fill a missing interval with another tape.
 export function audio(){
   const cache=new Map(),sources=new Set(),buses=[],failures=new Set(),events=[]
   let ctx,ticket=0,key='',liveStart=null,played=0
-  let held=false
+  let held=false,out=null
   function init(shared){
     ctx=shared
-    holds.set(ctx,flag=>{
-      held=flag
-      if(held)stop()
+    out=ctx.createGain()
+    out.connect(ctx.destination)
+    holds.set(ctx,{
+      hold(flag){
+        held=flag
+        if(held)stop()
+      },
+      lower(level){out.gain.setTargetAtTime(level,ctx.currentTime,.09)}
     })
   }
   function get(c){
@@ -50,7 +59,7 @@ export function audio(){
   }
   function bus(pan,gain){
     const g=ctx.createGain(),p=ctx.createStereoPanner()
-    g.gain.value=gain;p.pan.value=pan;g.connect(p);p.connect(ctx.destination)
+    g.gain.value=gain;p.pan.value=pan;g.connect(p);p.connect(out)
     const entry={bus:g,p}
     buses.push(entry)
     return g

@@ -1,4 +1,7 @@
 import {readRecord} from './records.js'
+import {createFriend} from './friend.js'
+import {presence} from './friend-presence.js'
+import {scenes} from './friend-scenes.js'
 import {openGraphics} from './graphics.js'
 import {museum,boundary} from './museum.js'
 import {proximity,shadowAt} from './proximity.js'
@@ -124,7 +127,7 @@ async function main(){
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
   const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
   el('motion').checked=state.reduced
-  let audio,ctx,channel,tape,stock,escort,running=false,started=false,drawn=0
+  let audio,ctx,channel,tape,stock,escort,friend,held=false,running=false,started=false,drawn=0
   let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
   let storage
   try{storage=window.sessionStorage}catch{}
@@ -287,7 +290,7 @@ async function main(){
   let location=wings.name()
   const walker=body(T,camera,canvas,{
     reduced:state.reduced,constrain:boundary(wings.constrain),
-    onStep(p,v,side){audio?.step(p,v,side,wings.floor())},
+    onStep(p,v,side){audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())},
     onAddress:value=>{if(!value||(!annex.active&&!escort?.active))questions.held(value)},
     onPause:rest
   })
@@ -314,7 +317,7 @@ async function main(){
   }
   const visits=proximity({
     nearest(name,held){
-      if(annex.active)return null
+      if(annex.active||friend?.claim.exhibits)return null
       switch(name){
         case 'The Photographs':return wings.vault.approach(camera,held)
         case 'The First Step':return transport.approach(camera,held)??wings.clock.approach(camera,held)
@@ -393,7 +396,7 @@ async function main(){
       (wings.name()!=='The Photographs'||!el('still').checked),
     // The guide holds the lab's comparison players and manages radio gain.
     // Routes and floating photographs leave the underlying programme intact.
-    allow:()=>running&&(escort?.active||(!annex.active&&!wings.vault.asked.out))&&
+    allow:()=>running&&!annex.active&&(escort?.active||!wings.vault.asked.out)&&!friend?.asking&&!friend?.claim.radio&&
       !current&&!spoken&&!questions.busy&&!nearby.busy&&!wish.typing&&
       !transport.stats.open&&!activeChannel,
     show(cue){
@@ -403,6 +406,12 @@ async function main(){
       el('source').textContent=cue.clock+'  ±2.5 s    /    '+cue.channel
       el('line').textContent=cue.line
     }})
+  // Any recording that comes from an exhibit, as opposed to the room radio.
+  function sounding(){
+    const bank=wings.bank.stats,clock=wings.clock.stats
+    return !!(current||activeChannel||listening.busy||links.busy||transport.stats.open||
+      bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic)
+  }
   links.complete=listening.complete=id=>{memory.note(id);memory.save()}
   links.interrupt=continuation.stop
   walker.setEnabled(false)
@@ -412,6 +421,7 @@ async function main(){
     escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
+    el('walked').textContent=friend?.recap()??''
     annex.pause();wish.pause();pause.showModal()
   }
   function enter(){
@@ -430,7 +440,33 @@ async function main(){
         transport.init(ctx,audio)
         tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
-        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,
+        const companion=presence(scene)
+        friend=createFriend({walker,body:companion,record,running:()=>running,
+          where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
+          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
+          moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':'listening':false,
+          speak:id=>!!escort?.speak(id),
+          busy:()=>sounding()||questions.busy||nearby.busy||!!spoken||wish.typing||wings.vault.asked.out||
+            !!wings.vault.asked.moving||!!escort?.recording||!!escort?.talking||annex.replay||!!annex.snapshot().recording,
+          sound(p,v,side,material,yaw){audio?.step(p,v,side,material,yaw)},
+          show(text,sure=true){
+            el('friend-line').textContent=text
+            el('friend').hidden=!text
+            el('friend').classList.toggle('unsure',!sure)
+          },
+          question(job){
+            el('friend-ask').hidden=!job
+            if(job)[...el('friend-ask').querySelectorAll('button')].forEach((b,i)=>{b.lastChild.textContent=job.choices[i]})
+          }})
+        for(const button of el('friend-ask').querySelectorAll('button'))button.onclick=()=>{
+          friend.answer(button.value==='yes','button');canvas.focus({preventScroll:true})
+        }
+        const kit={T,camera,scene,walker,friend,wings,annex,wish,audio,ctx,read,media,description,record,room,bench,
+          visits,listening,links,transport,continuation,registry,memory,companion,el,
+          get escort(){return escort},running:()=>running,reduced:()=>state.reduced,sounding,
+          caption(text){caption=text;captions()}}
+        for(const make of scenes)friend.add(make(kit))
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
           describe(text){spoken=text;captions()},
@@ -499,7 +535,11 @@ async function main(){
       const p=camera.position
       // A guided answer can itself own the receiver wall. Do not cancel
       // it on the next frame of walking through a neighbouring bay.
-      const guided=escort?.active||questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      const guided=escort?.holding||questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      // A guided walk lets go of the exhibit it starts from. A guide tape
+      // marks its own lines on the timeline while it plays.
+      if(!!escort?.moving!==held){held=!!escort?.moving;if(held)visits.reset()}
+      if(escort)annex.guide(escort.recording)
       if(running&&!guided)visits.update(dt,here)
       if(running&&!guided&&repeat&&visits.active===repeat&&walker.inspecting){
         const exact=repeat
@@ -517,6 +557,7 @@ async function main(){
       }
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
+      if(running&&friend)friend.update(dt,walker.pose())
       renderer.render(scene,camera)
       if(running)escort?.after(dt)
       if(running&&score){
@@ -534,7 +575,7 @@ async function main(){
     requestAnimationFrame(paint)
   }
   const snapshot=()=>({running,first,received,drawn,music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
-    location,guide:escort?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
+    location,guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
     render:{...renderer.info.render},memory:{...renderer.info.memory}})

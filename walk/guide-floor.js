@@ -1,4 +1,4 @@
-import {holdComparisons} from './lab/audio.js'
+import {holdComparisons,lowerComparisons} from './lab/audio.js'
 import {balance} from './programme.js'
 
 // These are complete mounted cuts from the two Investigations exhibits.
@@ -7,22 +7,32 @@ const tapes = new Map([
   ['request', {
     id:'radio-2-13-369000-8456192', channel:'HR2.13', start:369528.512, duration:2.560,
     sha:'e10ad035aab3a0e27d901956f8d95353840a82d031333865b4ec6b753ae0b8ea',
-    line:'record-line-314-369528-2', note:'Print p. 314 · CDR · “Give us a reading on the 1202 PROGRAM ALARM.”'
+    line:'record-line-314-369528-2', note:'Printed page 312 · CDR · “Give us a reading on the 1202 PROGRAM ALARM.”'
   }],
   ['reply', {
     id:'radio-2-13-369000-8535552', channel:'HR2.13', start:369533.472, duration:2.240,
     sha:'1831a83d6d9f6cf23013a692507e6aea014b227a79e7c58ffead55c81466b40b',
-    line:'record-line-314-369533-3', note:'Print p. 314 · CC · “Roger. We got - We’re GO on that alarm.”'
+    line:'record-line-314-369533-3', note:'Printed page 312 · CC · “Roger. We got - We’re GO on that alarm.”'
   }],
   ['earth', {
     id:'radio-1-15-369000-7982592', channel:'HR1.15', start:369498.912, duration:2.944,
     sha:'8461824dbd7180ef137ed06d0d73b388f553db00561b592823f9579f07ace299',
-    note:'Print p. 313 · “Got the Earth right out our front window.”'
+    note:'Printed page 311 · “Got the Earth right out our front window.”'
   }],
   ['echo', {
     id:'radio-2-28-369000-7982080', channel:'HR2.28', start:369498.880, duration:2.976,
     sha:'918f8b664aebc6ca6edf369fb5e06b4e990c7417a7fac3b23bd95418e6ffb835',
     note:'No machine caption · Possible relay of the Earth call'
+  }],
+  ['step', {
+    id:'radio-1-03-393360-8074240', channel:'HR1.03', start:393384.640, duration:2.912,
+    sha:'1e23a1a2e8cfb351e089bafdfe7631b3c884a818598e13ea1028e9c22c19a087',
+    note:'Printed page 377 · The words at the first step'
+  }],
+  ['columbia', {
+    id:'radio-2-13-370200-7001088', channel:'HR2.13', start:370637.568, duration:5.120,
+    sha:'084b5a0a20a83c28beec3d1167ac9516f288ad284ff6e978e42e50357b168e07',
+    note:'Scan page 322 · CMP · “And don’t forget one in the command module.”'
   }]
 ])
 const shot = 'record-ksc-dvc1560-5'
@@ -86,19 +96,36 @@ function incoming(ctx,remote) {
   }
 }
 
-export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory,radio}) {
+export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory,radio,sounding=()=>false}) {
   let active = false, mic = null, remote = null, voice = null, muted = false
   let current = null, last = null, state = 'idle', cue = null, cut = null
   let speaking = false, closed = false, quietFrom = null, lastSample = 0, micAfter = 0
   let film = null, filmTicket = 0
   let radioOn = true, duckUntil = 0
+  let owned = false, lowered = false
+
+  // The museum stays alive around a conversation. A requested tape takes the
+  // whole room for its own length. A spoken sentence only lowers the exhibits,
+  // so the visitor never loses the recording they walked up to.
+  function share() {
+    const take = active && !!current, lower = active && !take && ctx.currentTime < duckUntil
+    if (take === owned && lower === lowered) return
+    if (take !== owned) {
+      if (take) interrupt()
+      holdComparisons(ctx,take)
+    }
+    lowerComparisons(ctx,lower ? .16 : 1)
+    audio?.guide(take ? true : lower ? .16 : false)
+    owned = take
+    lowered = lower
+  }
 
   // The continuous programme is already normalised per cut. Keep it audible
   // between turns, lower under an open mic and lower again during narration.
   // Only an explicit tape request takes exclusive use of the speakers.
   function mixRadio() {
-    if (!radio) return
     if (speaking && !closed) duckUntil = ctx.currentTime + .28
+    if (!radio) return
     const gain = ctx.currentTime < duckUntil ? .09 : mic || remote ? .32 : .62
     radio.level(!active ? 1 : !radioOn || current ? 0 : gain)
   }
@@ -130,16 +157,15 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   }
   function capture() {
     if (!mic || mic.readyState === 'ended') return
-    const enabled = active && !muted && !current?.node && ctx.currentTime >= micAfter
+    // An open microphone would hear the exhibit's voices as the visitor's.
+    const enabled = active && !muted && !current?.node && !sounding() && ctx.currentTime >= micAfter
     if (mic.enabled !== enabled) mic.enabled = enabled
   }
   function enter() {
     if (active) return
     active = true
-    interrupt()
-    holdComparisons(ctx,true)
-    audio?.guide(true)
     mixRadio()
+    share()
     // The longest outgoing exhibit fade lasts 82 ms.
     micAfter = ctx.currentTime + .09
   }
@@ -197,6 +223,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
       capture()
     }
     mixRadio()
+    share()
     job.resolve(report(next))
   }
   function announce(job) {
@@ -245,6 +272,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     capture()
     speaking = voice?.speaking()??false
     mixRadio()
+    share()
     // A long render stall or a suspended tab cannot certify a quiet gap.
     if (speaking || t-lastSample > voiceGap) quietFrom = null
     if (!speaking) quietFrom ??= t
@@ -293,6 +321,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
       const job = current = {resolve,cue,cut,controller:new AbortController()}
       job.deadline = setTimeout(()=>{if (current === job) finish('unavailable')},10000)
       mixRadio()
+      share()
       report('loading')
       void prepare(job)
     })
@@ -331,8 +360,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     disconnect()
     film = last = cue = cut = null
     state = 'idle'
-    audio?.guide(false)
-    holdComparisons(ctx,false)
+    share()
   }
   return {enter,connect,disconnect,listen,project,stop,hush,leave,update,snapshot,background,
     get active(){return active},

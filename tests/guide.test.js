@@ -19,7 +19,7 @@ test('first walk, correction and grounded alternatives',()=>{
     ['Stay here. Play it again.','again'],['Let’s go to another room','another'],
     ['Hold that frame','hold'],['Compare 5930','show_image'],['The title','show_title'],
     ['The bottom print','right'],['What was the next picture?','show_next'],
-    ['No people','refuse'],['the rover','refuse'],['Michael Collins','refuse'],
+    ['No people','refuse'],['the rover','refuse'],['Michael Collins','seek_collins'],
     ['I saw Houston in the film','clarify'],['stop, actually Houston','stop'],
     ['Tell me about that film','detail'],['Show all three together','refuse']
   ]){

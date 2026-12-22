@@ -1,0 +1,61 @@
+# The companion
+
+Someone walks the museum with you. It has a small green lamp, footsteps of its own and, in the projector beam, a shadow. It needs no key, no microphone and no network. When a visitor adds the [live voice](voice-guide.md), the same companion speaks.
+
+It is a companion and not a narrator. It says one thing at a time, asks more than it explains and is quiet for most of a visit. **Walk alone** in the pause page removes it.
+
+## Rules
+
+- Every sentence it can say about the archive is written in advance in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive.
+- It never names a person by their looks, never invents a quotation and never says what somebody heard or felt.
+- Machine captions are always called machine captions. Tape time and printed time stay separate. A tape is placed within ±2.5 seconds.
+- Stillness is certainty and trembling is doubt. An unsure line has `sure:false`. The lamp trembles, the text dot trembles and the companion steps back.
+- “Page 312” is a printed page. The scan numbers in `mission.js` are two higher. Always say which one you mean.
+- A room’s scene never blocks the way. Walking off is always an answer.
+
+## Parts
+
+| Module | Role |
+| --- | --- |
+| [friend.js](../walk/friend.js) | Where the companion stands, when it speaks, one open question at a time |
+| [friend-walk.js](../walk/friend-walk.js) | What the two of you have seen this visit. Kept in memory only |
+| [friend-presence.js](../walk/friend-presence.js) | Lamp, floor light, footprints, the pose of the second shadow |
+| [friend-talk.js](../walk/friend-talk.js) | Small talk, and yes, no or not sure |
+| [friend-lines.js](../walk/friend-lines.js) | Collects every reviewed line. It has no Three.js import, so the voice server reads the same file |
+| `lines-<room>.js` | `{lines:{'room.id':{text,source,sure?}},answers:[{ask:RegExp,id,room?}]}` |
+| `scene-<room>.js` | The one thing two people can do in that room |
+
+## Writing a scene
+
+`scene(kit)` runs once, when the visitor enters the museum. It returns an object. Everything except `rooms` is optional.
+
+```js
+export function scene(kit){
+  const {friend,walker,wings,annex,audio,ctx,read,record}=kit
+  return {
+    rooms:['The Descent'],        // names from guide-intent.js rooms
+    enter(again,previous){},      // again: already visited this visit
+    update(dt,me){},              // me: x z yaw pitch still seconds ahead busy
+    leave(){},                    // put everything back. Also runs on “Walk alone”
+    idle({ahead,still}){},        // a line id for a quiet moment, or null
+    hint(){},                     // a line for “I’m lost” or “I’m bored”
+    doubt(){return 0},            // 0 to 1, makes the lamp tremble
+    snapshot(){}                  // for tests, appears in house.snapshot().friend.scene
+  }
+}
+```
+
+`me.still` counts seconds without walking or turning. `me.ahead` is an id from `guide-map.js` within five metres, or null.
+
+| Call | Effect |
+| --- | --- |
+| `friend.say(id,{hold,after,sure})` | One line. Returns false while a question is open |
+| `friend.unsay(...ids)` | Withdraws a line that has stopped being true |
+| `friend.ask({id,text,yes,no,words,unsure,silence,seconds,choices})` | A nod, a shake, Y, N, a button, a typed or a spoken answer. `words(text)` receives any other sentence and returns a line, or `false` to let the museum’s commands have it |
+| `friend.go({x,z}\|fn,{seconds,leave,done})`, `friend.come()` | Stand somewhere, come back |
+| `friend.lead([[x,z],…],{done})` | Walk ahead with the light. The visitor still does the walking |
+| `friend.hold({exhibits,radio})`, `friend.hold(null)` | Keep the room’s other sounds silent during a scene |
+| `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
+| `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()` |
+
+The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.

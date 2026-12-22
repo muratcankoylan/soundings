@@ -153,7 +153,7 @@ export function seconds(g,kit,data,audio,baseline){
       status.evidence='Air-to-ground transcript PDF '+ref.page+'   '+stamp(ref.start)+'   '+ref.role+'   “'+ref.text+'”\nRecording evidence excluded.'
     }
     link.visible=field.visible=cursor.visible=rail.visible=gleam.visible=!muted
-    const state=marked?'PAGE 314':muted?'PRINT ONLY':m==='reset'?(t>0?'REWIND':'READY'):m==='flow'?(t>=26?'END':'LIVE'):'HELD'
+    const state=marked?'PRINTED PAGE 312':muted?'PRINT ONLY':m==='reset'?(t>0?'REWIND':'READY'):m==='flow'?(t>=26?'END':'LIVE'):'HELD'
     rail.position.y=gleam.position.y=baseY+(Math.min(25,t))*dy
     cursor.position.x=xAt(channels.indexOf(select))
     drawTags(select.code)
@@ -198,7 +198,7 @@ export function seconds(g,kit,data,audio,baseline){
       })
       schema.paint((c,w,h)=>{
         c.fillStyle='#191d1c';c.fillRect(0,0,w,h)
-        label(c,marked?'PAGE 314     /     REQUEST TO REPLY     + 5 s     /     FIRST 1202 TO REPLY     + 23 s':muted?'AIR–GROUND TRANSCRIPT ONLY':concurrent?concurrent.name.toUpperCase()+'     /     '+(concurrent.peers.length+1)+' PATHS WITH MATCHING SIGNAL':'1202    /    CREW REPORT TO HOUSTON REPLY     +     3 s TAPE TAIL',w/2,h/2,39,amber,'center',1690)
+        label(c,marked?'PRINTED PAGE 312     /     REQUEST TO REPLY     + 5 s     /     FIRST 1202 TO REPLY     + 23 s':muted?'AIR–GROUND TRANSCRIPT ONLY':concurrent?concurrent.name.toUpperCase()+'     /     '+(concurrent.peers.length+1)+' PATHS WITH MATCHING SIGNAL':'1202    /    CREW REPORT TO HOUSTON REPLY     +     3 s TAPE TAIL',w/2,h/2,39,amber,'center',1690)
       })
     }
     status.heldSecond=a

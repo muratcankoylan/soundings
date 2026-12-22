@@ -8,7 +8,7 @@ import {doorPrint,fan} from './room-print.js'
 const entry=7.8,exit=13.37,mid=(entry+exit)/2,span=exit-entry
 const second=.182
 const zOf=i=>mid+(i-11.5)*second
-// Air-to-ground transcript, page 314. The reading request is condensed.
+// Air-to-ground transcript, printed page 312 (scan 314). The reading request is condensed.
 const events=[
   [0,'1202','CDR'],
   [2,'1202','LMP'],

@@ -237,7 +237,8 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     return true
   }
   remember()
-  return {open,take,update,present,dismiss,steer(value){
+  return {open,take,update,present,dismiss,get out(){return asked.out},
+    get question(){return !settle.hidden},steer(value){
       if(steering!==value){head.clear();steering=value}
     },defer(){archive=true},pause(){++request;close();remember()},
     get typing(){return typing},

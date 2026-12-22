@@ -403,16 +403,18 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     }
     updateAll(true)
   }
-  function step(position,speed,side,material='wood'){
-    if(dead||!env||clean||steps.size>=4)return
+  // The companion walks on the same floor. Place its footfall where its lamp is.
+  function step(position,speed,side,material='wood',yaw=null){
+    if(dead||!env||clean||steps.size>=(yaw===null?4:6))return
+    const beside=yaw===null?null:trace(ear,position,yaw)
     vector(position)
     if(!Object.hasOwn(modes,material)||!Number.isFinite(speed)||![-1,1].includes(side))throw Error('Foot contact')
     const key=material+side
     if(!contacts.has(key))contacts.set(key,contact(ctx,material,side))
-    const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.115*clamp(speed/1.55,.18,1.35))
-    pan.pan.value=.23*side
+    const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.115*clamp(speed/1.55,.18,1.35)*(beside?.62*Math.min(1,beside.gain):1))
+    pan.pan.value=beside?beside.pan:.23*side
     src.buffer=contacts.get(key)
-    if(material==='metal')src.playbackRate.value=1+.062*stride()
+    if(material==='metal'||beside)src.playbackRate.value=(beside?.9:1)+.062*stride()
     src.connect(pan);pan.connect(level);level.connect(feet)
     src.onended=()=>{steps.delete(src);src.disconnect();pan.disconnect();level.disconnect()}
     steps.add(src);src.start()
@@ -439,8 +441,11 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean&&!guided?1:0,.014,ctx.currentTime===0)}},
     guide(flag){
       if(dead)return
-      guided=!!flag
-      set(exhibits.gain,guided?0:1,.006)
+      // true gives the guide the whole room. A number keeps the exhibits
+      // audible underneath a spoken sentence.
+      guided=flag===true
+      const level=typeof flag==='number'?clamp(flag,0,1):guided?0:1
+      set(exhibits.gain,level,level?.09:.006)
       set(dry.gain,clean&&!guided?1:0,.006)
       roomTone()
     },

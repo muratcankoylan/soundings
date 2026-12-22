@@ -72,7 +72,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     apply()
   }else if(trail.playing){trail.advance(0,camera);apply()}
   let loc='',held,local,prior,quiet=false,tip='',tipEnds=0
-  let arrived=false,route=null,leg=0,age=0,visited=[],elapsed=0,askRoute=false
+  let arrived=false,route=null,leg=0,age=0,visited=[],askRoute=false
   const touch=matchMedia('(pointer: coarse)').matches
   function message(text,seconds=3){tip=text;tipEnds=clock()+seconds}
   function ask(q){
@@ -207,7 +207,6 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     el('trail').textContent=''
   }
   function update(dt){
-    elapsed+=dt
     let play
     if(trail.playing){
       play=trail.advance(audio.ready?dt:0,camera)
@@ -236,8 +235,6 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
       prior=local
       if(clock()<tipEnds)note(tip)
       else if(route?.stops[leg])note('Follow the route through Shadow, between the two banks of receivers.')
-      else if(old==='Shadow'&&elapsed<10&&Math.cos(view.rotation.y)>.4)
-        note('Turn around. Between the receivers, follow the 1202 alarm.')
       else guide.hidden=true
       return
     }
@@ -292,7 +289,8 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
       }
       return null
     },
-    guide(value){guiding=value;audio.stop();instruments.time.mark(value)},
+    // Mark the request and reply on the wall while the guide plays one of them.
+    guide(value){if(guiding!==value){guiding=value;audio.stop();instruments.time.mark(value)}},
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},

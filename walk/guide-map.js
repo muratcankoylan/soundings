@@ -59,7 +59,7 @@ place(shadow,'receiversWest','shadow','the surface receivers',-4.47,1.95,7.63,
 const widths=[2.15,3.72,3.92,2.21,2.68,4.22,3.76,3.03,2.02,3.33,4.14,2.94,2.13,3.06,4.23,3.56,2.26,3.48]
 const rail=(side,j)=>3.6+side*(widths[j]+(side>0?.43*Math.sin(j*1.75):0))
 const examples=[
-  '5886|the landing strut under Eagle|The first two prints in this bay, 5930 and 5931, share 41 measured points.',
+  '5886|an astronaut at work beside Eagle, behind the landing strut|The first two prints in this bay, 5930 and 5931, share 41 measured points.',
   '5955|rocks on the floor of a small crater|Step down one print to 5848. That’s the ground around Eagle.',
   '5963|an astronaut near the solar wind experiment|A different experiment is just above it. Frame 5952 shows a laser reflector with Eagle in the distance.',
   '5458|a rock casting a dark shadow below a ridge|The rocks are close to the horizon in 5457, one print below.',
@@ -213,7 +213,7 @@ place(alarm,'fromLab','shadow','the passage back to Shadow',0,1.78,13.52,
   'The numbers along this passage follow the crew’s alarm call.',
   'Each brass mark is a second on the printed clock.')
 place(tapes,'returnPages','tapes','the enlarged transcript pages',12.16,2.55,13.472,
-  'These are air-to-ground transcript pages. Scan 316 carries the alarm exchange on printed page 314.',
+  'These are air-to-ground transcript pages. Scan 314, printed as page 312, carries the first alarm exchange.',
   'Two more of those pages appear on the reading stand in Shadow.')
 place(photo,'returnPrints','overlap','the surface photographs',-12.16,2.55,13.472,
   'Look for the boot print and the astronaut on the ladder. They’re separate exposures.',
@@ -225,6 +225,16 @@ place(photo,'photoEnd','overlap','the end wall beside Beyond the photograph',-19
   'That’s the end of the gallery. Beside it, the contact sheet lets you look up another photograph.',
   'The alarm timeline sits between the photograph study and the tape comparison at the other end.')
 export const landmarks=Object.freeze(records)
+
+// Names a visitor would use for something they can point at.
+export const aliases=Object.freeze({
+  portrait:'portrait',visor:'portrait','big photograph':'portrait','contact prints':'prints','two prints':'prints',
+  transcript:'papers','transcript stand':'papers','reading stand':'papers',pages:'papers',
+  screen:'screen','film screen':'screen',projector:'projector',
+  'tape deck':'deck',deck:'deck',receivers:'receiversEast',receiver:'receiversEast',
+  'red dial':'dial24','alarm monitor':'alarmMonitor',monitor:'alarmMonitor',
+  'tape directory':'directory',directory:'directory','big earth':'earthPrint','large earth':'earthPrint','earth print':'earthPrint'
+})
 
 // Disallow sightlines across the drum and through the folded gallery walls.
 // A radius touching the front of a dial is normal to its face. Between bay

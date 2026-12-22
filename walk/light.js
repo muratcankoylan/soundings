@@ -1,23 +1,56 @@
+// The companion's outline in the projector light. Eye position in metres and
+// how solid the shadow is, then the lift of one arm and a lean of the head.
+// Every material that samples lampVisibility shares these two values.
+export const company={companion:{value:[0,1.55,0,0]},companionPose:{value:[0,0]}}
 export const visibility=`
 // Shadow. World coordinates are in metres. The pupil at the end of
 // the barrel is 420 mm forward of the machine origin. A point between
 // the pupil and the visitor is still lit. Project onto a plane through
 // the visitor and use the remaining pupil radius for the penumbra.
-float lampVisibility(vec3 receiver) {
-  vec3 pupil=vec3(-4.35,1.36,-.27);
-  float distanceZ=pupil.z-receiver.z;
-  float at=pupil.z-cameraPosition.z;
-  if(at<=0. || at>=distanceZ)return 1.;
-  float f=at/distanceZ;
-  vec2 p=mix(pupil.xy,receiver.xy,f)-cameraPosition.xy;
-  if(abs(p.x)>.36||p.y>.19)return 1.;
+// Two people can stand in this light. The visitor's shadow comes from the
+// camera. The companion has no face or body in the room, only this outline.
+uniform vec4 companion;
+uniform vec2 companionPose;
+float outline(vec2 p){
   float head=length((p-vec2(0.,.008))*vec2(1.08,.88))-.113;
   vec2 shoulder=vec2(abs(p.x)-.143,max(p.y+.266,-.81-p.y));
   float coat=length(max(shoulder,vec2(0.)))-.091;
   float neck=length(vec2(p.x,max(0.,abs(p.y+.146)-.054)))-.077;
+  return min(head,min(coat,neck));
+}
+float limb(vec2 p,vec2 a,vec2 b,float r){
+  vec2 d=b-a;
+  return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r;
+}
+float friendly(vec2 p){
+  float head=length((p-vec2(companionPose.y,.01))*vec2(.96,.9))-.121;
+  vec2 shoulder=vec2(abs(p.x)-.108,max(p.y+.283,-.92-p.y));
+  float coat=length(max(shoulder,vec2(0.)))-.104;
+  float neck=length(vec2(p.x-.4*companionPose.y,max(0.,abs(p.y+.15)-.05)))-.069;
+  // One arm hangs at rest and rises to wave. It carries no lamp here.
+  float a=.21+companionPose.x;
+  vec2 joint=vec2(.183,-.288),elbow=joint+.262*vec2(sin(a),-cos(a));
+  float b=a+.34*companionPose.x;
+  float arm=min(limb(p,joint,elbow,.05),limb(p,elbow,elbow+.27*vec2(sin(b),-cos(b)),.041));
+  float other=limb(p,vec2(-.183,-.288),vec2(-.252,-.79),.047);
+  return min(min(head,neck),min(coat,min(arm,other)));
+}
+float lampShade(vec3 receiver,vec3 person,bool visitor){
+  vec3 pupil=vec3(-4.35,1.36,-.27);
+  float distanceZ=pupil.z-receiver.z;
+  float at=pupil.z-person.z;
+  if(at<=0. || at>=distanceZ)return 1.;
+  float f=at/distanceZ;
+  vec2 p=mix(pupil.xy,receiver.xy,f)-person.xy;
+  if(abs(p.x)>(visitor ? .36 : .82)||p.y>(visitor ? .19 : .46))return 1.;
   float penumbra=.004+.031*(1.-f);
-  float openRay=smoothstep(-penumbra,penumbra,min(head,min(coat,neck)));
+  float openRay=smoothstep(-penumbra,penumbra,visitor?outline(p):friendly(p));
   return 1.-(1.-openRay)*smoothstep(.0,.09,at)*smoothstep(.0,.076,distanceZ-at);
+}
+float lampVisibility(vec3 receiver) {
+  float light=lampShade(receiver,cameraPosition,true);
+  if(companion.w>0.)light*=mix(1.,lampShade(receiver,companion.xyz,false),companion.w);
+  return light;
 }
 `
 
