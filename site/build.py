@@ -112,7 +112,7 @@ def files():
     result['paper/index.html'] = paper.replace('<!-- wall-map -->', wall_map(report)).encode()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
-                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg',
+                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
                  'docs/frames.jpg', 'docs/alignment.jpg', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'

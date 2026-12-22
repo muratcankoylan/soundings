@@ -39,16 +39,35 @@ export function history(storage,key){
   return {save,state,has:id=>ids.has(identity(id)),note,phrases,recent}
 }
 
+// A pause of up to twelve seconds still belongs to the same conversation.
+const reach=12,turns=4
+
 export function itinerary(script,memory,desks,seed){
   const {state}=memory
   if(state.cursor<0||state.cursor>script.length)state.cursor=0
-  let survey=null,previous=-Infinity
+  let survey=null,previous=-Infinity,thread=null
   const failed=new Set()
   function load(data){
     if(!data.minutes?.length||data.minutes.reduce((n,[,r])=>n+r.length,0)!==data.count)throw Error('Invalid listening index')
     survey=data.minutes
     if(state.minute<0||state.minute>=survey.length)state.minute=0
   }
+  // The next unheard voice on the same desk, if somebody is still talking.
+  function following(minute,desk,end){
+    let best=null
+    for(const k of [minute,minute+1]){
+      if(!survey[k])continue
+      const [t,rows]=survey[k]
+      for(const [other,ms,len,phrase] of rows){
+        const start=(t*1000+ms)/1000
+        if(other!==desk||start<end||start>end+reach||best&&start>=best.start||memory.phrases.has(phrase)||failed.has(phrase))continue
+        best={channel:desks[desk],start,duration:len/1000,phrase,minute:k,wait:start-end}
+      }
+    }
+    return best
+  }
+  // A question without its answer teaches nothing. Stay for a short exchange.
+  const reply=()=>thread&&thread.turns<turns?following(thread.minute,thread.desk,thread.end):null
   function choose(minute,low,high){
     const [t,rows]=survey[minute]
     if(t+60<=low||t>=high)return null
@@ -61,7 +80,7 @@ export function itinerary(script,memory,desks,seed){
       if(distance<8)continue
       // Rotate desks and favour a complete sentence over an isolated syllable.
       const mix=(Math.imul(phrase+seed,2654435761)>>>0)/4294967296
-      const score=mix+Math.min(1,len/3500)-(memory.recent.includes(code)?3:0)
+      const score=mix+Math.min(1,len/3500)+(following(minute,desk,start+len/1000)?.8:0)-(memory.recent.includes(code)?3:0)
       if(score>best){
         best=score
         result={channel,start,duration:len/1000,phrase,minute}
@@ -69,20 +88,24 @@ export function itinerary(script,memory,desks,seed){
     }
     return result
   }
+  function chapter({start:t,channel}){
+    const phase=t<600?'Launch':t<369960?'Approach and descent':t<392760?'After landing':
+      t<404220?'The moonwalk':t<438060?'Back inside Eagle':t<702600?'Before lunar ascent':'Recovery'
+    return {chapter:'Open archive',line:phase+' · '+channel.slice(7)}
+  }
   function next(){
     while(state.cursor<script.length&&memory.has(script[state.cursor].id))state.cursor++
     const i=state.cursor,r=script[i]
     if(r)return {...r,index:i}
     if(!survey)return null
+    const answer=reply()
+    if(answer)return {...answer,...chapter(answer)}
     // Visit each indexed minute before coming back for a different exchange.
     for(let offset=0;offset<survey.length;offset++){
       const k=(state.minute+offset)%survey.length
       const other=choose(k,-Infinity,Infinity)
       if(other){
-        const t=other.start
-        const phase=t<600?'Launch':t<369960?'Approach and descent':t<392760?'After landing':
-          t<404220?'The moonwalk':t<438060?'Back inside Eagle':t<702600?'Before lunar ascent':'Recovery'
-        return {...other,chapter:'Open archive',line:phase+' · '+other.channel.slice(7)}
+        return {...other,...chapter(other)}
       }
     }
     return null
@@ -94,8 +117,10 @@ export function itinerary(script,memory,desks,seed){
       memory.note(r.id)
       if(r.phrase!=null)memory.phrases.add(r.phrase)
       previous=r.start
+      thread=r.index==null?{desk:desks.indexOf(r.channel),minute:r.minute,end:r.start+r.duration,
+        turns:r.wait==null?1:(thread?.turns??0)+1}:null
       memory.save()
     }else if(r.phrase!=null)failed.add(r.phrase)
   }
-  return {next,commit,load}
+  return {next,commit,load,reply,leave(){thread=null}}
 }
