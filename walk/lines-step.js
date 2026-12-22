@@ -82,6 +82,9 @@ export default {
     'step.both':{text:'The page and the tape don’t agree. I can’t tell you which one is right.',sure:false,source:page+'. HR1.03'},
     'step.broken':{text:'That tape won’t start. Let’s try again in a moment.',source:'host'},
     'step.again':{text:'Still the same three seconds in here.',source:copies},
+    // For somebody who has been out on the Moon, see lines-outside.js
+    'step.there':{text:'This was said at the foot of the ladder, a few steps from where you came out.',source:'Air-to-ground transcript, printed page 377, 109:23:38, “I’m at the foot of the ladder”. The camera of AS11-40-5903, walk/moon/poses.js'},
+    'step.there.hour':{text:'Out there you turned the clock to this. In here you can walk around it.',source:'The hours the visitor turned to outside. '+minute},
     'step.hint.near':{text:'Go right up to a dial. Then step sideways and listen to the next one.',source:'host'},
     'step.hint.walk':{text:'Just walk with me. Every second leaves a light on the floor.',source:'host'},
 

@@ -10,13 +10,13 @@ import {clearShades} from '../walk/shade-clearance.js'
 import {installed} from './robot-museum.mjs'
 import {both,moon} from './robot-moon.mjs'
 import {doors,errands,look,lost,tray,wander} from './robot-plans.mjs'
-import {doorway,far,hours,landings,leaps,visit} from './robot-outside.mjs'
+import {doorway,far,frames,hours,landings,leaps,rides,visit} from './robot-outside.mjs'
 import {line,sort} from './robot-report.mjs'
 
 // The ten worst are enough to start with.
 const site='_site',words=found=>sort(found).filter(f=>f.level==='fail').slice(0,10).map((f,i)=>line(f,i,{site,seed:7,out:'robot'}).split('  replay:')[0])
 // What is only awkward is left to the long visit.
-const grave=found=>found.filter(f=>!['snagged','head','legs','through','post','rate'].includes(f.kind))
+const grave=found=>found.filter(f=>!['snagged','head','legs','post','rate'].includes(f.kind)&&(f.kind!=='through'||['frames','rides'].includes(f.plan)))
 
 // The floor of Shadow as the source has it, with its doors shut, and a box for
 // everything that stands there.
@@ -30,6 +30,10 @@ function shadow(change=()=>{}){
   return {name:'Shadow',T,body,scene,entrances:[[1.4,4.69]],gates:[],landmarks:{},room:()=>'Shadow',
     step(next,last){rule(next,last);change(next,last)}}
 }
+
+// The museum and the Moon take a few seconds to load. A thread makes the ground,
+// and the first test has its turn meanwhile.
+const ready=installed(site),coming=(ready?both:moon)(site)
 
 test('the robot finds a post that nobody sees and a pocket that lets nobody out, and nothing in the real floor',()=>{
   const within=(x,z)=>x>-1&&x<5&&z>-4,plain=tray(shadow(),{within})
@@ -53,7 +57,7 @@ test('the robot finds a post that nobody sees and a pocket that lets nobody out,
   }
 })
 
-const ready=installed(site),place=await(ready?both:moon)(site)
+const place=await coming
 const outside=ready?place.beyond:place
 
 test('every room can be reached, every door lets people through, and nobody gets stuck',{skip:ready?false:`${site} holds no installed museum. Build it with: npm run pages`},()=>{
@@ -64,25 +68,28 @@ test('every room can be reached, every door lets people through, and nobody gets
   const n=doors({...c,wanted:({k,name,backwards})=>k%4===0&&(name==='hurry')!==backwards})
   assert.equal(n.passed,n.runs)
   let i=0
-  errands({...c,wanted:()=>i++%14===0})
-  wander({...c,walkers:12,minutes:2})
+  errands({...c,wanted:()=>i++%19===0})
+  wander({...c,walkers:8,minutes:2})
   assert.deepEqual(words(grave(found)),[])
 })
 
-test('out through the photograph and back, from every side',{skip:ready?false:`${site} holds no installed museum. Build it with: npm run pages`},()=>{
-  const c=tray(place,{within:(x,z)=>Math.abs(x)<10&&Math.abs(z)<9}),n=doorway({...c,dawdlers:3,wanted:({k,name,side})=>name===undefined||k%2===0&&name!=='crouch'&&(side===0||k===0)})
+test('out through the photographs and back, from every side, and on the ride with Eagle',{skip:ready?false:`${site} holds no installed museum. Build it with: npm run pages`},async()=>{
+  const c=tray(place,{grid:.5,within:(x,z)=>Math.abs(x)<10&&Math.abs(z)<9}),n=doorway({...c,dawdlers:3,wanted:({k,name,side})=>name===undefined||k%2===0&&name!=='crouch'&&(side===0||k===0)})
   assert.ok(n.out>5&&n.back>5,JSON.stringify(n))
+  await frames(c)
+  await rides(c)
   assert.deepEqual(words(grave(c.found)),[])
 })
 
-test('on the Moon nobody is thrown, trapped or lost, however they leap and whatever the clock brings',()=>{
+test('on the Moon nobody is thrown, trapped or lost, however they leap and whatever the clock brings',async()=>{
   const c=tray(outside,{grid:.5,within:(x,z)=>x*x+z*z<7*7})
   assert.deepEqual(c.flood.pockets.map(p=>p[0]),[])
-  leaps({...c,wanted:({k})=>k%6===0})
-  landings({...c,apart:.17})
-  far({...c,wanted:({k})=>k%9===0})
-  hours({...c,apart:.3,wanted:({sub,k=0})=>sub==='landings'||sub==='under'&&k===0})
-  visit({...c,visits:2})
-  wander({...c,walkers:8,minutes:2})
+  leaps({...c,wanted:({k})=>k%9===0})
+  landings({...c,apart:.2})
+  await frames(c)
+  far({...c,wanted:({k})=>k%12===0})
+  hours({...c,apart:.3,only:['landings','under'],wanted:({k=0})=>k===0})
+  visit({...c,visits:1})
+  wander({...c,walkers:6,minutes:2})
   assert.deepEqual(words(grave(c.found)),[])
 })

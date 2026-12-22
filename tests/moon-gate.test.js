@@ -64,3 +64,9 @@ test('from outside, nothing between the visitor and the sheet is drawn',()=>{
   assert.ok(ndc(v,[4,1.6,-6.31])[2]<-1);assert.ok(Math.abs(ndc(v,[4,1.6,-6.3])[2]+1)<1e-9);let last=-1
   for(const z of [-6.2,-5,-2,3,7])for(const x of [3,5]){const q=ndc(v,[x,2,z]);assert.ok(q[2]>-1&&q[2]<1,z+' '+q);if(x===3){assert.ok(q[2]>last);last=q[2]}}
 })
+test('the way back is a picture on an easel from afar, and as large as the print for whoever could touch it',async()=>{
+  const {grown}=await import('../walk/moon/pane.js')
+  for(const near of [0,.5,1.3])assert.equal(grown(near),1)
+  assert.ok(grown(4.5)<.46&&grown(60)>.44)
+  for(let d=0;d<8;d+=.1)assert.ok(grown(d+.1)<=grown(d))
+})

@@ -82,7 +82,7 @@ export function wish(v,pace){
 // 'ways' keeps where the first few visitors went, a point for each second.
 export function watch(v,place,{flood,pace,things,tell,seen=new Map(),ways}){
   const walk=feet(place),span=place.window??1,top=Math.max(...Object.values(pace))*1.35+.3
-  let last=v.body.pose(),second=0,clock=0,asked=0,path=0,n=0,quiet=0,fast=0,flying=0,wrong=0,held=0,why=null
+  let last=v.body.pose(),second=0,clock=0,asked=0,path=0,n=0,quiet=0,fast=0,flying=0,wrong=0,held=0,why=null,late=null
   let start=last,before=null,cell=''
   const way=ways&&ways.length<36?[[last.x,last.z]]:null
   if(way)ways.push(way)
@@ -126,7 +126,7 @@ export function watch(v,place,{flood,pace,things,tell,seen=new Map(),ways}){
     }
     return seen.get(key)
   }
-  const rest=p=>{clock=asked=path=n=0;start=p}
+  const rest=p=>{clock=asked=path=n=0;late=null;start=p}
   return {state,report,
     get second(){return second},
     // 'want' is what the keys asked for during this step.
@@ -162,14 +162,17 @@ export function watch(v,place,{flood,pace,things,tell,seen=new Map(),ways}){
       if(place.busy?.()||!want[0]&&!want[1]){rest(p);before=null;held=0;return}
       line[n*2]=want[0]*dt;line[n*2+1]=want[1]*dt
       n=Math.min(n+1,line.length/2-1);clock+=dt;asked+=should;path+=moved
+      if(clock>=span*.75)late??={path,asked}
       if(clock<span)return
       let slow=null
       if(path<LIMITS.crawl*asked){
-        // Held up, although the floor lets the same wishes through, and would
-        // also let one go on from here.
+        // Held up, although the floor lets the same wishes through, and would also
+        // let one go on from here. Whoever has got going again by now was only led
+        // round something.
         const back=place.keep?.(),[floor]=glide(start,line.subarray(0,n*2)),[,on]=glide(p,Array.from({length:20},(q,i)=>want[i&1]*.05))
         back?.()
-        if(Math.min(floor/asked,on*2/Math.hypot(...want))>.35&&path<LIMITS.crawl*floor)slow=floor
+        if(Math.min(floor/asked,on*2/Math.hypot(...want))>.35&&path<LIMITS.crawl*floor
+          &&(path-late.path)*asked<LIMITS.crawl*1.5*floor*(asked-late.asked))slow=floor
       }
       // On the Moon it takes some seconds to slide round a pole that one has met
       // head-on. That is weight, and only what lasts longer is a snag.

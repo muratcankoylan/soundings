@@ -5,10 +5,12 @@ import {doors} from '../walk/guide-doors.js'
 import {decisionRequest,chooseControl} from './decisions.js'
 import {trail} from './companion.js'
 import {added,echoes,goodbye,memories,phrase,remembered,spoken as spokenReply,winding} from './friend.js'
+import {away,homeRules,moonAction,moonNote,moonRequest,moonRules,moonView} from './outside.js'
 import {randomUUID} from 'node:crypto'
 import {guideVoices,controls,intent,isIntent,candidates,replies,rooms,sights,subjects,series,isSearch,sides,observations,isFrame,acceptsViewChange,isPrintRequest,listening,routeKey} from '../walk/guide-intent.js'
 import {landmarks} from '../walk/guide-map.js'
 import {cues,question as asks,reviewed} from '../walk/friend-voice.js'
+import {greeting,isOutside} from '../walk/guide-outside.js'
 
 // Restrict model suggestions to concepts in the mounted catalogue. The
 // browser checks that a *single print* supports the whole query.
@@ -44,19 +46,20 @@ export const session={
     'Your voice has a time limit and the walk does not. You will be told when to say goodbye. Say it once, short and warm.',
     'Delegation policy:',
     'Delegate each museum request once, including corrections and short acceptances. Pass the whole thought together. Delegate walks, directions, taking over steering, pausing or continuing a walk, labels, looking around, finding or dismissing photos, film, listing or playing recordings, radio on or off, and explicitly ending the voice visit. Answer ordinary history and reactions yourself. A mention, hypothetical or thank you alone asks for no action.',
-    '“I’ll steer” or “just point the way” asks you to switch off automatic walking. “You drive” asks you to take over. Delegate these switches even while standing still. A question about where a door is leaves steering alone.',
+    'To go outside or to the Moon is a walk too. “I’ll steer” or “just point the way” asks you to switch off automatic walking. “You drive” asks you to take over. Delegate these switches even while standing still. A question about where a door is leaves steering alone.',
     'Wait for the museum to confirm movement, arrival, visible prints or playback before describing it. Silent updates need no reply. On arrival offer one specific thing worth noticing unless you already covered it. Avoid progress announcements.'
   ].join('\n')
 }
 // This message contains only validated catalogue identifiers and our room descriptions.
-const floorPlan='Shadow connects The Photographs (search, compare and float prints), The Descent (Mission Control), The First Step (52 clocks) and Investigations. Entering Investigations, The missing voice is left, Twenty-three seconds straight ahead and Beyond the photograph right. A request to see the first steps calls for photographs. Six recordings play anywhere, the alarm request, Houston’s reply, the Earth call, its possible relay, the words at the first step and a line from Columbia.'
+const floorPlan='Shadow connects The Photographs (search, compare and float prints), The Descent (Mission Control), The First Step (52 clocks) and Investigations. Entering Investigations, The missing voice is left, Twenty-three seconds straight ahead and Beyond the photograph right. The large photograph 5903 in Shadow opens, and visitors walk through it onto a rebuilt Tranquility Base. You stay in the museum. A request to see the first steps calls for photographs. Six recordings play anywhere, the alarm request, Houston’s reply, the Earth call, its possible relay, the words at the first step and a line from Columbia.'
 export function sessionFor(context,voice=guideVoices[0],walk=null){
   const alone=walk?'':'They walk alone. There is no lamp beside them and there are no second footsteps.'
-  const text=['Opening view. Read silently.',sceneNote(context),floorPlan,memories(walk),alone].filter(Boolean).join(' ')
+  const text=['Opening view. Read silently.',sceneNote(context),away(context)?moonRules:floorPlan,memories(walk),alone].filter(Boolean).join(' ')
   return {...session,audio:{output:{voice}},input:[{role:'developer',content:[{type:'input_text',text}]}]}
 }
 
 export function view(raw){
+  if(away(raw))return moonView(raw)
   if(!raw||!Object.values(rooms).concat('Investigations').includes(raw.room))return null
   const frames=raw.frames
   if(!Array.isArray(frames)||frames.length>3||!frames.every(isFrame))return null
@@ -122,6 +125,7 @@ export function view(raw){
 }
 
 function sceneNote(ctx,facts=roomGuide(ctx)){
+  if(away(ctx))return [moonNote(ctx),facts].filter(Boolean).join(' ')
   const parts=[ctx.moving?'Still moving through '+ctx.room+'. Wait for the stop before an arrival comment.':'In '+ctx.room+'.']
   if(ctx.mode==='point')parts.push(ctx.reduced?'Reduced motion. The visitor follows an arrow.':'Directions only. The visitor can switch on Auto-walk.')
   else if(ctx.mode==='walk')parts.push('Auto-walk enabled.')
@@ -159,13 +163,28 @@ function sceneNote(ctx,facts=roomGuide(ctx)){
   return parts.filter(Boolean).join(' ')
 }
 
+// One question to Astra. Its answer is an object of the requested shape, or null.
+async function consult(client,request,allowed,signal,usage,record){
+  record?.('request',{model:request.model,input:JSON.parse(request.input),allowed,instructions:request.instructions})
+  const response=await client.responses.create(request,{signal,maxRetries:0,timeout:4500})
+  usage(response)
+  record?.('response',{status:response.status,output:response.output_text,inputTokens:response.usage?.input_tokens,
+    outputTokens:response.usage?.output_tokens})
+  if(response.status!=='completed')return null
+  try{return JSON.parse(response.output_text)}catch{return null}
+}
+
 // Only catalogue addresses come from the transcript. Free-form speech never
 // selects a destination in code. Astra can leave the scene entirely alone.
 export async function interpret(client,text,context,signal,usage,recent=[],visit={},reply=()=>{},record){
   const question=text.slice(0,320)
+  if(away(context)){
+    const request=moonRequest(question,context,recent,visit.result?.evidence)
+    return moonAction(await consult(client,request,request.text.format.schema.properties.action.enum,signal,usage,record),context,reply)
+  }
   const allowed=new Set([...candidates(context),...controls,...listening,...sights.map(id=>'see_'+id),'seek_collins','conversation','suggest','search','team','stay','stop','show_related','request','reply','earth','echo','play',
     ...[...subjects,'crew','controllers','houston','first_steps'].map(subject=>'show_'+subject),
-    ...Object.keys(rooms).map(id=>'go_'+id),'another','back','there','turn_there','next_stop','follow_story',
+    ...Object.keys(rooms).map(id=>'go_'+id),'go_outside','another','back','there','turn_there','next_stop','follow_story',
     ...sides.flatMap(side=>['visit_'+side,'turn_'+side])])
   if(context.paused)allowed.add('resume_walk')
   if(context.sight||context.frames.length)for(const key of ['mount','links','origin','image_peer','title_peer',
@@ -195,7 +214,7 @@ export async function interpret(client,text,context,signal,usage,recent=[],visit
       'Use the shortest query that captures the visible subject. Choose only from these catalogue terms: '+vocabulary.join(', '),
       museumGuide,
       'pause_walk keeps the route for resume_walk. stop cancels motion. walk_on gives steering to the guide, walk_off lets the visitor steer. dismiss_prints clears floating photos. end_visit disconnects voice only on an explicit final request to end this visit or disconnect. Never infer that from thanks, a pause, an audio request or a change of mind.',
-      'For a room or its entrance use go_* (visit_52_dials_room for the clock room). Asking for a different room means another. Route to Investigations via go_alarm. way_* only gives directions. For a recording menu use recordings. For a request to hear radio now choose hear_* in place, even while walking. Choose hear_request for a generic clip, hear_reply for Houston’s response. Only use request, reply, earth or echo if they want to travel to the exhibit as well. Use play only for film. A question about audio alone does not authorize playback.',
+      'For a room or its entrance use go_* (visit_52_dials_room for the clock room). Asking for a different room means another. go_outside leads to the photograph that opens, for anyone who wants to go outside or walk on the Moon themselves. Route to Investigations via go_alarm. way_* only gives directions. For a recording menu use recordings. For a request to hear radio now choose hear_* in place, even while walking. Choose hear_request for a generic clip, hear_reply for Houston’s response. Only use request, reply, earth or echo if they want to travel to the exhibit as well. Use play only for film. A question about audio alone does not authorize playback.',
       'see_* walks to one named exhibit, such as see_portrait for the visor. walked recalls what the two of them have done on this walk. own_shadow is about the visitor’s shadow in the projector beam. seek_collins looks for Michael Collins and never points at a face.',
       'look_left/right/ahead/behind describe a side. survey describes this room, layout the building. inspect means what I am looking at, more continues a detail. left/right select floating prints. Only supply frame for detail about a particular floating print. Otherwise null. scan labels surfaces. marks reads labels. passed and progress recall the previous print and route. links draws connections, show_related retrieves similar prints. image_peer and title_peer visit visual and caption matches. explain_match explains ranks. Never invent a frame.'
     ].join('\n'),
@@ -207,14 +226,7 @@ export async function interpret(client,text,context,signal,usage,recent=[],visit
       required:['action','frame','query','reply'],additionalProperties:false
     }}}
   }
-  record?.('request',{model:request.model,input:JSON.parse(request.input),allowed:[...allowed],instructions:request.instructions})
-  const response=await client.responses.create(request,{signal,maxRetries:0,timeout:4500})
-  usage(response)
-  record?.('response',{status:response.status,output:response.output_text,inputTokens:response.usage?.input_tokens,
-    outputTokens:response.usage?.output_tokens})
-  if(response.status!=='completed')return null
-  let plan
-  try{plan=JSON.parse(response.output_text)}catch{return null}
+  const plan=await consult(client,request,[...allowed],signal,usage,record)
   if(!plan||Object.keys(plan).length!==4||!allowed.has(plan.action))return null
   if(['conversation','suggest','clarify'].includes(plan.action)&&!plan.reply?.trim?.())return null
   if(plan.reply!==null){
@@ -250,7 +262,10 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
   // question as an id, and the walk as a short list of ids.
   let walk=null,hearing=null,settled=null,lastInput=-1e9,lastOutput=-1e9
   let credit=3,creditAt=Date.now(),moments=0,checks=0,parting=null,partTimer
-  const voiced=new Set()
+  let lastSpokenAt=-1e9,trips=0
+  // 'explained' holds what was said about things outside. A visitor's eyes come
+  // back to the same thing many times, and once is enough for the voice.
+  const voiced=new Set(),explained=new Set()
   function append(content,id=null,speak=false){
     if(active)tell({type:speak?'session.commentary.append':'session.thinking.append',
       event_id:randomUUID(),content,delegation_id:id})
@@ -264,18 +279,21 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     remember()
     span=[];answered=false
   }
+  // Somebody or something else has the word, or had it a moment ago.
+  const taken=pause=>!!(context.tape||pending||hearing||span.length||job&&!job.ready&&!job.deferred)||
+    Date.now()-lastInput<pause[0]||Date.now()-lastOutput<pause[1]
   // Speaking first is a privilege of a quiet room. The line belongs to this
   // second. If anyone or anything else has the floor it is dropped, not kept.
   function moment(id){
     const line=reviewed(id),now=Date.now()
     if(!active||!context||!line)return
     credit=Math.min(3,credit+(now-creditAt)/6000);creditAt=now
-    const taken=parting||context.tape||span.length||pending||hearing||job&&!job.ready&&!job.deferred||
-      now-lastInput<700||now-lastOutput<900||credit<1||moments>=40
-    trace(taken?'moment_dropped':'moment')
-    log?.('friend.moment',{id,said:!taken})
+    // On the Moon there is no lamp and no line of the museum, only the radio.
+    const lost=parting||away(context)||taken([700,900])||credit<1||moments>=40
+    trace(lost?'moment_dropped':'moment')
+    log?.('friend.moment',{id,said:!lost})
     // The page writes it instead.
-    if(taken){send({type:'unsaid',id});return}
+    if(lost){send({type:'unsaid',id});return}
     credit--;moments++;voiced.add(id)
     lastSpoken=line.text
     append(phrase(line,{asks:context.asking===id}),null,true)
@@ -288,12 +306,29 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
   }
   // A typed request stays in the page. The voice hears which action it became.
   function did(action){
-    if(active&&isIntent(action))append('They typed a request, and the museum took it as '+action.replace(/_/g,' ')+'. No reply needed.')
+    // The name of a search would hold the word they typed.
+    if(!active||isSearch(action)||!isIntent(action)&&!(away(context)&&isOutside(action)))return
+    append('They typed a request, and the museum took it as '+action.replace(/_/g,' ')+'. No reply needed.')
   }
+  const instruct=content=>tell({type:'session.instructions.append',event_id:randomUUID(),content,delegation_id:null})
   function windDown(){
     if(!active||!context||parting)return
     parting='soon';offer=null
-    tell({type:'session.instructions.append',event_id:randomUUID(),content:winding,delegation_id:null})
+    instruct(winding)
+  }
+  // Through the photograph, out or home. What was offered or begun on one side
+  // means nothing on the other. The friend says one sentence, if nobody speaks.
+  // At home a companion has a line of its own for that, and asks for it.
+  function crossed(){
+    const out=away(context)
+    offer=background=result=discovery=null
+    trace(out?'outside':'home')
+    log?.('friend.crossing',{out})
+    instruct(out?moonRules:homeRules)
+    publish()
+    if(parting||!out&&walk||taken([700,900]))return
+    lastSpoken=out?trips++?greeting.again:greeting.out(1.29):greeting.home()
+    append(phrase({text:lastSpoken,source:'page'}),null,true)
   }
   // One goodbye. It lets a recording, a sentence or an answer finish first and
   // gives up when there is no time left to say it.
@@ -301,14 +336,14 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     clearTimeout(partTimer)
     const now=Date.now()
     if(!active||!context||parting==='said'||now>until)return
-    if(context.tape||context.sounding||pending||hearing||span.length||job&&!job.ready&&!job.deferred||now-lastInput<1200||now-lastOutput<1200){
+    if(context.sounding||taken([1200,1200])){
       partTimer=setTimeout(()=>farewell(until),1000)
       return
     }
     parting='said'
     trace('goodbye')
     log?.('friend.goodbye',{})
-    append(goodbye(walk),null,true)
+    append(goodbye(walk,away(context)),null,true)
     send({type:'goodbye'})
   }
   function propose(action,id,expected,preview=false){
@@ -317,7 +352,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     // A read can run alongside it. A replacement destination supersedes it.
     if(!observations.includes(action)&&!listening.includes(action)&&!replies.includes(action)&&!['again','walk_on','walk_off'].includes(action))background=null
     issued={id,seq:++turn,action,spoken:false,preview,expected}
-    trace(action==='resume_walk'?'resume':action.startsWith('go_')||action.startsWith('locate_')?'navigate':
+    trace(away(context)?'by_radio':action==='resume_walk'?'resume':action.startsWith('go_')||action.startsWith('locate_')?'navigate':
       isPrintRequest(action)?'retrieve':
       action==='clarify'?'clarify':'other')
     const key=routeKey(action,context)
@@ -356,7 +391,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
       trace(action??'unavailable')
       if(action==='suggest')nextIdea(task.lead)
       if(!answered){
-        append(task.reply||'I can’t check the museum right now.',id,true)
+        append(task.reply||(away(context)?'I didn’t catch that. Ask me about something you see, an hour, or the way home.':'I can’t check the museum right now.'),id,true)
       }
       return
     }
@@ -441,7 +476,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     const {id,text,revision}=task
     // Let Live handle conversation on its own. Keep speculative reads for
     // the photo aisle, where a preview can appear before a late delegation.
-    if(!id&&(speculative>=8||canDecide&&context.room!==rooms.photographs)){
+    if(!id&&(away(context)||speculative>=8||canDecide&&context.room!==rooms.photographs)){
       // Live sometimes answers “I'll steer, just point the way” with a
       // description of the doors. Only surrender control without delegation.
       // An open question gets the same check. Its yes or no needs no delegation,
@@ -532,7 +567,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
       }
     }else{
       trace('limit')
-      task.reply='This visit has reached its action allowance. We can still talk. The typed controls and Radio menu still work.'
+      task.reply='This visit has reached its action allowance. We can still talk. '+(away(context)?'Typing still works.':'The typed controls and Radio menu still work.')
     }
     task.ready=true
     resolve(task)
@@ -655,8 +690,9 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     const sight=context.sight
     const progress=sight?.tracking&&sight.distance!==null?' About '+sight.distance+' m remaining at this update.':''
     const facts=context.moving?null:roomGuide(context)
-    append(note+progress+(facts&&facts!==lastFacts?' '+facts:''))
-    if(!context.moving)lastFacts=facts
+    append(note+progress+(facts&&facts!==lastFacts&&!explained.has(facts)?' '+facts:''))
+    if(away(context)){if(facts)explained.add(facts)}
+    else if(!context.moving)lastFacts=facts
   }
   function observe(next,opening=false){
     if(!active)return
@@ -670,13 +706,16 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
       const refocused=side==='ahead'&&context?.sight?.frame!==next.sight?.frame
       if(changedRoom||turned||refocused)issued.stale=true
     }
-    const immediate=changedRoom||!context?.sight||!next.sight
+    // Eyes wander over the Moon as they do over the prints. Only a tape cannot wait.
+    const immediate=changedRoom||(away(next)?context.tape!==next.tape:!context?.sight||!next.sight)
+    const through=!!context&&away(context)!==away(next)
     context=next
     if(opening){
       lastNote=sceneNote(next,'')
       lastFacts=roomGuide(next)
       return
     }
+    if(through)return crossed()
     if(immediate)return publish()
     // Keep the current pose for tool calls, coalesce quick glances for Live.
     if(!noteTimer&&sceneNote(next,'')!==lastNote)noteTimer=setTimeout(()=>{
@@ -733,16 +772,19 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
     }
     const quiet=['started','cancelled','moving'].includes(state)||issued.action==='stop'||
       (issued.action==='team'&&state==='arrived')
-    const fresh=message!==lastSpoken||['again','heard'].includes(issued.action)
+    // On the Moon the same question can come twice, because the first answer was
+    // still under way. A question that comes later wants its answer again.
+    const fresh=message!==lastSpoken||['again','heard','repeat'].includes(issued.action)||away(context)&&Date.now()-lastSpokenAt>6000
     if(!issued.id&&(observations.includes(issued.action)||replies.includes(issued.action)||issued.preview||['walk_off','pause_walk'].includes(issued.action))){
       issued.note='Answer from this observation. '+message
       append('For context only. '+message)
       return
     }
     const speak=!quiet&&!issued.spoken&&fresh&&!(answered&&observations.includes(issued.action))
-    if(speak){lastSpoken=message;issued.spoken=true}
+    if(speak){lastSpoken=message;lastSpokenAt=Date.now();issued.spoken=true}
     if(speak&&state==='arrived')lastFacts=roomGuide(context)
-    const hint=speak?(state==='arrived'?'We have arrived. Offer one concrete detail to notice here. '+roomGuide(context)+' ':
+    const hint=speak?(away(context)||issued.action==='go_outside'?'Say this now, close to these words, and add nothing. ':
+      state==='arrived'?'We have arrived. Offer one concrete detail to notice here. '+roomGuide(context)+' ':
       state==='pointing'?'Give the direction. The visitor is controlling movement. ':
       state==='ended'?'The recording just finished. Relate one detail to their question without repeating the tape. ':
       'Answer them from this, in one or two short sentences. '):quiet?'Silent progress. ':'Already covered. Stay silent.'

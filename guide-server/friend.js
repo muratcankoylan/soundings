@@ -44,7 +44,8 @@ export const remembered=walk=>walk?{rooms:walk.rooms.map(key=>rooms[key]),stoodA
   heard:walk.heard.map(key=>cues[key]),...(walk.longest?{longest:landmarks[walk.longest].name}:{})}:undefined
 
 export const winding='Your voice has less than a minute left. Start no new subject, walk or offer. Answer briefly if they speak. Say nothing about the time until you are asked to say goodbye.'
-export function goodbye(walk){
+export function goodbye(walk,out=false){
+  if(out)return 'Say goodbye now, once, over the radio. One or two short sentences. Tell them your voice stops soon, that they can stay out there as long as they like, and that you still answer when they type. No question and no new subject.'
   const {longest,behind}=walk??{}
   return ['Say goodbye now, once'+(walk?', as the friend who walked with them':'')+'. One or two short sentences.',
     // Without a walk there is no lamp beside them either.

@@ -1,18 +1,50 @@
 // What boots cannot walk through. Each obstacle is a post {x,z,r} or a rail
 // {from:[x,z],to:[x,z],r}. One with a 'top' can be cleared by leaping over it.
 export const GIRTH=.24 // half the width of a visitor in a suit
+// Somebody can stand inside one all the same: they came down on it from a leap, or
+// the clock was turned and it was set down on them. They may leave whichever way they
+// like. If they stand still they slide off, by this much in a step of the gait, which
+// is about a metre a second.
+const SLIDE=.008,TOUCH=.01
+
 export function blocker(list,height){
-  // The nearest free place to (x,z) for boots that were at last=[x,z,y].
-  return function block(x,z,last){
+  let mx=0,mz=0
+  // Distance from the middle of a post or a rail. Leaves the middle in mx and mz.
+  function reach(s,x,z){
+    mx=s.x;mz=s.z
+    if(s.from){
+      const [ax,az]=s.from,ux=s.to[0]-ax,uz=s.to[1]-az,l=ux*ux+uz*uz
+      const k=l?Math.max(0,Math.min(1,((x-ax)*ux+(z-az)*uz)/l)):0
+      mx=ax+ux*k;mz=az+uz*k
+    }
+    return Math.hypot(x-mx,z-mz)
+  }
+  const over=(s,x,z,last)=>s.top!==undefined&&last[2]-height(x,z)>=s.top
+  function free(x,z,last,slide){
+    // Whoever is on something low may walk off it whichever way they like. Between
+    // three things that stand close together, no way leads away from all of them.
+    const all=list(last[0],last[1]).filter(s=>slide||s.top===undefined||reach(s,last[0],last[1])>=s.r+GIRTH-.03)
     // Twice, because leaving one obstacle can lead into its neighbour.
-    for(let round=0;round<2;round++)for(const s of list()){
-      const a=s.from??[s.x,s.z],b=s.to??a,ux=b[0]-a[0],uz=b[1]-a[1],l=ux*ux+uz*uz
-      const k=l?Math.max(0,Math.min(1,((x-a[0])*ux+(z-a[1])*uz)/l)):0
-      const dx=x-a[0]-ux*k,dz=z-a[1]-uz*k,d=Math.hypot(dx,dz),r=s.r+GIRTH
-      if(d>=r||s.top!==undefined&&last[2]-height(x,z)>=s.top)continue
-      if(d<1e-6)return [last[0],last[1]]
-      x=a[0]+ux*k+dx/d*r;z=a[1]+uz*k+dz/d*r
+    for(let round=0;round<2;round++)for(const s of all){
+      const full=s.r+GIRTH
+      if(reach(s,x,z)>=full||over(s,x,z,last))continue
+      const least=Math.min(full,reach(s,last[0],last[1])+slide),d=reach(s,x,z)
+      if(d>=least)continue
+      let dx=x-mx,dz=z-mz,l=d
+      if(l<1e-6){dx=last[0]-mx;dz=last[1]-mz;l=Math.hypot(dx,dz)}
+      if(l<1e-6){dx=l=1;dz=0}
+      x=mx+dx/l*least;z=mz+dz/l*least
+    }
+    // Nobody is pressed deeper into anything than they were.
+    for(const s of all){
+      const d=reach(s,x,z),full=s.r+GIRTH-TOUCH
+      if(d<full&&!over(s,x,z,last)&&d<Math.min(full,reach(s,last[0],last[1]))-1e-6)return null
     }
     return [x,z]
+  }
+  // The nearest free place to (x,z) for boots that were at last=[x,z,y].
+  return (x,z,last)=>{
+    const still=Math.abs(x-last[0])+Math.abs(z-last[1])<1e-6
+    return still&&free(x,z,last,SLIDE)||free(x,z,last,0)||[last[0],last[1]]
   }
 }

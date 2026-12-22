@@ -234,11 +234,12 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 /* Outside there is a clock, one act at a time, and the plate of the raised camera. */
 #hours,#act{position:fixed;z-index:4;color:#fff4df;background:#0b1212ed;border:1px solid #d6bd8966}
 #hours{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;align-items:center;font:17px Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-#cuff{padding:0 12px 0 8px;font-size:15px!important}
+:is(#seen,#cuff){padding:0 10px 0 8px;font-size:15px!important}
 #hours button{min-width:44px;min-height:44px;font:inherit;color:#edc487;background:none;border:0;cursor:pointer}
 #act{left:50%;bottom:max(7vh,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:18px Georgia,serif;white-space:nowrap;cursor:pointer}
 #act kbd{font:12px Menlo,monospace;margin-right:10px;color:#edc487}
 :is(#hours button,#act):hover{color:#fff}
+#seen[aria-pressed=true],#seen[aria-pressed=true]:hover{color:#0b1212;background:#edc487}
 :is(#hours button,#act):focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
 #finder{position:fixed;left:50%;top:50%;width:var(--side,0);height:var(--side,0);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 200vmax #000000a8;outline:1px solid #ffffff38}
 #finder::after{content:attr(data-left) ' left';position:absolute;right:10px;bottom:8px;font:13px Menlo,Consolas,monospace;color:#ffe9c2;text-shadow:0 1px 3px #000}
@@ -249,6 +250,8 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
    Over the ground the same black is a soft patch behind them. */
 .outside #dispatch{top:max(22px,env(safe-area-inset-top));bottom:auto;left:max(28px,env(safe-area-inset-left));max-width:min(430px,calc(96vw - 262px));padding:2px 4px;border:0;background:#0000008f;box-shadow:0 0 20px 14px #0000008f}
 .outside #dispatch #line{font-size:17px;line-height:1.4}
+#aside{position:fixed;z-index:4;left:max(28px,env(safe-area-inset-left));bottom:max(7vh,env(safe-area-inset-bottom));max-width:min(330px,34vw);margin:0;padding:2px 4px;color:#e9dcc4;font:15px/1.4 Georgia,serif;font-variant-numeric:tabular-nums;background:#0000008f;box-shadow:0 0 16px 10px #0000008f;pointer-events:none}
+@media(max-width:700px){#aside{left:max(20px,env(safe-area-inset-left));bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 62px);max-width:84vw}}
 .outside :is(#hours,#act){background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
 .outside #act{min-height:44px;font-size:17px;background:linear-gradient(90deg,#edc48755 calc(var(--wind,0)*100%),transparent 0) #0000008f}
 @media(max-width:700px){.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 66px);left:max(20px,env(safe-area-inset-left));max-width:88vw}.outside #dispatch #line{font-size:16px}}

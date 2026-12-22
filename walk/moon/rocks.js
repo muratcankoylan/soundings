@@ -3,12 +3,13 @@
 // ones far away bring their own.
 import {stoneShape} from './stones.js'
 import {soilCode,heightCode} from './regolith.js'
+import {witnessCode} from './witness.js'
 import {shadowCode} from './sun.js'
 
 export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
   const group=new T.Group();group.name='stones'
   const scale=quality==='high'?1:quality==='medium'?.75:.5,u=regolith.uniforms
-  const uniforms={...sun.uniforms,moonNear:u.moonNear,moonWide:u.moonWide,moonFar:u.moonFar,eye:u.eye,soil:u.soil,sunLight:u.sunLight}
+  const uniforms={...sun.uniforms,moonNear:u.moonNear,moonWide:u.moonWide,moonFar:u.moonFar,eye:u.eye,soil:u.soil,sunLight:u.sunLight,seenGround:u.seenGround,seenHow:u.seenHow}
   const material=new T.ShaderMaterial({
     uniforms,defines:{SEARCH:4,TAPS:quality==='low'?4:8},
     vertexShader:`attribute vec4 place,look;uniform float moonSunTangent;varying vec3 world,face;varying float tone,foot,sunlit;
@@ -24,7 +25,7 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:`uniform vec3 eye,moonSun,soil,sunLight;varying vec3 world,face;varying float tone,foot,sunlit;
-      ${shadowCode}${soilCode}
+      ${shadowCode}${soilCode}${witnessCode}
       float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       void main(){
         vec3 n=normalize(face),toEye=normalize(eye-world);
@@ -34,7 +35,7 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         // Bare rock is a little brighter than the dust, and dust lies on top of it.
         vec3 stuff=soil*tone*mix(1.42,1.02,smoothstep(.45,.9,n.y));
         float bounce=.0024+.011*max(0.,-dot(n.xz,normalize(moonSun.xz)))+.006*max(0.,-n.y);
-        gl_FragColor=vec4(stuff*(sunLight*moonSoil(sunny,max(dot(n,toEye),.05),g)*lit+sunLight*bounce*2.6*smoothstep(-.6,.1,foot)),1.);
+        gl_FragColor=witness(stuff*(sunLight*moonSoil(sunny,max(dot(n,toEye),.05),g)*lit+sunLight*bounce*2.6*smoothstep(-.6,.1,foot)),world);
       }`
   })
   const levels=[{detail:2,from:.15,shapes:4,most:Math.round(900*scale)},{detail:1,from:0,shapes:4,most:Math.round(2400*scale)}]
@@ -72,12 +73,13 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
     group,
     get count(){return batches.reduce((n,b)=>n+b.count,0)},
     touch(){atX=undefined},
-    update(x,z){
-      if(atX!==undefined&&(x-atX)**2+(z-atZ)**2<.6)return
+    // From high up only what is larger than a point is drawn, and it is looked for less often.
+    update(x,z,high=0){
+      if(atX!==undefined&&(x-atX)**2+(z-atZ)**2<.6+high*high*.01)return
       atX=x;atZ=z
       for(const b of batches)b.count=0
       let dark=0
-      const list=stones.within(x,z,see=>see*Math.sqrt(scale))
+      const list=stones.within(x,z,see=>see*Math.sqrt(scale),high>6?high*.0035:0)
       for(const s of list){
         const l=s.d/Math.max(1,Math.hypot(s.x-x,s.z-z))>.03&&s.d>=levels[0].from?0:1
         const b=batches.find(v=>v.l===l&&v.k===s.shape%levels[l].shapes)

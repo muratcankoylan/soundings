@@ -83,7 +83,7 @@ sequenceDiagram
     S->>L: the reply
 ```
 
-The [server](../guide-server/friend.js) looks the id up in the [same line file](../walk/friend-lines.js) the page uses. A line that rests on the archive is said word for word. Only lines marked `host`, which make no claim, can be reworded.
+The [server](../guide-server/friend.js) looks the id up in the [same line file](../walk/friend-lines.js) the page uses. A line that rests on the archive is said word for word. Only lines marked `host`, which make no claim, can be reworded. A line marked `private` is about an earlier visit on this device. The page writes it and sends nothing.
 
 A moment belongs to one second. Both sides check that nobody is talking, that no recording has the floor and that the last line was not too recent. If any check fails, the line is written in the usual place. If the voice is given a line and says nothing for 2.8 seconds, the page writes it too. Nothing waits in a queue, so the companion never comments on a room you have left.
 

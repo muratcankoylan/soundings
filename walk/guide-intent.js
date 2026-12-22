@@ -373,11 +373,11 @@ const place='(?:the (?:moon|lunar surface|landing site|moons surface|surface(?: 
 const outward=new RegExp('^'+asks+'(?:'+[
   '(?:take|bring|fly|send|lead|walk|guide|get|beam|put) (?:me|us) (?:up |back )?(?:to|on|onto|out to|out onto) '+place,
   '(?:take|bring|send|lead|let|get|walk|guide) (?:me|us) (?:go )?(?:outside|outdoors|out there)',
-  '(?:go|get|walk|step|head|fly|travel|come|run|jump|be|stand|walking|going) (?:up |back |around |straight )?(?:to|on|onto|out to|out on|out onto|over|across) '+place,
+  '(?:go|get|walk|step|head|fly|travel|come|run|jump|land|be|stand|walking|going) (?:up |back |around |straight )?(?:to|on|onto|out to|out on|out onto|over|across) '+place,
   '(?:go|get|walk|step|head|come|run|be|going) (?:back )?(?:outside|outdoors|out there)',
   '(?:go|get|walk|step|climb|jump|come) (?:right |straight )?(?:into|through|in|inside) '+print,
   '(?:open|opens|unlock|enter) (?:up )?'+print+'(?: opens?)?',print+' opens?',
-  '(?:visit|enter|reach) '+place,'(?:do )?(?:a |the )?moon ?walk','(?:back )?to the moon','(?:back )?outside'
+  '(?:visit|enter|reach) '+place,'show (?:me|us) tranquil+ity base','(?:do )?(?:a |the )?moon ?walk','(?:back )?to the moon','(?:back )?outside'
 ].join('|')+')(?: (?:please|now|again|too|myself|today|up|for (?:me|us)|for a (?:walk|while|bit)|together|with (?:you|me)|on foot|from here|as well))*$')
 
 function hasGallerySubject(ctx){

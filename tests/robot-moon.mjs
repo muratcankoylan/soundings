@@ -4,6 +4,7 @@
 import {existsSync,readdirSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
+import {Worker as Thread} from 'node:worker_threads'
 import {browser,museum} from './robot-museum.mjs'
 import {EYE} from './robot-flood.mjs'
 import {LIMITS,paces} from './robot-body.mjs'
@@ -15,6 +16,18 @@ function silent(T){
     getRenderTarget:()=>null,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,getClearColor:c=>c,getViewport:v=>v,getScissor:v=>v,
     getDrawingBufferSize:v=>v.set(1280,720),getSize:v=>v.set(1280,720),domElement:{clientWidth:1280,clientHeight:720,focus(){}}}
   return new Proxy(o,{get:(o,k)=>k in o?o[k]:k==='then'?undefined:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
+}
+// In a browser a worker makes the ground, and the page goes on meanwhile. Here a
+// thread of Node plays that part, with the museum's own worker.js in it.
+function Hand(url){
+  const thread=new Thread(new URL('data:text/javascript,'+encodeURIComponent(`import {parentPort} from 'node:worker_threads'
+globalThis.onmessage=null
+globalThis.postMessage=(data,list)=>parentPort.postMessage(data,list)
+await import(${JSON.stringify(String(url))})
+parentPort.on('message',data=>globalThis.onmessage({data}))`)))
+  const hand={postMessage:data=>thread.postMessage(data),terminate:()=>void thread.terminate()}
+  thread.on('message',data=>hand.onmessage({data})).on('error',error=>hand.onerror(error))
+  return hand
 }
 // While the lander has no list of its own, this short one stands in for it. The
 // four pads are 0.94 m wide and stand 4.25 m from the middle, on the headings of
@@ -52,11 +65,35 @@ export async function moon(site='_site',{issue=()=>{},walk=''}={}){
   const kit={T,renderer:silent(T),camera,scene,quality:'low',device:{},issue,wings:{show(){}},room:{objects:{portrait:{mesh:print,withdraw(){}}}},
     picture:{target:null,info:{},lean:false,render(){},prime:async()=>{}},
     walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
-    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',
+    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',
     el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){}}
   const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})
+  globalThis.Worker=Hand
   const outside=await openMoon(new Proxy(kit,{get:(o,k)=>k in o||typeof k==='symbol'?o[k]:nothing}))
+  delete globalThis.Worker
   const {world,gait,door}=outside,height=world.ground.height,s=gait.state
+  // Nine tenths of the robot's time would go into asking about obstacles that are
+  // far away. So the real rule says once, for a net of points fifteen centimetres
+  // apart, where one can stand. An obstacle within reach of a step covers one of the
+  // points within half a metre. With all of them free, a step ends where it wants to.
+  const rule=world.block,nets=new Map(),spare=.53
+  world.block=(x,z,last)=>lively||Math.abs(x-last[0])+Math.abs(z-last[1])>.1||!clear(last[0],last[1])?rule(x,z,last):[x,z]
+  function clear(x,z){
+    const net=nets.get(world.clock)??nets.set(world.clock,{stand:new Map(),clear:new Map()}).get(world.clock)
+    const i=Math.round(x/.3),j=Math.round(z/.3),k=i*1e5+j
+    let all=net.clear.get(k)
+    if(all===undefined){
+      all=true
+      for(let a=2*i-4;a<=2*i+4&&all;a++)for(let b=2*j-4;b<=2*j+4&&all;b++){
+        const u=a*.15,v=b*.15,q=a*1e5+b
+        if(Math.hypot(u-i*.3,v-j*.3)>spare)continue
+        if(!net.stand.has(q)){const [m,n]=rule(u,v,[u,v,height(u,v)]);net.stand.set(q,m===u&&n===v)}
+        all=net.stand.get(q)
+      }
+      net.clear.set(k,all)
+    }
+    return all
+  }
   if(!world.part('lander')?.solid?.length)world.parts.push({name:'stand-ins',solid:standins})
   const beyond=apply(door.outside,[6,0,1]),[px,,pz]=apply(invert(door.local),[0,0,0]),[sx,,sz]=apply(door.outside,[0,0,-1.2]),local=invert(door.outside)
   // On level ground without a stone, to measure how fast the keys go.
@@ -108,10 +145,11 @@ export async function moon(site='_site',{issue=()=>{},walk=''}={}){
       gait.update(1/121,{yaw:Math.atan2(-dx,-dz),across:0,forward:1,hurry:true})
       next.x=s.x;next.z=s.z
     },
-    // Where the real gait gets to from a stand, in a second and a half.
-    stride(x,z,yaw){
+    // Where the real gait gets to from a stand, in a second and a half. With a leap
+    // first it takes four.
+    stride(x,z,yaw,leap=false){
       gait.place(x,z)
-      for(let i=0;i<90;i++)gait.update(1/60,{yaw,across:0,forward:1})
+      for(let i=0;i<(leap?240:90);i++)gait.update(1/60,{yaw,across:0,forward:1,jump:leap&&i<40})
       return [s.x,s.z]
     },
     gap,
@@ -155,7 +193,7 @@ export async function moon(site='_site',{issue=()=>{},walk=''}={}){
 // The museum with the Moon behind its photograph, wired up as walk.js does it.
 // The rooms keep their own floor, and the photograph has its say before them.
 export async function both(site='_site',options){
-  const beyond=await moon(site,options),inner=await museum(site),{outside,camera,door,print}=beyond,rule=inner.step
+  const [beyond,inner]=await Promise.all([moon(site,options),museum(site)]),{outside,camera,door,print}=beyond,rule=inner.step
   return {...inner,name:'both',beyond,outside,camera,door,print,body:beyond.body,alone:true,empty:()=>({...inner,body:beyond.body,step(){}}),
     step(next,last){if(!outside.constrain(next,last))rule(next,last)},
     // The hole that opens in the wall behind the photograph. A flood that began

@@ -113,7 +113,7 @@ async function main(){
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
   openMedia(renderer)
-  comeback(canvas,el)
+  comeback(canvas,el,{lost:arriving.failed})
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
@@ -373,11 +373,13 @@ async function main(){
     // One word, weighed by all of them. 'draw' paints one from the contact sheet.
     ask:(take,hint)=>wish.open({take,hint}),
     seek:text=>wish.weigh(text).then(r=>r&&({...r,draw:(pen,id,x,y,size)=>wings.vault.drawContact(pen,r.row?.(id)??0,x,y,size)})),
+    // Whoever calls the Earth is answered from here, by the friend who stayed.
+    reply:q=>friend?.called(q),
     sound:()=>ctx&&{ctx},plain:()=>el('dry').checked||el('quiet').checked,
     storage:(()=>{try{return window.localStorage}catch{return null}})(),
     opening(){visits.reset();repeat=null},
     out(){
-      escort?.end();hush();continuation.stop();wish.pause();friend?.suspend(true)
+      escort?.end();hush();continuation.stop();wish.pause();friend?.suspend(true);wings.spare()
       audio?.world(0);stale=afar.scale<1
       document.body.classList.add('outside')
     },
@@ -397,7 +399,7 @@ async function main(){
     onAddress:value=>{if(!value||(!annex.active&&!escort?.active&&!outside.active))questions.held(value)},
     onPause:rest
   })
-  const inward=stepIn({T,vault:wings.vault,outside,camera,record,issue:interrupted,
+  const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:interrupted,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
   const nearby=pointAnswer({read,record,
     describe(text){caption=text;captions()},
@@ -542,7 +544,7 @@ async function main(){
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
-    el('home').hidden=!outside.active;el('send').hidden=el('smooth').hidden=!trip.prints;el('film').hidden=!trip.scenes?.pictures;el('tvfilm').hidden=!outside.film()
+    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!trip.scenes?.pictures;el('tvfilm').hidden=!outside.film()
     el('beyond').hidden=[...el('beyond').children].every(b=>b.hidden)
     annex.pause();wish.pause();pause.showModal()
   }
@@ -616,7 +618,6 @@ async function main(){
         score=module.createScore(ctx,message=>record('unavailable',message))
         musicSettings()
       }).catch(()=>record('unavailable','Background music'))
-      entry.hidden=true
     }
     annex.resume();if(pause.open)pause.close()
     canvas.tabIndex=0
@@ -646,7 +647,8 @@ async function main(){
   }
   el('film').onclick=async()=>{const sheet=await outside.sheet();if(sheet)keep(sheet,'soundings-moon-pictures.jpg')}
   el('tvfilm').onclick=()=>{const film=outside.film();if(film)keep(film.file,film.name)}
-  el('smooth').onclick=()=>{outside.forget();el('send').hidden=el('smooth').hidden=true}
+  // The friend forgets the outing together with the footprints.
+  el('smooth').onclick=()=>{outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??'';el('send').hidden=el('smooth').hidden=true;el('tvfilm').hidden=!outside.film()}
   pause.onchange=settings
   el('ask').onsubmit=e=>{
     e.preventDefault()
@@ -731,8 +733,9 @@ async function main(){
       if(!first){
         first=performance.now()-mark
         opened(scene,()=>interrupted('A picture did not arrive. Check your connection.'))
-        // The picture first. The sound is set up behind it.
-        entry.hidden=true
+        // The picture first. The sound is set up behind it. A lost graphics card
+        // has left a message, and that one stays.
+        entry.hidden=el('recovery').hidden
         setTimeout(()=>{if(!document.hidden)enter()})
       }
     }

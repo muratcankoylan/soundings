@@ -35,7 +35,7 @@ export function body(T, camera, canvas, options = {}) {
   let lookX=0, lookY=0, touchX=0, touchY=0, pace=false
   // The eye that is being moved, and the ground under it when that is not the
   // museum's floor. 'world' then moves the feet. Hands and eyes stay here.
-  let view=camera, world=null, tapped=0, leapt=false, padJump=false, padTap=false, drop=0
+  let view=camera, world=null, tapped=0, leapt=false, padJump=false, padTap=false, drop=0, calm=false
   const down = key => Number(held.has(key))
   const locked = () => doc.pointerLockElement===canvas
   const active = () => enabled && !destroyed && !doc.hidden
@@ -188,7 +188,7 @@ export function body(T, camera, canvas, options = {}) {
   })
   listen(canvas,'pointermove',e=>{
     const g=grips.get(e.pointerId)
-    if (!g || !active() || locked()) return
+    if (!g || g.spent || !active() || locked()) return
     const dx=e.clientX-g.x, dy=e.clientY-g.y
     if (!g.drag && Math.hypot(dx,dy)<(g.touch?9:4)) return
     takeOver()
@@ -206,7 +206,7 @@ export function body(T, camera, canvas, options = {}) {
     if (!g) return
     grips.delete(e.pointerId)
     if (g.move) touchX=touchY=0
-    if (g.drag || g.inspect || e.type!=='pointerup' || !active()) return
+    if (g.drag || g.inspect || g.spent || e.type!=='pointerup' || !active()) return
     if (g.corner) {
       const ms=e.timeStamp-g.start
       if (!g.solo || Math.hypot(e.clientX-g.x,e.clientY-g.y)>=9) return
@@ -261,7 +261,9 @@ export function body(T, camera, canvas, options = {}) {
     const pause=menu&&!padMenu
     padMenu=menu
     if (pause) {clear();onPause?.();return [0,0]}
-    return stick(pad.axes[0],pad.axes[1],.16)
+    const lean=stick(pad.axes[0],pad.axes[1],.16)
+    if(calm&&!lean[0]&&!lean[1])calm=false
+    return calm?[0,0]:lean
   }
   function move(dx,dz,dt) {
     // Exact integral of exponential velocity response over each free substep.
@@ -277,8 +279,14 @@ export function body(T, camera, canvas, options = {}) {
     const x=proposed.x,z=proposed.z
     constrain?.(proposed,actual)
     if (![proposed.x,proposed.y,proposed.z].every(Number.isFinite)) throw Error('Invalid floor position')
-    if (Math.abs(proposed.x-x)>1e-8) velocity.x=0
-    if (Math.abs(proposed.z-z)>1e-8) velocity.z=0
+    // A wall takes only the speed that goes into it. A round one, or a slanted
+    // one, pushes along both axes.
+    const px=proposed.x-x,pz=proposed.z-z,push=px*px+pz*pz
+    if (push>1e-16) {
+      const into=Math.min(0,velocity.x*px+velocity.z*pz)/push
+      velocity.x-=into*px
+      velocity.z-=into*pz
+    }
     const delta=Math.hypot(proposed.x-actual.x,proposed.z-actual.z)
     actual.copy(proposed)
     // Count only collision-resolved movement. Extend the step at a run.
@@ -299,7 +307,7 @@ export function body(T, camera, canvas, options = {}) {
     if(!active())return
     inspecting=right || held.has('KeyF') || padZoom || !world && held.has('Space')
     for(const grip of grips.values()) {
-      if(grip.touch&&!grip.corner&&!grip.drag&&elapsed-grip.age>.36)grip.inspect=true
+      if(grip.touch&&!grip.corner&&!grip.drag&&!grip.spent&&elapsed-grip.age>.36)grip.inspect=true
       if(grip.inspect)inspecting=true
     }
     // Each frame needs a fresh intent. Losing the guide cannot leave the
@@ -367,9 +375,18 @@ export function body(T, camera, canvas, options = {}) {
   }
   // Step from one place into another with whatever is held still held. 'turn' is
   // the angle between the two, and the way back is the same call without a ground.
-  // 'tilt' lifts or lowers the eyes on the way, in radians.
-  function cross({camera:next=camera,ground=null,x,y,z,turn=0,tilt=null}) {
+  // 'tilt' lifts or lowers the eyes on the way, in radians. 'still' is for whoever
+  // finds themselves elsewhere all at once: the keys that brought them there no
+  // longer walk them on. They have to be pressed again, and a finger put down again.
+  function cross({camera:next=camera,ground=null,x,y,z,turn=0,tilt=null,still=false}) {
     takeOver()
+    if(still) {
+      for(const key of ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','Space'])held.delete(key)
+      for(const grip of grips.values())if(grip.move)grip.spent=true
+      velocity.set(0,0,0)
+      touchX=touchY=stride=pressing=0
+      calm=true
+    }
     next.zoom=view.zoom
     next.updateProjectionMatrix()
     const c=Math.cos(turn), s=Math.sin(turn), vx=velocity.x*c+velocity.z*s, vz=velocity.z*c-velocity.x*s

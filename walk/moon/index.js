@@ -3,7 +3,7 @@
 import {createOutside} from './world.js'
 import {createGait,EYE} from './gait.js'
 import {doorway,opening,apply,invert} from './gate.js'
-import {createPane} from './pane.js'
+import {createPane,grown} from './pane.js'
 import {createDust} from './carpet.js'
 import {packTrail,unpackTrail,kinds} from './prints.js'
 import {pieces,collect} from './make.js'
@@ -16,9 +16,14 @@ import {clamp,smooth} from './frame.js'
 // The print in the museum's metres. Its kerb stops the eye at STOP, and only the
 // middle of the opening lets a visitor through.
 const PRINT={x:4.38,y:2.858,z:-6.36,width:4.69,height:4.904},STOP=-5.715,HALF=1.95
+// Somebody stands in the opening. The way into The Descent lies as deep, further to the left.
+const within=(x,z,spare=.004)=>z<STOP-spare&&Math.abs(x-PRINT.x)<=HALF+.001
 // The museum's own camera waits at the kerb while its visitor is outside.
 const PARK=-5.70
 const STORE='soundings.prints'
+// Where a visitor stands who has come down in Eagle and climbs out of it: in front
+// of the ladder, a little to the north, with the sunlit side and the way home in view.
+const ASHORE=[-12.5,-4.5]
 
 export function choose({card='',drawn=false,coarse=false,memory=8}={}){
   if(coarse||memory<=4||drawn)return 'low'
@@ -61,6 +66,7 @@ export async function openMoon(kit){
   // mathematics, and glance looks back into the museum.
   const eye=new T.PerspectiveCamera(60,1,.06,9000),lens=new T.PerspectiveCamera(60,1,.06,9000),glance=new T.PerspectiveCamera()
   const out={world:new Float64Array(16),projection:new Float64Array(16)},scale=new T.Vector3(),size=new T.Vector2()
+  let ride=null,seat=null,boarding=null
   let active=false,blend=0,warm=1,since=9,saved=0,steps=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
   const here={},beside=[0,0,0]
 
@@ -102,34 +108,60 @@ export async function openMoon(kit){
     key:code=>scenes.key(code),up:code=>scenes.up(code),tap:kind=>scenes.tap(kind),
     place:(x,z,o)=>gait.place(x,z,o),
     update(dt,input){
+      // In Eagle the hands fly, and the feet stand still.
+      if(ride?.on){
+        ride.steer(input);pressed=input.jump
+        return Object.assign(here,{x:eye.position.x,y:eye.position.y,z:eye.position.z,eye:0,roll:0,vx:0,vz:0,speed:0,air:false,leap:false,yaw:input.yaw,pitch:input.pitch,inspecting:false})
+      }
       // With the camera up, the key that jumps releases the shutter.
       if(input.slow){if(input.jump&&!pressed)scenes.shutter();pressed=input.jump;input={...input,jump:false}}else pressed=false
       const s=gait.update(dt,input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
     }
   }
-  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,height:()=>renderer.domElement.clientHeight}})
+  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,height:()=>renderer.domElement.clientHeight,board,ride:()=>ride}})
+
+  // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
+  async function board(){
+    if(ride?.on||!kit.running())return false
+    try{
+      const m=await(boarding??=import('./ride.js'))
+      seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
+      ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
+        stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,landed:r=>scenes.eagle(r),out:ashore})
+      if(ride.on||!kit.running())return false
+      if(active)walker.cross({camera:eye,ground,x:ASHORE[0],y:world.ground.height(...ASHORE),z:ASHORE[1],turn:m.WEST+.17-walker.pose().yaw,tilt:-.36,still:true})
+      else goOut(null,m.WEST+.17)
+      ride.begin();return true
+    }catch(error){boarding=null;ride?.leave();issue('Eagle could not be boarded.');console.warn('Soundings: no ride.',error);return false}
+  }
+  // Out of the hatch, the easy way: the clock goes on to the first hour on the ground.
+  function ashore(){
+    const [x,z]=ASHORE
+    walker.cross({camera:eye,ground,x,y:world.ground.height(x,z),z,turn:Math.atan2(x,z)-walker.pose().yaw,tilt:.02,still:true})
+    scenes.place.turn('landed');scenes.ashore()
+  }
 
   // Through the photograph on the wall, or straight to the place where another
   // one was taken. The way back is always the same.
-  function goOut(place=null){
-    const {x,y,z}=camera.position,[mx,my,mz]=place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
+  function goOut(place=null,flown=null){
+    const {x,y,z}=camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
     kit.out()
     broadcast.clear();world.time(scenes.clock)
     since=0;fit()
-    const down=place&&new T.Vector3(0,0,-1).applyQuaternion(place.q).y
-    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:place?place.yaw-walker.pose().yaw:door.yaw,tilt:place&&Math.asin(clamp(down,-1,1))})
-    camera.position.set(place?PRINT.x:x,EYE,PARK);camera.rotation.z=0
-    if(place)camera.rotation.set(0,0,0)
+    const down=place&&new T.Vector3(0,0,-1).applyQuaternion(place.q).y,far=place||flown!==null
+    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&Math.asin(clamp(down,-1,1)),still:!!far})
+    camera.position.set(far?PRINT.x:x,EYE,PARK);camera.rotation.z=0
+    if(far)camera.rotation.set(0,0,0)
     active=true
     beside.splice(0,3,...near(mx,mz))
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
     scenes.enter(place)
-    record('outside/step',place?.pose.id??portrait.id)
+    if(flown===null)record('outside/step',place?.pose.id??portrait.id)
   }
-  function comeIn(x,z,turn){
+  function comeIn(x,z,turn,still=false){
     const s=gait.state
-    walker.cross({x,y:s.y+s.eye-stand.y,z,turn})
+    walker.cross({x,y:still?EYE:s.y+s.eye-stand.y,z,turn,still})
     active=false;since=0;way.value=1;blend=1;++trips
     scenes.leave()
     trail.begin()
@@ -174,7 +206,7 @@ export async function openMoon(kit){
   pane.frame.visible=false
 
   return {
-    world,gait,door,eye,scenes,ground,place:scenes.place,
+    world,gait,door,eye,scenes,ground,place:scenes.place,get ride(){return ride},
     story:()=>({trips,prints:world.prints.count,...scenes.story()}),
     get active(){return active},get open(){return way.value},get trips(){return trips},
     // The photograph is showing the visitor's own walk.
@@ -185,6 +217,7 @@ export async function openMoon(kit){
       since+=dt
       if(active){
         fit()
+        if(ride?.on)return
         const now=near(gait.state.x,gait.state.z)
         if(beside[2]<=0&&now[2]>0&&Math.abs(now[0])<PRINT.width/2){
           const [x,,z]=apply(door.leave,[gait.state.x,stand.y,gait.state.z])
@@ -192,7 +225,7 @@ export async function openMoon(kit){
         }else beside.splice(0,3,...now)
         return
       }
-      const {x,z}=camera.position,deep=z<STOP-.004
+      const {x,z}=camera.position,deep=within(x,z)
       const aside=Math.max(0,Math.abs(x-PRINT.x)-1.3)
       // Nobody is shut in the wall: once somebody stands in it, it stays open.
       const was=way.value
@@ -205,7 +238,7 @@ export async function openMoon(kit){
     },
     // What goes on outside while somebody is there, or looks in.
     live(dt){
-      if(active){world.update(dt,{camera:eye,here});broadcast.note(here,world.clock,dt)}
+      if(active){const down=!ride?.on;world.update(dt,{camera:eye,here:down?here:null});if(down)broadcast.note(here,world.clock,dt)}
       else if(way.value>0)world.update(dt,{camera:eye,here:null})
       scenes.update(dt,{here,open:way.value,active})
       if(active&&steps>saved+40&&!here.air)keep()
@@ -218,10 +251,16 @@ export async function openMoon(kit){
         --warm;look();pane.outside(1);world.render(eye,null,{hole:true,settle:true});pane.inside(0,9)
         renderer.setRenderTarget(null)
       }
+      if(active&&ride?.on){
+        seat.hold(eye,walker.pose());eye.updateMatrixWorld()
+        world.render(eye,null,{seconds:dt})
+        return true
+      }
       if(active){
         scenes.hold(eye);eye.updateMatrixWorld()
-        const away=beside[2],box=away<=0&&away>-60?door.box(pane.museum(eye,glance,camera).matrixWorld.elements,eye.projectionMatrix.elements,size.x,size.y):null
-        pane.outside(away)
+        const [wide,,away]=beside
+        pane.outside(away,grown(Math.hypot(Math.max(0,Math.abs(wide)-PRINT.width/2),away)))
+        const box=away<=0&&away>-60?door.box(pane.museum(eye,glance,camera).matrixWorld.elements,eye.projectionMatrix.elements,size.x,size.y,pane.area):null
         if(box)museum(box)
         const picture=scenes.views.behind(renderer,eye,!!box)
         world.render(eye,null,{seconds:dt,hole:!!box||picture})
@@ -242,8 +281,13 @@ export async function openMoon(kit){
     },
     // Whoever stands in front of the open print may pass its kerb.
     constrain(next,last){
-      const deep=last.z<STOP-.004
-      if(!deep&&(way.value<.98||blend<1||next.z>=STOP||Math.abs(last.x-PRINT.x)>HALF))return false
+      const deep=within(last.x,last.z)
+      if(!deep&&(way.value<.98||blend<1||next.z>=STOP||Math.abs(last.x-PRINT.x)>HALF)){
+        // Whoever stands in the kerb by a hair is put before it. The room's own rule would
+        // put them at its far end.
+        if(within(last.x,last.z,0))last.z=STOP
+        return false
+      }
       next.z=Math.max(next.z,PRINT.z-.05)
       next.x=clamp(next.x,PRINT.x-HALF,PRINT.x+HALF)
       return true
@@ -257,21 +301,24 @@ export async function openMoon(kit){
       if(!place||active||!kit.running())return false
       goOut(place);return true
     },
+    // Down with Eagle, from wherever the visitor stands.
+    board,get riding(){return ride?.on?ride.phase:''},
     // From anywhere outside straight back to the kerb, facing the room.
-    home(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw)},
+    home(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw,true)},
     rest(){if(steps>saved)keep()},
-    // The visitor's own trail, short enough for a link.
-    trail:()=>packTrail(world.prints.list),
+    // The visitor's own trail, short enough for a link, and where they landed by hand.
+    trail:()=>packTrail(world.prints.list),landed:()=>scenes.landfall.link(),
     // The visitor's pictures on one sheet, or null.
     sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
     // The visitor's television film, when it has run once.
     film:()=>broadcast.kept,
     // What has been done out there, in a sentence.
     done:()=>scenes.list.done?scenes.list.sentence():'',
-    forget(){scenes.list.clear();world.prints.clear();steps=saved=0;try{window.localStorage.removeItem(STORE)}catch{}},
+    forget(){scenes.forget();scenes.landfall.forget();broadcast.clear();world.prints.clear();steps=saved=0;try{window.localStorage.removeItem(STORE)}catch{}},
     snapshot:()=>({open:way.value,blend,active,quality,
       pose:active?eye.position.toArray():null,yaw:active?here.yaw:null,air:!!gait.state.air,clock:world.clock,
-      stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot()}),
-    dispose(){scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
+      stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot(),
+      ride:ride?.on?{phase:ride.phase,clock:ride.clock,above:ride.state.above,x:ride.state.x,z:ride.state.z,result:ride.result}:null}),
+    dispose(){seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
   }
 }

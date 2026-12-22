@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Tranquility Base
+
+- **The big photograph in *Shadow* opens.** Walk up to it, and through it, and you stand on the Moon where its photographer stood. You weigh a sixth. You have a suit, two gloves and a shadow seven metres long. Your boots leave prints, and there is nothing to hear but your own breath and the radio. The ground, the lander and everything the crew left are rebuilt from their photographs, NASA’s drawings and measurements. Look at a thing and its label says what is known and what isn’t. [How the place was made](docs/tranquility.md)
+- **Come down with Eagle.** Walk on at the last console of *The Descent* and you’re at the left window, 102 hours, 42 minutes and 56 seconds after launch, with the tape as it was. Take the stick whenever you like and land it yourself. The ring stays on the ground where you came down.
+- **The two who were here** are never drawn. Their footprints come one at a time, each at the second it was made, and the dust flies again. Look at the place and read who stands there and what he does. Their path is put together from the transcript, the tapes, the television picture and the photographs.
+- Turn the mission clock from landing to liftoff. The Sun climbs, the shadows shorten, and what the crew set up is there from the minute they set it up. The radio of that minute plays, if a tape was kept.
+- Find a pin in the dust and stand where a camera stood. The clock goes to the second in which the picture was taken. The photograph lies on the place that it shows, and you can draw it across the view.
+- **Five times one of them turned on the spot** and photographed all round. Stand there, and his prints come up about you one by one, until you're inside the panorama. Where the prints end, our Moon begins.
+- Press **P** to see what the photographs really know. The ground that they show well stays lit, and all that we had to work out goes dark. Walk into the dark and take the picture that is missing.
+- Type a word out there. All 1,361 photographs weigh it, and the ones that were taken there answer from where their camera stood.
+- Jump, throw a stone, shake the seismometer and see it drawn, take twelve pictures of your own, run to the crater in the east. In Houston somebody asked for one jump at 111:24. Nobody passed it on. You could make it.
+- Back in the room the print shows your own walk as television sent it in 1969. Save it as a film. Your grey footprints follow you in.
+- In *The Photographs*, a print whose camera has a known place lets you walk on into it.
+- Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
+
+### The five rooms
+
+- Lamps glow, and corners are dark where things meet. Words and photographs keep their colours. [From light to a picture](ARCHITECTURE.md#from-light-to-a-picture)
+- *Investigations* and the passage have real boards, worn where people walk, and a floor that mirrors the screens.
+
+### Your companion
+
 - Someone walks with you now. A small green light with its own footsteps looks at what you look at, says one thing and waits for you. It trembles when it isn’t sure. It works offline and without a microphone. **Walk alone** turns it off. [How the companion works](docs/companion.md)
 - Every room has one thing for the two of you to do. Stand in the projector beam in *Shadow*. Walk a sentence along 34 tapes in *The Descent*. Cross the seconds that the page left out in *The First Step*. Decide what *loneliness* looks like in *The Photographs*. Answer Houston in *Investigations* before you hear the reply.
 - Ask **Who is missing?** in *The Photographs*. No title in the gallery names Michael Collins, so the room brings an empty frame. The roll of film from his spacecraft turns as you walk.

@@ -19,7 +19,10 @@ export function unfold(table=moonwalk){
 export function createRadio({head,player,reel=null,desks,kept,table=[],record=()=>{},issue=()=>{}}){
   let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null
   const covered=t=>kept.some(([a,b])=>t>=a&&t<b)
-  const plan=reel?table:[],first=plan[0]?.at??Infinity,last=plan.length?plan[plan.length-1].at+plan[plan.length-1].seconds:-Infinity
+  const plan=reel?table:[],blocks=[]
+  // The plan is whole within its own hours: the landing, and the walk.
+  for(const s of plan){const b=blocks.at(-1),end=s.at+s.seconds;if(b&&s.at-b[1]<3600)b[1]=end;else blocks.push([s.at,end])}
+  const planned=t=>blocks.some(([a,b])=>t>a-40&&t<b)
   // The next stretch of speech on this desk that starts at 't' or later.
   async function find(code,t){
     let r=await head.seek(code,t)
@@ -86,6 +89,8 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
   return {
     covered,stop,
     get heard(){return heard},get next(){return next},
+    // The stretch that comes next in the plan lies ready.
+    get set(){return !!ready?.ok},
     // The second of the mission that is on the tape just now, or null.
     get clock(){return heard?.stretch&&reel.playing?heard.stretch.at+reel.seconds:null},
     // The words of this second: {who, page, text}, or null between two sentences.
@@ -112,7 +117,7 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
       if(heard&&!heard.playing&&(free-=dt)<=0)heard=null
       if(!on||busy||now)return
       if((rest-=dt)>0)return
-      if(clock>first-40&&clock<last){
+      if(planned(clock)){
         const d=due(clock);if(!d?.s)return
         // Everything lies ready before its second comes. What is late is joined
         // at its next cut.

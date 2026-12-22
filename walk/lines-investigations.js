@@ -32,6 +32,8 @@ export default {
     'call.label':{text:'There’s an empty label at the other end of the hall. Shall we?',source:ear},
     'call.way':{text:'This way. Follow the light.',source:'host'},
     'call.free':{text:'All right. Then we just wander.',source:'host'},
+    // For somebody who has been out on the Moon, see lines-outside.js
+    'call.there':{text:'When this alarm came, nobody had ever stood on the Moon. You’ve been out there already.',source:page+', 102:38:30. The first step came at 109:24, page 377'},
     // Walk off the edge
     'edge.come':{text:'Come and stand here. One of these pictures has something at its edge.',source:gold},
     'edge.gold':{text:'See the scrap of gold, high up at the right edge? What could it be?',source:gold},

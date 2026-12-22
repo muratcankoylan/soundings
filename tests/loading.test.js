@@ -308,6 +308,23 @@ test('a graphics card that comes back opens the museum again, but not for ever',
   assert.deepEqual(run(1e12,{getItem:()=>null,setItem(){throw Error('Full')}}),[0,true])
 })
 
+test('while the museum opens, nothing talks over a graphics card that dropped out',()=>{
+  const heard={},parts={opening:{textContent:'Opening the archive…'},arriving:{},recovery:{hidden:true},status:{}}
+  let now=0
+  const el=id=>parts[id],page=opening(el,()=>now)
+  comeback({addEventListener:(name,f)=>{heard[name]=f}},el,{lost:page.failed,store:()=>({getItem:()=>1e12,setItem(){}}),now:()=>1e12+5000})
+  for(;now<9;now++)page.take(10_000,'./plates.json')
+  assert.match(parts.opening.textContent,/to go/)
+  heard.webglcontextlost()
+  // The line is slow, and the rest of the museum still comes in.
+  for(;now<20;now++)page.take(10_000,'./plates.json')
+  page.ready()
+  assert.match(parts.opening.textContent,/dropped out/)
+  heard.webglcontextrestored()
+  page.ready()
+  assert.match(parts.opening.textContent,/Retry/)
+})
+
 test('only rooms with a doorway in the picture are drawn',()=>{
   const camera=new PerspectiveCamera(60,1.6,.035,105)
   const look=(x,z,yaw,zoom=1)=>{

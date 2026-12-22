@@ -3,6 +3,7 @@ import {galleryNames} from '../walk/guide-doors.js'
 import {landmarks} from '../walk/guide-map.js'
 import {script} from '../walk/script.js'
 import {deskNames} from '../walk/shuttle.js'
+import {away,moonFacts} from './outside.js'
 
 // Resolve a cut against the museum's own programme. A desk identifies a
 // channel, never a particular speaker. Ignore titles supplied by clients.
@@ -24,7 +25,7 @@ const {passage}=galleryNames
 // The planner calls the clock room by its disambiguated schema name.
 export const museumGuide=[
   'Soundings connects five spaces in Three.js. Blender baked the opening room’s light. Web Audio places voices around you. Keep tool names silent.',
-  shadow+' (go_shadow) is the hub. Four doors lead to '+photographs+' (go_photographs, the embeddings gallery), '+descent+' (go_descent, Mission Control and 98 tapes), '+step+' (visit_52_dials_room, 52 clocks) and '+passage+'. For pictures of the first moonwalk use show_first_steps.',
+  shadow+' (go_shadow) is the hub. Four doors lead to '+photographs+' (go_photographs, the embeddings gallery), '+descent+' (go_descent, Mission Control and 98 tapes), '+step+' (visit_52_dials_room, 52 clocks) and '+passage+'. For pictures of the first moonwalk use show_first_steps. Frame 5903 there opens onto the Moon (go_outside).',
   passage+' is one open hall. Entering from '+shadow+', '+tapes+' (go_tapes, Earth call) is to the left, '+alarm+' (go_alarm, 1202 timeline and entrance to the hall) straight ahead and '+overlap+' (go_overlap, comparison table) to the right.',
   'recordings lists six radio excerpts. Listen with hear_request for the crew asking about 1202 or hear_reply for Houston’s go, both from HR2.13. hear_earth plays the front-window call on HR1.15. hear_echo plays its possible relay on HR2.28, hear_step the first step, hear_columbia a line from the command module pilot. again replays the last cut. radio_on and radio_off control room radio. Only play on request.',
   'For the Mission Control film use play in '+shadow+'. hold freezes the picture and release restarts it. another visits another room. resume_walk continues a paused route.'
@@ -60,6 +61,7 @@ for(const id of ['S69-39601','S69-39600','S69-39370','S69-39817','AS11-36-5396',
 }
 
 export function roomGuide(context){
+  if(away(context))return moonFacts(context)
   const room=context?.room,about=roomNotes.get(room)
   if(!about)return ''
   if(room===photographs){

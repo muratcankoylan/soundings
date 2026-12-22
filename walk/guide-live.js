@@ -132,7 +132,9 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         if(ready)floor.connect(mic,remote)
       })
       peer.on('session.output_transcript.delta',e=>{
-        if(!ready||floor.snapshot().owner==='archive')return
+        // At home a tape takes the voice away. To the Moon its words are under
+        // way, and guide-line.js keeps them until the tape has ended.
+        if(!ready||floor.snapshot().owner==='archive'&&!floor.away)return
         if(e.start_ms-last>800)line=''
         if(/[.!?]$/.test(line)&&/^[A-Z]/.test(e.delta))line+=' '
         line+=e.delta
@@ -194,7 +196,9 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         if(m.type==='unsaid')return letGo(m.id)
         if(pendingCancels)return
         if(ready&&m.type==='words'&&Number.isSafeInteger(m.seq)&&m.seq>latest)return words(m)
-        if(!ready||m.type!=='action'||!isIntent(m.action)||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
+        // What can be asked for outside is another list. guide-abroad.js checks it.
+        const known=isIntent(m.action)||m.routeKey==='outside'&&typeof m.action==='string'
+        if(!ready||m.type!=='action'||!known||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
         latest=m.seq
         const now=view()
         if(m.routeKey?m.routeKey!==routeKey(m.action,now):

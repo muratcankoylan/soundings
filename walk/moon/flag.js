@@ -6,8 +6,9 @@
 // photographs AS11-40-5874, 5905 and 5886, which see the flag from the north,
 // the north-east and the south-west. Thirteen photographs were solved together
 // for their cameras. The fifty stars and the edges of the stripes were then found
-// in all three and joined into a net. It repeats them within about one
-// picture point, which is about half a centimetre of cloth.
+// in all three and joined into a net. It repeats them within about one picture
+// point, which is six to nine millimetres of cloth, and the two side edges within
+// four. The small creases on it come from the light in the same photographs.
 import {bar,gather} from './shapes.js'
 import {GIRTH} from './solid.js'
 import {WIDTH,shadowCode} from './sun.js'
@@ -15,7 +16,7 @@ import {heightCode} from './regolith.js'
 import {time as at,LIFTOFF,clamp,dice} from './frame.js'
 
 // What    | Value                | How well it is known
-// Foot    | 8.21 m west, 6.96 m  | Measured here, within 0.25 m. That is 10.77 m from the
+// Foot    | 8.21 m west, 6.96 m  | Measured here, within 0.3 m. That is 10.77 m from the
 //         | north                | centre. NASA's survey found 10.7 m, within 0.2 m:
 //         |                      | https://history.nasa.gov/alsj/a11/a11Photogrammetry.html
 // Top     | 2.18 m up            | Measured here, within 0.05 m
@@ -41,12 +42,12 @@ const ALONG=[
   [26,64,102,142,185,233,283,334,385,437,488,539,590,647,701,677,650,622,686,748,802,845,881,918,953,989,1022,1037,1058,1083,1110],
   [33,67,102,139,180,224,274,325,376,427,479,530,580,638,693,674,651,625,668,714,763,810,852,886,919,954,991,1007,1029,1061,1102],
   [38,68,101,137,176,217,264,313,364,415,466,516,567,620,672,666,654,637,661,691,733,783,832,862,892,926,965,986,1010,1044,1089],
-  [33,68,99,133,170,209,250,296,345,395,445,495,545,589,635,643,647,647,656,676,715,766,817,852,882,917,957,981,1007,1035,1076],
-  [17,67,94,125,158,193,230,271,316,364,412,461,510,549,590,605,617,629,642,668,710,764,818,857,890,925,965,991,1021,1054,1096],
-  [16,63,87,113,142,172,204,240,280,325,370,417,465,508,546,568,583,596,627,668,719,777,836,877,914,950,985,1013,1047,1090,1145],
-  [16,57,75,97,121,148,175,207,243,284,326,368,413,460,504,538,564,594,627,674,736,799,854,901,942,977,1009,1040,1079,1125,1172],
-  [16,46,60,77,97,120,147,177,210,247,285,324,365,417,466,511,553,602,638,693,759,820,871,917,955,986,1015,1045,1079,1112,1139],
-  [15,33,42,54,70,91,116,145,176,211,247,285,324,375,430,486,543,602,659,730,794,845,891,926,954,980,1003,1029,1055,1079,1101],
+  [41,68,99,133,170,209,250,296,345,395,445,495,545,589,635,643,647,647,656,676,715,766,817,852,882,917,957,981,1007,1035,1076],
+  [42,67,94,125,158,193,230,271,316,364,412,461,510,549,590,605,617,629,642,668,710,764,818,857,890,925,965,991,1021,1054,1096],
+  [42,63,87,113,142,172,204,240,280,325,370,417,465,508,546,568,583,596,627,668,719,777,836,877,914,950,985,1013,1047,1090,1145],
+  [40,57,75,97,121,148,175,207,243,284,326,368,413,460,504,538,564,594,627,674,736,799,854,901,942,977,1009,1040,1079,1125,1172],
+  [34,46,60,77,97,120,147,177,210,247,285,324,365,417,466,511,553,602,638,693,759,820,871,917,955,986,1015,1045,1079,1112,1139],
+  [26,33,42,54,70,91,116,145,176,211,247,285,324,375,430,486,543,602,659,730,794,845,891,926,954,980,1003,1029,1055,1079,1101],
   [15,18,23,30,42,60,83,110,140,174,210,248,288,346,404,465,535,607,694,762,817,862,897,924,946,964,981,1001,1024,1048,1073],
   [2,2,3,5,12,26,49,77,108,139,172,208,247,307,371,444,531,627,738,812,857,884,900,918,932,945,955,971,993,1019,1047]
 ]
@@ -58,11 +59,11 @@ const DOWN=[
   [262,248,242,243,249,254,260,265,270,275,281,288,299,296,288,276,266,264,268,274,278,280,282,283,286,285,286,280,284,298,316],
   [326,314,310,310,314,316,321,326,332,336,343,350,359,357,350,337,326,319,323,325,326,332,337,338,340,335,334,336,343,361,380],
   [390,381,378,378,380,381,384,387,392,396,402,408,414,409,401,392,382,375,376,377,381,390,397,398,399,395,392,395,404,426,445],
-  [449,449,447,447,448,448,447,447,449,452,456,459,461,454,444,434,426,422,422,424,429,439,448,452,457,456,455,456,464,482,494],
-  [515,517,516,516,516,514,509,506,505,505,505,505,506,502,490,477,465,453,462,466,478,490,496,506,508,510,514,516,522,530,527],
+  [454,449,447,447,448,448,447,447,449,452,456,459,461,454,444,434,426,422,422,424,429,439,448,452,457,456,455,456,464,482,494],
+  [519,517,516,516,516,514,509,506,505,505,505,505,506,502,490,477,465,453,462,466,478,490,496,506,508,510,514,516,522,530,527],
   [585,584,584,584,582,579,572,565,559,556,553,548,547,543,536,526,512,498,514,526,537,547,554,562,561,563,567,570,570,572,573],
-  [648,650,652,651,648,642,636,629,622,615,609,603,598,595,587,576,563,551,573,587,599,610,616,621,621,620,622,624,623,625,623],
-  [716,716,719,717,711,706,699,691,683,676,669,662,656,648,640,630,620,609,629,636,652,668,677,680,680,679,678,678,674,672,668],
+  [649,650,652,651,648,642,636,629,622,615,609,603,598,595,587,576,563,551,573,587,599,610,616,621,621,620,622,624,623,625,623],
+  [713,716,719,717,711,706,699,691,683,676,669,662,656,648,640,630,620,609,629,636,652,668,677,680,680,679,678,678,674,672,668],
   [776,783,786,782,775,768,760,751,742,734,727,722,717,711,699,687,681,668,674,697,717,733,739,739,737,734,731,726,722,722,719],
   [839,850,853,848,838,828,822,813,804,795,785,777,770,762,754,746,743,730,720,741,768,788,795,795,791,789,784,775,771,773,770]
 ]
@@ -73,12 +74,12 @@ const OUT=[
   [64,47,34,29,28,28,26,22,18,16,15,16,18,15,12,35,58,80,38,1,-25,-40,-45,-43,-28,-4,25,28,27,27,28],
   [73,52,35,27,26,26,25,24,21,21,22,26,30,28,26,53,80,109,58,15,-14,-32,-39,-35,-17,12,42,47,43,35,24],
   [76,53,34,23,21,23,25,26,27,30,34,41,49,49,48,74,102,133,81,40,13,-8,-18,-14,7,38,71,70,61,45,24],
-  [52,50,31,21,19,23,27,31,36,43,51,62,74,76,78,100,123,148,105,71,44,21,6,12,34,66,98,96,83,58,27],
-  [16,44,29,20,20,25,32,40,49,59,72,86,101,106,110,128,145,162,136,109,84,59,39,43,62,90,118,119,105,76,39],
-  [10,36,26,21,23,29,39,50,63,75,90,107,124,133,142,156,172,189,171,148,119,89,67,68,83,104,126,130,119,93,53],
-  [8,28,23,22,26,34,45,59,74,89,105,124,142,157,170,185,199,211,191,162,129,96,74,71,80,94,110,118,115,101,78],
-  [6,19,20,22,28,37,50,65,81,97,113,132,150,170,190,209,226,236,201,161,119,82,57,52,58,67,80,89,87,84,83],
-  [4,12,16,21,28,39,52,68,84,100,116,132,147,171,195,221,243,261,208,154,103,60,29,21,25,34,45,54,54,54,57],
+  [72,50,31,21,19,23,27,31,36,43,51,62,74,76,78,100,123,148,105,71,44,21,6,12,34,66,98,96,83,58,27],
+  [62,44,29,20,20,25,32,40,49,59,72,86,101,106,110,128,145,162,136,109,84,59,39,43,62,90,118,119,105,76,39],
+  [48,36,26,21,23,29,39,50,63,75,90,107,124,133,142,156,172,189,171,148,119,89,67,68,83,104,126,130,119,93,53],
+  [33,28,23,22,26,34,45,59,74,89,105,124,142,157,170,185,199,211,191,162,129,96,74,71,80,94,110,118,115,101,78],
+  [19,19,20,22,28,37,50,65,81,97,113,132,150,170,190,209,226,236,201,161,119,82,57,52,58,67,80,89,87,84,83],
+  [8,12,16,21,28,39,52,68,84,100,116,132,147,171,195,221,243,261,208,154,103,60,29,21,25,34,45,54,54,54,57],
   [1,6,12,19,28,39,53,68,84,100,113,124,133,154,181,215,249,280,210,144,86,36,0,-13,-11,-2,9,17,17,17,18],
   [-6,0,7,16,27,40,54,69,83,97,107,113,116,135,164,203,246,289,211,133,63,5,-34,-51,-50,-40,-27,-21,-20,-21,-21]
 ]
@@ -94,7 +95,7 @@ const leans=()=>Float32Array.from(LEANS.split(' ').flatMap(row=>row.split('.').f
 // The place of x on a smooth line through evenly spaced points: the first of its
 // four neighbours and what each of them counts for. The line has a sharp bend at
 // 'ridge'.
-function among(x,last,ridge=-1){
+export function among(x,last,ridge=-1){
   const i=Math.min(Math.floor(x),last-1),f=x-i,n=[Math.max(i-1,0),i,i+1,Math.min(i+2,last)]
   const w=[f*(-.5+f*(1-.5*f)),1+f*f*(1.5*f-2.5),f*(.5+f*(2-1.5*f)),f*f*(.5*f-.5)]
   if(i===ridge){w[1]+=2*w[0];w[2]-=w[0];w[0]=0}
@@ -239,10 +240,48 @@ function foldShade({T,renderer,sun},cloth,wide){
     dispose(){target.dispose();depth.dispose();plain.dispose()}
   }
 }
-// The crumples of the tile, a hand's breadth across, on top of the creases.
-const TILE=.31,PIECES=[[7,12,.07],[17,30,.055]]
+// Nylon that lay folded is full of fine creases: long thin lines at which the cloth
+// turns over. This is a tile of them, a foot wide, as slopes that repeat. What is
+// shown of this size is only alike, for the photographs do not reach so far.
+const TILE=.31
+function wrinkle(T,n){
+  const roll=dice(5),height=new Float32Array(n*n),slope=new Float32Array(n*n*2),data=new Uint8Array(n*n*4),soft=f=>f*f*f*(f*(f*6-15)+10)
+  // Smooth noise that repeats after a by b steps.
+  const noise=(a,b)=>{
+    const g=new Float32Array(a*b*2);for(let i=0;i<g.length;i+=2){const t=roll()*Math.PI*2;g[i]=Math.cos(t);g[i+1]=Math.sin(t)}
+    return (x,y)=>{
+      x=(x+1)*a;y=(y+1)*b;const i=x|0,j=y|0,f=x-i,h=y-j,l=i%a*2,r=(i+1)%a*2,d=j%b*a*2,u=(j+1)%b*a*2,s=soft(f),e=soft(h)
+      return ((g[d+l]*f+g[d+l+1]*h)*(1-s)+(g[d+r]*(f-1)+g[d+r+1]*h)*s)*(1-e)+((g[u+l]*f+g[u+l+1]*(h-1))*(1-s)+(g[u+r]*(f-1)+g[u+r+1]*(h-1))*s)*e
+    }
+  }
+  const east=noise(4,4),north=noise(4,4),a=noise(3,8),b=noise(6,16),c=noise(13,31)
+  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+    const x=(i+.5)/n,y=(j+.5)/n,p=east(x,y)*.1,q=north(x,y)*.1
+    height[k]=Math.abs(a(x+p,y+q))**.8+.55*Math.abs(b(x+1.3*p,y+1.3*q))**.8+.25*Math.abs(c(x+1.6*p,y+1.6*q))**.8
+  }
+  let all=0
+  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k+=2){
+    slope[k]=height[j*n+(i+1)%n]-height[j*n+(i+n-1)%n];slope[k+1]=height[(j+1)%n*n+i]-height[(j+n-1)%n*n+i];all+=slope[k]**2+slope[k+1]**2
+  }
+  // A quarter of the full range is the usual slope.
+  const usual=127/4/Math.sqrt(all/2/(n*n))
+  for(let k=0;k<n*n;k++){for(let i=0;i<2;i++)data[k*4+i]=clamp(slope[k*2+i]*usual,-127,127)+128;data[k*4+3]=255}
+  const map=new T.DataTexture(data,n,n);map.wrapS=map.wrapT=T.RepeatWrapping
+  map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true
+  return map
+}
+// The tile is laid on twice, at two angles and in two sizes, so that its creases cross
+// and nobody sees it repeat. Where the cloth is badly creased they are deeper.
 const small=`
-  {vec2 tiny=texture2D(foldTiny,vMapUv*vec2(${(WIDE/TILE).toFixed(4)},${(TALL/TILE).toFixed(4)})).xy*2.-1.;normal=normalize(normal+tbn*vec3(tiny*vec2(${(WIDE/TALL).toFixed(4)},1.),0.));}
+  {
+    vec2 at=vMapUv*vec2(${(WIDE/TILE).toFixed(4)},${(TALL/TILE).toFixed(4)}),fine=foldFine(at,.9945,-.1045)+.7*foldFine(at/1.61,.682,.7314);
+    fine*=.053+.41*min(.6,length(mapN.xy/normalScale)/max(mapN.z,.2));
+    normal=normalize(normal+tbn*vec3(fine*vec2(${(WIDE/TALL).toFixed(4)},1.),0.));
+  }
+`
+const fold=`
+  uniform sampler2D foldTiny;
+  vec2 foldFine(vec2 p,float c,float s){vec2 q=texture2D(foldTiny,vec2(p.x*c-p.y*s,p.x*s+p.y*c)).xy*8.-4.016;return vec2(q.x*c+q.y*s,q.y*c-q.x*s);}
 `
 const lit=`
   uniform sampler2D foldDepth;uniform mat4 foldFrom;uniform vec4 foldSize;
@@ -344,21 +383,31 @@ export function floor({field,regolith}){
 // because the Sun is half a degree wide. Where the Sun is hidden already it adds
 // nothing. Each line is {points,r}, with r half its width in metres and, if it
 // fades at the ends, dim: a share for each point. A line that is off throws none.
+// Far away it is thinner than a point of the picture. There it is drawn as wide as
+// one and as much paler, or it would break up into dots.
 export function strips(kit,lines){
   const {T,ground,sun,bare}=kit,{uniforms,code}=floor(kit),count=lines.reduce((s,l)=>s+l.points.length,0)
-  const place=new Float32Array(count*12),dark=new Float32Array(count*4),index=[],geometry=new T.BufferGeometry()
+  const place=new Float32Array(count*12),dark=new Float32Array(count*12),core=new Float32Array(count*16),index=[],geometry=new T.BufferGeometry()
   let from=0
   for(const {points} of lines){
     for(let i=0;i<points.length-1;i++)for(let j=0;j<3;j++){const k=(from+i)*4+j;index.push(k,k+1,k+4,k+1,k+5,k+4)}
     from+=points.length
   }
-  geometry.setAttribute('position',new T.BufferAttribute(place,3));geometry.setAttribute('dark',new T.BufferAttribute(dark,1));geometry.setIndex(index)
+  geometry.setAttribute('position',new T.BufferAttribute(place,3));geometry.setAttribute('dark',new T.BufferAttribute(dark,3));geometry.setAttribute('core',new T.BufferAttribute(core,4));geometry.setIndex(index)
   const material=new T.ShaderMaterial({
     uniforms:{...uniforms,...sun.uniforms},defines:{SEARCH:3,TAPS:4},transparent:true,depthWrite:false,side:T.DoubleSide,
-    vertexShader:`attribute float dark;varying float deep;varying vec3 moonAt;${code}
-      void main(){moonAt=position;moonAt.y=moonFloor(position.xz,position.y)+.002;deep=dark;gl_Position=moonLift(viewMatrix*vec4(moonAt,1.));}`,
+    // core: the middle of the strip and the way it runs. dark: how dark it is, and the
+    // step from the middle to the edge.
+    vertexShader:`attribute vec4 core;attribute vec3 dark;varying float deep;varying vec3 moonAt;${code}
+      vec2 seen(vec2 p){vec4 q=viewMatrix*vec4(p.x,position.y,p.y,1.);return q.xy/max(-q.z,.01);}
+      void main(){
+        vec2 a=seen(core.xy),u=seen(core.xy+core.zw*.2)-a,v=seen(core.xy+dark.yz)-a;
+        float wide=abs(u.x*v.y-u.y*v.x)/max(length(u),1e-6),k=clamp(.0006/max(wide,1e-6),1.,20.);
+        vec2 p=core.xy+(position.xz-core.xy)*k;
+        moonAt=vec3(p.x,moonFloor(p,position.y)+.002,p.y);deep=dark.x/k;gl_Position=moonLift(viewMatrix*vec4(moonAt,1.));
+      }`,
     fragmentShader:`varying float deep;varying vec3 moonAt;uniform vec3 moonSun;${shadowCode}
-      void main(){gl_FragColor=vec4(0.,0.,0.,.95*deep*moonEclipse(moonAt,vec3(0.,1.,0.),moonSun));}`
+      void main(){gl_FragColor=vec4(0.,0.,0.,.95*clamp(deep,0.,1.)*moonEclipse(moonAt,vec3(0.,1.,0.),moonSun));}`
   })
   const mesh=new T.Mesh(geometry,material);mesh.name='thin shadows';mesh.renderOrder=1;mesh.frustumCulled=false;bare.add(mesh)
   const way=new T.Vector3(),side=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3()
@@ -373,24 +422,48 @@ export function strips(kit,lines){
           way.subVectors(points[Math.min(i+1,points.length-1)],points[Math.max(i-1,0)]);p.copy(point)
           if(where){p.applyMatrix4(where);way.transformDirection(where)}
           side.crossVectors(way,l);if(side.lengthSq()<1e-6*way.lengthSq())side.set(-l.z,0,l.x);side.normalize()
-          const blur=Math.max(drop(p,l)*WIDTH/2,.0006),a=off?0:Math.min(1,r/blur)*(dim?dim[i]:1)
+          const blur=Math.max(drop(p,l)*WIDTH/2,.0006),a=off?0:Math.min(1,r/blur)*(dim?dim[i]:1),wide=r+blur,first=o*3
           for(let j=0;j<4;j++,o++){
-            q.copy(p).addScaledVector(side,(j<2?-1:1)*(j%3?Math.abs(r-blur):r+blur))
-            const k=drop(q,l);place[o*3]=q.x-l.x*k;place[o*3+2]=q.z-l.z*k;place[o*3+1]=ground.height(place[o*3],place[o*3+2]);dark[o]=j%3?a:0
+            q.copy(p).addScaledVector(side,(j<2?-1:1)*(j%3?Math.abs(r-blur):wide))
+            const k=drop(q,l);place[o*3]=q.x-l.x*k;place[o*3+2]=q.z-l.z*k;place[o*3+1]=ground.height(place[o*3],place[o*3+2]);dark[o*3]=j%3?a:0
+          }
+          const x=way.x-l.x*way.y/l.y,z=way.z-l.z*way.y/l.y,n=Math.hypot(x,z)||1,share=Math.max(r,blur)/wide/2
+          for(let j=0;j<4;j++){
+            const k=first/3+j;core[k*4]=(place[first+3]+place[first+6])/2;core[k*4+1]=(place[first+5]+place[first+8])/2;core[k*4+2]=x/n;core[k*4+3]=z/n
+            dark[k*3+1]=(place[first+9]-place[first])*share;dark[k*3+2]=(place[first+11]-place[first+2])*share
           }
         })
       }
-      geometry.attributes.position.needsUpdate=geometry.attributes.dark.needsUpdate=true
+      for(const name of ['position','dark','core'])geometry.attributes[name].needsUpdate=true
     },
     dispose(){bare.remove(mesh);geometry.dispose();material.dispose()}
   }
+}
+// The same trouble with the rods themselves: a point of the picture as wide as the rod
+// takes either its lit or its dark side. So far away a rod gets one light for its whole
+// width, the one that falls on something round on average, and stays half a point thick.
+export function finer(material){
+  const plain=material.onBeforeCompile,key=material.customProgramCacheKey()
+  material.onBeforeCompile=(shader,r)=>{
+    plain(shader,r)
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      transformed+=objectNormal*max(0.,.0005*distance(cameraPosition,(modelMatrix*vec4(position,1.)).xyz)-.0095);`)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {
+        vec3 toEye=normalize(vViewPosition),toSun=normalize((viewMatrix*vec4(moonSun,0.)).xyz);
+        float c=clamp(dot(toEye,toSun),-.999,.999),part=.25*((PI-acos(c))*c+sqrt(1.-c*c));
+        normal=normalize(mix(normal,toSun*part+normalize(toEye-toSun*c)*sqrt(1.-part*part),smoothstep(.5,1.2,length(fwidth(vNormal)))));
+      }`)
+  }
+  material.customProgramCacheKey=()=>key+'|finer'
+  return material
 }
 // The points of a straight line, close enough for its shadow to follow the ground.
 export const dots=(a,b,n)=>Array.from({length:n+1},(_,i)=>a.clone().lerp(b,i/n))
 
 export function create(kit){
   const {T,quality,ground,matter,patch,standing,sun,reduced}=kit
-  const [across,down,paper,slopes,fine,tile]={high:[150,58,1536,320,1024,96],medium:[90,34,1024,280,640,80],low:[56,14,512,180,320,56]}[quality]
+  const [across,down,paper,slopes,fine,tile]={high:[150,58,1536,256,1024,128],medium:[90,34,1024,224,640,96],low:[56,14,512,160,320,64]}[quality]
   const root=new T.Group(),swing=new T.Group();root.name='flag'
   const y=ground.height(FOOT.x,FOOT.z)
   root.position.set(FOOT.x,y,FOOT.z);root.add(swing);standing.add(root)
@@ -399,14 +472,14 @@ export function create(kit){
   const top=new T.Vector3(LEAN[0],TOP,LEAN[1]),turn=(90-ROD.bearing)*Math.PI/180
   const {g:woven,rows,wide}=weave(T,across,down),cloth=new T.Mesh(woven)
   cloth.position.copy(top);cloth.rotation.y=turn;swing.add(cloth)
-  const shade=foldShade(kit,cloth,fine),map=paint(T,paper),normalMap=crease(T,slopes),tiny=crumple(T,tile,PIECES,5)
+  const shade=foldShade(kit,cloth,fine),map=paint(T,paper),normalMap=crease(T,slopes),tiny=wrinkle(T,tile)
   // Three.js measures slopes in shares of the longer side, so the shorter one is scaled.
-  const nylon=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(WIDE/TALL,1),roughness:.55,side:T.DoubleSide})
+  const nylon=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(WIDE/TALL,1),roughness:.8,side:T.DoubleSide})
   nylon.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shade.uniforms,{foldTiny:{value:tiny}})
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+small)
-      .replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\nuniform sampler2D foldTiny;'+lit)
+      .replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+fold+lit)
       .replace('#include <lights_physical_fragment>',first+'#include <lights_physical_fragment>')
       .replace('#include <opaque_fragment>',glow+'#include <opaque_fragment>')
   }
@@ -421,25 +494,40 @@ export function create(kit){
   cloth.material=nylon
 
   // The cloth hangs so close to the pole that its shadow there needs the fine map too.
-  const metal=matter({color:0xffffff,metalness:1,roughness:.58,vertexColors:true}),plain=metal.onBeforeCompile
+  const metal=matter({color:0xffffff,metalness:1,roughness:.5,vertexColors:true}),plain=metal.onBeforeCompile
   metal.onBeforeCompile=(shader,r)=>{
     plain(shader,r);Object.assign(shader.uniforms,shade.uniforms)
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+lit)
-      .replace(/directLight\.color\*=moonEclipse\([^;]*;/,'directLight.color*=foldCast(moonAt,inverseTransformDirection(geometryNormal,viewMatrix))*foldPerson(moonAt);')
-      // The lit cloth throws some of its light on the pole beside it.
-      .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*.045*smoothstep(${(y+1.1).toFixed(3)},${(y+1.4).toFixed(3)},moonAt.y);\n#include <opaque_fragment>`)
+      // Between the blue field and the last stripes the Sun reaches the pole through a gap
+      // at the hem that is too small for the net: first dim, then red from the cloth, then
+      // bright. How far down each begins was measured on 5874, 5886 and 5905.
+      .replace(/directLight\.color\*=moonEclipse\([^;]*;/,`{
+        float down=${(y+TOP).toFixed(3)}-moonAt.y;
+        vec3 gap=mix(mix(vec3(.35)*smoothstep(.435,.455,down),vec3(.32,.17,.19),smoothstep(.505,.515,down)),vec3(1.),smoothstep(.53,.545,down))*(1.-smoothstep(.705,.72,down));
+        directLight.color*=max(vec3(foldCast(moonAt,inverseTransformDirection(geometryNormal,viewMatrix))),gap)*foldPerson(moonAt);
+      }`)
+      // The lit cloth throws some of its light on the side of the pole that faces it.
+      .replace('#include <opaque_fragment>',`{
+        float to=.5+.5*dot(inverseTransformDirection(normal,viewMatrix).xz,vec2(${Math.cos(turn).toFixed(3)},${(-Math.sin(turn)).toFixed(3)}));
+        outgoingLight+=diffuseColor.rgb*.06*to*to*smoothstep(${(y+1.3).toFixed(3)},${(y+1.6).toFixed(3)},moonAt.y);
+      }
+      #include <opaque_fragment>`)
   }
   metal.customProgramCacheKey=()=>'flag pole'
+  finer(metal)
   const b=gather(T),sides=quality==='low'?8:14
   const tint=(g,rgb)=>{
     const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)c.set(rgb,i*3)
     g.setAttribute('color',new T.BufferAttribute(c,3));return g
   }
-  const gold=[.86,.61,.38],pale=[.55,.44,.33],along=(x,h,z=0)=>new T.Vector3(x,h,z).applyAxisAngle(new T.Vector3(0,1,0),turn).add(top)
+  const gold=[.655,.44,.283],pale=[.55,.44,.33],along=(x,h,z=0)=>new T.Vector3(x,h,z).applyAxisAngle(new T.Vector3(0,1,0),turn).add(top)
   const up=h=>new T.Vector3(LEAN[0]*h/TOP,h,LEAN[1]*h/TOP),dip=ROD.drop,rod=x=>along(x,-.0088-dip*x/ROD.long)
-  // The lower half is a little thicker. The upper half stands in it.
-  b.add(tint(bar(T,up(-.16),up(1.25),.0125,{sides}),pale),metal)
-  b.add(tint(bar(T,up(1.243),up(1.262),.0140,{sides}),pale),metal)
+  // The lower half is a little thicker. The upper half stands in it. All three
+  // photographs show two bands of it duller and greyer than the rest, each as wide as
+  // two hands: perhaps dust from the gloves that pushed it in. The foot is dusty too.
+  const dull=[.475,.367,.308]
+  for(const [from,to,rgb] of [[-.16,.07,[.30,.24,.18]],[.07,.68,[.49,.392,.278]],[.68,.95,[.429,.367,.342]],[.95,1.07,[.578,.426,.30]],[1.07,1.25,dull]])b.add(tint(bar(T,up(from),up(to),.0125,{sides,closed:false}),rgb),metal)
+  b.add(tint(bar(T,up(1.243),up(1.262),.0140,{sides}),dull),metal)
   b.add(tint(bar(T,up(1.25),up(TOP-.05),.0108,{sides}),gold),metal)
   // The hinge on which the rod was folded up, then the rod. The cloth hangs from
   // it by its hem, so it shows only at its end.

@@ -1,0 +1,223 @@
+// The last minutes of the landing, from the commander's place. First as it was: the
+// tape gives the second, and landing.js knows where Eagle was in that second. A
+// visitor may take the stick at any moment. Then the tape ends, because no voice is
+// played at a time that is not its own, and pilot.js flies on from exactly where
+// the ship was.
+import {createApproach,stir} from './approach.js'
+import {createCabin} from './cabin.js'
+import {createPilot,LIMITS,TAKEOVER} from './pilot.js'
+import {flight,tape,CONTACT,STOP,FEET,LAST} from './landing.js'
+import {unfold} from './radio.js'
+import {print,clamp,smooth} from './frame.js'
+
+export const LAND=unfold([tape])[0]
+export const BEGIN=LAND.at-1.6,END=LAND.at+LAND.seconds
+export const WEST=Math.PI/2 // the way in which Eagle flies, as the angle of a visitor's eyes
+const LOW=369878.5          // 'Low level.' From here on the lamp for the fuel is lit.
+const PATIENCE=20           // seconds that the museum gives after the count has run out
+const CALLS=[60,30,0]       // what the control room said, in seconds left
+const SETTLE=1.3            // seconds in which the last dust falls
+
+// What the words on the tape are about: seconds on the tape, the museum's line, and
+// the mark on the window that is lit. Sources: landing.js for the calls; NASA TN
+// D-6846 for the change to manual control at 410 feet; the marks and the probes as
+// in cabin.js and pilot.js. The alarm: Peter Adler,
+// https://nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html
+export const NOTES=[
+  [.6,'An alarm. The computer has more to do than it has time for. It starts again with what matters most, and flies on.'],
+  [3.4,'Look along the lit mark on the window. The computer will land where it points: among the boulders of a crater.',35],
+  [10.5,'',33],
+  [17,'',0],
+  [33.6,'Armstrong has taken the stick. He lets Eagle lean back less, and so it flies on, over the crater.'],
+  [44.6,'Look at the two needles to the right of the window. They stop at twenty feet a second, and Eagle is faster.'],
+  [67,'Eagle’s own shadow should lie ahead of it on the ground.'],
+  [107.6,'Five percent of the fuel is left.'],
+  [124.2,'Sixty seconds. When they are over, the landing has to be called off.'],
+  [139.6,'The engine blows the dust away on all sides. Without air it cannot swirl.'],
+  [153,'Thirty seconds.'],
+  [162.1,'Thin probes under three of the feet have touched the ground. They light a blue lamp.'],
+  [187.2,'Twenty-two seconds were left when the lamp came on.']
+]
+const feet=v=>Math.round(v/FEET),many=(n,one,more=one+'s')=>n+' '+(n===1?one:more)
+
+// The course of things. 'view' draws it (see createSeat), 'words' writes, 'radio'
+// and 'ear' may be missing. 'landed' hears how a flight by hand ended, and 'out' is
+// called when the visitor wants to go outside.
+export function createRide({view,words,names={},radio=()=>null,ear=()=>null,height,stones=()=>[],record=()=>{},captions=()=>true,coarse=false,landed=()=>{},out=()=>{}}){
+  let phase='off',clock=BEGIN,pilot=null,from=0,veil=0,dark=false,then=null,wait=0,ready=false,job=0
+  let said=-1,noted=-1,point=0,stick={fore:0,right:0},held={},result=null,since=0,thump=0,dial='',first=true,called=0
+  const state={}
+  const say=(title,line,seconds,source='')=>words.say({title,source,line},3,seconds)
+  // Black, and in the black the next thing.
+  function cut(next){then=next;dark=true}
+  function begin(){
+    const mine=++job
+    if(phase==='off')view.begin()
+    phase='waiting';clock=BEGIN;pilot=null;result=null;veil=1;dark=true;then=null;wait=0;ready=false;said=noted=-1;point=0;since=0;stick={fore:0,right:0}
+    words.aside();words.prompt('')
+    words.say({title:'The last minutes',source:'Eagle, at the left window',line:'You stand where Neil Armstrong stood. The voices are the tape. The ground and the ship are rebuilt.'},2,8)
+    radio()?.enable(true);record('outside/ride','begin')
+    Promise.resolve(view.ready?.()).catch(()=>{}).then(()=>{if(mine===job)ready=true})
+  }
+  function take(t=clock){
+    radio()?.enable(false)
+    pilot=createPilot({height,stones,takeover:clamp(t,LAND.at,CONTACT-4)});from=clock=clamp(t,LAND.at,CONTACT-4)
+    phase='yours';result=null;since=0;point=0;called=CALLS.findIndex(n=>n<LAST-clock);held={};words.hush();words.aside();words.prompt('')
+    record('outside/ride',first?'own':'again')
+    say('Eagle is yours',coarse?'Drag on the left to lean: only that changes your speed over the ground. Tap to sink a foot a second slower, or use the button to sink faster. The ring is where you would come down.'
+      :'W, A, S and D lean the ship: only that changes your speed over the ground. Space makes you sink a foot a second slower, E faster. The ring is where you would come down.',first?11:5)
+    first=false
+  }
+  function leave(){
+    if(phase==='off')return
+    ++job;phase='off';pilot=null;then=null;dark=false;ear()?.engine?.(0);words.aside();words.prompt('');view.end()
+  }
+  // One who has come down reads what the legs would have said to it.
+  function judge(r){
+    const down=(r.down/FEET).toFixed(1),over=(r.over/FEET).toFixed(1),far=Math.round(r.far),left=Math.round(r.left)
+    record('outside/ride',r.good?'landed':'broken');landed(r)
+    if(r.good)return say('You are down',`${down} feet a second down and ${over} across, ${far<9?'right where Eagle stood':many(far,'metre')+' from where Eagle stood'}, with ${many(left,'second')} to spare. Eagle itself came down at 1.8 and 2.2, and had 22.`,30,'Calculated by the museum')
+    const why=r.down>LIMITS.down?`That was ${down} feet a second. The legs were built for 10.`
+      :r.over>LIMITS.over?`Eagle slid sideways at ${over} feet a second. The legs were built for 4.`
+      :r.boulder?`One foot came down on a boulder ${r.boulder.toFixed(1)} metres wide. That is why Armstrong flew on.`
+      :`The ground tips by ${Math.round(r.slope)} degrees here. Twelve was the limit.`
+    say('Not like this',why+' Try again.',30,'Calculated by the museum')
+  }
+  const act=()=>phase==='tape'?clock>LAND.at+2&&clock<CONTACT-6?'Fly it yourself':clock>STOP+4?'Fly it yourself':''
+    :phase==='yours'?pilot.state.contact?'Stop the engine':'Come down faster':phase==='down'||phase==='over'?pilot?'Fly it again':'Fly it yourself':''
+  function press(){
+    if(then||phase==='waiting')return
+    if(phase==='tape'){if(!act())return;if(clock<CONTACT-6)take();else cut(()=>take(TAKEOVER))}
+    else if(phase==='yours'){if(pilot.state.contact)pilot.stop();else pilot.click(-1)}
+    else cut(()=>take(TAKEOVER))
+  }
+  // Once for each press, however long the key is held.
+  function edge(name,now,what){if(now&&!held[name])what();held[name]=now}
+  function speak([,who,page,text]){
+    const line=page||captions()?'“'+text+'”':'Talk in the control room. The crew could not hear it.'
+    if(who==='C')words.aside((names.C??'Houston')+': '+line,5)
+    else words.say({title:names[who]??who,source:print(clock)+' · NASA’s transcript, page '+page,line},2,3+.07*text.length)
+  }
+  // As it was.
+  function original(dt){
+    // While the tape runs, the clock is the tape's. Without sound it goes by itself.
+    const t=radio()?.clock;clock=t!==null&&t!==undefined&&Math.abs(t-clock)<40?Math.max(clock,t):clock+dt
+    const at=clock-LAND.at,i=LAND.words.findLastIndex(w=>w[0]<=at+.12),j=NOTES.findLastIndex(n=>n[0]<=at)
+    if(i>said){said=i;speak(LAND.words[i])}
+    if(j>noted){noted=j;const [,line,mark=0]=NOTES[j];point=mark;if(line)words.aside(line,7.5)}
+    const f=flight(clock),stopped=clock-STOP
+    Object.assign(state,{x:f.togo,z:0,height:f.height,above:f.height,lean:f.lean,roll:0,descent:f.down,forward:f.forward,right:0,
+      thrust:stopped<0?1:0,dust:stir(f.height)*clamp(1-stopped/SETTLE,0,1),program:clock<LAND.at+27?'64':'66',
+      contact:clock>CONTACT&&clock<STOP+9,low:clock>LOW,left:LAST-clock,since:stopped,fore:0,aside:0,ahead:null})
+    if(clock>END){phase='over';words.aside();say('Eagle has landed',`The hatch opened six hours and twenty-one minutes later. ${coarse?'The arrow after the clock takes':'The key ] takes'} you outside.`,20,print(clock)+' mission time')}
+  }
+  function own(dt){
+    const p=pilot,s=p.state,was=s.down
+    p.update(dt,stick);clock=from+s.seconds
+    const h=Math.max(0,p.height),ahead=s.contact?null:p.ahead()
+    if(s.down)since+=dt;else since=s.stopped?since+dt:0
+    Object.assign(state,{x:s.x,z:s.z,height:s.y,above:h,lean:s.lean,roll:s.roll,descent:p.descent,forward:p.forward,right:p.right,
+      thrust:s.thrust,dust:stir(h,s.stopped?1:s.thrust)*(s.stopped?clamp(1-since/SETTLE,0,1):1),program:'66',contact:s.contact,low:s.left<LAST-LOW,left:s.left,since:s.down?since:-1,
+      fore:stick.fore,aside:stick.right,ahead})
+    // Small rockets turn the ship. The crew heard them as knocks.
+    thump=Math.max(0,thump-dt);if(!s.down&&thump<=0&&Math.hypot(stick.fore,stick.right)>.2){thump=.42;ear()?.step?.({impact:.15})}
+    if(!was&&s.down){ear()?.step?.({impact:1.1,leap:true});result=p.result;phase='down';words.aside();dial='';judge(result);return}
+    // The two calls of the control room, as writing: nobody ever spoke them to this flight.
+    const left=Math.ceil(s.left)
+    if(!s.contact&&s.left<=CALLS[called]){
+      const n=CALLS[called++]
+      if(n)say(n+' seconds','Then the landing has to be called off.',4,'What Houston would say now')
+      else say('The count is over','Land now, or turn back.',6,'What Houston would say now')
+    }
+    if(s.left<-PATIENCE&&!s.contact){phase='over';dark=true;words.aside();record('outside/ride','off');say('Called off','The time is used up. You would have to leave the legs behind and fly back up to Columbia. Try again.',30,'Calculated by the museum');return}
+    const v=feet(p.forward),r=feet(p.right),d=feet(p.descent)
+    const text=[many(feet(h),'foot','feet'),d<0?'up '+-d:'down '+d,v<0?'back '+-v:'forward '+v,Math.abs(r)>0?(r>0?'right ':'left ')+Math.abs(r):'',left>0?many(left,'second'):'no time',
+      ahead&&!ahead.fit&&h<60?ahead.boulder?'boulders in the ring':'too steep in the ring':''].filter(Boolean).join(' · ')
+    if(text!==dial){dial=text;words.aside(text,3)}
+  }
+  return {
+    begin,take,leave,state,
+    get on(){return phase!=='off'},get phase(){return phase},get clock(){return clock},get pilot(){return pilot},get result(){return result},
+    // The visitor's hands, as body.js reports them: see fly() in index.js.
+    steer({forward=0,across=0,jump=false,hurry=false,crouch=false}={}){
+      stick={fore:clamp(forward,-1,1),right:clamp(across,-1,1)}
+      if(phase!=='yours'||then)return void(held={jump,down:hurry||crouch})
+      edge('jump',jump,()=>pilot.state.contact?pilot.stop():pilot.click(1));edge('down',hurry||crouch,()=>pilot.click(-1))
+    },
+    key(code){
+      if(code==='KeyE')press()
+      else if(code==='BracketLeft'&&!then&&phase!=='waiting')cut(begin)
+      else if(code==='BracketRight'&&!then)cut(()=>{leave();veil=1;out()})
+    },
+    // True while there is something of it to see, even the last of the black.
+    update(dt){
+      if(phase==='off'){if(veil>0){veil=Math.max(0,veil-dt/.8);view.fade(smooth(0,1,veil))}return veil>0}
+      veil=clamp(veil+(dark?dt/.35:-dt/.9),0,1);view.fade(smooth(0,1,veil))
+      if(then&&veil>=1){const next=then;then=null;dark=false;next();if(phase==='off')return true}
+      if(phase==='waiting'){
+        wait+=dt;original(0);words.stay?.(5)
+        // Everything lies ready, or nobody waits any longer.
+        const r=radio();if(wait>.7&&(ready&&(!r||r.set)||wait>12)){phase='tape';dark=false}
+      }else if(phase==='tape'){if(!then)original(dt)}
+      else if(phase==='yours'){if(!then)own(dt)}
+      else if(state.since>=0){state.since+=dt;state.dust=0;state.ahead=null}
+      radio()?.update(dt,phase==='waiting'?BEGIN:clock)
+      ear()?.engine?.(phase==='waiting'||veil>=1?0:state.thrust)
+      state.clock=print(clock);state.point=point
+      view.pose(state,dt)
+      words.prompt(then?'':act())
+      return true
+    }
+  }
+}
+
+// What the eye sees of it: the ship around the visitor, the ground below, and the
+// ring on the ground.
+export function createSeat({T,renderer,world,camera,quality,reduced=()=>false}){
+  const approach=createApproach({T,renderer,world}),cabin=createCabin({T,quality}),{film,scene,ground}=world
+  approach.ship.add(cabin.group)
+  const look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),place=new T.Vector3()
+  // Closed where Eagle could stand, broken where it could not.
+  const plane=new T.PlaneGeometry(14,14).rotateX(-Math.PI/2),paint=new T.ShaderMaterial({
+    uniforms:{broken:{value:0},alpha:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+    // A little nearer than it is, so that small hills do not cover it. The window's frame does.
+    vertexShader:'varying vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*vec4((modelViewMatrix*vec4(position,1.)).xyz*.88,1.);}',
+    fragmentShader:`uniform float broken,alpha;varying vec2 at;
+      void main(){
+        float r=length(at),w=clamp(1.5*fwidth(r),.14,1.6),line=1.-smoothstep(w*.55,w,abs(r-4.9));
+        line*=1.-broken*step(.42,fract(atan(at.y,at.x)*1.27324));
+        float dotted=1.-smoothstep(w*.7,w*1.2,r);
+        gl_FragColor=vec4(vec3(.95,.52,.16)*.62,max(line,dotted*(1.-broken))*alpha);
+      }`})
+  const ring=new T.Mesh(plane,paint);ring.frustumCulled=false;ring.renderOrder=6.5;ring.visible=false;ring.name='Where it would come down'
+  let ready=null
+  return {
+    approach,cabin,
+    begin(){approach.begin();scene.add(ring);cabin.light(1)},
+    end(){approach.end();scene.remove(ring)},
+    // Every shader of the flight, for the target that it is drawn on.
+    ready(){
+      if(ready)return ready
+      renderer.setRenderTarget(film.target);const all=renderer.compileAsync(scene,camera);renderer.setRenderTarget(null)
+      return ready=all
+    },
+    fade(k){film.uniforms.fade.value=k;film.uniforms.fadeTo.value.setRGB(0,0,0)},
+    pose(s,dt){
+      // Whoever asked for less motion leans less.
+      const calm=reduced()?.3:1,lean=s.lean*calm,roll=s.roll*calm
+      // The legs give a little and come to rest.
+      const dip=s.since>=0&&s.since<2?-.07*Math.exp(-s.since*5)*Math.sin(s.since*13)*calm:0
+      approach.pose({x:s.x,z:s.z,height:s.height+dip,lean,roll,dust:s.dust,seconds:s.seconds=((s.seconds??0)+dt)%4096})
+      cabin.set({...s,height:s.above,lean,roll,heading:0},dt)
+      const a=s.ahead;ring.visible=!!a&&Math.abs(a.x-s.x)<900&&s.above<130
+      if(ring.visible){ring.position.set(a.x,ground.height(a.x,a.z)+.35,a.z);paint.uniforms.broken.value=a.fit?0:1;paint.uniforms.alpha.value=.9*clamp(s.above/8,0,1)}
+    },
+    // The visitor's own look, from inside the ship.
+    hold(camera,{yaw,pitch}){
+      approach.eye.getWorldPosition(place);approach.eye.getWorldQuaternion(turn)
+      camera.position.copy(place);camera.quaternion.copy(turn).multiply(turn.setFromEuler(look.set(pitch,yaw-WEST,0,'YXZ')))
+    },
+    dispose(){approach.dispose();cabin.dispose();plane.dispose();paint.dispose()}
+  }
+}

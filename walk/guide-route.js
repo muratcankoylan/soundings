@@ -13,6 +13,8 @@ const stops={
   wall39601:   westWall(0),
   wall39817:   westWall(3),
   wall5396:    westWall(4),
+  // Close enough for the photograph AS11-40-5903 to open, and clear of its kerb.
+  outside:     {at:[4.38,-5.2],      yaw:0,         pitch:.12},
   step:        {at:[-9.9,3.6],       yaw:Math.PI/2, pitch:0},
   alarm:       {at:landing,          yaw:Math.PI,   pitch:.24},
   tapes:       {at:[16.6,18.5],      yaw:Math.PI,   pitch:.18},

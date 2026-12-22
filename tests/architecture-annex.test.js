@@ -42,8 +42,9 @@ test('Investigations walls meet, lamps hang from the ceiling and entrances clear
     assert.equal(walls.filter(w=>w!==side&&w.intersectsBox(side)).length,2)
   }
   const ceiling=bounds(room,kit.black).find(b=>b.min.y>6)
+  const brass=bounds(room,kit.brass)
   for(const bay of Object.values(kit.groups)){
-    const metal=bounds(bay,kit.brass)
+    const metal=brass.filter(b=>Math.abs((b.min.x+b.max.x)/2-bay.position.x)<6.5)
     const fixtures=metal.filter(b=>b.min.y>5.8&&b.max.x-b.min.x>2)
     assert.equal(fixtures.length,5)
     const header=new Box3().setFromObject(studyHeader(bay,100,10).mesh)

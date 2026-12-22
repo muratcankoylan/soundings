@@ -1,6 +1,6 @@
 // Tranquility Base, put together. Nothing here is loaded until a visitor comes
 // close to the photograph that opens onto it.
-import {groundFrom} from './ground.js'
+import {groundFrom,west} from './ground.js'
 import {pieces,collect} from './make.js'
 import {createSun} from './sun.js'
 import {createRegolith} from './regolith.js'
@@ -25,7 +25,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   // What stands still throws a shadow that is kept. What moves is drawn into its
   // own map every frame. Both also belong to the one scene the eye sees.
   const scene=new T.Scene();scene.background=null
-  const standing=new T.Group(),moving=new T.Group(),bare=new T.Group()
+  const standing=new T.Group(),moving=new T.Group(),bare=new T.Group(),empty=new T.Group()
   standing.name='standing';moving.name='moving';bare.name='bare'
   const sun=createSun({T,renderer,quality})
   const sky=createSky({T,sun,map:site.earth});sky.set(at)
@@ -37,11 +37,16 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   scene.add(regolith.mesh,sky.mesh,matter.lamp,matter.lamp.target,standing,moving,bare)
   await next()
   const prints=createPrints({T,renderer,regolith,quality})
-  const stones=createStones({height:ground.height,clear:(x,z,d)=>Math.hypot(x,z)<2.4+d})
+  // What West crater threw out still lies around it: the field of boulders over
+  // which Eagle flew on.
+  const rich=(x,z,least)=>{const r=Math.hypot(x-west.x,z-west.z)/west.d;return r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2))}
+  const stones=createStones({height:ground.height,rich,clear:(x,z,d)=>Math.hypot(x,z)<2.4+d})
   const field=wanted('field')?createField({T,renderer,ground,regolith,stones,prints,sun,quality}):null
   const rocks=wanted('rocks')?createRocks({T,ground,stones,regolith,sun,quality}):null
   if(rocks)scene.add(rocks.group)
   const parts=[]
+  // Stones that reach over the knee stand in the way as well.
+  const boulders=(x,z)=>stones.within(x,z,()=>6,.45).filter(s=>(s.rise??=stones.top(s)-ground.height(s.x,s.z))>.3).map(s=>({x:s.x,z:s.z,r:s.d*(1+s.wide)/4,top:s.rise}))
   const kit={T,renderer,quality,ground,prints,stones,field,rocks,sun,sky,film,regolith,matter:matter.matter,patch:matter.patch,
     standing,moving,bare,scene,issue,reduced,parts,
     // Another part by name, once it stands. Null when it was left out.
@@ -57,6 +62,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
     await next()
   }
   const size=new T.Vector2(),turn=new T.Euler(),view={},drawn=new T.Vector3()
+  let high=false
   const world={
     ...kit,parts,suit,settle:false,stats:film.stats,
     get clock(){return clock},
@@ -71,8 +77,14 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       // each fiftieth of a degree, and not before.
       if(sun.direction.distanceTo(drawn)>3.5e-4){drawn.copy(sun.direction);sun.touch();rocks?.touch()}
     },
+    // Before the landing nothing stands here, and the ground is seen from above.
+    fly(on){
+      if(on===high)return
+      high=on;standing.visible=moving.visible=bare.visible=!on
+      regolith.fly(on);sun.touch();rocks?.touch()
+    },
     // Where the boots may go: see solid.js.
-    block:blocker(()=>parts.flatMap(p=>p.solid??[]),ground.height),
+    block:blocker((x,z)=>parts.flatMap(p=>p.solid??[]).concat(boulders(x,z)),ground.height),
     // 'here' is where the boots stand. Without it nobody is outside yet. 'seen'
     // means that the camera looks at the visitor and is not their own eye.
     update(dt,{camera,here=null,seen=false}){
@@ -91,10 +103,11 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       if(to)other.resize(to.width,to.height)
       else{renderer.getDrawingBufferSize(size);other.resize(size.x,size.y)}
       matter.follow();matter.surround()
-      sun.cast(standing)
+      sun.cast(high?empty:standing)
       const {x,y,z}=view.here??camera.position
-      sun.follow(view.here?moving:null,x,y,z)
-      prints.update(x,z);field?.update(x,z);rocks?.update(x,z)
+      sun.follow(view.here&&!high?moving:null,x,y,z)
+      if(high)rocks?.update(x,z,y)
+      else{prints.update(x,z);field?.update(x,z);rocks?.update(x,z)}
       regolith.update(camera)
       other.shoot(scene,camera,to,{settle,seconds,box,hole})
     },

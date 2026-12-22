@@ -1,5 +1,6 @@
 import {replies,rooms} from '../walk/guide-intent.js'
 import {reviewed} from '../walk/friend-voice.js'
+import {away,moonControl,moonDecision} from './outside.js'
 
 // Two independent questions keep mentions of an action separate from
 // permission to take it. Never use the closest label as a search query.
@@ -29,6 +30,7 @@ const commands={
   back:'Return to the previous room.',
   ...Object.fromEntries(Object.entries(rooms).map(([id,name])=>['go_'+id,'Walk to '+name+
     (id==='step'?' (the room with 52 dials).':'.')])),
+  go_outside:'Walk to the photograph that opens. I want to go outside, onto the Moon.',
   end_visit:'End this visit or disconnect the voice guide.',
   other:'Anything else, including a request to see photographs of something.'
 }
@@ -50,6 +52,10 @@ const open=[
   {...control,choices:[...Object.entries(answers).map(([value,description])=>({value,description})),...choices]}
 ]
 export function decisionRequest(text,view){
+  if(away(view)){
+    const {questions,input}=moonDecision(text,view)
+    return {model:'gpt-6-luna',questions,input:JSON.stringify(input)}
+  }
   return {model:'gpt-6-luna',questions:view.asking?open:questions,input:JSON.stringify({
     room:view.room,walking:!!view.moving,paused:!!view.paused,autoWalk:view.mode==='walk',
     floatingPhotos:!!view.frames?.length,lastRequestedRecording:view.cue??null,
@@ -68,6 +74,7 @@ export function chooseControl(result,view){
     if(a?.type==='choice'&&Number.isFinite(a.confidence)&&a.confidence>=threshold&&a.confidence<=1)return a.choice
   }
   if(answer('scope',.80)!=='direct')return null
+  if(away(view))return moonControl(answer,view)
   const action=answer('control',.70)
   if(replies.includes(action))return view.asking?action:null
   if(typeof action!=='string'||!Object.hasOwn(commands,action)||action==='other')return null

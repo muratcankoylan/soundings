@@ -80,6 +80,17 @@ function strewn({seed,span,keep,least,most,density=.079}){
   }
   return out
 }
+// A great crater is no turned bowl. Its rim wanders in and out, the wall has slid
+// down in places, and broken rock lies on its floor and around its edge.
+function ragged(u,v,d){
+  const w=Math.atan2(v,u),q=d*.37
+  return 1+.050*Math.sin(2*w+q)+.034*Math.sin(3*w+q*2.1)+.022*Math.sin(5*w+q*3.7)+.05*fbm(Math.cos(w)*2.2+q,Math.sin(w)*2.2,3,61)
+}
+function rubble(u,v,r,d,depth){
+  const w=Math.atan2(v,u),wall=smooth(.25,.6,r)*(1-smooth(.85,1.1,r)),around=smooth(.7,1.05,r)*(1-smooth(1.3,2.3,r)),floor=1-smooth(.25,.55,r)
+  const slide=fbm(w*7+d,r*2.2,3,62)*.075*wall+fbm(w*19-d,r*5,2,63)*.03*wall
+  return depth*(slide+fbm(u/d*13,v/d*13,3,64)*(.055*around+.035*floor)+fbm(u/d*37,v/d*37,2,65)*(.022*around+.022*floor+.012*wall))
+}
 // Presses a crater into a square grid.
 function dig(grid,n,span,{x,z,d,depth,rim,fresh,turn,sway}){
   const step=span/n,R=d/2,reach=R*2.6
@@ -88,7 +99,7 @@ function dig(grid,n,span,{x,z,d,depth,rim,fresh,turn,sway}){
   for(let j=c;j<=e;j++)for(let i=a;i<=b;i++){
     const u=(i+.5)*step-span/2-x,v=(j+.5)*step-span/2-z,r=Math.hypot(u,v)/R
     if(r>2.6)continue
-    if(fresh===undefined)grid[j*n+i]+=bowl(r,depth,rim)
+    if(fresh===undefined)grid[j*n+i]+=bowl(d>20?r*ragged(u,v,d):r,depth,rim)+(d>20?rubble(u,v,r,d,depth):0)
     else{const w=Math.atan2(v,u);grid[j*n+i]+=relief(r*(1+sway*Math.cos(2*w+turn)+sway*.7*Math.cos(3*w-turn*2)),depth,fresh)}
   }
 }

@@ -2,6 +2,7 @@ import {photograph} from './finish.js'
 import {shuttle} from './shuttle.js'
 import {pickup} from './pickup.js'
 import {visor} from './scene-visor.js'
+import {door} from './scene-door.js'
 
 // Two shadows. The visitor steps sideways in the projector beam and hears one
 // printed second on several recorders. The words above them are the machine's.
@@ -47,8 +48,9 @@ export function scene(kit){
   }})
   const lookup=w=>head.seek(w.code,w.met).catch(()=>null)
 
-  let trips=0,told=false,phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
-  const el=id=>document.getElementById(id),portrait=visor(kit,()=>{if(phase==='waiting')finish()})
+  let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
+  const el=id=>document.getElementById(id),way=door(kit)
+  const portrait=visor(kit,()=>{if(phase==='waiting')finish()},()=>way.invite('door.stood'))
   function to(next){phase=next;time=0}
   async function witness(i){
     const w=witnesses[i],mine=++ticket
@@ -78,7 +80,10 @@ export function scene(kit){
 
   return {rooms:['Shadow'],
     enter(again){
-      if(opened){if(again)friend.say('shadow.back',{after:1.2});return}
+      if(opened){
+        if(again&&!way.fresh&&!way.invite('door.again',{after:1.2}))friend.say('shadow.back',{after:1.2})
+        return
+      }
       opened=true
       to('waiting');clock=0
       agree=1
@@ -86,7 +91,7 @@ export function scene(kit){
       friend.hold({radio:true})
       el('walkhelp').hidden=false
     },
-    leave(){el('walkhelp').hidden=true;portrait.leave();if(phase!=='idle')finish()},
+    leave(){el('walkhelp').hidden=true;portrait.leave();way.leave();if(phase!=='idle')finish()},
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
     update(dt,me){
@@ -102,13 +107,9 @@ export function scene(kit){
         if(!lit&&time>46)return to('idle')
       }
       if(phase==='idle'||phase==='waiting'){
+        if(way.fresh){portrait.leave();if(phase==='waiting')finish()}
         if(friend.walk.metres>1)portrait.update(dt,me)
-        // One of the photographs is also a door. See outside.js.
-        if(trips!==kit.outside.trips){trips=kit.outside.trips;told=false;friend.say('shadow.dust',{after:1.6,hold:6})}
-        else if(kit.outside.airing&&!told&&!friend.speaking&&!friend.asking){told=true;friend.say('shadow.air',{hold:9})}
-        else if(kit.outside.guest&&kit.outside.ready&&!trips&&!friend.speaking&&!friend.asking&&!portrait.busy&&!friend.walk.said.has('shadow.guest'))friend.say('shadow.guest',{hold:7})
-        else if(kit.outside.ready&&!trips&&!portrait.busy&&!friend.speaking&&!friend.asking&&me.still>.8&&
-          !friend.walk.said.has('shadow.door')&&Math.hypot(me.x-4.38,me.z+6.36)<4.6)friend.say('shadow.door',{hold:7})
+        way.update(dt,me,portrait.busy)
         if(!lit||me.still<.18||kit.escort?.moving||friend.asking||seen.size>3&&time<20)return
         side=me.x>lamp.x+.1?-1:1
         friend.hold({exhibits:true,radio:true})
@@ -153,10 +154,10 @@ export function scene(kit){
       const lines=seen.size>2?['shadow.count']:[]
       if(ahead==='screen'||ahead==='projector')lines.push('shadow.film')
       if(ahead==='papers')lines.push('shadow.second')
-      return lines.find(id=>!friend.walk.said.has(id))??null
+      return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>seen.size?null:friend.line('shadow.come'),
-    snapshot:()=>({visor:portrait.phase,phase,at,seen:seen.size,agree,playing:player.stats.playing})
+    hint:()=>seen.size?way.hint():friend.line('shadow.come'),
+    snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){
     offered=true

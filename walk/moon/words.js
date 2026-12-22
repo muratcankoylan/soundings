@@ -3,8 +3,8 @@
 import {print} from './frame.js'
 
 export function createWords({el,plain=()=>false}){
-  const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder')
-  let now=null,left=0,offer='',shown='',side=0,arm=0
+  const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder'),below=el('aside')
+  let now=null,left=0,offer='',shown='',side=0,arm=0,rest=0
   function write(words){
     now=words;box.hidden=!words||plain()
     if(!words)return
@@ -23,6 +23,8 @@ export function createWords({el,plain=()=>false}){
     // Keep the words that are there a little longer.
     stay(seconds){left=Math.max(left,seconds)},
     hush(rank=9){if(now&&now.rank<=rank){write(null);left=0}},
+    // A quieter second line, for what goes with the first and for numbers in flight.
+    aside(text='',seconds=5){rest=text?seconds:0;if(below.textContent!==text)below.textContent=text;below.hidden=!text||plain()},
     // What the E key would do now. Also a button, for a hand on glass.
     prompt(text=''){
       if(text===offer)return
@@ -39,7 +41,7 @@ export function createWords({el,plain=()=>false}){
       if(px&&finder.dataset.left!==count)finder.dataset.left=count
     },
     flash(){finder.classList.remove('taken');void finder.offsetWidth;finder.classList.add('taken')},
-    open(on){clock.hidden=!on;if(!on){write(null);left=0;this.prompt();this.frame(0)}},
-    update(dt){if(now&&(left-=dt)<=0)write(null)}
+    open(on){clock.hidden=!on;if(!on){write(null);left=0;this.prompt();this.aside();this.frame(0)}},
+    update(dt){if(now&&(left-=dt)<=0)write(null);if(rest>0&&(rest-=dt)<=0)this.aside()}
   }
 }

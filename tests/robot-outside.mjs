@@ -34,17 +34,23 @@ export function leaps(c){
 // Somebody finds themselves at (x,z) and stands still for a second. How fast
 // does that make them, and how far does the best of sixteen directions lead?
 // This asks the gait alone, which is quick.
-function settle({gait,stride},x,z){
-  let fast=0,best=0
+const away=({stride},x,z,ways,leap)=>{
+  let best=0
+  for(let k=0;k<ways&&best<.6;k++){const [u,v]=stride(x,z,k*2*Math.PI/ways,leap);best=Math.max(best,Math.hypot(u-x,v-z))}
+  return best
+}
+function settle(place,x,z){
+  const {gait}=place
+  let fast=0
   gait.place(x,z)
   for(let k=0;k<60;k++){gait.update(1/60,{yaw:0,across:0,forward:0});fast=Math.max(fast,gait.state.speed)}
-  for(let k=0;k<16&&best<.6;k++){const [u,v]=stride(x,z,k*Math.PI/8);best=Math.max(best,Math.hypot(u-x,v-z))}
-  return [fast,best]
+  return [fast,away(place,x,z,16)]
 }
 // Somebody has come down on something low. Are they thrown off it, and can they
-// walk away? Each place on each thing has its turn, a hand apart.
+// walk away? Each place on each thing has its turn, five centimetres apart: the
+// spots that let nobody go are as small as that.
 export function landings(c){
-  const {place,apart=.09}=c,solids=c.all??place.solids(),n={landings:0,fastest:0,held:0}
+  const {place,apart=.05}=c,solids=c.all??place.solids(),n={landings:0,fastest:0,held:0}
   for(const [i,o] of place.solids().entries()){
     const item={i}
     if(o.top===undefined||!c.wanted(item))continue
@@ -58,12 +64,29 @@ export function landings(c){
       if(best<.4)held.push({x,z,best})
     }
     n.held+=held.length
+    const from=list=>`from ${list.length} place${list.length>1?'s':''} on it`
     const tell=(kind,list,text)=>{if(list.length)c.tell({kind,text,x:list[0].x,z:list[0].z,room:place.room(),plan:'landings',item,cells:list.length})}
     thrown.sort((a,b)=>b.fast-a.fast)
-    tell('thrown',thrown,`whoever comes down on this obstacle of "${o.part}" goes off at up to ${thrown[0]?.fast.toFixed(0)} m/s without touching a key, from ${thrown.length} places on it`)
-    tell('trapped',held,`whoever comes down here, on an obstacle of "${o.part}", gets away in none of 16 directions, from ${held.length} places on it`)
+    tell('thrown',thrown,`whoever comes down on this obstacle of "${o.part}" goes off at up to ${thrown[0]?.fast.toFixed(0)} m/s without touching a key, ${from(thrown)}`)
+    tell('trapped',held,`whoever comes down here, on an obstacle of "${o.part}", can walk away in none of 16 directions, ${from(held)}. ${held.length&&away(place,held[0].x,held[0].z,8,true)>.5?'Only another leap leads away':'Not even a leap leads away'}`)
   }
   return n
+}
+
+// Lets go of everything, holds these keys, and tells how far that led.
+const strides=v=>(steps,keys=[])=>{
+  const a=v.body.pose();let far=0
+  v.hold([]);v.hold(keys)
+  for(let k=0;k<steps;k++){v.step();const b=v.body.pose();far=Math.max(far,Math.hypot(b.x-a.x,b.z-a.z))}
+  return far
+}
+// Somebody has been brought home from outside. True when they can go on.
+function returned(c,v,tell){
+  const {place}=c,at=v.body.pose(),there={x:at.x,z:at.z,room:place.room(at.x,at.z),where:'both'}
+  // They face the room, so the way is ahead of them.
+  if(place.outside.active||!c.flood.known(at.x,at.z))tell('through','the way home ends where the museum has no floor',there)
+  else if(strides(v)(150,['KeyW'])<1.5)tell('trapped','whoever is brought home cannot walk on into the room',there)
+  else return true
 }
 
 // Whoever walks on against a framed photograph comes out where its camera stood.
@@ -73,16 +96,16 @@ export function landings(c){
 // print to get in, so the key is still down. Others go home at once, with the
 // photograph still before their eyes, and then they try it again.
 export async function frames(c){
-  const {place}=c,beyond=place.beyond??place,{outside,clocks,level}=beyond,now=beyond.clock,views=outside.scenes?.views,n={frames:0,hours:0,in:0,home:0}
+  const {place}=c,beyond=place.beyond??place,{outside,clocks,level}=beyond,now=beyond.clock,views=outside.scenes?.views,n={frames:0,clocks:0,in:0,home:0}
   for(const {pose:{id},p:{x,y,z},yaw} of views?.places??[]){
-    const item={id},tell=(kind,text,more)=>c.tell({kind,text:`"${id}": ${text}`,x,z,room:beyond.room(),plan:'frames',item,...more})
+    const item={id},tell=(kind,text,more)=>c.tell({kind,text:`"${id}": ${text}`,x,z,room:beyond.room(),where:'moon',plan:'frames',item,...more})
     if(!c.wanted(item))continue
     n.frames++
     if(place===beyond){
       for(const t of clocks){
         beyond.time(t)
         const [fast,best]=settle(beyond,x,z),hour=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,wall=beyond.solids().find(o=>beyond.gap(o,x,z)<-.02)
-        n.hours++
+        n.clocks++
         if(fast>beyond.pace.hurry*1.35+.3)tell('thrown',`at ${hour} whoever comes in here goes off at up to ${fast.toFixed(0)} m/s without touching a key`)
         if(best<.4)tell('trapped',`at ${hour} whoever comes in here gets away in none of 16 directions`)
         else if(wall)tell('through',`at ${hour} whoever comes in here stands ${(-beyond.gap(wall,x,z)*100).toFixed(0)} cm inside an obstacle of "${wall.part}"`)
@@ -94,8 +117,7 @@ export async function frames(c){
     }
     beyond.lively=true
     for(const hasty of [false,true]){
-      const q=c.flood.cells[c.flood.cells.length>>1],v=visitor(place,{x:q.x,z:q.z,yaw:1}),pose=()=>v.body.pose()
-      const go=(steps,keys=[])=>{const a=pose();let far=0;v.hold([]);v.hold(keys);for(let k=0;k<steps;k++){v.step();const b=pose();far=Math.max(far,Math.hypot(b.x-a.x,b.z-a.z))}return far}
+      const q=c.flood.cells[c.flood.cells.length>>1],v=visitor(place,{x:q.x,z:q.z,yaw:1}),pose=()=>v.body.pose(),go=strides(v)
       go(1,['KeyW'])
       if(!await outside.into(id)||!outside.active)tell('door','the photograph does not lead there')
       else{
@@ -111,10 +133,7 @@ export async function frames(c){
         }
         if(outside.active)outside.home()
         const at=pose(),there={x:at.x,z:at.z,room:place.room(at.x,at.z),where:'both'}
-        // They face the room, so the way is ahead of them.
-        if(outside.active||!c.flood.known(at.x,at.z))tell('through','the way home ends where the museum has no floor',there)
-        else if(go(150,['KeyW'])<1.5)tell('trapped','whoever is brought home cannot walk on into the room',there)
-        else n.home++
+        if(returned(c,v,tell))n.home++
         if(hasty&&!await outside.into(id))tell('door','whoever comes home while the photograph still covers the view finds all of them shut from then on',there)
       }
       // The next one begins afresh.
@@ -124,6 +143,46 @@ export async function frames(c){
     }
     beyond.lively=false
   }
+  return n
+}
+
+// Down with Eagle: the hands fly, and the feet have to stand still meanwhile.
+// Then out of the hatch, while the tape runs or from a flight of one's own, or
+// home from the middle of it. Does everybody stand free then, and can they go on?
+export async function rides(c){
+  const {place}=c,beyond=place.beyond??place,{outside}=beyond,n={rides:0,ashore:0,home:0}
+  if(!outside.board)return n
+  beyond.lively=true
+  for(const own of [false,true])for(const end of place===beyond?['ashore']:['ashore','home']){
+    const item={own,end}
+    if(!c.wanted(item))continue
+    n.rides++
+    const q=c.flood.cells[c.flood.cells.length>>1],v=visitor(place,{x:q.x,z:q.z,yaw:1}),go=strides(v)
+    const tell=(kind,text,more)=>{const {x,z}=v.body.pose(),on=outside.active;c.tell({kind,text:`after a ride with Eagle: ${text}`,x,z,room:on?beyond.room():place.room(x,z),where:on?'moon':'both',plan:'rides',item,...more})}
+    go(1,['KeyW'])
+    if(!await outside.board())tell('door','nobody gets aboard')
+    else{
+      go(60);await new Promise(done=>setImmediate(done));go(200)
+      let far=go(120,['KeyW','KeyA'])
+      if(own){go(1,['KeyE']);far=Math.max(far,go(300,['KeyW','KeyD','Space']))}
+      if(own&&outside.riding!=='yours')tell('door','nobody gets hold of the stick')
+      if(far>.01)tell('through',`the feet have walked ${far.toFixed(2)} m while the hands flew`)
+      if(end==='home'){
+        outside.home()
+        if(returned(c,v,tell))n.home++
+      }else{
+        go(1,['BracketRight']);go(120)
+        const {x,z}=v.body.pose(),wall=beyond.solids().find(o=>beyond.gap(o,x,z)<-.02)
+        if(outside.riding||!outside.active)tell('trapped','the key that leads outside does not')
+        else if(wall)tell('through',`whoever climbs out stands ${(-beyond.gap(wall,x,z)*100).toFixed(0)} cm inside an obstacle of "${wall.part}"`)
+        else if(settle(beyond,x,z)[1]<.4||go(150,['KeyW'])<1)tell('trapped','whoever climbs out cannot walk away')
+        else n.ashore++
+      }
+    }
+    if(outside.active)outside.home()
+    v.dispose()
+  }
+  beyond.lively=false
   return n
 }
 
@@ -138,7 +197,7 @@ export function slopes(c){
       const item={i,k,fast:keys.length>1}
       if(!c.wanted(item))continue
       const a=k*Math.PI/4,seconds=o.d*1.5/(item.fast?pace.hurry:pace.walk)+2
-      send(c,'slopes',item,{x:o.x,z:o.z,yaw:a},[{n:steps(seconds),keys},{n:steps(.6)},{n:steps(seconds),keys:[keys.length>1?'ShiftLeft':'',"KeyS"].filter(Boolean)}],n)
+      send(c,'slopes',item,{x:o.x,z:o.z,yaw:a},[{n:steps(seconds),keys},{n:steps(.6)},{n:steps(seconds),keys:[keys.length>1?'ShiftLeft':'','KeyS'].filter(Boolean)}],n)
     }
     for(let r=0;r<=o.d*.75;r+=.25)for(let k=0;k<24;k++){
       const x=o.x+Math.sin(k*Math.PI/12)*r,z=o.z+Math.cos(k*Math.PI/12)*r,deg=Math.acos(normal(x,z,[0,1,0],.3)[1])*180/Math.PI
@@ -164,22 +223,24 @@ export function far(c){
   return n
 }
 
-// Stones that reach to the knee or higher, and that a visitor walks through.
+// Stones that reach to the knee or higher, and that a visitor walks through: all
+// that lie near, and the twenty largest within five minutes' walk.
 export function stones(c){
   const {place,flood}=c,{stones:all,ground}=place.world,through=[],n={stones:0,through:0}
-  for(const s of all.within(0,0,()=>45,.3)){
+  const large=all.within(0,0,()=>700,.9).sort((a,b)=>b.d-a.d).slice(0,20)
+  for(const s of new Set([...all.within(0,0,()=>45,.3),...large])){
     const high=all.top(s)-ground.height(s.x,s.z)
     if(high<.3)continue
     n.stones++
     // From one side to the other, straight over the middle of it.
     const [x,z]=flood.walk.push(s.x-s.d*.5-.4,s.z,s.d*.5+.4,0)
-    if(Math.hypot(x-s.x,z-s.z)<.05)through.push({s,high})
+    if(Math.hypot(x-s.x,z-s.z)<.05)through.push({s,high,far:Math.hypot(s.x,s.z)})
   }
   n.through=through.length
-  through.sort((a,b)=>b.high-a.high)
-  if(through.length){
-    const {s,high}=through[0]
-    c.tell({kind:'stone',text:`a stone ${s.d.toFixed(2)} m wide that stands ${high.toFixed(2)} m out of the soil does not stop anybody. Within 45 m there are ${through.length} that reach over the knee`,x:s.x,z:s.z,room:place.room(),plan:'stones',item:{}})
+  const low=through.filter(t=>t.high<1.5),tall=through.filter(t=>t.high>=1.5)
+  for(const [kind,list] of [['head',tall],['stone',low]])if(list.length){
+    const {s,high,far}=list.sort((a,b)=>b.high-a.high)[0],near=list.filter(t=>t.far<45).length
+    c.tell({kind,text:`a stone ${s.d.toFixed(2)} m wide that stands ${high.toFixed(2)} m out of the soil, ${far.toFixed(0)} m from Eagle, does not stop anybody${kind==='head'?', and the eye goes through it':`. Within 45 m there are ${near} that reach over the knee`}`,x:s.x,z:s.z,room:place.room(),plan:'stones',item:{}})
   }
   return n
 }
@@ -187,8 +248,9 @@ export function stones(c){
 // At every hour of the mission: what has come since is walked round, leapt at
 // and looked at. Then somebody stands right where it comes down while the clock
 // turns. What stands at the hour of the photograph has had its turn before.
+// 'only' leaves all but some of that out.
 export function hours(c){
-  const {place}=c,n={...sum(),clocks:0,things:0,under:0},now=place.clock,done=new Set()
+  const {place}=c,n={...sum(),clocks:0,things:0,under:0},now=place.clock,done=new Set(),asked=sub=>!c.only||c.only.includes(sub)
   const name=o=>[o.part,o.id,...[o.x,o.z,...o.from?.length?o.from:[],...o.to??[]].map(v=>v?.toFixed(2))].join(),fresh=list=>list.filter(o=>!done.has(name(o)))
   const add=m=>{for(const k in m)if(typeof m[k]==='number')n[k]=(n[k]??0)+m[k]}
   for(const o of [...place.solids(),...place.spots()])done.add(name(o))
@@ -196,31 +258,35 @@ export function hours(c){
   try{
     for(const [h,t] of place.clocks.entries()){
       place.time(t)
-      const solids=fresh(place.solids()),notes=fresh(place.spots()),all=[...solids,...notes].map(o=>({o,x:place.where(o)[0],z:place.where(o)[1]}))
-      for(const o of [...solids,...notes])done.add(name(o))
+      const all=place.solids(),solids=fresh(all),notes=fresh(place.spots()),news=[...solids,...notes].map(o=>({o,x:place.where(o)[0],z:place.where(o)[1]}))
+      for(const {o} of news)done.add(name(o))
       n.clocks++;n.things+=solids.length
-      const inner=(g,sub,more)=>({...c,...more,tell:f=>c.tell({...f,plan:'hours',item:sub==='look'?{h,g,sub}:{h,g,sub,of:f.item}}),wanted:of=>c.wanted({h,g,sub,of})})
-      if(all.length){
-        const things=sight(place)
-        for(const [g,group] of clusters(all,3).entries()){
-          const [x,z]=middle(group),wide=Math.max(...group.map(p=>Math.hypot(p.x-x,p.z-z)+(p.o.r??0)))+2.2,within=(u,v)=>Math.hypot(u-x,v-z)<wide
-          const here={...place,part:[x-wide,z-wide,x+wide,z+wide],within,solids:()=>solids.filter(o=>group.some(p=>p.o===o)),spots:()=>notes.filter(o=>group.some(p=>p.o===o))}
-          // People come in from where the most room is.
-          const all=place.solids(),room=([u,v])=>Math.min(...all.map(o=>place.gap(o,u,v)))
-          here.entrances=[Array.from({length:24},(q,k)=>[x+Math.sin(k*Math.PI/12)*(wide-.4),z+Math.cos(k*Math.PI/12)*(wide-.4)]).sort((a,b)=>room(b)-room(a))[0]]
-          const flood=spreads(here,{grid:c.flood.grid,within}),more={place:here,flood,things}
-          add(spots(inner(g,'spots',more)))
-          if(!here.solids().length)continue
-          if(c.wanted({h,g,sub:'look'}))look(inner(g,'look',more))
-          add(walls(inner(g,'walls',{...more,apart:.8})));add(leaps(inner(g,'leaps',{...more,tries:12})));add(landings(inner(g,'landings',{...more,all})))
-          for(const [i,o] of here.solids().entries())for(let k=0;k<4;k++){
-            const item={h,g,sub:'under',i,k},[u,v]=place.where(o)
-            if(!c.wanted(item))continue
-            n.under++
-            place.time(before)
-            send({...c,flood:null,things},'hours',item,{x:u+(k%2)*.1,z:v+(k>>1)*.1,yaw:k*1.7+.4},[{n:60},{n:90,clock:t},{n:240,keys:['KeyW']}],n)
-            place.time(t)
-          }
+      // To walk round it and to look at it takes a flood and all the meshes.
+      const whole=['spots','look','walls','leaps'].some(asked),things=whole&&news.length?sight(place):null
+      for(const [g,group] of clusters(news,3).entries()){
+        const [x,z]=middle(group),wide=Math.max(...group.map(p=>Math.hypot(p.x-x,p.z-z)+(p.o.r??0)))+2.2,within=(u,v)=>Math.hypot(u-x,v-z)<wide
+        const here={...place,part:[x-wide,z-wide,x+wide,z+wide],within,solids:()=>solids.filter(o=>group.some(p=>p.o===o)),spots:()=>notes.filter(o=>group.some(p=>p.o===o))}
+        // People come in from where the most room is.
+        const room=([u,v])=>Math.min(...all.map(o=>place.gap(o,u,v)))
+        here.entrances=[Array.from({length:24},(q,k)=>[x+Math.sin(k*Math.PI/12)*(wide-.4),z+Math.cos(k*Math.PI/12)*(wide-.4)]).sort((a,b)=>room(b)-room(a))[0]]
+        const flood=whole?spreads(here,{grid:c.flood.grid,within}):null
+        // Eagle can cut so small a flood in two. The large one knows the rest.
+        if(flood){
+          const near=flood.known,inside=place.inside()
+          flood.known=(u,v)=>near(u,v)||c.flood.known(u,v)&&!inside(u,v)
+        }
+        const run=(sub,plan,more)=>{if(asked(sub))add(plan({...c,place:here,flood,things,...more,tell:f=>c.tell({...f,plan:'hours',item:{h,g,sub,of:f.item}}),wanted:of=>c.wanted({h,g,sub,of})}))}
+        run('spots',spots)
+        if(!here.solids().length)continue
+        if(asked('look')&&c.wanted({h,g,sub:'look'}))look({...c,place:here,flood,things,tell:f=>c.tell({...f,plan:'hours',item:{h,g,sub:'look'}})})
+        run('walls',walls,{apart:.8});run('leaps',leaps,{tries:12});run('landings',landings,{all})
+        for(const [i,o] of here.solids().entries())for(let k=0;k<4;k++){
+          const item={h,g,sub:'under',i,k},[u,v]=place.where(o)
+          if(!asked('under')||!c.wanted(item))continue
+          n.under++
+          place.time(before)
+          send({...c,flood:null,things},'hours',item,{x:u+(k%2)*.1,z:v+(k>>1)*.1,yaw:k*1.7+.4},[{n:60},{n:90,clock:t},{n:240,keys:['KeyW']}],n)
+          place.time(t)
         }
       }
       before=t
@@ -280,7 +346,7 @@ export function doorway(c){
           if(moved>LIMITS.jump)tell('thrown',`moved ${moved.toFixed(2)} m in one step${crossed?' over the threshold':''}, to (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`)
           else if(fast>.2)tell('thrown',`goes on at ${(moved/v.dt).toFixed(1)} m/s after the threshold`,p)
           last=p
-          if(!off&&!outside.active&&!place.niche(p.x,p.z)&&!ground.known(p.x,p.z))tell('through','stands where the museum has no floor')
+          if(!off&&!outside.active&&ground.covers(p.x,p.z)&&!place.niche(p.x,p.z)&&!ground.known(p.x,p.z))tell('through','stands where the museum has no floor')
           if(until())return true
         }
         return !off&&until()

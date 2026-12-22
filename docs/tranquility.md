@@ -12,7 +12,8 @@ the other rooms came from.
 1. Walks. One sixth of the weight, all of the mass. Prints stay.
 2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars.
 3. Listens. No sound outside, breath and radio inside.
-4. Finds where a photograph was taken, lines it up, and hears that minute.
+4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
+   among all the prints of a panorama. Darkens the ground that no photograph knows.
 5. Types a word. All 1,361 photographs weigh it, and those that were taken here
    answer from the places where their cameras stood.
 6. Takes pictures of their own, with the crosses of the plate.
@@ -57,7 +58,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | File | Does | Needs a browser |
 | --- | --- | --- |
 | `frame.js` | Units, times, bearings, a seeded die | no |
-| `ground.js` | The relief. `height(x,z)` for everybody | no |
+| `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater and its boulders, eight kilometres in steps of 16. `height(x,z)` for everybody | no |
 | `tiles.js` | Two tiles of soil | no |
 | `make.js`, `worker.js` | The sums that take a second | no |
 | `ephemeris.js`, `earth.js`, `sky.js` | Where the Sun and the Earth stood, and their look | sky |
@@ -65,7 +66,9 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
 | `stones.js`, `rocks.js` | Loose stones, their places and their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
-| `tracks.js` | The crew's prints, in the order in which they were made | no |
+| `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 89 places with their seconds and what was done there | no |
+| `tracks.js` | The prints that follow from it, in the order in which they were made, and where somebody was at any second | no |
+| `company.js` | The two of them as far as they can be shown: a print and its dust at the second in which it was made, and a label for whoever looks at the place | no |
 | `matter.js`, `foil.js` | The one material that all objects use, and what the lander is wrapped in | yes |
 | `film.js` | From light to a picture on slide film | yes |
 | `suit.js`, `hands.js`, `gait.js` | The visitor's body, gloves and camera, and how they move | not `gait.js` |
@@ -77,14 +80,23 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `solid.js` | Where boots cannot go | no |
 | `parts.js` | The list of what stands here | no |
 | `world.js` | All of it together | yes |
-| `poses.js`, `views.js` | Where photographs were taken, and the photographs at those places | views |
+| `poses.js`, `views.js` | Where photographs were taken, by whom and when, and the photographs at those places | views |
+| `ring.js` | All the prints of one panorama round the visitor, on one sheet of the graphics card | `createRing` |
+| `scan.js` | Takes the teal cast out of the museum's scans | yes |
+| `witness.js` | How well the photographs know each spot of the ground, and the light that shows it | yes |
 | `seek.js` | A typed word and the photographs that answer it | not `answers()` |
 | `magazine.js` | The visitor's own camera and its twelve pictures | yes |
 | `voices.js`, `radio.js` | What the tapes hold of the moonwalk, second by second, and when it is heard | no |
 | `sound.js` | Breath, boots and radio inside the helmet | yes |
 | `hours.js`, `checklist.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, the list on the cuff, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
 | `gate.js`, `pane.js` | The photograph as a door: the sums and the picture | pane |
-| `carpet.js`, `broadcast.js` | What comes home: grey prints, and the walk as television | yes |
+| `landing.js` | The way down: Eagle's path as a smooth curve through what Aldrin read out, and the tape with every printed word | no |
+| `approach.js` | Eagle in the air: its shadow, its dust, and the place of the commander's eye | yes |
+| `cabin.js` | The left window with the marks on its glass, and the instruments beside it | yes |
+| `pilot.js` | The same ship in the visitor's hands, with the limits of the real legs | no |
+| `ride.js` | The course of it: the tape as it was, the stick, coming down, breaking off | `createSeat` |
+| `landfall.js` | The ring on the ground where a visitor came down by hand. It stays between visits and fits into a link | no |
+| `carpet.js`, `broadcast.js`, `souvenir.js` | What comes home: grey prints, the walk as television, and that film as a file to keep | yes |
 | `index.js` | Joins all of it to the museum | yes |
 
 These files outside the folder belong to it:
@@ -92,6 +104,7 @@ These files outside the folder belong to it:
 | File | Does |
 | --- | --- |
 | `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph. Keeps the trail of prints between visits and turns it into a link |
+| `walk/stepin.js` | The two other ways out: a print whose camera has a known place, and the console at the end of The Descent. Whoever walks on against one of them is there |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
 | `walk/lines-outside.js`, `walk/guide-outside.js` | What the companion says by radio, and the delay |
@@ -158,13 +171,75 @@ the things are for whoever speaks to the visitor from home:
 | `story()` | What the visitor did out there, for later |
 | `ask()` | Opens the line for a word |
 | `into(id)` | Straight to the place where a photograph was taken, with the photograph over the view |
+| `board()` | To the left window of Eagle, as it comes down |
 
 One picture is drawn for both worlds. In the film target alpha 0 is the sky, a
 negative alpha leaves that much of the screen underneath, and anything below .5
 is not seen by the light meter.
 
 `?moon=low`, `medium` or `high` in the address sets the quality by hand.
-`#walk=` and a trail of prints in the address shows somebody else's walk.
+`#walk=` and a trail of prints in the address shows somebody else's walk. `&eagle=` after it
+shows where they came down by hand.
+
+## The crew
+
+No figure of them is ever drawn. But the archive knows a good deal about where they stood.
+`crew.js` puts it together: NASA's transcript and the archive's tapes for the seconds, the
+television picture and the film from Eagle's window for the movements, and the crew's own
+photographs for the places. Each place says how far off it may be, from ten centimetres on
+the footpad to three metres where nobody filmed them.
+
+`tracks.js` turns the path into about 3,600 prints. The prints between two known places are
+made here, and the labels say *reconstructed*. While the clock runs they appear one at a
+time, each at its own second, and the dust that the boot threw flies again. Whoever looks at
+the place where nobody seems to stand reads who it is and what he does there.
+
+## What the photographs know
+
+Pins stand where a camera stood, each from the second in which it was first used there.
+Whoever looks through a photograph is taken to its second, so that the shadows, the prints
+and everything that was set up fit it. When they step back, their own clock comes back.
+
+Five times one of the two turned on the spot and photographed all round. From there all the
+prints of that panorama come up, in his order and in the directions in which he took them.
+Nothing is stretched or blended to make them fit. Where two overlap, the one whose middle is
+nearer is on top. The film was exposed for each direction by hand, so some are lighter.
+
+The key P shows only the ground that a photograph knows well: a stone as large as a fist
+must be two points high in the museum's scan. All other ground goes dark and keeps lines of
+equal height, five to a metre. So a visitor sees where the archive ends and the
+reconstruction begins. It follows the clock, and photographs that the visitor takes in the
+dark light up in amber. They are pictures of our Moon, not of the real one. Television and
+the film from Eagle's window are not counted.
+
+## The landing
+
+The recorder of the flight's data is lost to us, but Aldrin read height and speed out
+loud, and the archive has the tape. So `landing.js` lays a smooth curve through his
+numbers, at the second at which he said them, and the lean of the ship follows from the
+curve: only its one engine slows it down. The camera hangs at the measured place of the
+commander's eye, 5.15 metres above the feet.
+
+While the tape runs, the clock of the ride is the tape's own. The visitor may take the
+stick at any second. Then the tape ends, because no voice is played at a time that is not
+its own, and `pilot.js` goes on from the same place and speed. Leaning is the only way to
+change the speed over the ground, a click changes the descent by one foot a second, as in
+the program that Armstrong used (P66). The ring on the ground is the museum's: it is where
+Eagle would come down if nothing were changed, and it is broken where it could not stand.
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Manual control | 410 feet, 50 feet a second | NASA TN D-6846 |
+| Seconds left when the blue lamp came on | 22 | The control room's calls of 60 and 30 seconds on the tape |
+| Limits of the legs | 10 feet a second down, 4 across, 12 degrees, boulders of two feet | Thomas J. Kelly, NASA oral history, 19 September 2000; NASA NTRS 20260000331 |
+| Eagle's own touchdown | 0.55 metres a second down, 0.67 across | The same |
+
+Two printed words differ from what can be heard on the tape. NASA printed “Kicking up some
+dust” and “Watch your shadow out there”. The tape sounds like “Picking up some dust” and
+“Got the shadow out there”. The museum shows what was printed.
+
+West crater's size is known. Its exact place against our map, the boulders around it, the
+cabin's paint and panel and the look of the dust are reconstructed.
 
 ## Looks
 

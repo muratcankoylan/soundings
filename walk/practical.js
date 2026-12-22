@@ -271,7 +271,7 @@ function surface(T,mat,light){
 // finite tube length and the fixture depth. Shelves and reels in front mask
 // the scattered light. Faces behind the emitter never need a second camera.
 function diffusion(T,scene,layout){
-  const position=[],axis=[],width=[],rgb=[],uv=[],faces=[]
+  const position=[],axis=[],width=[],rgb=[],uv=[],faces=[],air=new T.Box3()
   for(const lamp of layout.emitters){
     const radius=lamp.name==='Reading light'?.58:lamp.name==='Raking filament'?.45:
       lamp.name.endsWith(' inspection')?.14:0
@@ -287,6 +287,8 @@ function diffusion(T,scene,layout){
       uv.push(s,t)
     }
     faces.push(i,i+1,i+2,i,i+2,i+3)
+    const reach=new T.Vector3(horizontal?h:0,horizontal?0:h,0).addScalar(radius*Math.SQRT2),seat=new T.Vector3(...lamp.p)
+    air.expandByPoint(seat.clone().add(reach)).expandByPoint(seat.sub(reach))
   }
   const g=new T.BufferGeometry()
   for(const [name,data,size] of [['position',position,3],['axis',axis,3],['ink',rgb,3],
@@ -294,6 +296,9 @@ function diffusion(T,scene,layout){
     g.setAttribute(name,new T.Float32BufferAttribute(data,size))
   }
   g.setIndex(faces)
+  // The shader draws each point out to a sheet as long as its tube and as wide as the
+  // lit air. Whoever asks whether that can be seen has to know.
+  g.boundingBox=air;g.boundingSphere=air.getBoundingSphere(new T.Sphere())
   const m=new T.ShaderMaterial({
     transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
     vertexShader:`

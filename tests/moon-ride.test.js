@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createRide,LAND,BEGIN,END,NOTES} from '../walk/moon/ride.js'
+import {TAKEOVER} from '../walk/moon/pilot.js'
+import {CONTACT,STOP,FEET,LAST} from '../walk/moon/landing.js'
+import {createGround} from '../walk/moon/ground.js'
+
+// A visitor in Eagle, with everything that they see and read written down.
+function board(more={}){
+  const log=[],poses=[],told=[],view={on:0,fade(k){view.black=k},begin(){view.on++},end(){view.on--},pose(s){poses.push({...s})}}
+  const words={say(w){log.push(w);return true},aside(t=''){if(t&&told.at(-1)!==t)told.push(t)},prompt(t=''){words.offer=t},hush(){},offer:''}
+  let gone=0
+  const ride=createRide({view,words,names:{A:'Neil Armstrong',B:'Buzz Aldrin',H:'Houston',C:'Houston, among themselves'},height:()=>0,out(){gone++},...more})
+  const run=(seconds,step=1/30)=>{for(let t=0;t<seconds;t+=step)ride.update(step)}
+  return {ride,view,words,log,poses,told,run,get gone(){return gone}}
+}
+test('without sound the landing runs by its own clock, and every printed word is shown at its second',()=>{
+  const v=board();v.ride.begin();v.run(3)
+  assert.equal(v.ride.phase,'waiting','it waits for its shaders, which never come here');return Promise.resolve().then(async()=>{
+    await new Promise(r=>setTimeout(r));v.run(1);assert.equal(v.ride.phase,'tape')
+    const at=new Map();let n=v.log.length
+    while(v.ride.phase==='tape'){v.ride.update(1/20);for(;n<v.log.length;n++)at.set(v.log[n].line,v.ride.clock)}
+    for(const [t,who,page,text] of LAND.words){
+      if(who==='C'){assert.ok(v.told.some(q=>q.includes(text)),text);continue}
+      const seen=at.get('“'+text+'”');assert.ok(seen!==undefined&&Math.abs(seen-LAND.at-t)<.3,text+' '+seen)
+      assert.ok(v.log.some(w=>w.line.includes(text)&&w.source.endsWith('page '+page)))
+    }
+    assert.ok(v.ride.clock>=END&&v.ride.phase==='over'&&v.words.offer==='Fly it yourself')
+    const p=v.poses,down=p.findIndex(s=>s.contact)
+    assert.ok(p.every((s,i)=>!i||s.height<=p[i-1].height+.6),'it comes down')
+    assert.ok(p[down].height<1.8&&p[down].x<2,'contact at '+p[down].height)
+    assert.ok(p.at(-1).height===0&&p.at(-1).dust===0&&p.at(-1).thrust===0)
+    for(const [,line] of NOTES)if(line)assert.ok(v.told.includes(line),line)
+  })
+})
+test('the tape leads the clock, and a slow computer cannot pull the two apart',()=>{
+  let t=null;const radio={get clock(){return t},set:true,on:null,enable(f){radio.on=f},update(){}}
+  const v=board({radio:()=>radio});v.ride.begin();assert.equal(radio.on,true)
+  return new Promise(r=>setTimeout(r)).then(()=>{
+    v.run(1.2);t=LAND.at+30;v.run(.1);assert.ok(Math.abs(v.ride.clock-t)<.3,'follows the tape')
+    t=LAND.at+31;v.ride.update(1/60);assert.equal(v.ride.clock,LAND.at+31)
+    v.ride.key('KeyE');assert.equal(v.ride.phase,'yours');assert.equal(radio.on,false,'no voice at a time that is not its own')
+  })
+})
+const flown=async(more={},t=TAKEOVER)=>{const v=board(more);v.ride.begin();await new Promise(r=>setTimeout(r));v.run(1.5);v.ride.take(t);return v}
+test('whoever takes the stick flies on from the same place, and comes down softly',async()=>{
+  const ground=createGround(),v=await flown({height:ground.height}),{ride}=v,s=ride.pilot.state
+  let last=0
+  for(let t=0;t<200&&ride.phase==='yours';t+=1/30){
+    const togo=s.x-4,want=Math.min(16,Math.sqrt(.56*Math.max(0,togo)))*(togo>0?1:0),h=ride.pilot.height,rate=togo<60?h>=60?6:h>=25?4:h>=10?3:2:h>45?5:0
+    const tap=t-last>.4&&Math.abs(s.rate/FEET-rate)>=.9;if(tap)last=t
+    ride.steer({forward:Math.max(-1,Math.min(1,(want+s.vx)*.5)),across:Math.max(-1,Math.min(1,s.z*.12+s.vz)),jump:tap&&s.rate/FEET>rate,crouch:tap&&s.rate/FEET<rate})
+    ride.update(1/30)
+  }
+  assert.equal(ride.phase,'down',JSON.stringify(s));assert.ok(ride.result.good,JSON.stringify(ride.result))
+  const w=v.log.at(-1);assert.equal(w.title,'You are down');assert.match(w.line,/feet a second down and .* across.*to spare/)
+  assert.equal(v.words.offer||(v.run(.2),v.words.offer),'Fly it again')
+  assert.ok(v.told.some(t=>/^\d+ feet · down \d+ · forward \d+ .*seconds$/.test(t)),v.told.at(-1))
+  assert.ok(v.poses.some(p=>p.ahead&&typeof p.ahead.fit==='boolean'))
+  v.ride.key('KeyE');v.run(1);assert.equal(ride.phase,'yours');assert.ok(Math.abs(ride.clock-TAKEOVER)<2,'and may try again')
+})
+test('one press is one click, however long the key is held',async()=>{
+  const v=await flown(),s=v.ride.pilot.state,rate=()=>Math.round(s.rate/FEET),was=rate()
+  for(let i=0;i<20;i++){v.ride.steer({jump:true});v.ride.update(1/60)}
+  assert.equal(rate(),was-1);v.ride.steer({});v.ride.steer({hurry:true});v.ride.steer({hurry:true});assert.equal(rate(),was)
+  v.ride.key('KeyE');assert.equal(rate(),was+1)
+})
+test('boulders, slopes, speed and time each have their own sentence',async()=>{
+  const rocks=await flown({stones:()=>[{d:1.3}]});while(rocks.ride.phase==='yours')rocks.ride.update(1/20)
+  assert.equal(rocks.log.at(-1).title,'Not like this')
+  const slow=await flown();for(let i=0;i<14;i++){slow.ride.steer({jump:true});slow.ride.steer({})}
+  for(let i=0;i<60*400&&slow.ride.phase==='yours';i++)slow.ride.update(1/30)
+  assert.equal(slow.ride.phase,'over');assert.equal(slow.log.at(-1).title,'Called off');assert.ok(slow.view.black>=.5||(slow.run(1),slow.view.black===1))
+  const said=slow.log.map(w=>w.title).filter(t=>/seconds$|count/.test(t));assert.deepEqual(said,['60 seconds','30 seconds','The count is over'])
+  const late=await flown({},CONTACT-20);assert.ok(late.ride.pilot.state.left<45);late.run(12)
+  assert.ok(!late.log.some(w=>w.title==='60 seconds'),'no call that lies in the past')
+})
+test('the keys of the clock lead back to the beginning and out onto the ground',async()=>{
+  const v=await flown();v.ride.key('BracketLeft');v.run(.6);await new Promise(r=>setTimeout(r))
+  assert.equal(v.ride.phase==='waiting'||v.ride.phase==='tape',true);assert.equal(v.ride.clock>=BEGIN&&v.ride.clock<BEGIN+2,true)
+  v.run(1.5);v.ride.key('BracketRight');v.run(.5)
+  assert.equal(v.ride.on,false);assert.equal(v.gone,1);assert.equal(v.view.on,0,'nothing of Eagle is left in the picture')
+  v.run(2);assert.equal(v.view.black,0,'and the black is gone')
+})
+test('the facts that the museum adds agree with the numbers it uses',()=>{
+  assert.equal(Math.round(LAST-CONTACT),22);assert.ok(STOP>CONTACT)
+  const hatch=109*3600+7*60+33,landed=102*3600+45*60+40;assert.equal(Math.floor((hatch-landed)/3600),6);assert.equal(Math.floor((hatch-landed)%3600/60),21)
+  assert.ok(Math.abs(.55/FEET-1.8)<.05&&Math.abs(.67/FEET-2.2)<.05)
+})

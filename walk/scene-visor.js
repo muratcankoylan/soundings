@@ -1,7 +1,8 @@
 // Who is taking this picture? The magnifier follows the visitor's eyes across
 // the portrait. Finding the small white figure in the visor is the visitor's
-// own discovery, and the catalogue is only asked afterwards.
-export function visor({friend,room},arrive=()=>{}){
+// own discovery, and the catalogue is only asked afterwards. Whoever has looked
+// that closely may want to stand there too. 'invite' says so, if it is possible.
+export function visor({friend,room},arrive=()=>{},invite=()=>false){
   const look=room.objects.look
   let phase='wait',time=0
   const to=next=>{phase=next;time=0}
@@ -24,8 +25,7 @@ export function visor({friend,room},arrive=()=>{}){
         unsure:next('visor.no'),silence:next('visor.no'),seconds:16})
       to('asked')
     }else if(phase==='told'&&time>5.5&&!friend.speaking){
-      friend.say('visor.lead',{hold:6})
-      friend.lead([[4.97,-.45]],{seconds:45})
+      if(!invite()){friend.say('visor.lead',{hold:6});friend.lead([[4.97,-.45]],{seconds:45})}
       to('walk')
     }else if(phase==='walk'){
       if(me.ahead==='prints'&&me.still>.5&&Math.hypot(me.x-4.97,me.z+.35)<1.1){friend.say('visor.shadow',{hold:7});to('done')}

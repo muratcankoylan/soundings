@@ -99,8 +99,8 @@ export function converse(text,context={}){
   // “Hi! What is this place?” is a question with manners.
   s=s.replace(/^(?:hi|hello|hey|ok|okay|so|well|um)(?: there| friend)? (?=(?:what|who|where|why|how|when|is|are|can|do|did|im|i am)\b)/,'')
   if(!s)return null
-  for(const {ask,id,room} of answers)
-    if((!room||room===context.room)&&ask.test(s))return {id,...lines[id]}
+  for(const {ask,id,room,when} of answers)
+    if((!room||room===context.room)&&ask.test(s)&&(!when||when(context)))return {id,...lines[id]}
   for(const [ask,make] of talk){
     if(!ask.test(s))continue
     const said=make(context)

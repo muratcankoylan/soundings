@@ -54,7 +54,8 @@ export function write(out,{faults,numbers,site,seed,machine,commit,maps}){
   mkdirSync(out,{recursive:true})
   for(const old of readdirSync(out))if(/^fault-\d+\.json$/.test(old))rmSync(join(out,old))
   const bad=faults.filter(f=>f.level==='fail'),list=faults.map((f,i)=>line(f,i,{site,seed,out}))
-  const head=`${bad.length?'FAIL':'PASS'}  ${bad.length} faults and ${faults.length-bad.length} remarks in ${numbers.map(n=>n.plan).filter((p,i,a)=>a.indexOf(p)===i).join(', ')}`
+  const many=(n,word)=>`${n} ${word}${n===1?'':'s'}`
+  const head=`${bad.length?'FAIL':'PASS'}  ${many(bad.length,'fault')} and ${many(faults.length-bad.length,'remark')} in ${numbers.map(n=>n.plan).filter((p,i,a)=>a.indexOf(p)===i).join(', ')}`
   writeFileSync(join(out,'report.json'),JSON.stringify({commit,seed,machine,numbers,faults:faults.map(f=>({...f,at:f.at.map(p=>p.map(v=>+v.toFixed(2)))}))},null,1))
   writeFileSync(join(out,'report.txt'),[head,'','The five worst:',...list.slice(0,5),'','All of them, worst first:',...list,'','Numbers:',
     ...numbers.map(n=>JSON.stringify(n))].join('\n')+'\n')
@@ -66,7 +67,7 @@ export function write(out,{faults,numbers,site,seed,machine,commit,maps}){
 // Reachable ground is grey, the ways that were walked are blue, faults are red.
 const ink={paper:'#ffffff',text:'#191919',quiet:'#666666',ground:'#dedede',solid:'#8c8c8c',way:'#257de0',fault:'#d63031'}
 export function map({title,box,scale,cells,grid,solids=[],ways=[],rings=[],marks=[],names=[],faults}){
-  const side=24,top=96,w=Math.max(1000,(box[2]-box[0])*scale+side*2),h=(box[3]-box[1])*scale+top+side*2
+  const side=24,top=96,w=Math.max(1060,(box[2]-box[0])*scale+side*2),h=(box[3]-box[1])*scale+top+side*2
   const X=x=>(side+(x-box[0])*scale).toFixed(1),Z=z=>(top+(z-box[1])*scale).toFixed(1)
   const inside=(x,z)=>x>=box[0]&&x<=box[2]&&z>=box[1]&&z<=box[3]
   const text=(x,y,s,{size=13,fill=ink.quiet,anchor='start',weight=400}={})=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}">${escape(s)}</text>`
@@ -74,9 +75,10 @@ export function map({title,box,scale,cells,grid,solids=[],ways=[],rings=[],marks
   let edge=side
   put(x=>`<rect x="${x}" y="57" width="13" height="13" fill="${ink.ground}"/>`,'can be reached')
   put(x=>`<rect x="${x}" y="57" width="13" height="13" fill="${ink.solid}"/>`,'solid, 0.4 to 1.7 m up')
-  put(x=>`<path d="M${x} 64h14" stroke="${ink.way}" stroke-width="2"/>`,'ways walked')
+  put(x=>`<path d="M${x} 64h14" stroke="${ink.way}" stroke-width="2"/>`,'ways of the last walkers')
   put(x=>`<circle cx="${x+7}" cy="64" r="7" fill="${ink.fault}"/>`,'fault, numbered as in report.txt')
   put(x=>`<circle cx="${x+7}" cy="64" r="6" fill="${ink.paper}" stroke="${ink.fault}" stroke-width="1.5"/>`,'remark')
+  const ruler=edge+10*scale+50<w?10:5
   // Marks in the same place stand side by side.
   const spots=[]
   for(const [i,f] of faults.entries())if(inside(f.x,f.z)){
@@ -85,18 +87,20 @@ export function map({title,box,scale,cells,grid,solids=[],ways=[],rings=[],marks
     while(spots.some(s=>Math.hypot(s.u-u,s.v-v)<16))u+=4
     spots.push({...f,i,u,v})
   }
+  const beyond=faults.flatMap((f,i)=>inside(f.x,f.z)?[]:`${i+1} ${at(f)}`)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" font-family="Helvetica,Arial,sans-serif">
 <rect width="100%" height="100%" fill="${ink.paper}"/>
 ${text(side,34,title,{size:18,fill:ink.text,weight:600})}
 ${key.join('')}
-<path d="M${edge} 64h${10*scale}" stroke="${ink.quiet}" stroke-width="1.5"/>${text(edge+8+10*scale,68,'10 m')}
+<path d="M${edge} 64h${ruler*scale}" stroke="${ink.quiet}" stroke-width="1.5"/>${text(edge+8+ruler*scale,68,ruler+' m')}
 <path d="${runs(cells,grid,X,Z,scale)}" fill="${ink.ground}"/>
 ${rings.filter(r=>inside(r.x-r.r,r.z-r.r)&&inside(r.x+r.r,r.z+r.r)).map(r=>`<circle cx="${X(r.x)}" cy="${Z(r.z)}" r="${(r.r*scale).toFixed(1)}" fill="none" stroke="#c4c4c4"/>`).join('')}
-<path d="${runs(solids,.1,X,Z,scale)}" fill="${ink.solid}"/>
+<path d="${runs(solids.filter(s=>inside(s.x,s.z)),.1,X,Z,scale)}" fill="${ink.solid}"/>
 ${marks.map(m=>m.to?`<path d="M${X(m.x)} ${Z(m.z)}L${X(m.to[0])} ${Z(m.to[1])}" stroke="${ink.solid}" stroke-width="${Math.max(1.5,m.r*2*scale).toFixed(1)}" stroke-linecap="round"/>`:`<circle cx="${X(m.x)}" cy="${Z(m.z)}" r="${Math.max(1.5,m.r*scale).toFixed(1)}" fill="${ink.solid}"/>`).join('')}
 <g fill="none" stroke="${ink.way}" stroke-opacity=".4">${ways.map(way=>`<path d="${trace(way,X,Z,inside)}"/>`).join('')}</g>
 <g stroke="${ink.paper}" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${names.map(n=>text(X(n.x),Z(n.z),n.name,{anchor:'middle',fill:ink.text})).join('')}</g>
 ${spots.map(f=>`<g><title>${escape(`${f.i+1}. ${f.kind}, ${f.room} ${at(f)}: ${f.text}`)}</title><circle cx="${f.u.toFixed(1)}" cy="${f.v}" r="${f.level==='fail'?9:8}" fill="${f.level==='fail'?ink.fault:ink.paper}" stroke="${f.level==='fail'?ink.paper:ink.fault}" stroke-width="1.5"/>${text(f.u.toFixed(1),(f.v+3.6).toFixed(1),f.i+1,{size:10,fill:f.level==='fail'?ink.paper:ink.text,weight:600,anchor:'middle'})}</g>`).join('\n')}
+${beyond.length?text(side,h-14,'Outside this map: '+beyond.join(', ')):''}
 </svg>
 `
 }

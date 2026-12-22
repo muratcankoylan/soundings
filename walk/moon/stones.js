@@ -8,7 +8,8 @@ const layers=[ // side of a cell, smallest and largest stone, how far they are d
   {cell:1,least:.024,most:.06,see:7,few:.22},
   {cell:2,least:.06,most:.11,see:15},
   {cell:6,least:.11,most:.25,see:34},
-  {cell:16,least:.25,most:.9,see:110}
+  {cell:16,least:.25,most:.9,see:110},
+  {cell:64,least:.9,most:7,see:760,few:.012}
 ]
 // Fragments per square metre that are larger than d. The counts from Surveyor's
 // pictures fall off with a power between 1.8 and 2.6; above three centimetres
@@ -16,14 +17,15 @@ const layers=[ // side of a cell, smallest and largest stone, how far they are d
 export const count=(d,rate=1)=>rate*(d<.03?3.82*(d/.03)**-2.11:3.82*(d/.03)**-2.45)
 
 const key=(i,j,l)=>(Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(l+1,83492791))>>>0
-export function createStones({height,rate=1,placed=[],clear=()=>false}={}){
+// 'rich' says how many times more large stones than usual lie near a place.
+export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1}={}){
   const cells=new Map()
   function cell(l,i,j){
     const id=`${l},${i},${j}`
     let list=cells.get(id)
     if(list)return list
     const {cell:side,least,most,few=1}=layers[l],roll=dice(key(i,j,l))
-    const mean=(count(least,rate)-count(most,rate))*side*side*few
+    const mean=(count(least,rate)-count(most,rate))*side*side*few*(l<3?1:rich((i+.5)*side,(j+.5)*side,least))
     // A Poisson draw keeps empty patches empty.
     let n=0;const limit=Math.exp(-mean)
     if(mean<30)for(let p=roll();p>limit;p*=roll())n++
@@ -40,7 +42,7 @@ export function createStones({height,rate=1,placed=[],clear=()=>false}={}){
     cells.set(id,list)
     return list
   }
-  for(const p of placed)p.layer??=layers.findIndex(l=>p.d<l.most)<0?3:layers.findIndex(l=>p.d<l.most)
+  for(const p of placed)p.layer??=Math.max(0,layers.findIndex(l=>p.d<l.most))
   const gone=new Set()
   return {
     layers,gone,

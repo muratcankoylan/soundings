@@ -5,8 +5,21 @@
 // the east or it does not, at every scale from a hill to a grain.
 import {SPAN,CELLS,WIDE,WIDECELLS,FAR,FARCELLS} from './ground.js'
 import {RADIUS} from './frame.js'
-import {shadowCode} from './sun.js'
+import {shadowCode,WIDTH} from './sun.js'
+
+// Eagle's shadow while it comes down: a picture of its outline from the Sun,
+// blurred by as much as the Sun is wide at that distance.
+export const flightCode=`
+uniform sampler2D eagle;uniform vec3 eagleAt,eagleSide,eagleRise;uniform float eagleWide;
+float eagleShade(vec3 world){
+  vec3 d=world-eagleAt;float gap=-dot(d,moonSun);
+  vec2 q=vec2(dot(d,eagleSide),dot(d,eagleRise))/eagleWide+.5;
+  if(gap<0.||any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return 0.;
+  return textureLod(eagle,q,log2(max(${WIDTH}*gap/eagleWide*float(textureSize(eagle,0).x),1.))).r;
+}
+`
 import {layCode} from './field.js'
+import {witnessCode} from './witness.js'
 
 export const heightCode=`
 uniform sampler2D moonNear,moonWide,moonFar;
@@ -74,13 +87,14 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     eye:{value:new T.Vector3()},
     earth:{value:new T.Vector3(-.5,.86,0)},earthLight:{value:new T.Color(.000004,.000005,.000006)},
     soil:{value:new T.Color(...SOIL)},sunLight:{value:new T.Color(1,.985,.955)},
-    trails:{value:null},trailsAt:{value:new T.Vector4(0,0,0,0)}
+    trails:{value:null},trailsAt:{value:new T.Vector4(0,0,0,0)},
+    seenGround:{value:null},seenHow:{value:0}
   }
   // How steep the tiles are from east to west, once they are too far away to be seen.
   const tilts=tiles.map(({shape})=>{let sum=0,n=0;for(let i=1;i<shape.length;i+=68){const v=T.DataUtils.fromHalfFloat(shape[i]);sum+=v*v;n++}return (sum/n).toFixed(5)})
-  const material=new T.ShaderMaterial({
+  const recipe=(uniforms,more={})=>new T.ShaderMaterial({
     uniforms,
-    defines:{TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?4:6,TAPS:quality==='low'?6:12,...(quality==='low'?{}:{BREAK:1})},
+    defines:{...more,TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?4:6,TAPS:quality==='low'?6:12,...(quality==='low'?{}:{BREAK:1})},
     vertexShader:`
       attribute vec4 place; // corner, side, whether the outer ring is coarser
       uniform vec3 eye;
@@ -120,17 +134,29 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       ${shadowCode}
       ${soilCode}
       ${layCode}
+      ${witnessCode}
       // The same tile laid down with changing offsets, so that no row of craters repeats.
-      void lay(sampler2D shape,sampler2D shade,vec2 uv,float pick,out vec4 s,out vec2 h){
-        #ifdef BREAK
+      void lay(sampler2D shape,sampler2D shade,vec2 uv,vec2 dx,vec2 dy,float pick,out vec4 s,out vec2 h){
+        #if defined(BREAK)||defined(FLIGHT)
         float k=pick*8.,i=floor(k),f=smoothstep(.25,.75,fract(k));
-        vec2 a=uv+moonHash(i),b=uv+moonHash(i+1.),dx=dFdx(uv),dy=dFdy(uv);
+        vec2 a=uv+moonHash(i),b=uv+moonHash(i+1.);
         s=mix(textureGrad(shape,a,dx,dy),textureGrad(shape,b,dx,dy),f);
         h=mix(textureGrad(shade,a,dx,dy).rg,textureGrad(shade,b,dx,dy).rg,f);
         #else
         s=texture2D(shape,uv);h=texture2D(shade,uv).rg;
         #endif
       }
+      #ifdef FLIGHT
+      ${flightCode}
+      // Craters look alike at every size. So the same tile is laid down twice, four
+      // times and eight times as large for an eye that is higher up. Every other
+      // size is a mirror image: north and south change places, and the Sun does not.
+      void sized(vec2 p,vec2 dx,vec2 dy,float k,out vec4 s,out vec2 h){
+        float size=exp2(k),m=mod(k,2.)<.5?1.:-1.;vec2 turn=vec2(1.,m)/(spans.x*size);
+        lay(shapeA,shadeA,p*turn+step(.5,k)*moonHash(k+3.),dx*turn,dy*turn,moonWash(p/(21.*size)+3.7+k*5.1),s,h);
+        s.z*=m;
+      }
+      #endif
       // How much of this patch the Sun reaches, when its horizon has this mean and spread.
       float clears(vec2 h,float slope,float spare){
         float mean=h.x+slope,spread=sqrt(max(h.y-h.x*h.x,0.))+.0047+spare;
@@ -163,12 +189,18 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           }
           #endif
           vec4 a;vec2 ha;
-          lay(shapeA,shadeA,p/spans.x,moonWash(p/21.+3.7),a,ha);
+          #ifdef FLIGHT
+          float grown=max(log2(min(length(dx),length(dy))/.05),0.),k0=floor(grown),f0=smoothstep(.2,.8,grown-k0);
+          sized(p,dx,dy,k0,a,ha);
+          if(f0>0.){vec4 a1;vec2 h1;sized(p,dx,dy,k0+1.,a1,h1);a=mix(a,a1,f0);ha=mix(ha,h1,f0);}
+          #else
+          lay(shapeA,shadeA,p/spans.x,dx/spans.x,dy/spans.x,moonWash(p/21.+3.7),a,ha);
+          #endif
           float rise=dot(here.xy,sunWay);
           here+=vec4(a.yz*(1.-.5*more.y),0.,a.w);here.z*=clears(ha,rise,0.);more.x=ha.x+rise;
           #ifdef GRAIN
           vec4 b;vec2 hb;
-          lay(shapeB,shadeB,p/spans.y,moonWash(p/3.3+9.1),b,hb);
+          lay(shapeB,shadeB,p/spans.y,dx/spans.y,dy/spans.y,moonWash(p/3.3+9.1),b,hb);
           rise=dot(here.xy,sunWay);
           here+=vec4(b.yz*(1.-.5*more.y),0.,b.w*.6);here.z*=clears(hb,rise,0.);more.x=max(more.x,hb.x+rise);
           #endif
@@ -201,7 +233,11 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         float lost=TILTS.x*smoothstep(.04,.3,foot)+TILTS.y*smoothstep(.008,.06,foot),lean=sqrt(lost);
         face=normalize(vec3(-here.x,1.,-here.y)+vec3(way.x,0.,way.y)*lean*min(lean/low,.6));
         lit=pow(lit,1.+.8*smoothstep(-.2,.8,-dot(way,sunWay))*(1.-smoothstep(.05,.5,low)));
+        #ifdef FLIGHT
+        float shade=eagleShade(world);lit*=1.-shade;
+        #else
         if(lit>.002)lit*=moonEclipse(world,level,moonSun);
+        #endif
         // The curve holds for whole patches. Within them each clump follows its own
         // slope, and more steeply.
         float a0=max(dot(level,moonSun),.02),a1=max(dot(level,toEye),.03),b0=max(dot(face,moonSun),0.),b1=max(dot(face,toEye),a1*.35);
@@ -211,9 +247,13 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         // Light from lit ground reaches a little way into the shadows.
         float bounce=.0016+.0030*max(0.,-dot(face.xz,sunWay))+.0012*(1.-face.y);
         vec3 c=soil*tone*(sunLight*glow*lit+sunLight*bounce*6.*(1.-.8*lit)+earthLight*max(dot(face,earth),0.));
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=witness(c,world);
       }`
   })
+  const material=recipe(uniforms)
+  // The ground as it is seen from Eagle before the landing. Made when it is asked for.
+  const flight={eagle:{value:null},eagleAt:{value:new T.Vector3()},eagleSide:{value:new T.Vector3()},eagleRise:{value:new T.Vector3()},eagleWide:{value:16}}
+  let high=null
   const mesh=new T.Mesh(grid,material)
   mesh.frustumCulled=false;mesh.name='regolith'
 
@@ -242,9 +282,10 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     grid.instanceCount=count;place.needsUpdate=true
     place.clearUpdateRanges();place.addUpdateRange(0,count*4)
   }
-  return {mesh,material,uniforms,update,
+  return {mesh,material,uniforms,update,flight,
+    fly(on){mesh.material=on?high??=recipe({...uniforms,...flight},{FLIGHT:1}):material;return mesh.material},
     // The windows close to the visitor are ready to be read.
     attach(){material.defines.FIELD=1;material.needsUpdate=true},
     textures:{near,wide,far,maps},
-    dispose(){grid.dispose();material.dispose();near.dispose();wide.dispose();far.dispose();for(const m of maps){m.shape.dispose();m.shade.dispose()}}}
+    dispose(){grid.dispose();material.dispose();high?.dispose();near.dispose();wide.dispose();far.dispose();for(const m of maps){m.shape.dispose();m.shade.dispose()}}}
 }

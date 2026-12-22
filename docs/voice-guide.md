@@ -27,21 +27,49 @@ Added 22 December 2026. The design below describes a guide you call for. The mus
 | Past visits and typed history stay in the browser. | They still do. During one visit the browser also sends a capped list of ids for what the two of you have seen, and which action a typed request became. |
 | Visitor text stays between Live, the server and Astra. | While the companion waits for an answer, the server returns the visitor’s words to their own page. The room decides what counts as an answer. |
 | The connection ends at the limit. | It says one goodbye first. The walk, the prints and the written companion stay. |
+| The guide leads the way. | In the museum it still does. On the Moon you walk alone, and it has only words. |
+| The voice is as near as the lamp. | On the Moon it comes by radio, 2.6 seconds after it could have been heard at home. |
 
 ### What crosses each boundary now
 
 | Boundary | What crosses |
 | --- | --- |
 | Browser to Live | Microphone audio, after consent. |
-| Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. |
+| Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. On the Moon the hour, the mission clock, the id of what you look at, your distance from Eagle and a few counts. |
 | Live to guide server | Transcript fragments and session events. |
 | Guide server to browser | Named actions. The visitor’s own words while a question is open. The id of a line it let go. A goodbye signal. |
 | Guide server to Decisions and Astra | The current words, bounded context, the open question and the names of places seen together. |
-| Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, earlier visits. |
+| Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, your footprints and pictures on the Moon, earlier visits. |
 
 The consent panel says this in plain words before the browser asks for the microphone. The [full list](../guide-server/README.md#what-gets-sent) names every message.
 
 Without a paid session these changes could be tested only against a stand-in for Live. Listen for four things. Does the hello arrive without prompting? Is a line said soon enough to belong to the moment? Do the archive lines stay word for word? Does the goodbye sound like a friend?
+
+### While you are on the Moon
+
+Added 22 December 2026. The large photograph in *Shadow* is also a door onto [Tranquility Base](tranquility.md). The companion does not come along. It stays at home and stays on the line, for a visitor who types as much as for one who talks.
+
+**The delay is real.** Light needs about 1.3 seconds for one way, and the distance changes a little with the hour. So an answer comes twice that much later than it would in the museum. The whole wait lies behind the voice: Live hears a question at once, and the page holds the answer back for both ways. Out there nobody can tell the difference, because a question and its answer are the only way to notice it.
+
+**It sounds like a radio.** The voice is cut to 300 to 3000 Hz and comes from the loudspeaker in the helmet. A short soft tone opens each turn and another closes it, 2525 and 2475 Hz, a quarter of a second each. The switches for the original channel and for silent machinery take the tones away. A caption appears in the same moment as its sound.
+
+**Typed words take the same way.** They stand there at once, and the page says once that they are under way. The answer appears after both ways, with one soft tone.
+
+| What happens | What becomes of the words in the air |
+| --- | --- |
+| You interrupt | Your words need 1.3 seconds as well. What is already on its way still arrives. |
+| An original tape begins | Nobody talks over it. The voice breaks off at once, and less than a second after the tape it begins the same phrase again. A phrase that is by then eight seconds older than its journey is dropped, sound and caption. An answer to typed words is still written, without a tone. |
+| You go out in the middle of a sentence | The part that was said in the room has been heard. There is a gap as long as both ways, and the rest comes by radio. |
+| You come home in the middle of a sentence | The sound that was still on its way is lost. Its caption is shown, so nothing is missing, and the voice goes on beside the lamp. |
+| You come home before a typed answer | What you wanted to know is shown at once. An order for the clock, or a direction, has no meaning any more and is dropped. |
+| You close the guide | You have hung up. The sound stops, and answers that were under way are not shown. |
+| The files for the radio cannot be loaded | The page says so, and says that the photograph still brings you home. |
+
+**What it can talk about** is one closed list, the same for typed and spoken words: the eleven hours on the ground and the landing before them, what stands there and when, where it is in metres and to which side, where Neil Armstrong and Buzz Aldrin were at that second, what you could do and what you have done, and some sixty questions about the place and the day, such as why the sky is black. “Where is it?”, “Take me there” and “What is he doing?” mean whatever was named in the last minute, and “When was this taken?” the photograph that is up. Each answer stands with its source in [guide-outside.js](../walk/guide-outside.js), and [the tests](../tests/guide-outside.test.js) compare every id with the Moon itself. It does not know what is not there. It never plays Houston or the crew, and it never offers a tape that was not kept. Whatever it does not understand gets a short and honest answer.
+
+**It gives you time.** Between a question and its answer lie 2.6 seconds, so the voice says one short thing and waits. It never repeats itself and never asks whether you are still there.
+
+The voice outside has been tested against stand-ins for Live, and the nodes for the sound in a browser. Nobody has yet listened to it. Listen for three things. Is the radio voice easy to understand under the breath of the suit? Does the pause feel like distance, or like a fault? Does the voice keep to one short sentence?
 
 ## The first walk
 

@@ -10,6 +10,7 @@ import {landmarks} from '../walk/guide-map.js'
 import {boundary} from '../walk/museum.js'
 import {wallStops} from '../walk/room.js'
 import {clearShades} from '../walk/shade-clearance.js'
+import {opening} from '../walk/moon/gate.js'
 
 // Use the reviewed Shadow floor, real First Step annulus and annex doorway.
 // The two long wings have narrow test aisles in place of the textured exhibits.
@@ -78,6 +79,18 @@ test('walk through Shadow to every stop without pose jumps and face the correspo
       assert.ok(sight.angleTo(mount)<.035)
     }
     assert.equal(v.route.snapshot().waypoint,null)
+  }
+})
+
+test('the way outside ends where the photograph opens, from every room and at any frame rate',()=>{
+  for(const [x,z,dt] of [[1.4,4.69,1/60],[-24,3.6,1/24],[49,3.2,1/24],[.76,-29,1/12],[15,19,1/15],[4.38,-3.55,1/60],[6.9,5,1/30],[-5,-2,1/10],[4.4,-1,1/20]]){
+    const p=walk(visit(x,z),'outside',dt)
+    // See 'step' in walk/moon/index.js: the print hangs at (4.38,-6.36).
+    const door=opening(),far=Math.hypot(p.z+6.36,Math.max(0,Math.abs(p.x-4.38)-1.3)*1.4)
+    for(let i=0;i<120;i++)door.update(1/60,far)
+    assert.ok(door.value>=.98,`from ${x},${z}: ${far.toFixed(2)} m away it opens to ${door.value.toFixed(3)}`)
+    assert.ok(p.z>-5.6,'clear of the kerb')
+    assert.ok(Math.abs(Math.sin(p.yaw))<.02&&Math.cos(p.yaw)>0,'facing it')
   }
 })
 

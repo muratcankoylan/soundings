@@ -4,7 +4,7 @@
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
-The museum has five connected rooms, and [someone who walks them with you](#someone-to-walk-with). You can also ask to be taken somewhere, bring photographs into view and play a recording where you’re standing. **Press G to ask.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
+The museum has five connected rooms, [someone who walks them with you](#someone-to-walk-with) and [a door onto the Moon](#walk-out-onto-the-moon). You can also ask to be taken somewhere, bring photographs into view and play a recording where you’re standing. **Press G to ask.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
 
 [![Inside the photograph gallery, two banks of prints curve towards a photograph of Earth. Enter the museum.](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/museum/)
 
@@ -25,6 +25,25 @@ Each room has one thing for the two of you to do.
 | *The First Step* | From the wall, twelve tapes say the sentence together. Step up to a dial and one tape has it alone. Then walk the 23 seconds between two lines that the page stamps with the same second. |
 | *The Photographs* | Type **loneliness**. Prints leave the wall, and you say which one fits. Then ask **Who is missing?** and look through an empty frame at 79 pictures from the spacecraft he flew. |
 | *Investigations* | Houston is asked for a reading on the alarm. You answer, go or no go, before you hear theirs. Then step off the edge of a photograph, and listen to a tape with an empty label. |
+
+## Walk out onto the Moon
+
+The large photograph in *Shadow* is a door. Walk up to it and keep walking. You come out at Tranquility Base, on the spot where frame **AS11-40-5903** was taken, and the museum is a lit picture frame behind you.
+
+[![A framed picture stands in the grey dust beside a gold landing leg. Inside it is the warm light of the museum. How the place was made.](docs/tranquility.jpg)](docs/tranquility.md)
+
+You weigh a sixth of what you weigh at home. Your boots leave prints, and the only sounds are your breath and the radio of that minute, if a tape was kept.
+
+| Out there | What happens |
+| --- | --- |
+| Step up to a pin | A camera stood here. Its photograph lies on the place that it shows. Five times one of the crew turned on the spot, and there his whole panorama comes up around you. |
+| Press **P** | Only the ground that the photographs know stays lit. The rest is our work, and now you can see how much that is. |
+| Press **[** or **]** | The mission clock turns. The Sun climbs, and footprints come one at a time, each at the second it was made. |
+| Press **/** and type a word | The photographs that were taken out there answer from where their cameras stood. |
+| Jump | In Houston somebody asked for one jump at 111:24. Nobody passed it on. |
+| Come down with Eagle | Walk on at the last console of *The Descent*. You hear the tape as it was, until you take the stick and land it yourself. |
+
+Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. [How the place was made](docs/tranquility.md)
 
 ## Walk with the guide
 

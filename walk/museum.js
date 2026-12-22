@@ -26,7 +26,12 @@ export function boundary(constrain){
     if(inGallery(last)){
       p.x=clamp(p.x,-18.53,18.53)
       p.z=Math.min(p.z,origin-1.53)
-      if(Math.abs(p.x)>clearance)p.z=Math.max(p.z,landing+.001)
+      // Between the jambs one walks on into the passage. Beside them the wall
+      // begins a quarter of a metre before its face, as in the other rooms.
+      if(Math.abs(p.x)>clearance&&p.z<landing+.26){
+        if(last.z<landing+.26&&Math.abs(last.x)<=clearance)p.x=clamp(p.x,-clearance,clearance)
+        else p.z=landing+.26
+      }
     }else if(inPassage(last)){
       p.x=clamp(p.x,-clearance,clearance)
     }else{

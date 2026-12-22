@@ -22,6 +22,8 @@ export function createHelmet(ctx,{to=ctx.destination}={}){
   const drawn=gain(0,lungs),given=gain(0,lungs)
   into.connect(drawn);from.connect(given)
   const thud=band('lowpass',210,.4)
+  // Eagle's engine. It is felt through the floor more than it is heard.
+  const roar=gain(0,suit);band('lowpass',74,.6).connect(roar)
   noise.start();pump.start()
 
   let effort=0,due=0,level=0,talk=0,plain=false,dead=false
@@ -64,6 +66,8 @@ export function createHelmet(ctx,{to=ctx.destination}={}){
       o.onended=()=>{o.disconnect();g.disconnect();n.disconnect();try{thud.disconnect(n)}catch{}}
       o.start(t);o.stop(t+.32)
     },
+    // How hard an engine under the floor works, from 0 to about 2.
+    engine(k){if(!dead)roar.gain.setTargetAtTime(.17*clamp(k,0,2.2),ctx.currentTime,k?.35:.05)},
     // For the player of the tapes: see pickup.js. Breath makes way for a voice.
     bus:{input:voices,balance(pcm){
       // The channels were cut at very different levels. This only sets the volume.

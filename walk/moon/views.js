@@ -1,13 +1,39 @@
 // The crew's own photographs, hung in the air where they were seen. A pin marks
-// each place where a camera stood. Close to it the photograph comes up in front
-// of the visitor, and from the very place it lies on the world without a seam.
+// each spot where a camera stood, from the second in which it was first used there.
+// Close to it a photograph comes up in front of the visitor, and from the very place
+// it lies on the world without a seam. Where somebody photographed all round, all of
+// his prints come up: see ring.js.
 // Pins and photographs belong to the museum, so they throw no shadow.
-import {clamp,smooth} from './frame.js'
+import {clamp,smooth,HATCH} from './frame.js'
 import {sheet,REACH} from './poses.js'
+import {createRing,LEAST} from './ring.js'
+import {scanCode} from './scan.js'
 
-const SEEN=5,NEAR=1.15 // metres from a pin
+const SEEN=3.4,NEAR=.95 // metres from a pin
+const STEP=.55,REST=.35 // one spot is this wide, and a look has to rest this long
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
-export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>false,say=()=>{},onMatch=()=>{}}){
+// Photographs from one spot share a pin. A panorama has one, however wide the small
+// circle was in which he turned. First to last, as they were taken. What was taken
+// from Eagle's window has none: nobody can stand there.
+export function spots(poses){
+  const list=[]
+  for(const pose of poses.filter(p=>!(p.t<HATCH)).sort((a,b)=>(a.t??0)-(b.t??0))){
+    const [x,,z]=pose.position
+    const spot=list.find(s=>pose.ring?s.ring===pose.ring:!s.ring&&s.poses.some(p=>Math.hypot(p.position[0]-x,p.position[2]-z)<STEP))
+    if(spot)spot.poses.push(pose)
+    else list.push({ring:pose.ring??0,t:pose.t??0,poses:[pose]})
+  }
+  for(const s of list)if(s.poses.length<LEAST)s.ring=0
+  return list
+}
+// What its pin says.
+export function named({ring,poses}){
+  const [first,last]=[poses[0],poses.at(-1)].map(p=>p.id.split('-').at(-1))
+  return poses.length===1?first:ring?first+'–'+last.slice(-2):first+' +'+(poses.length-1)
+}
+
+export function createViews({T,renderer,parent,matter,ground,poses,photo,quality='high',reduced=()=>false,say=()=>{},onMatch=()=>{},onRing=()=>{}}){
   const uniforms={image:{value:null},edge:{value:1},show:{value:0},line:{value:0},keep:{value:0}}
   // The sheet has a paper margin. What the photograph shows is 0 to 1 in 'at'.
   const MARGIN=.022,geometry=new T.PlaneGeometry(1+2*MARGIN,1+2*MARGIN)
@@ -15,17 +41,12 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(1+2*MARGIN)-MARGIN,uv.getY(i)*(1+2*MARGIN)-MARGIN)
   const vertexShader='varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
   const inside='step(0.,at.x)*step(at.x,1.)*step(0.,at.y)*step(at.y,1.)'
-  // Drawn on the screen before the Moon is. The scans are teal where the film is
-  // black. Outside, that cast is taken out with one curve for each colour, which
-  // was measured on the black sky and on sunlit soil. The words beside it say so.
-  const layer=new T.Scene(),picture=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,vertexShader,toneMapped:false,side:T.DoubleSide,depthTest:false,
+  // Drawn on the screen before the Moon is.
+  const layer=new T.Scene(),ring=createRing({T,renderer,parent,layer,photo,quality}),picture=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,vertexShader,toneMapped:false,side:T.DoubleSide,depthTest:false,
     fragmentShader:`uniform sampler2D image;uniform float edge,line,keep;varying vec2 at;
-    vec3 coded(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
-    vec3 plain(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+    ${scanCode}
     void main(){
-      vec3 held=texture2D(image,clamp(at,0.,1.)).rgb,scan=coded(held)*255.;
-      scan=pow(clamp((scan-vec3(38.2,66.,65.1))/vec3(175.7,172.,178.4),0.,1.),vec3(1.045,.72,.772));
-      vec3 c=mix(vec3(.80,.78,.73),mix(plain(scan),held,keep),${inside});
+      vec3 held=texture2D(image,clamp(at,0.,1.)).rgb,c=mix(vec3(.80,.78,.73),mix(scan(held),held,keep),${inside});
       c=mix(c,vec3(1.,.93,.8),line*(1.-smoothstep(0.,max(.0012,fwidth(at.x)*1.4),abs(at.x-edge))));
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
@@ -44,23 +65,30 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
   layer.add(picture)
   parent.add(hole)
 
-  // One thin rod and one small disc for each place. They reach to the shin, so
+  // One thin rod and one small disc for each spot. They reach to the shin, so
   // that nothing but the Moon stands before somebody who looks out over it.
   const pins=new T.Group();pins.name='Pins where a camera stood'
-  const places=poses.map(pose=>{
-    const q=new T.Quaternion(...pose.quaternion),forward=new T.Vector3(0,0,-1).applyQuaternion(q),yaw=Math.atan2(-forward.x,-forward.z)
-    const x=pose.position[0]+Math.sin(yaw)*.12+Math.cos(yaw)*.34,z=pose.position[2]+Math.cos(yaw)*.12-Math.sin(yaw)*.34
-    return {pose,q,yaw,pin:[x,ground.height(x,z),z],p:new T.Vector3(...pose.position)}
-  })
+  const stands=spots(poses).map(({ring,t,poses},order)=>{
+    const s={ring,t,order,name:named({ring,poses}),p:new T.Vector3(),asked:false}
+    s.places=poses.map(pose=>{
+      const q=new T.Quaternion(...pose.quaternion),forward=new T.Vector3(0,0,-1).applyQuaternion(q),p=new T.Vector3(...pose.position)
+      s.p.addScaledVector(p,1/poses.length)
+      return {pose,q,p,stand:s,yaw:Math.atan2(-forward.x,-forward.z)}
+    })
+    const {yaw}=s.places[0],{x,z}=s.p,px=x+Math.sin(yaw)*.12+Math.cos(yaw)*.34,pz=z+Math.cos(yaw)*.12-Math.sin(yaw)*.34
+    s.yaw=yaw;s.pin=[px,ground.height(px,pz),pz]
+    for(const p of s.places)p.pin=s.pin
+    return s
+  }),places=stands.flatMap(s=>s.places)
   const bronze=matter({color:new T.Color(.46,.29,.13),metalness:1,roughness:.36})
-  const HIGH=.34,rod=new T.CylinderGeometry(.004,.004,HIGH+.1,6).translate(0,HIGH/2-.05,0),rods=new T.InstancedMesh(rod,bronze,Math.max(1,places.length))
-  const cells=Math.ceil(Math.sqrt(Math.max(1,places.length))),paper=document.createElement('canvas');paper.width=paper.height=512
-  const pen=paper.getContext('2d'),cell=512/cells
-  pen.fillStyle='#efe6d2';pen.fillRect(0,0,512,512);pen.fillStyle='#1b1712';pen.textAlign='center';pen.textBaseline='middle'
+  const HIGH=.34,rod=new T.CylinderGeometry(.004,.004,HIGH+.1,6).translate(0,HIGH/2-.05,0),rods=new T.InstancedMesh(rod,bronze,Math.max(1,stands.length))
+  const cells=Math.ceil(Math.sqrt(Math.max(1,stands.length))),SIDE=quality==='low'?512:1024,paper=document.createElement('canvas');paper.width=paper.height=SIDE
+  const pen=paper.getContext('2d'),cell=SIDE/cells
+  pen.fillStyle='#efe6d2';pen.fillRect(0,0,SIDE,SIDE);pen.fillStyle='#1b1712';pen.textAlign='center';pen.textBaseline='middle'
   const at=new T.Matrix4(),disc=new T.CircleGeometry(.042,24),faces=new T.BufferGeometry(),flat={position:[],normal:[],uv:[]},order=[]
-  places.forEach(({pose,pin,yaw},i)=>{
+  stands.forEach(({name,pin,yaw},i)=>{
     const u=i%cells,v=i/cells|0
-    pen.font=`600 ${Math.round(cell*.27)}px Menlo,Consolas,monospace`;pen.fillText(pose.id.split('-').at(-1),(u+.5)*cell,(v+.52)*cell,cell*.8)
+    pen.font=`600 ${Math.round(cell*.27)}px Menlo,Consolas,monospace`;pen.fillText(name,(u+.5)*cell,(v+.52)*cell,cell*.86)
     // The number faces whoever stands behind the pin and looks down at it, the
     // camera's way.
     const g=disc.clone().rotateX(-.95).rotateY(yaw).translate(pin[0]+Math.sin(yaw)*.012,pin[1]+HIGH+.02,pin[2]+Math.cos(yaw)*.012),a=g.attributes,first=flat.position.length/3
@@ -77,8 +105,9 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
   rods.frustumCulled=false;pins.add(rods,new T.Mesh(faces,enamel))
   parent.add(pins)
 
-  let away=9,near=null,job=null,image=null,ghost=0,lock=null,glide=0,time=0,turned=0,edge=1,entering=false
-  const seen=new Set(),from=new T.Vector3(),facing=new T.Quaternion(),up=new T.Vector3(1,1,1)
+  const round=order.length/Math.max(1,stands.length)
+  let away=9,near=null,job=null,image=null,ghost=0,lock=null,glide=0,time=0,turned=0,edge=1,entering=false,idea=null,rest=0,taken=-1,fine=0,fresh=false
+  const seen=new Set(),home=new Set(),from=new T.Vector3(),aim=new T.Quaternion(),up=new T.Vector3(1,1,1)
   function hang(place){
     const s=sheet(place.pose,REACH)
     picture.matrix.compose(new T.Vector3(...s.middle),place.q,up).scale(new T.Vector3(s.width,s.height,1))
@@ -91,22 +120,49 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
     return photo(place.pose.id,mine.signal).then(t=>{if(mine.signal.aborted)return t.dispose();image=uniforms.image.value=t;return true})
       .catch(()=>{if(!mine.signal.aborted){place.failed=true;say('That photograph could not be loaded.')}})
   }
-  function leave(){lock=null;time=0;entering=false}
+  function leave(){lock=null;time=0;entering=false;rest=0}
+  // Of the photographs from one spot the one that was not seen yet, and among
+  // those the one that looks the visitor's way. In a panorama only that counts.
+  function facing(s,yaw){
+    let best=null,least=99
+    s.places.forEach((p,i)=>{
+      const far=Math.abs(wrap(p.yaw-yaw))+(!s.ring&&seen.has(p.pose.id)?9:0)+i*.01-(p===near?.15:0)
+      if(!p.failed&&far<least){least=far;best=p}
+    })
+    return best
+  }
   return {
-    pins,places,seen,
-    get near(){return near},get close(){return !!near&&!!image&&!lock&&away<NEAR},get match(){return lock&&{id:lock.pose.id,edge,glide}},
-    // Pins matter only where the visitor walks. moving is true while they do.
-    update(dt,{x,z,yaw,moving=false}){
+    pins,places,stands,seen,ring,
+    get near(){return near},get close(){return !!near&&!!image&&!lock&&glide<=0&&away<NEAR},
+    get match(){return lock&&{id:lock.pose.id,edge,glide,ring:lock.stand.ring?ring.up:0}},
+    // Pins matter only where the visitor walks. moving is true while they do. No
+    // photograph is there before the second in which it was taken, unless it
+    // answers a word.
+    update(dt,{x,z,yaw,moving=false,clock=Infinity}){
       time+=dt
-      let best=null,least=SEEN
-      for(const p of places){
-        const d=Math.hypot(p.p.x-x,p.p.z-z)-(p===near?.8:0)
-        if(d<least&&!p.failed){least=d;best=p}
+      if(Math.floor(clock)!==taken){
+        taken=Math.floor(clock);let n=0;while(n<stands.length&&stands[n].t<=clock)n++
+        rods.count=n;faces.setDrawRange(0,n*round);pins.visible=n>0
       }
+      let best=null,least=SEEN
+      for(const s of stands){
+        if(s.t>clock&&!s.asked)continue
+        const d=Math.hypot(s.p.x-x,s.p.z-z)-(s===near?.stand?.5:0)
+        // Whoever has just come out sees the place first. The photographs that were
+        // taken where they stand come up when they return.
+        if(fresh&&d<SEEN)home.add(s)
+        if(home.has(s)){if(d<SEEN)continue;home.delete(s)}
+        if(d<least&&s.places.some(p=>!p.failed)){least=d;best=s}
+      }
+      fresh=false
+      best&&=facing(best,yaw)
       if(lock&&moving&&time>(entering?1.6:.4))leave()
-      if(!lock&&glide<=0&&best!==near)choose(best)
-      const d=away=near?Math.hypot(near.p.x-x,near.p.z-z):9
-      const goal=!image?0:lock?1:.62*smooth(SEEN,NEAR,d)
+      // Whoever only walks past, or turns round quickly, loads nothing.
+      if(best!==idea||Math.abs(yaw-turned)>dt*1.2){idea=best;rest=0}else rest+=dt
+      if(!lock&&glide<=0&&best!==near&&(!best||rest>REST))choose(best)
+      const spot=near&&(near.stand.ring?near.stand.p:near.p),d=away=near?Math.hypot(spot.x-x,spot.z-z):9
+      const whole=!!lock?.stand.ring&&!entering
+      const goal=!image||whole?0:lock?1:.62*smooth(SEEN,NEAR,d)
       ghost+=clamp(goal-ghost,-dt/.5,dt/.5)
       glide=reduced()?(lock?1:0):clamp(glide+(lock?dt:-dt)/.9,0,1)
       if(lock){
@@ -123,8 +179,15 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
       turned=yaw
       uniforms.keep.value=entering?1-smooth(.1,1.1,time):0
       uniforms.edge.value=edge;uniforms.show.value=ghost;uniforms.line.value=lock&&edge>.002&&edge<.998?1:0
-      hole.visible=!!image&&ghost>0
+      hole.visible=picture.visible=!!image&&ghost>0
+      // Now it lies on everything that it showed, whatever stands there.
+      hole.material.depthTest=!lock&&glide<.5
+      if(ring.on)ring.update(dt,{show:whole?1:smooth(0,1,glide),start:whole&&(time>.9||reduced()),still:reduced(),fine})
     },
+    // These stand there now, whatever the clock says: they answer a word.
+    answer(list=[]){for(const s of stands)s.asked=list.some(p=>p.stand===s)},
+    // Somebody comes out onto the ground.
+    arrive(){home.clear();fresh=true},
     // A photograph that somebody holds in the museum can be the way in. It is
     // loaded first. Resolves to its place, or to nothing.
     async bring(id){
@@ -144,21 +207,32 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
       if(lock){leave();return true}
       if(!near||!image)return false
       lock=near;time=0
+      if(near.stand.ring){
+        const s=near.stand,first=s.places.some(p=>!seen.has(p.pose.id));for(const p of s.places)seen.add(p.pose.id)
+        ring.open(s,{onTrouble:p=>{p.failed=true;say('One photograph of this panorama could not be loaded.')}})
+        onRing(s,first)
+        return true
+      }
       const first=!seen.has(near.pose.id);seen.add(near.pose.id)
       onMatch(near.pose,first)
       return true
     },
+    // The visitor has gone home, perhaps with a photograph still before their eyes.
+    shut(){leave();glide=ghost=0;edge=1;hole.visible=false;ring.close()},
     // The walker has placed the eye. While a view is held it is moved on to the
     // camera's place and back again.
     hold(eye){
       if(glide<=0||!near)return
       const k=smooth(0,1,glide)
-      from.copy(eye.position).lerp(near.p,k);facing.copy(eye.quaternion).slerp(near.q,k)
-      eye.position.copy(from);eye.quaternion.copy(facing)
+      // In a panorama the visitor looks where they like.
+      if(ring.on){eye.position.copy(from.copy(eye.position).lerp(near.stand.p,k));return}
+      from.copy(eye.position).lerp(near.p,k);aim.copy(eye.quaternion).slerp(near.q,k)
+      eye.position.copy(from);eye.quaternion.copy(aim)
     },
     // The photograph, before the Moon is drawn round it. True when there is one.
     behind(renderer,eye,cleared){
-      if(!hole.visible)return false
+      if(!hole.visible&&!ring.hole.visible)return false
+      fine=ring.on?ring.fine(eye,renderer.getRenderTarget()?.height??renderer.domElement.height):0
       const auto=renderer.autoClear;renderer.autoClear=false
       // A colour behind a scene wipes the screen first.
       layer.background=cleared?null:black
@@ -166,6 +240,6 @@ export function createViews({T,parent,matter,ground,poses,photo,reduced=()=>fals
       renderer.autoClear=auto
       return true
     },
-    dispose(){job?.abort();image?.dispose();geometry.dispose();picture.material.dispose();hole.material.dispose();rod.dispose();label.dispose();faces.dispose();parent.remove(hole,pins)}
+    dispose(){job?.abort();image?.dispose();ring.dispose();geometry.dispose();picture.material.dispose();hole.material.dispose();rod.dispose();label.dispose();faces.dispose();parent.remove(hole,pins)}
   }
 }

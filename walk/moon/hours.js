@@ -3,6 +3,8 @@
 import {time} from './frame.js'
 
 const at=(id,h,m,s,title,line)=>({id,t:time(h,m,s),title,line})
+// The one hour before there is anything to walk on: see ride.js.
+export const coming=at('coming',102,42,56,'Coming down','The last minutes of the landing, at Eagle’s window.')
 export const hours=[
   at('landed',102,50,0,'Eagle has just landed','Nobody has opened the hatch. The only footprints here are yours.'),
   at('step',109,23,31,'The first step','Neil Armstrong stands at the foot of the ladder. Listen.'),

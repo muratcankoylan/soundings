@@ -1,12 +1,16 @@
 // The photograph as a door. In the museum a pane hangs just in front of the
 // print and shows the Moon at the same place on the screen. On the Moon a frame
-// stands where the visitor stepped out, and shows the room.
+// stands where the visitor stepped out, and shows the room. From afar it is no
+// larger than a picture on an easel. It grows when they come back to it.
 import {BESIDE,multiply,oblique} from './gate.js'
 import {block,gather} from './shapes.js'
 
 const through='varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 // Any closer and the first panels behind the wall tear apart.
 const CLEAR=.66
+// How large it is for somebody so many metres away from it: 1 is as large as the
+// print, and nobody can touch it before it is.
+export const grown=metres=>{const t=Math.max(0,Math.min(1,(metres-1.3)/3.2));return 1-.55*t*t*(3-2*t)}
 
 export function createPane({T,renderer,print,sheet,door,matter,parent,finished=1}){
   const {width,height,y}=sheet
@@ -72,10 +76,12 @@ export function createPane({T,renderer,print,sheet,door,matter,parent,finished=1
   frame.add(hole,pit);frame.visible=false
   parent.add(frame);frame.updateMatrixWorld(true)
 
-  const scale=new T.Vector3(),plane=new T.Plane(),lens=new T.Matrix4(),up=new T.Vector3(0,0,1)
-  let wide=0,high=0
+  const full=frame.matrix.clone(),scale=new T.Vector3(),plane=new T.Plane(),lens=new T.Matrix4(),up=new T.Vector3(0,0,1)
+  let wide=0,high=0,part=1
   return {
     target,frame,glass,recess,
+    // The opening as it is now, in the doorway's own metres.
+    get area(){return [-width/2*part,low*part,width/2*part,top*part]},
     resize(w,h){
       if(w===wide&&h===high)return
       wide=w;high=h;target.setSize(w,h);uniforms.size.value.set(w,h)
@@ -86,8 +92,9 @@ export function createPane({T,renderer,print,sheet,door,matter,parent,finished=1
       glass.visible=blend>0;recess.visible=blend>=1&&Math.abs(distance)<BESIDE
       frame.visible=false
     },
-    outside(distance){
+    outside(distance,size=1){
       glass.visible=recess.visible=false
+      if(size!==part){part=size;frame.matrix.copy(full).scale(scale.setScalar(size));frame.updateMatrixWorld(true)}
       frame.visible=true;pit.visible=Math.abs(distance)<BESIDE
     },
     // 'glance' becomes the eye outside as it would stand in the museum, behind

@@ -298,6 +298,10 @@ export function scene(kit){
         if(room===voice&&label.fresh)label.enter()
       }
       call.update(dt,me);edge.update(dt,me);label.update(dt,me)
+      // The question of the hall comes first. Then one line, for somebody who has
+      // stood where all of this was going.
+      if(room===hall&&me.calm>6&&me.still>1.5&&!steered()&&!call.live&&!edge.live&&!label.live&&!(call.phase==='armed'&&stage.sealed)&&
+        friend.walk.trip?.untold('call'))friend.say('call.there',{hold:6})
     },
     snapshot:()=>({room,call:call.snapshot(),edge:edge.snapshot(),label:label.snapshot(),echo:echo.snapshot()})
   }

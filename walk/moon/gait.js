@@ -5,7 +5,7 @@ import {GRAVITY,clamp} from './frame.js'
 
 export const EYE=1.64
 const grip=.92,contact=.13
-const rates={walk:1.18,hurry:2.35,crouch:.5,slow:.42}
+const rates={walk:1.18,hurry:2.35,crouch:.5,slow:.42},SLIDE=1.1
 
 // height(x,z) is the ground. block(x,z,last) returns the nearest free point.
 export function createGait({height,block=(x,z)=>[x,z],step,land}={}){
@@ -45,10 +45,17 @@ export function createGait({height,block=(x,z)=>[x,z],step,land}={}){
     const most=GRAVITY*grip*(s.leap?.10:1)*dt,ax=dx-s.vx,az=dz-s.vz,a=Math.hypot(ax,az),share=a>most?most/a:1
     s.vx+=ax*share;s.vz+=az*share
     if(!going&&!s.air&&Math.hypot(s.vx,s.vz)<.03)s.vx=s.vz=0
-    const lastX=s.x,lastZ=s.z
     const [bx,bz]=block(s.x+s.vx*dt,s.z+s.vz*dt,[s.x,s.z,s.y])
-    if(Math.abs(bx-s.x-s.vx*dt)+Math.abs(bz-s.z-s.vz*dt)>1e-7){s.vx=(bx-s.x)/dt;s.vz=(bz-s.z)/dt}
-    s.x=bx;s.z=bz;s.speed=Math.hypot(s.vx,s.vz)
+    const px=bx-s.x-s.vx*dt,pz=bz-s.z-s.vz*dt,push=Math.hypot(px,pz)
+    if(push>1e-7){
+      // What stands in the way takes the speed that goes against it and never gives any.
+      // Whoever has come down on top of something slides off, no faster than one walks.
+      const far=Math.hypot(bx-s.x,bz-s.z)/dt,most=Math.max(Math.hypot(s.vx,s.vz),SLIDE),k=far>most?most/far:1
+      const against=(s.vx*px+s.vz*pz)/push
+      s.x+=(bx-s.x)*k;s.z+=(bz-s.z)*k
+      if(against<0){s.vx-=px/push*against;s.vz-=pz/push*against}
+    }else{s.x=bx;s.z=bz}
+    s.speed=Math.hypot(s.vx,s.vz)
     const under=height(s.x,s.z)
     if(s.air){
       s.y+=s.vy*dt-.5*GRAVITY*dt*dt;s.vy-=GRAVITY*dt;flown+=dt

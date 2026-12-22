@@ -6,6 +6,7 @@ import {liveEvent,browserEvent} from './trace.js'
 import {director,sessionFor,view} from './director.js'
 import {guideVoices,edition,isIntent,visitMilliseconds} from '../walk/guide-intent.js'
 import {recall} from '../walk/friend-voice.js'
+import {isOutside} from '../walk/guide-outside.js'
 
 // Each slot consumes a whole prepaid allowance, even after a crash. Exclusive
 // creation prevents a second server or a restart from reusing an admission.
@@ -256,7 +257,7 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
             const next=recall(m.walk)
             if(next)return brain.shared(next)
           }
-          if(m.type==='did'&&isIntent(m.action))return brain.did(m.action)
+          if(m.type==='did'&&(isIntent(m.action)||isOutside(m.action)))return brain.did(m.action)
           if(m.type==='cancel'){
             log?.('browser.takeover')
             brain.cancel()

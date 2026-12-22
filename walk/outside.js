@@ -15,11 +15,12 @@ export function wayOut(kit){
   const own=device(renderer)
   // ?moon=low, medium or high draws it as another machine would.
   const asked=new URLSearchParams(location.search).get('moon'),quality=['low','medium','high'].includes(asked)?asked:undefined
-  // Whoever pays for every byte, or draws without a graphics card, gets it only
-  // when they ask for it with their feet.
-  const wait=navigator.connection?.saveData?4:own.drawn?2.6:0
+  // Whoever pays for every byte, draws without a graphics card or has little room
+  // for pictures gets it only when they ask for it with their feet.
+  const wait=navigator.connection?.saveData?4:own.drawn?2.6:own.coarse||own.memory<=4?7:0
   // A link can carry the footprints of somebody who was here before.
-  const guest=/^#walk=([\w-]{6,9000})$/.exec(location.hash)?.[1]??''
+  // It may also say where they put Eagle down.
+  const [,guest='',landed='']=/^#walk=([\w-]{6,9000})(?:&eagle=([\w-]{11,40}))?$/.exec(location.hash)??[]
   let moon=null,state='cold',calm=0,failure='',words=true
   // The real radio, for the helmet.
   function tape(output){
@@ -28,7 +29,9 @@ export function wayOut(kit){
   }
   function load(){
     state='loading'
-    import('./moon/index.js').then(m=>m.openMoon({...kit,device:own,quality,tape,guest})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
+    // A phone gives back the pictures of the far rooms first: see crossing.js.
+    kit.wings.spare?.()
+    import('./moon/index.js').then(m=>m.openMoon({...kit,device:own,quality,tape,guest,landed})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
         state='failed';failure=String(error?.message||error)
         console.warn('Soundings: the photograph stays closed.',error)
@@ -56,11 +59,14 @@ export function wayOut(kit){
     // Any photograph whose camera's place is known is also a way in.
     // Raising a print of the walk's own magazine is reason enough to load it all.
     leads:id=>!!moon&&!moon.active&&moon.places.has(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
+    // The last minutes of the landing: see moon/ride.js. False while nothing is loaded.
+    board:()=>moon?.board()??Promise.resolve(false),get riding(){return moon?.riding??''},
+    call(){if(state==='cold')load()},
     wake(id){if(state==='cold'&&/^as11-40-5(8[5-9]|9)/.test(frame(id)))load()},
     home(){moon?.home()},rest(){moon?.rest()},forget(){moon?.forget()},
     guest:!!guest,
     // The address of this museum with the visitor's own trail in it.
-    link(){const text=moon?.trail();return text?new URL('#walk='+text,location.href.split('#')[0]).href:''},
+    link(){const text=moon?.trail(),eagle=moon?.landed();return text?new URL('#walk='+text+(eagle?'&eagle='+eagle:''),location.href.split('#')[0]).href:''},
     sheet:async()=>moon?.sheet()??null,film:()=>moon?.film()??null,
     // What the visitor has done out there, in a sentence.
     get done(){return moon?.done()??''},

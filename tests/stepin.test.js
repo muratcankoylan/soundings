@@ -42,3 +42,17 @@ test('the slip is there only when the place is ready, and the place is asked for
   r.outside.ready=true;r.step.update(.05,0);assert.deepEqual(slips.map(o=>o.visible),[true,false])
   r.vault.lifting=false;r.step.update(.05,0);assert.deepEqual(slips.map(o=>o.visible),[false,false])
 })
+test('the console at the end of The Descent leads into the landing',async()=>{
+  const r=room(),descent=new T.Group();descent.position.set(0,0,-7.7);descent.updateMatrixWorld(true)
+  let state='cold';const log=[],outside={leads:()=>false,get ready(){return state==='ready'},call(){log.push('call')},board:async()=>{log.push('board');return true}}
+  const step=stepIn({T,vault:{...r.vault,lifting:false},descent,outside,camera:r.camera,shutter:k=>log.push('shutter '+k),record:(...a)=>log.push(a.join(' '))})
+  const slip=descent.children.find(o=>o.name==='Way into the landing'),stand=(x,z,turn=0)=>{r.camera.position.set(x,1.64,z-7.7);r.camera.rotation.set(0,turn,0);r.camera.updateMatrixWorld()}
+  stand(0,-12);step.update(.05,0);assert.deepEqual(log,[],'nothing is loaded from afar');assert.equal(slip.visible,false)
+  stand(0,-21);step.update(.05,0);assert.ok(log.includes('call'));state='ready';step.update(.05,0);assert.equal(slip.visible,true)
+  for(let i=0;i<40;i++)step.update(.05,2);assert.ok(!log.includes('board'),'not from two metres away')
+  stand(0,-24.05,Math.PI);for(let i=0;i<40;i++)step.update(.05,2);assert.ok(!log.includes('board'),'not with the back to it')
+  stand(.1,-24.05);for(let i=0;i<40;i++)step.update(.05,i*.05);await new Promise(setImmediate)
+  assert.deepEqual(log.filter(v=>v!=='call'),['shutter 1','board','outside/into eagle','shutter 0'])
+  for(let i=0;i<60;i++)step.update(.05,3);assert.equal(log.filter(v=>v==='board').length,1)
+  stand(0,-24.05-7);step.update(.05,0);assert.equal(slip.visible,false)
+})

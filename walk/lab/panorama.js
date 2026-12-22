@@ -50,7 +50,9 @@ function register(g,a,b,photo,baseline){
     loc.set(x,y,1).applyMatrix3(H)
     marks.setMatrixAt(i,m.makeTranslation(...point(loc.x/loc.z,loc.y/loc.z),.43))
   })
-  marks.instanceMatrix.needsUpdate=true;marks.count=0;dots.add(marks)
+  marks.instanceMatrix.needsUpdate=true
+  // Measured with all of them. With none it would be nowhere, and never drawn.
+  marks.computeBoundingSphere();marks.count=0;dots.add(marks)
   const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   let counted=0
   // The picture first and the proof afterwards. Once the next frame is all the

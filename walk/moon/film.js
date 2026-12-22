@@ -15,14 +15,17 @@ export function createFilm({T,renderer,quality='high',shared=null}){
   // From due west to due east the ground loses more than a stop, and the crew
   // turned their lens ring after it. Beyond that the eye follows only half way:
   // shade still looks like shade.
+  // One pixel that is less than black, or no number at all, would blacken the
+  // whole picture through the meter and the glow. So neither ever sees one.
+  const sound='vec3 sound(vec3 c,float most){return mix(vec3(0.),min(c,vec3(most)),greaterThan(c,vec3(0.)));}'
   const gain=`float gain(){
       float seen=texelFetch(meter,ivec2(0),0).r,near=clamp(seen,-5.4,-3.2);
       return exposure*key*exp2(-.5*(near+seen));
     }`
   const shrink=pass({image:{value:null},meter:{value:null},key:{value:.62},texel:{value:new T.Vector2()},least:{value:0},exposure:{value:1}},`
     uniform sampler2D image,meter;uniform vec2 texel;uniform float least,exposure,key;varying vec2 at;
-    ${gain}
-    vec3 see(vec2 p){vec3 c=min(texture2D(image,p).rgb,vec3(64.));if(least<=0.)return c;c*=gain();float l=max(c.r,max(c.g,c.b));return min(c*max(0.,l-least)/max(l,1e-4),vec3(24.));}
+    ${gain}${sound}
+    vec3 see(vec2 p){vec3 c=sound(texture2D(image,p).rgb,64.);if(least<=0.)return c;c*=gain();float l=max(c.r,max(c.g,c.b));return min(c*max(0.,l-least)/max(l,1e-4),vec3(24.));}
     void main(){
       vec3 c=see(at)*4.+see(at+texel*vec2(-1.,-1.))+see(at+texel*vec2(1.,-1.))+see(at+texel*vec2(-1.,1.))+see(at+texel*vec2(1.,1.));
       gl_FragColor=vec4(c/8.,1.);
@@ -39,13 +42,14 @@ export function createFilm({T,renderer,quality='high',shared=null}){
   const light=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}))
   const meter=pass({image:{value:null},before:{value:null},blend:{value:1},turn:{value:0}},`
     uniform sampler2D image,before;uniform float blend,turn;
+    ${sound}
     void main(){
       float sum=0.,all=0.;
       for(int j=0;j<12;j++)for(int i=0;i<12;i++){
         vec2 p=(vec2(float(i),float(j))+fract(vec2(turn*.7548+float(j)*.38,turn*.5698+float(i)*.27)))/12.;
         vec4 c=textureLod(image,p,0.);vec2 q=p-vec2(.5,.45);
         float w=step(.5,c.a)*exp(-5.*dot(q,q)); // not the sky, and not the way home
-        sum+=w*sqrt(dot(min(c.rgb,vec3(1.)),vec3(.3,.59,.11)));all+=w;
+        sum+=w*sqrt(dot(sound(c.rgb,1.),vec3(.3,.59,.11)));all+=w;
       }
       vec4 old=texelFetch(before,ivec2(0),0);
       float now=all>4.?2.*log2(sum/all+.004):old.r;

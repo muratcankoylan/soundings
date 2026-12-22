@@ -6,8 +6,9 @@
 // Measured for this file on AS11-40-5952, a camera 3.8 m away, with the 46 cm
 // tray as the ruler: the face looks to 264 degrees and 64.5 up, give or take
 // one. The Earth stands on average at 268 and 66. The base came out 64 by 62 cm.
-// Places on it are good to about two centimetres. The north side is in no
-// photograph, so it is taken to be like the south side.
+// Places on it are good to about two centimetres. The north side is in none of the
+// photographs used here. It is taken to be like the south side, but without a strut:
+// through the gap under the tray 5952 shows none.
 // Published: 100 cubes of fused silica, 3.8 cm wide, 46 cm of aluminium,
 // https://ilrs.gsfc.nasa.gov/missions/satellite_missions/current_missions/ap11_reflector.html,
 // set 1.9 cm deep and held by rings of Teflon,
@@ -22,8 +23,9 @@ import {coat,heap,lay,borrow,stout,SUIT} from './tools.js'
 // photographs say 2.39 m to the west and 7.15 m to the north, good to .3 m.
 // https://pdfs.semanticscholar.org/da05/350af666349aada3d5fc8247878487aaac76.pdf
 export const PLACE={x:-2.19,z:21.15,error:.7}
-// "Installed, levelled, aligned" is heard at 111:03:57.
-export const TIMES={down:parse('111:02:00'),aimed:parse('111:03:57')}
+// In 5945, at 110:59:28, it still stands folded two metres farther east. "Installed,
+// levelled, aligned" is heard at 111:03:57. The minutes between are not shown.
+export const TIMES={down:parse('111:00:30'),aimed:parse('111:03:57')}
 const TURN=.087,TILT=.446,HIGH=.43 // radians, radians, metres
 const WHITE=[.76,.76,.74],GREY=[.36,.36,.36],DARK=[.035,.03,.028],SILVER=[.88,.88,.88],OLIVE=[.19,.145,.075],RED=[.60,.06,.03]
 
@@ -134,9 +136,9 @@ export function create(kit){
   // Heights below were read with a zero that lies seven centimetres under the soil.
   const SINK=.070,group=new T.Group();group.name='reflector';group.position.set(X,floor-SINK,Z);group.rotation.y=TURN;group.visible=false;standing.add(group)
   const loan=borrow(T),{film,holes}=loan
-  const near={floor,dust:.42,top:.09,deck:[X+.17,floor+.112-SINK,Z-.01],half:[.32,.31],shine:6.5}
+  const near={floor,dust:.42,top:.09,deck:[X+.17,floor+.112-SINK,Z-.01],half:[.32,.31],shine:8,back:.055}
   const painted=coat(kit,near,{vertexColors:true,roughness:.55,map:holes,alphaTest:.5})
-  const metal=coat(kit,near,{vertexColors:true,metalness:1,roughness:.24,normalMap:film,normalScale:new T.Vector2(.7,.7)})
+  const metal=coat(kit,near,{vertexColors:true,metalness:.56,roughness:.34,normalMap:film,normalScale:new T.Vector2(.36,.36)})
   const paint=heap(T),plain=heap(T),thin=heap(T),fine=quality!=='low'
   const {box,rod}=paint,at=m=>{paint.at(m);thin.at(m)},ball=(x,y,z,r,c,tall)=>paint.ball(x,y,z,r,c,n(5,8,12),tall)
   const white=(s,c=WHITE)=>paint.add(s,c,{spot:true}),foil=(s,c=SILVER)=>plain.add(s,c)
@@ -154,11 +156,11 @@ export function create(kit){
   box(.032,.0012,.010,-.129,TOP,-.122,RED);if(fine)ball(-.115,TOP+.001,.046,.0035,RED,.5)
   // A narrow shelf on the west side, and a black bar where the strut ends.
   box(.046,.003,.174,-.169,.1070,.026,[.72,.72,.70]);box(.003,.021,.174,-.1905,.0985,.026,[.42,.35,.29]);box(.046,.019,.003,-.169,.0985,.1125,[.60,.54,.48])
-  box(.024,.027,.160,-.156,.1175,.132,[.020,.017,.016])
+  box(.024,.027,.160,-.156,.1175,.132,[.040,.032,.025])
   if(fine){
     for(const [x,z] of [[.096,.169],[.216,.200],[.02,.285],[.27,.285],[.44,.10],[.44,-.09]])rod([x,TOP-.002,z],[x,TOP+.0028,z],.0042,{sides:7},[.42,.42,.41])
     // Dust and scuffs from the boots of the man who set it down.
-    for(const [x,z,w,d,t] of [[.342,.238,.050,.0035,1.2],[.302,.262,.045,.0030,1.0],[.405,.198,.040,.0090,.75],[.23,.272,.130,.0030,.02],[.33,.290,.150,.0040,-.01],[.05,.292,.090,.0025,.01],[.12,.236,.050,.0025,.03]]){at(new T.Matrix4().makeRotationY(t).setPosition(x,TOP+.0002,z));box(w,.0006,d,0,0,0,[.33,.31,.285])}
+    for(const [x,z,w,d,t] of [[.342,.238,.050,.0035,1.2],[.302,.262,.045,.0030,1.0],[.405,.198,.040,.0090,.75],[.23,.272,.130,.0030,.02],[.255,.292,.130,.0040,-.01],[.05,.292,.090,.0025,.01],[.12,.236,.050,.0025,.03]]){at(new T.Matrix4().makeRotationY(t).setPosition(x,TOP+.0002,z));box(w,.0006,d,0,0,0,[.33,.31,.285])}
     at()
   }
   // The sun compass: a pin at the southern edge, a sheet with marks and a round
@@ -178,19 +180,22 @@ export function create(kit){
     rod([x,TOP,z],[x,.221,z],.040,{sides:n(8,20,34),end:.0195},[.80,.80,.78]);if(fine)white(new T.TorusGeometry(.0105,.0038,n(4,6,8),n(8,12,18)).translate(x-.009,.232,z),[.78,.78,.76])
   }
   // The stay on each side: a white plate with two windows. Its western edge is an
-  // arc, turned in under the tray. The strut runs from its top to the black bar.
+  // arc, turned in under the tray. In 5952 it is as bright as the plate below, so it
+  // must look a little toward the Sun. The strut runs from its top to the black bar.
   for(const k of [1,-1]){
+    const turn=new T.Matrix4().makeTranslation(.125,0,k*.257).multiply(new T.Matrix4().makeRotationY(k*.10)).multiply(new T.Matrix4().makeTranslation(-.125,0,-k*.257))
     const z=k*.257,v=(x,y)=>new T.Vector2(x,y),arc=[[.079,.126],[.092,.155],[.0945,.200],[.092,.245],[.081,.285],[.060,.316]]
     const edge=new T.SplineCurve(arc.map(([x,y])=>v(x,y))).getPoints(n(5,10,18)),s=new T.Shape(edge)
     s.lineTo(.112,.362);s.absarc(.129,.356,.016,2.4,.4,true);s.splineThru([v(.160,.318),v(.171,.279),v(.1725,.227)]);s.lineTo(.170,.133);s.lineTo(.135,TOP);s.closePath()
     for(const [x,y,a,b] of [[.1265,.2375,.0235,.0265],[.1200,.1810,.0230,.0240],[.113,.302,.009,.009]]){const h=new T.Path();h.absellipse(x,y,a,b,0,Math.PI*2,true);s.holes.push(h)}
-    white(new T.ExtrudeGeometry(s,{depth:.0025,bevelEnabled:false,curveSegments:n(4,9,16)}).translate(0,0,z-.00125),[.76,.76,.74])
-    for(let i=1;i<edge.length;i++){const a=edge[i-1],b=edge[i],o=z-k*.026,q=[[a.x,a.y,o],[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,o]];white(panel(T,k>0?q:q.reverse(),{back:true}),[.70,.69,.67])}
+    white(new T.ExtrudeGeometry(s,{depth:.0025,bevelEnabled:false,curveSegments:n(4,9,16)}).translate(0,0,z-.00125).applyMatrix4(turn),[.78,.78,.76])
+    for(let i=1;i<edge.length;i++){const a=edge[i-1],b=edge[i],o=z-k*.026,q=[[a.x,a.y,o],[a.x,a.y,z],[b.x,b.y,z],[b.x,b.y,o]];white(panel(T,k>0?q:q.reverse(),{back:true}).applyMatrix4(turn),[.72,.71,.69])}
     if(fine){
-      rod([.1355,TOP,z+k*.0022],[.1375,.330,z+k*.0022],.0008,{sides:4},[.32,.33,.36])
+      at(turn);rod([.1355,TOP,z+k*.0022],[.1375,.330,z+k*.0022],.0008,{sides:4},[.32,.33,.36])
       box(.018,.006,.008,.113,.302,z+k*.001,[.09,.08,.07]);box(.006,.016,.008,.113,.302,z+k*.001,[.09,.08,.07])
-      box(.024,.014,.010,.066,.274,z-k*.014,[.50,.49,.47]);box(.040,.004,.020,.118,TOP+.002,z,[.62,.62,.61])
+      box(.024,.014,.010,.066,.274,z-k*.014,[.50,.49,.47]);box(.040,.004,.020,.118,TOP+.002,z,[.62,.62,.61]);at()
     }
+    if(k<0)continue
     const top=[.129,.357,z-k*.012],foot=[-.150,.133,k*.064],mid=foot.map((c,i)=>c+(top[i]-c)*.44)
     rod(foot,mid,.0062,{sides:n(5,8,12)},[.075,.062,.052]);rod(mid,top,.0105,{sides:n(5,8,12)},[.105,.088,.072]);if(fine)rod(foot.map((c,i)=>c+(top[i]-c)*.42),foot.map((c,i)=>c+(top[i]-c)*.47),.0145,{sides:n(6,10,16)},[.050,.042,.036])
   }
@@ -203,7 +208,7 @@ export function create(kit){
       const p=new T.Vector3(...a),q=new T.Vector3(...b),along=q.clone().sub(p),l=along.length(),up=new T.Vector3(...o),side=new T.Vector3().crossVectors(along.normalize(),up).normalize();up.crossVectors(side,along)
       at(new T.Matrix4().makeBasis(along,up,side).setPosition(p.lerp(q,.5)))
       // A bar in its own frame: x runs along it, y points out of the bow.
-      thin.box(l+.004,.0030,.0085,0,-.0085,0,[.58,.545,.52]);thin.box(l+.006,.0200,.0022,0,0,.0052,[.70,.655,.625]);thin.box(l+.006,.0200,.0022,0,0,-.0052,[.70,.655,.625])
+      thin.box(l+.004,.0030,.0085,0,-.0085,0,[.58,.545,.52]);for(const k of [-1,1])thin.box(l+.006,.0200,.0022,0,0,k*.0052,[1.080,1.076,1.064])
     }
     at()
     for(const k of [1,-1]){
@@ -221,17 +226,18 @@ export function create(kit){
   }
 
   // --- The tray ---
-  const lean=new T.Matrix4().makeRotationZ(TILT).setPosition(0,HIGH,0),S=.23,DEEP=.104,OUT=S+.013
+  const lean=new T.Matrix4().makeRotationZ(TILT).setPosition(0,HIGH,0),S=.23,DEEP=.104,OUT=S+.009
   at(lean)
-  box(S+OUT-.004,.004,OUT*2-.006,.006,-DEEP,0,GREY)
-  // The west side is smooth and dull. The others are silver film with creases,
-  // under a bevel that never meets the Sun.
-  white(panel(T,[[-S,-DEEP,-OUT],[-S,-DEEP,OUT],[-S,-.003,OUT-.011],[-S,-.003,-OUT+.011]]).applyMatrix4(lean),[.62,.60,.58])
-  const quilt=seed=>{const big=folds(seed,{size:.050,depth:.0085}),small=folds(seed+5,{size:.021,depth:.0024});return (u,v)=>Math.min(1,Math.min(v,.082-v)*45)*(big(u,v)+small(u,v)+.0045)}
+  box(S+OUT-.004,.004,OUT*2-.006,.004,-DEEP,0,GREY)
+  // The west side is smooth and dull. The others wear silver film with creases. Its
+  // upper edge leans out, two brown bands under a grey lip. In 5952 the west side is
+  // twice as bright as the ground, and the handle four times, so both glow a little.
+  white(panel(T,[[-S,-DEEP,-OUT],[-S,-DEEP,OUT],[-S,-.004,S+.001],[-S,-.004,-S-.001]]).applyMatrix4(lean),[1.028,1.026,1.021])
+  const quilt=seed=>{const big=folds(seed,{size:.055,depth:.0040}),small=folds(seed+5,{size:.019,depth:.0013});return (u,v)=>Math.min(1,Math.min(v+.012,.064-v)*45)*(big(u,v)+small(u,v)+.0030)}
   const side=([ax,az],[bx,bz],seed)=>{
-    const inner=v=>Math.sign(v)*S
-    foil(sheet(T,[[ax,-DEEP,az],[bx,-DEEP,bz],[bx,-.022,bz],[ax,-.022,az]],{nx:n(7,16,34),ny:n(2,4,7),lift:quilt(seed)}).applyMatrix4(lean))
-    white(panel(T,[[ax,-.022,az],[bx,-.022,bz],[inner(bx),0,inner(bz)],[inner(ax),0,inner(az)]]).applyMatrix4(lean),[.24,.205,.20])
+    const edge=(v,o)=>v===-S?v:Math.sign(v)*(S+o),row=(y,o)=>[[edge(ax,o),y,edge(az,o)],[edge(bx,o),y,edge(bz,o)]]
+    foil(sheet(T,[...row(-DEEP,.009),...row(-.040,.0085).reverse()],{nx:n(7,18,34),ny:n(2,4,6),lift:quilt(seed)}).applyMatrix4(lean))
+    for(const [y0,o0,y1,o1,c] of [[-.040,.0085,-.0285,.0058,[.46,.39,.345]],[-.0285,.0058,-.0270,.0055,[.11,.093,.085]],[-.0270,.0055,-.0165,.0030,[.50,.425,.375]],[-.0165,.0030,-.0140,.0030,[.055,.048,.044]],[-.0140,.0030,0,.0020,[.35,.33,.325]]])white(panel(T,[...row(y0,o0),...row(y1,o1).reverse()]).applyMatrix4(lean),c)
   }
   side([-S,OUT],[OUT,OUT],41);side([OUT,OUT],[OUT,-OUT],42);side([OUT,-OUT],[-S,-OUT],43)
   // A pale edge round the face, a dark strip inside it, and red dots.
@@ -239,9 +245,13 @@ export function create(kit){
     box(S*2,.004,.0055,0,0,k*(S-.0025),[.34,.33,.32]);box(.0055,.004,S*2,k*(S-.0025),0,0,[.34,.33,.32])
     box(S*2,.001,.008,0,.0008,k*.2265,[.10,.095,.09]);box(.008,.001,S*2,k*.2265,.0008,0,[.10,.095,.09])
     for(const z of [-1,1])ball(k*(S-.003),.002,z*(S-.003),.0052,RED,.6)
-    ball(OUT-.004,-.014,k*(OUT-.004),.0045,RED)
-    // Two brown plates where it is held, and a white latch with a hole.
-    box(.046,.050,.012,.054,-.083,k*(OUT+.002),[.20,.165,.135]);box(.038,.048,.010,-.180,-.065,k*(OUT+.001),[.15,.12,.105])
+    ball(OUT-.004,-.020,k*(OUT-.002),.0045,RED)
+    // The lower edge of the film is bright from the plate below it, and at the upper
+    // corner the film is folded over and meets the Sun.
+    const flap=[[OUT-.012,-DEEP+.002,k*(OUT+.0110)],[OUT+.0100,-DEEP+.002,k*(OUT-.006)],[OUT+.0060,-.030,k*(OUT-.006)],[OUT-.018,-.030,k*(OUT+.0080)]]
+    box(.200,.0030,.0040,-.070,-DEEP-.0015,k*(OUT+.0045),[.80,.77,.70]);white(panel(T,k>0?flap:flap.reverse()).applyMatrix4(lean),[.80,.80,.79])
+  // Two brown plates where it is held, and a white latch with a hole.
+    box(.046,.050,.012,.054,-.083,k*(OUT+.002),[.185,.170,.135]);box(.038,.048,.010,-.180,-.065,k*(OUT+.001),[.085,.072,.064])
     box(.013,.064,.009,.133,-.105,k*(OUT+.012),[.66,.66,.64]);if(fine){ball(.133,-.130,k*(OUT+.0155),.0040,DARK,1);box(.024,.020,.008,.108,-.088,k*(OUT+.010),[.30,.26,.22])}
   }
   at()

@@ -38,6 +38,14 @@ The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on
 
 [Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. This lets the reflection follow the projector without baking a new room for every frame.
 
+### From light to a picture
+
+The five rooms are drawn in linear light into one half-float target, where a lamp may be brighter than white paper. [develop.js](walk/develop.js) turns that into the picture you see, once for each frame. It darkens the corners where two surfaces meet, lets lamps glow, and rounds off what is brighter than paper. A last touch of grain keeps dark walls from falling into bands. The curve leaves everything below 72 % alone, so words and photographs keep their colours. One rule holds in every room: nothing that you read is brighter than paper, so only lamps glow. A slow computer keeps the light and leaves out the corners.
+
+[patina.js](walk/patina.js) makes one small tile of blotches, scratches, dust and hand marks when the museum opens. Floors are worn where people walk, edges are rubbed, and dust lies where nobody reaches. *Investigations* and the passage to it are drawn by [one surface shader](walk/lab/hall.js) that knows where their lamps are. All its standing boxes go to the graphics card as one mesh for each finish.
+
+The same target serves [Tranquility Base](docs/tranquility.md), which loads only when somebody comes near the photograph that opens onto it.
+
 ### What loads first
 
 The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
@@ -154,7 +162,7 @@ A request to see the first steps illustrates how retrieval works. The [catalogue
 
 It decides when to talk from your body. Stand still in front of something for a few seconds and it may say one sentence about it. Walk away and it drops the sentence. It never speaks over a recording. A question can be answered with **Y**, **N**, a button, a nod, a typed sentence or a spoken one. All of these reach the same function.
 
-[Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. The memory lives in the page and is gone when you reload.
+[Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. What an outing on the Moon leaves behind is kept [next to it](walk/friend-trip.js) and goes when you smooth out your footprints. All of it lives in the page and is gone when you reload.
 
 Each room adds [one scene](docs/companion.md#writing-a-scene). Its lines are [written in advance with their sources](walk/friend-lines.js), and a [test](tests/friend.test.js) checks that no line lacks one. Its short remarks about exhibits are the facts in the [exhibit list](walk/guide-map.js), which doesn’t name sources yet.
 

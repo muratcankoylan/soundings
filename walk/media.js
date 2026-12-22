@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {roomAt} from './view.js'
+import {strips} from './strips.js'
 
 // Every photograph, page and scanned surface on a wall comes through here. One
 // digest is downloaded, decoded and sent to the graphics card once, however
@@ -147,11 +148,29 @@ function upright(){
   })()
 }
 
+// A sheet of many photographs goes up in strips before it is hung, one in a frame.
+// Until then its textures have no version, so nobody looks at it. True while there
+// is something left to send.
+function ahead(p){
+  const {source,bitmap,image,hung}=p
+  if(!p.strips){
+    if(!gpu||!bitmap||p.width*p.height<2**22||!hung.size)return false
+    const [like]=hung,proof=p.proof=new T.Texture()
+    proof.source=source
+    for(const k of ['colorSpace','wrapS','wrapT','anisotropy'])proof[k]=like[k]
+    proof.flipY=false;proof.needsUpdate=true
+    p.strips=strips(gpu,proof)
+  }
+  source.data=bitmap
+  p.sent=p.strips.next().done
+  source.data=image
+  return !p.sent
+}
 function place(p){
   const {hung,source,bitmap,image}=p
   p.hung=null
   stats.hung++
-  source.needsUpdate=true
+  if(!p.sent)source.needsUpdate=true
   if(bitmap)source.data=bitmap
   for(const t of hung){
     t.version++
@@ -160,6 +179,7 @@ function place(p){
     // Labels, the guide and a lost graphics context go back to the element.
     t.flipY=true
   }
+  if(p.sent)p.proof.dispose()
   source.data=image
   bitmap?.close()
   p.bitmap=null
@@ -274,6 +294,7 @@ export function updateMedia(dt,camera){
     return
   }
   if(breath>0||still<.12&&clock-next.since<patience)return
+  if(ahead(next.p))return
   rack.shift()
   breath=.06
   develop(place(next.p))

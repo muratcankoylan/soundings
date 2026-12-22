@@ -9,10 +9,10 @@
 // AS11-40-5874, 5905 and 5907.
 import {bar,gather} from './shapes.js'
 import {time as at,clamp,dice,toward} from './frame.js'
-import {bump,dots,floor,strips,swings} from './flag.js'
+import {bump,dots,finer,floor,strips,swings} from './flag.js'
 
 // What   | Value                | How well it is known
-// Tripod | 15.45 m west,        | Measured here, within 0.3 m: 24.8 m from the centre and
+// Tripod | 15.45 m west,        | Measured here, within 0.5 m: 24.8 m from the centre and
 //        | 19.37 m north        | 14.4 m from the flag. NASA's survey has 14.3 m to the flag:
 //        |                      | https://history.nasa.gov/alsj/a11/a11Photogrammetry.html
 // Lens   | 1.22 m above ground  | Measured here on 5907, within 0.05 m
@@ -69,7 +69,7 @@ const CLIMB=[[-.40,.32,.01],[-.33,.16,.09],[-.22,.12,.012],[-.06,.17,.006],[.06,
 export function create(kit){
   const {T,quality,ground,matter,patch,standing,sun,reduced,part}=kit
   const [sides,step,around]={high:[14,.03,6],medium:[12,.06,5],low:[7,.17,3]}[quality]
-  const eagle=part?.('lander'),up=new T.Vector3(0,1,0),paint=matter({color:0xffffff,roughness:.55,vertexColors:true}),metal=matter({color:0xffffff,metalness:1,roughness:.24,vertexColors:true})
+  const eagle=part?.('lander'),up=new T.Vector3(0,1,0),paint=finer(matter({color:0xffffff,roughness:.55,vertexColors:true})),metal=finer(matter({color:0xffffff,metalness:1,roughness:.24,vertexColors:true}))
   const tint=(g,rgb)=>{
     const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)c.set(rgb,i*3)
     g.setAttribute('color',new T.BufferAttribute(c,3));return g
@@ -134,7 +134,7 @@ export function create(kit){
       .replace('#include <project_vertex>','#include <project_vertex>\ngl_Position=moonLift(mvPosition);')
   }
   vinyl.customProgramCacheKey=()=>'cable'
-  patch(vinyl)
+  finer(patch(vinyl))
   const roll=dice(1969),half=.0044,above=p=>p.setY(p.y-ground.height(p.x,p.z)-half)
   const beyond=CLIMB.map(([r,n,h])=>{const p=spot3(r,n,h),x=FOOT.x+p.x,z=FOOT.z+p.z;return new T.Vector3(x,h<.05?h:y+h-ground.height(x,z),z)})
   const begin=above(eagle?.at?.(-1.82,.86,2.0)??new T.Vector3(-2.33,.88,-1.13))
@@ -164,9 +164,10 @@ export function create(kit){
       const h=ground.height(p.x,p.z),clean=clamp((p.y-h)*90,0,1),lies=clamp((.2-p.y+h)*10,0,1)
       for(let j=0;j<=around;j++){
         const a=j/around*2*Math.PI,k=i*(around+1)+j
-        n.set(0,0,0).addScaledVector(side,Math.cos(a)).addScaledVector(top,Math.sin(a)).toArray(normal,k*3)
-        n.multiplyScalar(half).add(p).toArray(place,k*3);uv[k*2]=j/around;uv[k*2+1]=i*step
-        // Dust covers it where it lies.
+        n.set(0,0,0).addScaledVector(side,Math.cos(a)).addScaledVector(top,Math.sin(a))
+        place[k*3]=p.x+n.x*half;place[k*3+1]=p.y+n.y*half;place[k*3+2]=p.z+n.z*half;uv[k*2]=j/around;uv[k*2+1]=i*step
+        // Dust covers it where it lies, and there it takes the light as the dust does.
+        n.y+=1.8*(1-clean);n.normalize().toArray(normal,k*3)
         const c=.075+clean*(.29+.03*Math.sin(a));color.set([c,c*.99,c*.955],k*3);laid.set([p.x,p.z,h,lies],k*4)
         if(i<count&&j<around)index.push(k,k+around+1,k+1,k+1,k+around+1,k+around+2)
       }
@@ -175,8 +176,9 @@ export function create(kit){
     g.setAttribute('position',new T.BufferAttribute(place,3));g.setAttribute('normal',new T.BufferAttribute(normal,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(color,3));g.setAttribute('laid',new T.BufferAttribute(laid,4));g.setIndex(index)
     const m=new T.Mesh(g,vinyl);m.userData.clear=true;cord.add(m)
   }
-  // All of this is too thin for the shadow map of the site.
-  const shadow=strips(kit,[{points:line,r:half}]),many={high:72,medium:48,low:20}[quality],few=quality==='low'?4:10
+  // All of this is too thin for the shadow map of the site. Only the part of the cable
+  // that shows above the dust throws a shadow.
+  const shadow=strips(kit,[{points:line,r:half,dim:line.map(p=>clamp((p.y-ground.height(p.x,p.z)+half)/(2*half),0,1))}]),many={high:72,medium:48,low:20}[quality],few=quality==='low'?4:10
   const [stem,,...rods]=frame
   const thin=strips(kit,[{points:dots(stem[0],stem[1],many),r:stem[2]},{points:[-.072,-.028,.031,.075].map(h=>new T.Vector3(0,LENS+h,0)),r:.16,dim:[0,1,1,0]},...rods.map(([a,b,r])=>({points:dots(a,b,few),r}))]),crate=thin.lines[1]
   const light=new T.Vector3()
@@ -257,9 +259,9 @@ export function create(kit){
         line:'It was held here upside down, so for half a minute Earth saw the Moon the wrong way up.',
         source:'Technical air-to-ground transcript, 109:22:11, page 378. The place was measured on S69-39593, where the first view stands on the big screen. The bracket is a guess'},
       {id:'television',x:FOOT.x,y:y+LENS,z:FOOT.z,r:.4,from:PLACED,name:'The television camera',kind:'photographed',
-        line:'Most of the moonwalk reached the screens on Earth through this camera.',source:'Photograph AS11-40-5907. Technical air-to-ground transcript, 109:58:02 to 110:02:53, pages 388 to 390'},
+        line:'Most of the moonwalk reached the screens on Earth through this camera.',source:'Photograph AS11-40-5907. Air-to-ground transcript, 109:58:02 to 110:02:53'},
       {id:'television-cable',x:-7.60,y:ground.height(-7.6,-7.76)+.05,z:-7.76,r:.45,from:PLACED,name:'The television cable',kind:'photographed',
-        line:'It kept the curl of its reel, and at 110:21 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Technical air-to-ground transcript, 110:21:24, page 395. Traced on AS11-37-5545, 39-5815, 40-5874, 5905 and 5907, with three short gaps'}
+        line:'It kept the curl of its reel, and at 110:21 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Air-to-ground transcript, 110:21:24, page 395. Traced on AS11-37-5545, 39-5815, 40-5874, 5905 and 5907, with three short gaps'}
     ],
     time(t){
       const next=t>=DOWN&&t<LIFTED?'table':t>=PLACED?'tripod':'',moved=next!==stage||next==='tripod'&&aim(t)!==aim(now??0)||now===null

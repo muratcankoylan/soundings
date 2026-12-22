@@ -123,8 +123,9 @@ export function developer(renderer,{lean=false}={}){
   // Nothing a visitor reads is brighter than 1. Only lamps are.
   const bright=pass({map:value(target.texture),texel:value(texel)},`
     uniform sampler2D map;uniform vec2 texel;varying vec2 at;
+    // A broken pixel that glows would spread over the whole picture.
     vec3 take(float x,float y){
-      vec4 s=texture2D(map,at+vec2(x,y)*texel);vec3 c=min(s.rgb,vec3(12.));
+      vec4 s=texture2D(map,at+vec2(x,y)*texel);vec3 c=mix(vec3(0.),min(s.rgb,vec3(12.)),greaterThan(s.rgb,vec3(0.)));
       float m=max(c.r,max(c.g,c.b));
       return s.a>100.?vec3(0.):c*max(0.,m-1.)/max(m,.0001);
     }

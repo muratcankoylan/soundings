@@ -2,8 +2,7 @@
 // openings and the existing bench use the same selection and playback state.
 export function contactPrinter(T,scene,registry,bench,read){
   const frames=Array.from({length:6},(_,i)=>registry.shots.find(s=>s.id==='record-ksc-dvc1560-'+(i+1)))
-  const abort=new AbortController()
-  let dead=false,faces=null,metal=null,focus=null,last=null
+  let abort=null,dead=false,faces=null,metal=null,focus=null,last=null
   const state={ready:false,failed:false,lit:null}
   const group=new T.Group()
   group.name='KSC / DVC 1560 / 3'
@@ -117,8 +116,8 @@ export function contactPrinter(T,scene,registry,bench,read){
     group.add(faces,metal);scene.add(group)
     state.ready=true
   }
-  async function proof(r){
-    const body=await read(r.poster,r.posterSha,abort.signal)
+  async function proof(r,signal){
+    const body=await read(r.poster,r.posterSha,signal)
     if(body.byteLength!==r.posterBytes)throw Error('print length')
     const img=new Image()
     const url=URL.createObjectURL(new Blob([body],{type:'image/jpeg'}))
@@ -128,10 +127,23 @@ export function contactPrinter(T,scene,registry,bench,read){
       return img
     }finally{URL.revokeObjectURL(url)}
   }
-  const alarm=setTimeout(()=>abort.abort(),6000)
-  Promise.all(frames.map(proof)).then(pictures=>{if(!dead)install(pictures)})
-    .catch(()=>{if(!dead){abort.abort();state.failed=true}})
-    .finally(()=>clearTimeout(alarm))
+  // On a slow line the first room's own pictures come first. So a strip that is
+  // late is asked for again, with more patience each time.
+  async function load(){
+    for(const [rest,patience] of [[0,12],[4,25],[15,60]]){
+      await new Promise(resolve=>setTimeout(resolve,rest*1000))
+      if(dead)return
+      const own=abort=new AbortController(),alarm=setTimeout(()=>own.abort(),patience*1000)
+      try{
+        const pictures=await Promise.all(frames.map(r=>proof(r,own.signal)))
+        if(!dead)install(pictures)
+        return
+      }catch{own.abort()}
+      finally{clearTimeout(alarm)}
+    }
+    state.failed=!dead
+  }
+  load()
   function update(){
     if(!metal)return
     const lit=focus||bench.stats.pending||bench.stats.active
@@ -145,7 +157,7 @@ export function contactPrinter(T,scene,registry,bench,read){
     metal.instanceColor.needsUpdate=true
   }
   function close(){
-    dead=true;abort.abort();group.removeFromParent()
+    dead=true;abort?.abort();group.removeFromParent()
     if(faces){faces.geometry.dispose();faces.material.map.dispose();faces.material.dispose()}
     if(metal){metal.geometry.dispose();metal.material.dispose();metal.dispose()}
     faces=metal=null

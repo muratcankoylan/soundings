@@ -32,6 +32,7 @@
 | Compare 5930 → Use the title → Next frame | Keep 5930 in view. The other print changes from 5941 to 5502 to 5931. Look for the line joining a measured point in both scans. |
 | Hear the Earth call → Hear the same sound elsewhere | Compare HR1.15 and HR2.28. The second channel has no machine caption. |
 | Show me the film → Hold that frame → Release | The projector in *Shadow* holds the image while the rest of the room keeps moving. |
+| Take me to the Moon | The guide leads you to the photograph that opens and says what to do. It stays in the museum. While the Moon is still loading, or could not be loaded, it says so. |
 
 ### Things to try with the companion
 
@@ -44,6 +45,24 @@
 | Talk while it is about to speak | It lets the line go. The line appears in writing. |
 | “Where have we been?” | It remembers the places where you stood together. |
 | Keep the visit open for four and a half minutes | One short goodbye. The footprints light up. The walk, the prints and the written companion stay. |
+
+### Things to try from the Moon
+
+Walk into the large photograph in *Shadow*. A guide that was open stays open, and so does a call. Without one, press **G** out there. All of this works typed and spoken.
+
+| Do or say | What to look for |
+| --- | --- |
+| Show me the first step | Your words stand there at once. The answer and the turn of the clock come 2.6 seconds later, because light needs that long. The panel says so in the meantime. |
+| Where is the seismometer? → What is it for? | Metres, and the side to turn to. Before 111:00 it is not there, and the answer offers to turn the clock. Try **Yes**. “It” is what was named last. |
+| Where is Neil Armstrong? | Nobody draws him. The answer says where he was at that second, and once you look there you can read what he did. |
+| What am I looking at? → What can I do here? → What have I done? | The first answer follows your eyes. With a photograph up it names the frame and the minute. The other two come from the list on your left cuff. |
+| Why is the sky black? · How high can I jump? · How far is home? | Reviewed answers with their sources in [guide-outside.js](../walk/guide-outside.js). |
+| Play it again | The hour begins once more, and its tape with it. |
+| Play “Magnificent desolation” | It says that this minute was not kept. |
+| Take me to the flag | It cannot. It has only words out there, and says where the flag stands. |
+| Talk until an original tape begins | The tape has the word. The sentence it cut begins again shortly after it. |
+| Show me the last minutes of the landing → Where is the flag? | You sit in Eagle. The guide says that it cannot help you fly, and which key takes you outside. |
+| Bring me home | You are back in *Shadow*, 2.6 seconds after you asked. |
 
 After you enter the code and grant microphone access, you can put the controls away. Choose **Gleam** (default) or **Delta** before connecting. The [voice stays fixed](https://developers.openai.com/api/docs/guides/live-conversations#voice-options) during a visit.
 
@@ -116,10 +135,12 @@ Seven more things travel for the companion. All of them are ids from lists that 
 | Browser to service | `moment` | The id of one [reviewed line](../walk/friend-lines.js) or exhibit fact. The service looks the words up. An id it does not know is dropped and never spoken. |
 | Browser to service | `asking` in the view | The id of the question the companion has just asked, or the word `question` if it has no reviewed id. The view also says when an archive excerpt is playing. |
 | Browser to service | `walk` | At most 24 ids of places you stood at and lines you were given, plus the rooms, the requested recordings, the place you stayed longest and one you have not faced. No path, no coordinates, no saved prints, nothing you said or typed. Nobody who walks alone sends it. It goes with the offer and at most every 15 seconds when it changes. |
-| Browser to service | `did` | Which named action a typed request became. The typed words stay in the page. A typed search is not reported at all, because its name would contain the word. |
+| Browser to service | `did` | Which named action a typed request became, in the museum or on the Moon. The typed words stay in the page. A typed search is not reported at all, because its name would contain the word. |
 | Browser to service | settings in the view | Whether auto-walk, reduced motion and the room radio are on, and which radio excerpt was requested last. Reduced motion is an accessibility setting. The voice needs it to describe an arrow instead of a walk. |
 | Service to browser | `unsaid` | The id of a line that the voice had to let go. The page writes that line. |
 | Service to browser | `words`, as text | What you said, up to 320 characters, only while a question from the companion is open. It goes back to your own page, which decides whether it is an answer. The page returns `heard` or `unheard` and the companion’s reply. |
+
+On the Moon the view is another one. It names the hour on the clock, the mission second, the id of the thing you look at, the frame whose photograph you stand in, your distance from Eagle in whole metres, whether you hold a stone and how many things on your list are done. It also says whether the guide has offered to turn the clock, whether an original tape is speaking and whether you use reduced motion. `checkLook` in [guide-outside.js](../walk/guide-outside.js) runs on both sides, and whatever is not in its lists counts as nothing. Where exactly you stand, your footprints, your pictures and everything you did there on earlier visits stay in the browser.
 
 The page also shows your words as they were understood. That text comes straight from the call. It is not stored or sent on. The service sends one message without content, `goodbye`, when the voice is about to stop.
 
@@ -129,6 +150,7 @@ The [voice instructions](director.js) follow the [Live prompting guide](https://
 | --- | --- |
 | [Decisions](decisions.js) | Up to 320 characters from the latest turn, room, movement, pause, auto-walk and floating print flags, plus the last requested recording label. While the companion waits for an answer, also its question. |
 | [Astra](director.js) | The current request, up to three recent exchanges, scene and exhibit state, catalogue vocabulary, earlier tool results, a possible next stop, the companion’s open question and the names of places you have seen together. The response follows a restricted schema. |
+| Both, while you are [on the Moon](outside.js) | Your words, the recent exchanges, the hour, what you look at, an open offer and the list of what can be asked there. Nothing about the rooms, the prints or your walk through them. |
 
 Live and Astra use `store: false`. The Decisions call uses only the bounded input and the fixed questions. The pilot records visit reservations, elapsed seconds, close status, token counts and aggregate counts by action and outcome. By default the ledger excludes conversations. An operator can explicitly enable local test traces as described below. The service never records raw microphone audio or admission credentials. See [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Opening the guide starts no voice connection. The separate **V** shortcut uses on-device recognition where available.
 
@@ -150,6 +172,15 @@ About 50 seconds before the limit the voice stops opening new subjects. About 35
 
 The server supplies the opening view in `session.input`. It sends changes and late results as [quiet context](https://developers.openai.com/api/docs/guides/live-conversations) and uses `session.commentary.append` for a current answer. A possible next stop stays in the planner until the conversation warrants it. Selecting **End** stops the tracks immediately and allows up to four seconds for the connection to finish reporting usage.
 
+### While you are on the Moon
+
+1. The voice stays at home. Live hears you at once and answers as it would in a room. The delay is in the page: the voice passes through [a line](../walk/guide-line.js) that holds it for the whole way there and back. Its captions wait with it. So does everything an answer changes, such as the clock.
+2. When you walk through the photograph, the server appends [the rules for the radio](outside.js) to the instructions, once for each crossing, and takes them back at home. The voice greets you with one written sentence out there. At home the companion beside the lamp does that.
+3. Astra or Decisions finds out which question you asked. The answer itself comes from the page. Live is asked to say it, close to its words, and to say nothing twice. What it has explained once is not sent as context again, however often your eyes come back to it.
+4. Nothing is planned without a delegation. There is no walk that a check could stop.
+5. The microphone closes while an original tape speaks. The voice at home may go on. Whatever would have been heard over the tape is held back, begins again after it, or is dropped when it has become too old.
+6. **Stop** and **X** travel as well. What is already under way still arrives. **End** hangs up, and then nothing more is heard.
+
 ### Reviewing a local test
 
 Set `SOUNDINGS_TRACE_DIR` to a private absolute directory outside this checkout (mode 0700) before starting the loopback service. The consent panel then tells the tester what gets saved. Invitation sessions reject this setting. Leave it unset on a shared host.
@@ -158,7 +189,7 @@ Set `SOUNDINGS_TRACE_DIR` to a private absolute directory outside this checkout 
 node guide-server/read-trace.js "$SOUNDINGS_TRACE_DIR"
 ```
 
-Pass a specific JSONL file to inspect an earlier visit. The reader prints seconds since admission, both speakers, lines the companion said first or let go, answers that went to the page, the goodbye, voice choice, Decisions scores, Astra latency, named actions, browser confirmations, room transitions and the audio mix. It groups speech fragments using their source timestamps. Treat the transcript as the model’s interpretation of speech. The audio events describe the browser’s mix and cannot confirm what reached a listener’s ears.
+Pass a specific JSONL file to inspect an earlier visit. The reader prints seconds since admission, both speakers, lines the companion said first or let go, answers that went to the page, the goodbye, voice choice, Decisions scores, Astra latency, named actions, browser confirmations, room transitions, the way out and home, and the audio mix. It groups speech fragments using their source timestamps. Treat the transcript as the model’s interpretation of speech. The audio events describe the browser’s mix and cannot confirm what reached a listener’s ears.
 
 Each local test gets one mode-0600 file capped at 4 MiB. It records transcript deltas, delegation IDs, scene context, planner inputs and structured outputs, superseded work, function arguments, receipts, route and microphone state, radio channel, cut ID, target gain, usage and closure. It excludes WebRTC offers and answers, access tokens, keys and raw audio. Spoken personal information can appear in a transcript. Keep files private and remove them when review is complete. The normal admission ledger remains separate.
 
@@ -185,7 +216,9 @@ During the visit, inspect `house.snapshot().guide` in the browser. Check `paused
 
 If the companion writes a line instead of saying it, something else had the floor. Compare `moment` with `moment_dropped` in the counts below. `answered` counts spoken replies that the page accepted and `echo` counts its own voice coming back through the speakers.
 
-Afterwards, the `routing` counts in `.visits/<number>.closed` distinguish a request for prints (`retrieve`) from a confirmed display (`visible`). A `preview` is an in-place action during a gap in delegation. An `unrouted` event counts a reminder to Live, which can still delegate later. A `cancelled` event can mean a manual takeover. The counters alone cannot tell you what the visitor said or which photographs appeared.
+Afterwards, the `routing` counts in `.visits/<number>.closed` distinguish a request for prints (`retrieve`) from a confirmed display (`visible`). A `preview` is an in-place action during a gap in delegation. An `unrouted` event counts a reminder to Live, which can still delegate later. A `cancelled` event can mean a manual takeover. `outside` and `home` count the ways through the photograph, and `by_radio` the actions that went to somebody on the Moon. The counters alone cannot tell you what the visitor said or which photographs appeared.
+
+On the Moon look at `house.snapshot().guide.radio`. `waiting` is the number of answers that are still under way, `offer` what a “yes” would do, and `behind` by how many seconds the voice arrives late. It is a little more than twice `place.way` after a tape, until the next pause. If the panel says that the radio did not load, the page could not fetch `guide-abroad.js`, `guide-line.js` or `guide-outside.js`. They are asked for only when somebody goes outside, or is about to.
 
 ### Walking after an interruption
 

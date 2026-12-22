@@ -34,7 +34,8 @@ export function opening(el,now=()=>performance.now()/1000){
       // A screen reader reads each change, so do not chatter.
       if(slow&&t-told>4&&!line.textContent.endsWith(text)){told=t;line.textContent=first+' '+text}
     },
-    ready(){over=true;bar.value=1;line.textContent='Turning the lights on…'},
+    ready(){if(over)return;over=true;bar.value=1;line.textContent='Turning the lights on…'},
+    // Something else has to be said now, and this page is quiet from here on.
     failed(){over=true}
   }
 }
@@ -43,10 +44,11 @@ export function opening(el,now=()=>performance.now()/1000){
 // three.js sends every picture again, but the sheets in spent.js are gone. So the
 // museum opens again by itself, once. A card that keeps failing would never let it
 // finish, so within ten minutes the second time is up to the visitor.
-export function comeback(canvas,el,{store=()=>window.sessionStorage,reload=()=>location.reload(),now=()=>Date.now()}={}){
+export function comeback(canvas,el,{lost=()=>{},store=()=>window.sessionStorage,reload=()=>location.reload(),now=()=>Date.now()}={}){
   const say=text=>{el('opening').textContent=text;el('status').hidden=el('recovery').hidden=false}
   canvas.addEventListener('webglcontextlost',()=>{
     canvas.ownerDocument?.exitPointerLock?.()
+    lost()
     say('The graphics card dropped out. The museum opens again when it is back.')
   })
   canvas.addEventListener('webglcontextrestored',()=>{
