@@ -38,6 +38,12 @@ The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on
 
 [Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. This lets the reflection follow the projector without baking a new room for every frame.
 
+### What loads first
+
+The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
+
+[The reader](walk/records.js) checks every byte against its SHA-256 digest, whether a room asked early or late. The [site build](site/installation.py) packs the 8.4 MB of baked light into 1.1 MB without loss, and the check runs on the unpacked file. A frame draws only the rooms that show [through a doorway](walk/view.js).
+
 ### How a voice moves through a doorway
 
 [acoustics.js](walk/acoustics.js) traces a path from the listener to the source through the openings. It uses the first leg to pan the sound and the total path length to set delay and attenuation. A detour around a wall or an obstruction from a cabinet reduces transmission and lowers the cutoff of a low-pass filter. Short delays approximate reflections from the floor and ceiling.
@@ -168,7 +174,7 @@ The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pai
 
 The [floor light](walk/guide-path.js) follows the first 12 metres of the route. For each segment, it checks which sign planes the visitor would cross from the front, within 1.5 metres of the centre of the opening. The first crossing along the path wins. This matters in the passage to *Investigations*, where there are signs facing both ways. One depth-tested plane lights the selected opening. Pausing, stopping or arriving hides it. Reduced motion holds the floor light steady.
 
-The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded [contact sheet and end-wall print](walk/photographs.js) as the gallery. Each of 34 bays contributes two strips of 20 prints. The larger image in the centre is AS11-44-6674. The sign draws once when the room loads and adds no selectable copies or image requests. [Taste](https://docs.tastelabs.com/ai-tools/mcp) supplied visual references during design. The build and the running museum use only the local renderer and collection assets.
+The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded [contact sheet and end-wall print](walk/photographs.js) as the gallery. Each of 34 bays contributes two strips of 20 prints. The larger image in the centre is AS11-44-6674. The sign fills in when those two pictures arrive and adds no selectable copies or image requests. [Taste](https://docs.tastelabs.com/ai-tools/mcp) supplied visual references during design. The build and the running museum use only the local renderer and collection assets.
 
 [Door tests](tests/guide-doors.test.js) check that every print appears exactly once in the arch. [Route tests](tests/guide-path.test.js) check both travel directions, a turn, a near miss and when the light should switch off.
 

@@ -1,4 +1,6 @@
-import {readRecord} from './records.js'
+import {readRecord,readAhead,onArrival} from './records.js'
+import {opening as arrivals} from './opening.js'
+import {print,later,shadow,openMedia,beginMedia,opened,updateMedia,furnished,mediaStats} from './media.js'
 import {createFriend} from './friend.js'
 import {presence} from './friend-presence.js'
 import {scenes} from './friend-scenes.js'
@@ -14,31 +16,26 @@ import {filmBench} from './print.js'
 import {register} from './transport.js'
 import {contacts} from './contact.js'
 import * as T from 'three'
-import {photograph,atlas} from './finish.js'
+import {atlas} from './finish.js'
 import {darkroom} from './room.js'
 import {join} from './crossing.js'
 import {address} from './address.js'
 import {relay} from './relay.js'
 import {asking} from './asking.js'
 import {body} from './body.js'
+import {pace} from './pace.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
-const mark=performance.now()
+const mark=performance.now(),arriving=arrivals(el)
 let received=0
 
 async function read(url,expected,signal){
   const bytes=await readRecord(url,expected,{signal})
   received+=bytes.byteLength
   return bytes
-}
-async function photo(buffer,repeat=false,linear=false){
-  const img=new Image()
-  img.src=URL.createObjectURL(new Blob([await buffer],{type:'image/jpeg'}))
-  try {await img.decode();return photograph(img,repeat,linear)}
-  finally {URL.revokeObjectURL(img.src)}
 }
 async function emulsion(bytes,sha){
   const v=await loadFilm(await bytes,sha,.72)
@@ -52,30 +49,50 @@ async function emulsion(bytes,sha){
 async function load(description){
   const local=file=>read('./'+file,description.files[file])
   const original=file=>read('/media/'+file,description.media[file])
+  const photo=async(file,options)=>(await print(description.media[file],()=>original(file),options)).hang()
   const surfaces={}
   const scans=Object.entries({wood:'dark_wooden_planks',metal:'metal_plate_02',stone:'sandstone_blocks_04'})
   async function surface([name,asset]){
     const skin=surfaces[name]={}
     await Promise.all(['diff','arm','nor_gl'].map(async map=>{
-      skin[map]=await photo(local(asset+'/'+map+'_1k.jpg'),true,map!=='diff')
+      const file=asset+'/'+map+'_1k.jpg'
+      skin[map]=(await print(description.files[file],()=>local(file),{first:true})).hang({tiles:1,linear:map!=='diff'})
     }))
   }
-  const [video,portrait,shadow,a,b,direct,bounce,tapes,register]=await Promise.all([
+  // These hang on the wall behind the visitor's first step, and the two cuts
+  // play from the desk. Both follow as soon as the room is open.
+  const register=await Promise.all([['page-314',1025],['page-316',1026],['as11-40-5867',1224],['as11-40-5878',1224],['as11-40-5943',1224]]
+    .map(([key,width])=>photo('record-'+key+'.jpg',{width,height:1280})))
+  const tapes=later(shadow,()=>Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))))
+  tapes.catch(()=>{})
+  const first={first:true}
+  // The Earth at the far end of The Descent is in the first view, through the door.
+  const [video,portrait,companion,a,b,earth,direct,bounce]=await Promise.all([
     emulsion(original(description.film.src),description.media[description.film.src]),
-    photo(original('record-as11-40-5903.jpg')),photo(original('record-as11-40-5906.jpg')),
-    photo(original('record-page-317.jpg')),photo(original('record-page-318.jpg')),
+    photo('record-as11-40-5903.jpg',first),photo('record-as11-40-5906.jpg',first),
+    photo('record-page-317.jpg',first),photo('record-page-318.jpg',first),photo('record-as11-44-6549.jpg',first),
     local('light-DIRECT.bin'),local('light-INDIRECT.bin'),
-    Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))),
-    Promise.all(['page-314','page-316','as11-40-5867','as11-40-5878','as11-40-5943'].map(key=>photo(original('record-'+key+'.jpg')))),
     ...scans.map(surface)])
-  return {video,filmCredit:description.film.plate,portrait,shadow,register,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
+  return {video,filmCredit:description.film.plate,portrait,shadow:companion,register,earth,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
 }
+
+// Every room asks for one of these before it can be built. Start them now, so
+// that no room waits for the one before it.
+const plans=[
+  ['./plates.json','c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'],
+  ['./comparison.json','25c6e0301a35a0d7dda28c4e0770c11017ffc742f3f3412b913c1658f37e7768'],
+  ['./front.json','f5e4bcfc8f3038190484d78d3a70a170944e36f65662a8f6e700adfc7d1310be'],
+  ['./firststep.json','b60769f5db468a705910d7e409187cc07b8142541cd63bd438aa61c1b9bd95f2'],
+  ['./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde']]
 
 let stage='room manifest'
 async function main(){
+  onArrival(arriving.take)
+  for(const [url,sha] of plans)readAhead(url,sha)
   const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
+  openMedia(renderer)
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
@@ -87,6 +104,8 @@ async function main(){
     camera.position.set(-.6,1.64,5.10)
     camera.lookAt(-4.6,1.78,-3.2)
   }
+  const speed=pace()
+  let least=1
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
     if(w<1||h<1)return
@@ -98,7 +117,9 @@ async function main(){
     const ratio=Math.max(0,Math.min(1,(camera.aspect-.85)/.15))
     camera.fov=74+(Math.max(60,framed)-74)*ratio
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h))))
+    const density=Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)))
+    least=Math.min(1,1/density)
+    renderer.setPixelRatio(density*Math.max(least,speed.scale))
     renderer.setSize(w,h,false)
   }
   resize()
@@ -122,6 +143,7 @@ async function main(){
     window.addEventListener(name,wake,{capture:true,passive:true})
   }
   const [media,book]=await loading
+  onArrival(null);arriving.ready();beginMedia(camera)
   const registry=JSON.parse(new TextDecoder().decode(book))
   let film=media.video.image
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
@@ -288,7 +310,7 @@ async function main(){
       if(!continuation.stats.playing)caption=''
       captions()
     }})
-  wings.prime()
+  await wings.prime()
   let location=wings.name()
   const walker=body(T,camera,canvas,{
     reduced:state.reduced,constrain:boundary(wings.constrain),
@@ -491,13 +513,15 @@ async function main(){
             if(!continuation.stats.playing)caption=''
             spoken='';captions()
           }})
-        stock=Promise.all(media.tapes.map(bytes=>ctx.decodeAudioData(bytes.slice(0))))
+        stock=media.tapes.then(tapes=>Promise.all(tapes.map(bytes=>ctx.decodeAudioData(bytes))))
         stock.then(([first])=>{
           // The idle deck shows the waveform of its real cut, with no playhead.
           state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
         }).catch(()=>interrupted('This browser cannot decode the tape.'))
       }catch{interrupted('Audio unavailable. You can continue walking.')}
-      if(ctx)import('./music.js').then(module=>{
+      // The pictures come first on a slow line, then the music.
+      if(ctx)Promise.race([furnished(),new Promise(resolve=>setTimeout(resolve,8000))])
+        .then(()=>import('./music.js')).then(module=>{
         musicLevel=module.musicLevel
         score=module.createScore(ctx,message=>record('unavailable',message))
         musicSettings()
@@ -532,7 +556,9 @@ async function main(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
   function paint(now){
     const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
+    if(running&&speed.frame(now-previous,least))resize()
     previous=now
+    updateMedia(dt,camera)
     if(running||!started){
       if(!annex.replay){
         if(escort?.active)escort.before(dt)
@@ -583,12 +609,13 @@ async function main(){
       drawn++
       if(!first){
         first=performance.now()-mark
+        opened(scene,()=>interrupted('A photograph did not arrive. Check your connection.'))
         if(!document.hidden)enter()
       }
     }
     requestAnimationFrame(paint)
   }
-  const snapshot=()=>({running,first,received,drawn,music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
+  const snapshot=()=>({running,first,received,drawn,media:mediaStats(),music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
     location,guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
@@ -597,6 +624,7 @@ async function main(){
   requestAnimationFrame(paint)
 }
 main().catch(e=>{
+  arriving.failed()
   entry.hidden=false
   el('opening').textContent=stage==='graphics'
     ? 'WebGL 2 couldn’t start. Check that graphics acceleration is on, then restart your browser.'

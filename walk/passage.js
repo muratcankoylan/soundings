@@ -122,6 +122,13 @@ export function passage(scene,kit,print){
     const panel=screen(group,width,width/2,x,centre,z,1200,600,c=>fan(c,stop,print))
     panel.mesh.rotation.y=yaw
     panel.mesh.name=stop+' · transom'
+    // The prints may still be on their way when the sign goes up. They fill the
+    // fan bay by bay once they are here.
+    const fill=n=>{
+      panel.paint(c=>fan(c,stop,(c,i,...at)=>{if(i<n)print(c,i,...at)}))
+      if(n<=1360)setTimeout(fill,50,n+80)
+    }
+    if(stop==='photographs')print.ready?.then(()=>fill(80),()=>{})
     const side=Math.sign(x)
     // Join the enamel to the masonry. The transoms are visible edge-on.
     iron.push([.106,width/2+.03,width+.034,x+side*.058,centre,z])

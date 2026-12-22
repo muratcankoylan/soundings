@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {gzipSync} from 'node:zlib'
 
 // A new module per case gives each visitor a fresh cache. Every request,
 // including an unexpected one, stays inside this mock.
@@ -186,4 +187,26 @@ test('failed refresh cannot promote rows still pending when it began', async t =
   stop(new Response(null,{status:503}))
   await assert.rejects(retry,/Missing radio index/)
   assert.equal((await (await archiveFetch(path)).json()).clipSha256,'remote-sha')
+})
+
+test('the packed light unpacks to the original file, and a broken pack falls back to it', async t => {
+  const row = 4096, original = Uint8Array.from({length:row*5}, (_, i) => (i*7+(i/row|0)*31)%256)
+  const packed = gzipSync(original.map((v, i) => i < row ? v : v-original[i-row]))
+  let host = 'packed'
+  const {archiveFetch, requests} = await visit(t, url => {
+    if (url === './light-DIRECT.bin') return new Response(original)
+    if (url === './light-DIRECT.bin.pack')
+      return host === 'packed' ? new Response(packed) : host === 'broken' ? new Response('not a pack') : new Response(null, {status:404})
+  })
+  const read = options => archiveFetch('./light-DIRECT.bin', options).then(r => r.arrayBuffer()).then(b => new Uint8Array(b))
+  assert.deepEqual(await read(), original)
+  assert.deepEqual(requests, ['./light-DIRECT.bin.pack'])
+  host = 'older site'
+  assert.deepEqual(await read(), original)
+  host = 'broken'
+  await assert.rejects(read())
+  // The reader asks a second time with 'reload'. That goes straight to the original.
+  requests.length = 0
+  assert.deepEqual(await read({cache:'reload'}), original)
+  assert.deepEqual(requests, ['./light-DIRECT.bin'])
 })

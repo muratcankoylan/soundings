@@ -57,6 +57,26 @@ async function radio(request, id, options) {
   return new Response(clip, {headers:{'Content-Type':'audio/mpeg'}})
 }
 
+// The baked light changes little from one row to the next. The build ships the
+// differences, packed to an eighth of the size. The reader checks the digest of
+// the restored file, and its second attempt goes straight to the original.
+async function light(path, options) {
+  const packed = globalThis.DecompressionStream && options?.cache !== 'reload' && await fetch(path + '.pack', options)
+  if (!packed?.ok) return fetch(path, options)
+  const above = new Uint8Array(4096)
+  let at = 0
+  return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TransformStream({
+    transform(part, out) {
+      for (let i = 0; i < part.length; i++) {
+        above[at] += part[i]
+        part[i] = above[at]
+        at = (at + 1) % 4096
+      }
+      out.enqueue(part)
+    }
+  })))
+}
+
 export function archiveFetch(input, options) {
   const path = input instanceof URL ? input.pathname : input
   const entry = /^\/loops\/(rights|media)\/(radio-[12]-\d\d-\d+-\d+)$/.exec(path)
@@ -64,6 +84,7 @@ export function archiveFetch(input, options) {
   if (path === '/journey' || path === '/surface' || path.startsWith('/spindle/'))
     return fetch('.' + path + '.json', options)
   if (path.startsWith('/voice/')) return fetch('.' + path + '.mp3', options)
+  if (/^\.\/light-[A-Z]+\.bin$/.test(path)) return light(path, options)
   if (path.startsWith('/walk/lab/')) return fetch(path.slice(6), options)
   if (/^\/(media|screen|surface)\//.test(path)) return fetch('.' + path, options)
   return fetch(input, options)

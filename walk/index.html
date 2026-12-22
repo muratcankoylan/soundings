@@ -13,10 +13,12 @@
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
 <canvas id="room" tabindex="0" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag to turn, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
-<p id="status" role="status"><span>
-  <span id="opening">Opening the archive…</span>
+<div id="status"><span>
+  <span id="opening" role="status">Opening the archive…</span>
+  <progress id="arriving" max="1" aria-label="Opening the museum"></progress>
+  <span id="meanwhile">Put your headphones on if you have them. Somebody is waiting for you inside, by the projector.</span>
   <span id="recovery" hidden><a href="./">Retry</a></span>
-</span></p>
+</span></div>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
 <p id="walked"></p>

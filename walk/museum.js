@@ -50,7 +50,9 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const kit=await architecture(foyer,index.hashes)
   passage(scene,kit,wings.vault.drawContact)
   returnWall(foyer,kit,media)
+  foyer.name='Investigations'
   scene.add(foyer)
+  wings.enclose?.(foyer.name,foyer)
   let guiding=false
   const instruments={
     time:seconds(kit.groups.time,kit,index.time,audio,baseline),

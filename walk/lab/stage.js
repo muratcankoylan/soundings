@@ -1,4 +1,5 @@
 import {readRecord} from '../records.js'
+import {print} from '../media.js'
 import * as T from 'three'
 import {amber,mint,paper,exposure} from '../room-print.js'
 import {galleryNames} from '../guide-doors.js'
@@ -15,12 +16,8 @@ export function checked(path,sha){
   return readRecord(path,sha,{redirect:'error'})
 }
 export async function texture(path,hashes,tiles=1){
-  const img=new Image(),url=URL.createObjectURL(new Blob([await checked('/walk/lab'+path,hashes[path])],{type:'image/jpeg'}))
-  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
-  const t=new T.Texture(img)
-  if(tiles!==1){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(tiles,tiles)}
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
-  return t
+  const picture=await print(hashes[path],()=>checked('/walk/lab'+path,hashes[path]),{room:'Investigations'})
+  return picture.hang({tiles:tiles===1?0:tiles})
 }
 export function plane(g,w,h,x,y,z,material){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),material)
