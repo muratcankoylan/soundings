@@ -25,7 +25,7 @@
   "guide-atlas.js": "8071f1f0bcb203ed539706b97bbb31365d943326c02c3ea4caf158778505012a",
   "guide-catalog.js": "9ad26f920c70221cd27b63a3b6a117023dd0e204c947c0cc9a988e1f50c77b0f",
   "guide-doors.js": "0b913ef70cfbbffb6c11aad2d94067de2bb4a4c86441634d607ca02dace84367",
-  "guide-floor.js": "1568c5100d5387d39f06df33db0c25fb7f0969b72c50d3e46b87462761e20a14",
+  "guide-floor.js": "61ba370231cfeb746e645e67a7f9ef5b69afe2083ff2c70f5bf4500663ca65e1",
   "guide-focus.js": "8c74a1b6fd05505874b36798b96a0e25b6f36def516b296e9892c14d89a4e587",
   "guide-intent.js": "9918b5ab24d03a170b7d8f0c648092b4bb9e6924041ea36111c873a73874931f",
   "guide-live.js": "f9a76803b8d4f6fac2c5bee35a7baa9566a9e79da4d935b4caa5034ad99d0405",
@@ -37,7 +37,7 @@
   "guide-sight.js": "57c4e3fa9a481a40d397ebe9037948f3f9ffec8e9812c691af276130660268b6",
   "guide-story.js": "ee87b9ac9e9b8139e810591caec99f160bea2870a4f096083dce788b4855b2b0",
   "guide-vision.js": "fa53ccb7a35c9b736653795bf6d3ebafffcccfae0d9af801a5d108d956d8e307",
-  "guide.js": "13c1dd446e6c7e8a10808e26110c975d1fb1363554c5c8298140eceaeeff0330",
+  "guide.js": "f4eb8313f8f05aaf429094e431e6d39ebb84e221db2720d60abcaeaa05dbd6b0",
   "index.html": "ace4cd3131ded81d3c27fd5ebea2ae53f760da2dfb3fe502295742ab4d95e151",
   "interval.js": "b01d53eee440339c469671b406b996b117b5f2dabce83534ba3f02b650f370e5",
   "lab/audio.js": "1444c16d930cc5cd1a2d73544857fed587b722b9367d86b2fbc64a4d8151fc50",
@@ -95,6 +95,6 @@
   "strip.js": "b4dfd4e382434dd04b2c6ed4940e2c36847e72bbd1de26146b44d59ba7dd77b7",
   "thread.js": "15341cb45543b4c669aa5e5a7d43dc7af9b8d0cb246e85f878bd7e77a7e9be4a",
   "transport.js": "3ba59d11b0b9b2be1ecd8e0d3bb03a8c358d87e546a7ece3f251c09756fc70ae",
-  "walk.js": "0ae3c7cb057f11f9c69aafad871e9e6e2e71e5d435f6710c0254546e3b52fe8a",
+  "walk.js": "99c49fb272da08ccc69af1444ed3d32f188330d6456ddf125ddaec39ed7b817d",
   "words.js": "dfebe75d6a9997bd580815fb28e26fbe24effd9aa0824ec63baa1c66005eb863"
 }

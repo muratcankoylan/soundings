@@ -222,7 +222,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     if(r.state==='pointing')return report(seq,'pointing','Directions only. Follow the arrow to '+roomFor(dest)+'. You control the walk.')
     if(operation==='team'&&control(r))return report(seq,r.state,'On the way to see the flight crew and Houston.')
     const exhibit=print??landmarks[point]
-    const toward=exhibit?.room===roomFor(dest)?exhibit.name:roomFor(dest)
+    const toward=exhibit?.room===roomFor(dest)?exhibit.name:
+      ['play','hold','release'].includes(operation)&&room()===rooms.shadow?landmarks.screen.name:roomFor(dest)
     if(method&&control(r))return report(seq,r.state,connection(sight.anchor,method,print))
     if(control(r))report(seq,r.state,'On the way to '+toward+'.')
   }

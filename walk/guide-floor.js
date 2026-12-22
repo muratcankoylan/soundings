@@ -329,7 +329,8 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   async function project(action) {
     if (!active || !['play','hold','release'].includes(action)) return {state:'unavailable',shot:null}
     const id = ++filmTicket
-    const result = await bench.control(shot,action)
+    // Hold what is on the screen. Playing asks for the Mission Control shot.
+    const result = await bench.control(action === 'hold' && bench.stats?.active || shot,action)
     if (id !== filmTicket) return {state:'interrupted',shot}
     film = result
     return result

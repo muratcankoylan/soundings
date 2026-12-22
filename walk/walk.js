@@ -81,11 +81,11 @@ async function main(){
   scene.background=new T.Color(0x080609)
   camera.position.set(1.40,1.64,4.69)
   camera.lookAt(-1.47,1.998,-6.30)
-  // On a narrow frame the hand-sized replay deck introduces the same
-  // record as the floor-to-ceiling print beyond it.
+  // On a narrow frame the film, the light lane and whoever stands in it have
+  // to fit one column.
   if(innerWidth<innerHeight){
-    camera.position.set(.5,1.64,5.10)
-    camera.lookAt(4.88,1.825,-6.32)
+    camera.position.set(-.6,1.64,5.10)
+    camera.lookAt(-4.6,1.78,-3.2)
   }
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
