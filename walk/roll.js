@@ -7,7 +7,7 @@ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const FIRST=6565,LAST=6643
 export const OPENING=1.12,TALL=OPENING*1280/1224,REACH=1.72
-const PULL=.24
+const PULL=.22
 
 // The 79 frames of magazine 44 between the separation and the return, and the
 // six where Eagle looks back at Columbia. `event` is the catalogue's own word.
@@ -30,7 +30,7 @@ export function reels(rows){
 
 // Metres walked are the film transport. A few frames are given a longer step.
 const linger={6565:1.05,6600:.95,6621:.95,6642:.9,6643:1.5}
-export function track(numbers,{pitch=.43,lead=.42}={}){
+export function track(numbers,{pitch=.39,lead=.42}={}){
   const starts=[]
   let total=lead
   for(const n of numbers){starts.push(total);total+=linger[n]??pitch}
@@ -65,6 +65,15 @@ export function sidestep({near=.13,far=.43,reach=.6}={}){
   }
 }
 
+// Where the empty frame is left. Between the visitor and the big Earth, so that
+// it hangs in the open frame, or null when they are facing another way.
+export function rest(eye,bearing,earth){
+  const dx=earth.x-eye.x,dy=earth.y-eye.y,dz=earth.z-eye.z,far=Math.hypot(dx,dz)
+  if(far<1.6||far>26||(-Math.sin(bearing)*dx-Math.cos(bearing)*dz)/far<.6)return null
+  const k=Math.min(2.05,far*.45)/far
+  return {x:eye.x+dx*k,y:eye.y+dy*k,z:eye.z+dz*k,bearing:Math.atan2(-dx,-dz)}
+}
+
 // The pose is split along the direction of the window, not along the aisle, so
 // a visitor who reaches the end wall turns round and the same roll goes on.
 export function split(from,to,bearing){
@@ -94,7 +103,7 @@ export function inscription(state,film,mirror,cue){
   if(state==='tape')return ['“And don’t forget one in the command module.”','COMMAND MODULE PILOT · PRINTED 102:57:19 · SCAN PAGE 322']
   if(state==='empty')return ['Michael Collins','NO TITLE HERE NAMES HIM']
   if(state==='ready')return ['Walk. Your steps turn the roll.','STEP BACK AND IT RUNS BACKWARDS']
-  if(state==='after')return ['Seventy-nine frames, all seen from Columbia','NO TITLE HERE NAMES HIM']
+  if(state==='after')return ['Seventy-nine frames, all seen from Columbia','NO TITLE HERE NAMES MICHAEL COLLINS']
   if(mirror)return [mirror.title,'SEEN FROM EAGLE BEFORE LANDING · '+mirror.frame]
   if(cue)return [film.title,'ONE STEP TO THE SIDE: THE VIEW BACK FROM EAGLE']
   const when=!film.dated?'LUNAR ORBIT, HOUR UNKNOWN':film.event==='Rendezvous'?'RENDEZVOUS, MINUTE UNKNOWN':'SEPARATION, MINUTE UNKNOWN'
@@ -205,7 +214,7 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
   }
 
   let mode='away',state='empty',since=0,clock=0,bearing=0,turning=false,distance=REACH,metres=0,way=1,index=-1,slip=1
-  let crowded=false,room=1,portrait=false,tried=false,before=null,written='',from=null,put=null,nerve=0,mirrored=-1,arrived=false,still=0,stood=0
+  let crowded=false,room=1,portrait=false,tried=false,before=null,written='',from=null,put=null,hung=null,beyond=null,tidy=false,nerve=0,mirrored=-1,arrived=false,still=0,stood=0
   const place=V(),eye=V(),goal=V()
   const dir=a=>[-Math.sin(a),-Math.cos(a)]
   function write(){
@@ -287,9 +296,12 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
         if(Math.abs(forward)>1e-4)way=Math.sign(forward)
       }
     },
-    turnTo(i){metres=i<0?0:i>=out.length?film.total+.3:film.starts[i]+PULL;way=1},
     // Left standing in the room. The visitor can walk through it.
-    leave(){if(mode==='held'){mode='left';put=place.clone();lens.clear()}},
+    leave(earth){
+      if(mode!=='held')return
+      mode='left';since=clock;put=place.clone();lens.clear();picture.visible=false
+      hung=null;tidy=false;beyond=earth
+    },
     // Sent away before the end, it goes back down the room the way it came.
     dismiss(reduced){
       if(mode==='away'||mode==='left'||mode==='going')return
@@ -304,9 +316,16 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
       if(mode==='away')return
       clock+=dt;eye.copy(at)
       if(mode==='left'){
-        // It drifts to the middle of the aisle, squares up and hangs there.
-        const k=reduced?1:1-Math.exp(-dt/.9),square=Math.cos(bearing)>0?0:Math.PI
-        put.x-=put.x*k;bearing=wrap(bearing+wrap(square-bearing)*k)
+        // It follows the last steps and then stays. Once the visitor has gone it
+        // moves to the middle of the aisle and squares up.
+        if(beyond&&clock-since<2.6)hung=rest(eye,yaw,beyond)??hung
+        tidy||=Math.hypot(eye.x-put.x,eye.z-put.z)>4.5
+        const k=reduced?1:1-Math.exp(-dt/(tidy?1.2:.55))
+        const to=tidy?{x:0,y:1.76,z:put.z,bearing:Math.cos(bearing)>0?0:Math.PI}:hung
+        if(to){
+          put.x+=(to.x-put.x)*k;put.y+=(to.y-put.y)*k;put.z+=(to.z-put.z)*k
+          bearing=wrap(bearing+wrap(to.bearing-bearing)*k)
+        }
         place.copy(put);body.position.copy(place);body.rotation.set(0,bearing,0)
         return
       }

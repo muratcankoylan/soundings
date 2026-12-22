@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {reels,track,sidestep,split,wanted,reverse,inscription} from '../walk/roll.js'
+import {reels,track,sidestep,split,wanted,reverse,inscription,rest,TALL} from '../walk/roll.js'
 
 // The same shape as the catalogue rows, in a shuffled order.
 function shelf(){
@@ -35,7 +35,23 @@ test('distance walked is the film transport, forwards and back',()=>{
   assert.equal(film.at(film.starts[40]+.01).index,40)
   assert.equal(film.at(film.starts[40]-.01).index,39)
   // It has to fit in the aisle from the usual place to stand.
-  assert.ok(film.end<41,'the walk is '+film.end+' m')
+  assert.ok(film.end<37,'the walk is '+film.end+' m')
+})
+
+test('the empty frame is left where the Earth on the end wall hangs in it',()=>{
+  const earth={x:.15,y:3.16,z:-47.43}
+  for(const eye of [{x:0,y:1.64,z:-39},{x:-1.4,y:1.64,z:-39.3},{x:1.2,y:1.64,z:-44}]){
+    const p=rest(eye,.05,earth),far=Math.hypot(p.x-eye.x,p.z-eye.z)
+    assert.ok(far>1&&far<2.1,'within a few steps '+far)
+    // On the line of sight, and turned to the visitor.
+    const k=(p.z-eye.z)/(earth.z-eye.z)
+    assert.ok(Math.abs(eye.x+(earth.x-eye.x)*k-p.x)+Math.abs(eye.y+(earth.y-eye.y)*k-p.y)<1e-9)
+    assert.ok(-Math.sin(p.bearing)*(p.x-eye.x)-Math.cos(p.bearing)*(p.z-eye.z)>.999*far)
+    // The lit half is 2.4 m tall on the wall and has to fit the opening.
+    assert.ok(2.4*k<TALL,'it fills '+2.4*k)
+  }
+  assert.equal(rest({x:0,y:1.64,z:-39},Math.PI,earth),null,'walking back to the door')
+  assert.equal(rest({x:0,y:1.64,z:-9},0,earth),null,'too far to be seen')
 })
 
 test('a frame stands still in the gate between two pulls',()=>{
