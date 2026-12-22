@@ -193,6 +193,7 @@ export function scene(kit){
     if(!here()){
       const guided=!!kit.escort?.active
       // The guide panel already shows the question. The buttons are ours.
+      friend.unsay(friend.snapshot().id)
       friend.ask({id:'photographs.walk',text:guided?null:lines['photographs.walk'].text,seconds:40,yes:lead,no:()=>'photographs.nowalk'})
       return lines['photographs.walk'].text
     }
