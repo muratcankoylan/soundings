@@ -32,6 +32,8 @@ const shadowViews=new Map([
   [landmarks.deck,[2.36,2.94]],[landmarks.projector,[-4.35,1.78]],
   [landmarks.receiversEast,[4.47,5.8]],[landmarks.receiversWest,[-4.47,5.8]]
 ])
+// The two sorting cabinets are turned towards whoever comes in. Read them from there.
+const cabinetViews=new Map([[landmarks.directory,[0,-8.95]],[landmarks.directoryReturn,[0,-30.2]]])
 const clockAngle=([x,z])=>Math.atan2(z-3.6,x+17.6)
 const ring=a=>[-17.6+6.4*Math.cos(a),3.6+6.4*Math.sin(a)]
 function viewFrom(p,point){
@@ -52,7 +54,7 @@ function stopFor(name,point){
     at=[endPrint?x-2.5:x,3.6]
   }
   else if(room==='The First Step')at=ring(clockAngle([x,z]))
-  else if(room==='The Descent')at=[0,Math.max(-30,z)]
+  else if(room==='The Descent')at=cabinetViews.get(point)??[0,Math.max(-31.3,z)]
   else return stops[name]
   return {at,point,...viewFrom(at,point)}
 }

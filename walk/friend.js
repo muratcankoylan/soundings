@@ -84,6 +84,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         if(next!==false&&next!=null){finish();return tell(next)}
       }
     }
+    const local=acts.get(room)?.hear?.(text)
+    if(local)return tell(local)
     const said=converse(text,context())
     if(!said)return null
     if(said.act==='hush'){muted=true;drop();finish()}

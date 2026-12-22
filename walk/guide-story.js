@@ -16,6 +16,12 @@ const stories={
     'Now look further up the page. The number appears 23 seconds before that reply. Reading from the first mention and reading from the request give two different waits.',
     'Those gaps measure time between printed lines. Anyone listening on a headset could have heard another conversation in between. The wall has 52 channels.'
   ],
+  descent:[
+    'Thirty-four tapes on these rails carry one sentence. Walk along and the voice stays. The paper shows what a machine wrote for each tape.',
+    'For one tape the machine wrote “Raja week copy”. For another it wrote “our personal car”. By sound, both match the same remark about Earth.',
+    'Ten of those tapes have no machine words at all. Someone who searches for the word “Earth” will never find them.',
+    'At the far end, one stretch of tape plays uncut. The page puts six seconds between the window and “Program alarm.” Two short lines about DELTA-H sit in between.'
+  ],
   photo:[
     'The photographer’s shadow draws your eye in 5930. Look all the way to the right and there’s a tiny piece of gold.',
     'The closest image in DINOv2 is 5941. Searching with the catalogue title in SigLIP 2 brings back 5502. Neither search gets us to the next exposure.',
@@ -46,6 +52,7 @@ const stories={
 const trails={
   shadow:['show_visor','show_shadow','go_shadow'],
   alarm:['show_houston','go_descent','request','reply'],
+  descent:['earth','see_alarmMonitor','go_alarm'],
   photo:['show_image','show_title','show_next','go_overlap'],
   earth:['show_earthrise','earth','echo'],
   step:['go_step','show_footprint'],
@@ -60,6 +67,7 @@ const contextStory=(room,kind,cue)=>{
   if(room===rooms.tapes||['earth','echo'].includes(cue)||['home','earth','earthrise','window'].includes(kind))return 'earth'
   if(room===rooms.photographs)return 'photo'
   if(room===rooms.shadow&&!cue)return 'shadow'
+  if(room===rooms.descent&&!cue)return 'descent'
   return 'alarm'
 }
 const opposite={left:'right',right:'left',ahead:'behind',behind:'ahead'}
@@ -147,6 +155,7 @@ export function story({room,pose,read}){
     const end={shadow:'The two contact prints sit below the portrait in Shadow.',
       photo:'The two frames are on the alignment table in Beyond the photograph.',
       alarm:'You can hear the request and reply separately at the timeline.',
+      descent:'The long tape is under the big photograph of Earth.',
       earth:'Both recordings are at The missing voice.',crew:'The second copy is in The Descent.',
       cabin:'The identification comes from the catalogue entry for each print.',
       step:'You can follow the full sequence around The First Step.'}
@@ -216,7 +225,7 @@ export function story({room,pose,read}){
       if(subject.id&&(seen.get(subject.id)??0)<landmarks[subject.id].facts.length)return place(subject.id)
       if(subject.id){
         const stop=landmarks[subject.id].stop
-        return topic(({step:'step',photographs:'photo',overlap:'photo',tapes:'earth',descent:'crew',alarm:'alarm'})[stop]??key,true)
+        return topic(({step:'step',photographs:'photo',overlap:'photo',tapes:'earth',descent:'descent',alarm:'alarm'})[stop]??key,true)
       }
     }
     return topic(action.endsWith('_story')?action.split('_')[0]:key)
