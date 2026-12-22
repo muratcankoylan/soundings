@@ -62,6 +62,23 @@ For a repeatable check, install Python Playwright and Chrome, then run `python3 
 
 The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
 
+## Send the robot first
+
+A robot visitor walks the built museum before a person has to. It has the real body and stands on the real floor, so whatever stops it would stop a visitor. It tries every doorway, leans on every wall, turns its head at the wrong moment and walks with a slow computer. Then it goes out onto the Moon, jumps, throws, lands Eagle and turns the clock.
+
+```sh
+npm run robot
+```
+
+It writes a map of each place, a list of what went wrong and the way to do it again. Exit code 0 means that it found nothing wrong. To walk one of its faults once more, or to look only at the Moon, use
+
+```sh
+node tests/robot.mjs _site --replay <folder>/fault-01.json
+node tests/robot.mjs _site --where moon --walkers 60 --minutes 10
+```
+
+It sees no picture and hears no sound. It can't say whether a room is beautiful, or whether a sentence is kind. Someone has to walk there for that.
+
 ## Review a change
 
 - Add a small failing example before fixing a regression. For movement changes, include the reverse path and a pause near a boundary. For playback changes, check a late load after the visitor has moved away.
