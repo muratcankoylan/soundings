@@ -1,4 +1,5 @@
 import {readRecord} from './records.js'
+import {print} from './media.js'
 import {review} from './review.js'
 // Installed on the two steel comparator cabinets. Share one front texture
 // between both ends of the passage. Only confirmed playback advances it.
@@ -132,15 +133,10 @@ const sorted=(a,key)=>[...a].sort((x,y)=>y[key]-x[key]||(x.id<y.id?-1:x.id>y.id?
 function read(url,expected,signal){
   return readRecord(url,expected,{signal})
 }
-async function image(file,hash,w,h){
-  const data=await read('/media/'+file,hash)
-  const img=new Image()
-  img.src=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
-  try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
-  if(img.width!==w||img.height!==h)throw Error('Invalid print '+file)
-  return img
-}
+const image=(file,hash,width,height)=>
+  print(hash,()=>read('/media/'+file,hash),{width,height,room:'The Descent'})
 function texture(T,image){
+  if(image.hang)return image.hang()
   const map=new T.Texture(image)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4

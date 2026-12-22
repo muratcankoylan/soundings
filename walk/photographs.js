@@ -1,4 +1,5 @@
 import {readRecord} from './records.js'
+import {print} from './media.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
@@ -14,15 +15,9 @@ const smooth=t=>t*t*(3-2*t)
 function bytes(name,hash,signal){
   return readRecord(new URL(name,import.meta.url),hash,{signal})
 }
-async function jpeg(T,name,hash,w,h,signal){
-  const raw=await bytes(name,hash,signal)
-  const url=URL.createObjectURL(new Blob([raw],{type:'image/jpeg'}))
-  const image=new Image()
-  try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
-  if(image.naturalWidth!==w||image.naturalHeight!==h)throw Error('Image bounds '+name)
-  const t=new T.Texture(image)
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
-  return t
+async function jpeg(T,name,hash,w,h,signal,small){
+  const picture=await print(hash,()=>bytes(name,hash,signal),{width:w,height:h,signal,small,room:'The Photographs'})
+  return picture.hang()
 }
 
 const vertex=`
@@ -143,7 +138,7 @@ function batch(T){
       shape.setAttribute(k,new T.Float32BufferAttribute(a,w))
     shape.setIndex(indices)
     return new T.Mesh(shape,new T.ShaderMaterial({
-      side,vertexColors:true,uniforms:{map:{value:map},guideEdge:{value:0}},
+      side,vertexColors:true,uniforms:{map:{value:map},developed:{value:1},guideEdge:{value:0}},
       vertexShader:`
         attribute vec2 corner;
         varying vec2 c,at;
@@ -157,7 +152,7 @@ function batch(T){
         }`,
       fragmentShader:`
         uniform sampler2D map;
-        uniform float guideEdge;
+        uniform float guideEdge,developed;
         varying vec2 c,at;
         varying vec3 p,d;
         varying float level;
@@ -171,7 +166,7 @@ function batch(T){
           // The back is bare fibre paper. It catches the lamps overhead as a print turns.
           float fibre=fract(sin(dot(floor(c*vec2(210.,190.)),vec2(12.9898,78.233)))*43758.5453);
           float lamp=.30+.70*pow(abs(dot(normal,normalize(vec3(.35,.80,.48)))),1.6);
-          vec3 film=gl_FrontFacing?texture2D(map,at).rgb:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
+          vec3 film=gl_FrontFacing?texture2D(map,at).rgb*developed:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
           float matte=mix(.68,1.,smoothstep(0.,.067,edge));
           float falloff=.92-.19*pow(clamp((3.8-p.y)/3.6,0.,1.),2.);
           vec3 plate=film*matte*level*(falloff+.23*pool);
@@ -200,7 +195,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const {side,rows,groups}=book
   const large=rows[1360]
   const [atlas,enlargement]=await Promise.all([
-    jpeg(T,'./contact.jpg',book.atlas,side,side),
+    jpeg(T,'./contact.jpg',book.atlas,side,side,undefined,1000),
     jpeg(T,'/media/'+large.src,large.sha,large.w,large.h)
   ])
   const root=new T.Group()
@@ -815,7 +810,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   let air=null,table=null,reading=null
   const lookup=new AbortController()
   function words(){
-    return reading??=bytes('./words.bin',WORDS,lookup.signal).then(raw=>{
+    // The prints themselves come first on a slow line.
+    return reading??=atlas.source.picture.ready.catch(()=>{}).then(()=>bytes('./words.bin',WORDS,lookup.signal)).then(raw=>{
       table=lexicon(raw)
       air=flock({places,rows,book:table,reduced,edge:(s,z)=>{
         const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
@@ -988,8 +984,13 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const row=rows[i],{crop,w,h}=row,scale=size/Math.max(w,h)
     const left=x-w*scale/2,top=y-h*scale/2
     if(row===large)c.drawImage(enlargement.image,left,top,w*scale,h*scale)
-    else c.drawImage(atlas.image,...crop,left,top,w*scale,h*scale)
+    else{
+      const sheet=atlas.source.picture.copy??atlas.image,k=sheet===atlas.image?1:sheet.width/side
+      c.drawImage(sheet,...crop.map(v=>v*k),left,top,w*scale,h*scale)
+    }
   }
+  drawContact.ready=Promise.all([atlas,enlargement].map(t=>t.source.picture.ready))
+  drawContact.ready.catch(()=>{})
   return {drawContact,asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
 }
 

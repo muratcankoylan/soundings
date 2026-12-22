@@ -1,0 +1,222 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {PerspectiveCamera,Quaternion,Vector3,Group,Mesh,PlaneGeometry,MeshBasicMaterial} from 'three'
+import {wait,opening} from '../walk/opening.js'
+import {seen,gates,roomAt} from '../walk/view.js'
+import {pace} from '../walk/pace.js'
+
+// The media module keeps one shelf for the whole page. Each case opens its own.
+const shelf=name=>import('../walk/media.js?'+name)
+const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
+function pictures(t){
+  const shown=[]
+  globalThis.Image=class{
+    constructor(width,height){Object.assign(this,{width,height,naturalWidth:width,naturalHeight:height,complete:true})}
+    async decode(){shown.push(this)}
+  }
+  t.after(()=>{delete globalThis.Image})
+  return shown
+}
+const pose=(x=0,z=0,yaw=0)=>({position:new Vector3(x,1.64,z),quaternion:new Quaternion().setFromAxisAngle(new Vector3(0,1,0),yaw)})
+
+test('two rooms hang one picture and the card is sent its pixels once',async t=>{
+  const shown=pictures(t),{print}=await shelf('share')
+  let reads=0
+  const read=async()=>{reads++;return new ArrayBuffer(8)}
+  const [vault,lab]=await Promise.all(['The Photographs','Investigations'].map(room=>print('sheet',read,{width:40,height:40,room})))
+  assert.equal(reads,1);assert.equal(shown.length,1)
+  const [a,b]=[vault.hang(),lab.hang({tiles:2})]
+  assert.equal(a.source,b.source)
+  // Asking for the texture again must not count as new pixels.
+  assert.equal(a.source.version,1)
+  assert.ok(a.version>0&&b.version>0)
+  assert.deepEqual([a.repeat.x,b.repeat.x],[1,2])
+})
+
+test('a picture of the wrong size is refused, and one for a passing moment is not shared',async t=>{
+  pictures(t)
+  const {print}=await shelf('size')
+  const read=async()=>new ArrayBuffer(8)
+  globalThis.Image=class extends globalThis.Image{constructor(...size){super(...size);this.naturalWidth=9}}
+  await assert.rejects(print('wrong',read,{width:40,height:40}),/Image bounds/)
+  let reads=0
+  const count=async()=>{reads++;return new ArrayBuffer(8)}
+  const signal=new AbortController().signal
+  await Promise.all([print('near',count,{signal}),print('near',count,{signal})])
+  assert.equal(reads,2)
+})
+
+test('while the museum opens a mount has its size at once and its picture follows the visitor',async t=>{
+  pictures(t)
+  const {print,later,openMedia,opened,updateMedia,furnished,mediaStats}=await shelf('order')
+  openMedia({initTexture(){}})
+  const order=[]
+  const read=name=>async()=>{order.push(name);return new ArrayBuffer(8)}
+  const first=await print('portrait',read('portrait'),{width:1224,height:1280,first:true})
+  assert.ok(first.hang().version>0)
+  const hang=async(name,room)=>(await print(name,read(name),{width:3,height:2,room})).hang()
+  const [step,vault,end,wall]=await Promise.all([hang('step','The First Step'),hang('vault','The Photographs'),
+    hang('end','The Descent'),hang('wall','Shadow')])
+  later('Shadow',read('tape'))
+  assert.deepEqual([step.image.width,step.image.height,step.version],[3,2,0])
+  assert.deepEqual(order,['portrait'])
+  const scene=new Group(),card=new Mesh(new PlaneGeometry(),new MeshBasicMaterial({map:vault,color:0x804020}))
+  scene.add(card)
+  opened(scene)
+  const calm=furnished()
+  // Standing at the east door, facing the photographs.
+  for(let i=0;i<120;i++){updateMedia(.05,pose(6,3.6,-Math.PI/2));await tick()}
+  await calm
+  assert.deepEqual(order,['portrait','wall','tape','vault','end','step'])
+  for(const map of [step,vault,end,wall])assert.ok(map.version>0)
+  assert.equal(card.material.color.getHex(),0x804020)
+  assert.deepEqual(mediaStats(),{fetched:5,hung:5,failed:0,waiting:0,opening:false})
+})
+
+test('the nearest room has the line to itself, and the line changes with the visitor',async t=>{
+  const {later,openMedia,opened,updateMedia}=await shelf('line')
+  openMedia({initTexture(){}})
+  const asked=[],arrive={}
+  const ask=(name,room)=>later(room,()=>{asked.push(name);return new Promise(resolve=>{arrive[name]=resolve})})
+  for(const n of [1,2])ask('sheet '+n,'The Photographs')
+  for(const n of [1,2,3])ask('page '+n,'The First Step')
+  opened(new Group())
+  updateMedia(.05,pose(3,3.6,-Math.PI/2));await tick()
+  assert.deepEqual(asked,['sheet 1','sheet 2'])
+  updateMedia(.05,pose(4,3.6,-Math.PI/2));await tick()
+  assert.equal(asked.length,2)
+  // The visitor turns round and walks to the other door instead.
+  updateMedia(.05,pose(-5,3.6,Math.PI/2));await tick()
+  assert.deepEqual(asked.slice(2),['page 1'])
+  arrive['sheet 1']();await tick()
+  assert.deepEqual(asked.slice(2),['page 1','page 2'])
+})
+
+test('the line is not idle while the first view is being built',async t=>{
+  pictures(t)
+  const {print,openMedia,beginMedia,opened,updateMedia}=await shelf('begin')
+  openMedia({initTexture(){}})
+  const asked=[],read=name=>async()=>{asked.push(name);return new ArrayBuffer(8)}
+  const hang=async(name,room)=>(await print(name,read(name),{width:3,height:2,room})).hang()
+  const wall=await hang('wall','Shadow')
+  // Nothing is asked for until the first view has all it needs.
+  assert.deepEqual(asked,[])
+  beginMedia(pose())
+  const vault=await hang('vault','The Photographs')
+  await tick()
+  assert.deepEqual(asked,['wall','vault'])
+  // The pixels still wait for the first frame.
+  assert.deepEqual([wall.version,vault.version],[0,0])
+  opened(new Group())
+  for(let i=0;i<30;i++){updateMedia(.05,pose());await tick()}
+  assert.ok(wall.version>0&&vault.version>0)
+})
+
+test('a picture that arrives in front of the visitor comes up from the dark',async t=>{
+  pictures(t)
+  const {print,openMedia,opened,updateMedia}=await shelf('develop')
+  openMedia({initTexture(){}})
+  const map=(await print('wall',async()=>new ArrayBuffer(8),{width:3,height:2})).hang()
+  const scene=new Group(),card=new Mesh(new PlaneGeometry(),new MeshBasicMaterial({map}))
+  scene.add(card);opened(scene)
+  const light=[]
+  for(let i=0;i<80;i++){
+    updateMedia(.05,pose());await tick()
+    if(map.version)light.push(card.material.color.r)
+  }
+  assert.equal(light[0],0);assert.equal(light.at(-1),1)
+  for(let i=1;i<light.length;i++)assert.ok(light[i]>=light[i-1]&&light[i]-light[i-1]<.1)
+})
+
+test('a dropped line is tried again, and the picture that never comes is reported once',async t=>{
+  pictures(t)
+  t.mock.method(console,'warn',()=>{})
+  const {print,openMedia,opened,updateMedia,mediaStats}=await shelf('retry')
+  openMedia({initTexture(){}})
+  let tries=0,never=0
+  await print('late',async()=>{if(++tries<3)throw Error('offline');return new ArrayBuffer(8)},{width:3,height:2})
+  await print('lost',async()=>{never++;throw Error('offline')},{width:3,height:2})
+  const told=[]
+  opened(new Group(),error=>told.push(error.message))
+  for(let i=0;i<2400;i++){updateMedia(.05,pose());await tick()}
+  assert.equal(tries,3);assert.equal(never,5)
+  assert.deepEqual(told,['offline'])
+  assert.deepEqual(mediaStats(),{fetched:1,hung:1,failed:1,waiting:0,opening:false})
+})
+
+test('the nearest door comes first, and one behind the visitor counts as further',async()=>{
+  const {rank}=await shelf('rank')
+  const from=(room,x,z,yaw=0)=>rank([room],{x,z},yaw)
+  assert.equal(from('Shadow',1.4,4.69),-1)
+  assert.equal(from('The Photographs',20,3.6),-1)
+  assert.equal(from('Investigations',0,9),-1)
+  assert.ok(from('The Descent',0,0,0)<from('The Descent',0,0,Math.PI))
+  assert.ok(from('The Photographs',5,3.6,-Math.PI/2)<from('The First Step',5,3.6,-Math.PI/2))
+  // A sheet that hangs in two rooms belongs to the closer one.
+  assert.equal(rank(['Investigations','The Photographs'],{x:20,z:3.6},0),-1)
+})
+
+test('the waiting time is honest, rounded and never shown to a fast line',()=>{
+  assert.equal(wait(0,9,10e6),'')
+  assert.equal(wait(5e6,2,10e6),'')
+  assert.equal(wait(1e6,20,10e6),'About 3 minutes to go.')
+  assert.equal(wait(4e6,40,10e6),'About a minute to go.')
+  assert.equal(wait(8e6,80,10e6),'Less than a minute to go.')
+  assert.equal(wait(95e5,90,10e6),'Nearly there.')
+  const parts={opening:{textContent:'Opening the archive…'},arriving:{}}
+  let now=0
+  const page=opening(id=>parts[id],()=>now)
+  for(;now<3;now+=.1)page.take(320_000,'./plates.json')
+  assert.equal(parts.opening.textContent,'Opening the archive…')
+  assert.ok(parts.arriving.value>.9&&parts.arriving.value<=.98)
+  page.ready()
+  assert.equal(parts.arriving.value,1)
+  const words=parts.opening.textContent
+  page.take(9e9,'./late.json')
+  assert.equal(parts.opening.textContent,words)
+})
+
+test('only rooms with a doorway in the picture are drawn',()=>{
+  const camera=new PerspectiveCamera(60,1.6,.035,105)
+  const look=(x,z,yaw,zoom=1)=>{
+    camera.position.set(x,1.64,z);camera.rotation.set(0,yaw,0);camera.zoom=zoom
+    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    return [...seen(camera)].sort()
+  }
+  assert.deepEqual(look(1.4,4.69,.25),['Shadow','The Descent'])
+  // From the far end of The Descent the side doors are behind Shadow's walls.
+  assert.deepEqual(look(0,-30,Math.PI),['Shadow','The Descent','passage'].concat('Investigations').sort())
+  assert.deepEqual(look(0,-20,0),['The Descent'])
+  assert.deepEqual(look(30,3.6,-Math.PI/2),['The Photographs'])
+  assert.deepEqual(look(30,3.6,Math.PI/2),['Shadow','The First Step','The Photographs'])
+  assert.deepEqual(look(0,20,Math.PI),['Investigations'])
+  // An eye in a doorway sees both sides of it, wherever it looks.
+  for(const {room,next,box} of gates)for(let yaw=0;yaw<6.2;yaw+=.7){
+    const centre=box.getCenter(new Vector3())
+    const both=look(centre.x,centre.z,yaw)
+    assert.ok(both.includes(room)&&both.includes(next),room+' to '+next)
+  }
+  assert.equal(roomAt({x:0,z:7.3}),'passage')
+  // The First Step is round and reaches past the line of the passage door.
+  assert.equal(roomAt({x:-14,z:9}),'The First Step')
+})
+
+test('a slow graphics card gets fewer pixels, and gets them back if that does not help',()=>{
+  const run=(speed,cost,seconds)=>{let steps=0;for(let t=0;t<seconds;){const ms=cost(speed.scale);t+=ms/1000;if(speed.frame(ms,.5))steps++}return steps}
+  // Every pixel costs time: step down until it is quick enough, never below one to one.
+  const weak=pace()
+  run(weak,scale=>8+34*scale*scale,60)
+  assert.ok(weak.scale<.8&&weak.scale>=.5,String(weak.scale))
+  const poor=pace()
+  run(poor,scale=>8+200*scale*scale,60)
+  assert.equal(poor.scale,.5)
+  // A screen held at thirty frames a second is not a weak card.
+  const held=pace()
+  assert.equal(run(held,()=>33.3,60),2)
+  assert.equal(held.scale,1)
+  const quick=pace()
+  assert.equal(run(quick,()=>16.7,60),0)
+  // A hidden tab and a pause while loading are not evidence.
+  const hidden=pace()
+  assert.equal(run(hidden,()=>1000,60),0)
+})

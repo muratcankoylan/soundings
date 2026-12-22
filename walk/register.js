@@ -1,3 +1,4 @@
+import {print} from './media.js'
 const arcs=[-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,-25]
 // Keep the graduated index and level strips on the existing ink atlas.
 // The shortest signed count to each recording depends on acoustic order,
@@ -73,14 +74,9 @@ const drum=-9.6
 const radius=4.892
 
 export async function loadPage(T,checked){
-  const bytes=await checked('paper-377.jpg',evidence.paperHash)
-  const image=new Image()
-  const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))
-  try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
-  if(image.naturalWidth!==1025||image.naturalHeight!==1280)throw Error('Transcript extent changed')
-  const texture=new T.Texture(image)
-  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;texture.needsUpdate=true
-  return texture
+  const page=await print(evidence.paperHash,()=>checked('paper-377.jpg',evidence.paperHash),
+    {width:1025,height:1280,room:'The First Step'})
+  return page.hang()
 }
 
 function bank(T,root,texture,color=0xffffff){
