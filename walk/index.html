@@ -40,7 +40,7 @@
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>
 <div id="named" hidden><p id="said"></p><p id="about" role="status"></p><p id="settle" hidden><span id="which"></span> <span class="how">Nod, or shake your head.</span> <span class="keys"><button type="button" value="yes"><kbd>Y</kbd>yes</button><button type="button" value="no"><kbd>N</kbd>no</button></span></p></div>
 <button id="invite" type="button" hidden>Ask for something</button>
-<section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p>
+<section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p><p id="friend-voice" hidden></p>
 <p id="friend-ask" hidden><span class="how">Nod, or shake your head.</span> <button type="button" value="yes"><kbd>Y</kbd><span>yes</span></button><button type="button" value="no"><kbd>N</kbd><span>no</span></button></p></section>
 <p id="walkhelp" hidden><span class="desk">W A S D to walk · drag to look · Esc to pause</span><span class="touch">Drag left to walk · drag right to look · hold the top left corner to pause</span></p>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
@@ -74,9 +74,10 @@
   </section>
   <form id="consent" hidden>
     <p id="trace-notice" hidden>This local test saves the conversation transcript, guide decisions, room changes and playback events on this computer. It does not save audio.</p>
-    <p><strong id="voice-invite">Talk with the AI guide for up to five minutes.</strong> OpenAI receives your microphone audio, recent conversation and exhibit details, including directions, distances, frame numbers and results. Your camera stays off. Choose End to disconnect.</p>
+    <p><strong id="voice-invite">Let your companion speak for up to five minutes. It is an AI.</strong> OpenAI receives your microphone audio and what you both say. The museum adds notes: the room, what is near you, distances, frame numbers, results, its open question, and a short list of what you have seen together.</p>
+    <p>Your words also come back to this page as text, so your companion can use your answers. Typed words stay here. Only their result is sent. Your camera stays off. Choose End to stop.</p>
     <p>OpenAI may retain data for abuse monitoring for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">Data controls</a></p>
-    <label class="guide-speaker">Guide voice
+    <label class="guide-speaker">Its voice
       <select id="guide-speaker"><option value="gleam">Gleam</option><option value="delta">Delta</option></select>
     </label>
     <div class="access"><input id="access-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Access code" placeholder="Access code" maxlength="64" required>

@@ -39,6 +39,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(line?.shown)show('')
     line=null
   }
+  function write(l){l.given=null;l.written=true;show(l.text,l.sure)}
   // One question at a time. A nod, a key, a typed or a spoken word can answer.
   function ask({id=null,text,yes=()=>{},no=()=>{},words=null,unsure=null,silence=null,seconds=26,sure=true,choices=['yes','no']}){
     if(!enabled())return false
@@ -182,9 +183,12 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       line.shown=true
       // The live voice says a reviewed line in its own words. Its caption
       // replaces this text, so nobody has to read and listen at once.
-      if(!(live()&&line.id&&speak(line.id)))show(line.text,line.sure)
+      // A line from before goes with it.
+      if(live()&&line.id&&speak(line.id)){line.given=clock;show('')}
+      else write(line)
       doubt=line.sure?0:1
     }
+    if(line?.given&&live()==='speaking')line.begun=true
     if(line&&clock>line.until&&asking?.id!==line.id)drop()
     if(!line)doubt=Math.max(0,doubt-dt*.8)
     if(asking){
@@ -232,6 +236,18 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     suspend(value){suspended=!!value},
     hush(){muted=true;drop();finish()},
     dismiss(){drop();return !!finish()},
+    // The voice was given this line and did not say it. Write it after all.
+    // Without an id, a line already in writing gets its reading time again.
+    write(id){
+      if(!line?.shown||(id===undefined?!line.written:line.id!==id))return false
+      line.until=Math.max(line.until,clock+reading(line.text));write(line)
+      return true
+    },
+    // The room's scene is playing a recording of its own.
+    get playing(){return !!acts.get(room)?.snapshot?.()?.playing},
+    // The voice is talking, or about to. A scene waits for this before it plays
+    // the recording it has just asked about.
+    get voicing(){return live()==='speaking'||line?.given!=null&&!line.begun&&clock-line.given<3},
     // Take back one line that has stopped being true.
     unsay(...ids){if(line&&ids.includes(line.id))drop()},
     recap:()=>walk.recap(room??'Shadow'),goodbye:()=>walk.goodbye(room??'Shadow'),

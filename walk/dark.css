@@ -103,8 +103,8 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #distance{margin-right:auto;white-space:nowrap}
 #bearing{font-size:21px}
 #guide-answer,#voice-line{font:18px/1.32 Georgia,serif;text-wrap:pretty;margin:.16em 0 .58em}
-#voice-line{color:#bbead8;font-style:italic}
-#voice-line:before{content:'AI   ';font:12px Menlo,monospace;color:#e8c283}
+#voice-line{color:#c9c4b9;font-size:16px}
+#voice-line:before{content:'You   ';font:12px Menlo,monospace;color:#a9a397}
 #guide-ask{border-top:1px solid #c8b68847}
 #companion input{width:100%;height:42px;min-width:0;padding:0 4px;font:16px/1.35 system-ui;background:transparent;color:#fff9ea;border:0}
 #companion input::placeholder{color:#bfbbb3;font-size:14px}
@@ -174,6 +174,12 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #friend-line{font:clamp(18px,1.62vw,25px)/1.34 Georgia,serif;text-wrap:pretty}
 #friend-line::after{content:'';display:inline-block;width:.46em;height:.46em;margin-left:.55em;border-radius:50%;background:#d9fff1;box-shadow:0 0 9px 3px #86e9cd}
 #friend.unsure #friend-line::after{animation:unsure .19s infinite alternate}
+/* Said aloud. The caption takes the place of the written line, beside the same lamp. */
+#friend:has(#friend-voice:not([hidden])){display:block!important}
+#friend:has(#friend-voice:not([hidden])) #friend-line{display:none}
+#friend-voice{font:italic clamp(18px,1.62vw,25px)/1.34 Georgia,serif;text-wrap:pretty}
+#friend-voice::before{content:'AI';font:12px Menlo,monospace;color:#e8c283;margin-right:.8em}
+#friend-voice::after{content:'';display:inline-block;width:.46em;height:.46em;margin-left:.55em;border-radius:50%;background:#d9fff1;box-shadow:0 0 14px 5px #86e9cd}
 @keyframes unsure{to{transform:translate(1.5px,-1px);opacity:.55}}
 @media(prefers-reduced-motion:reduce){#friend.unsure #friend-line::after{animation:none;opacity:.55}}
 #friend-ask{font:15px/1.5 system-ui;color:#c9e9dd;margin-top:.35em!important}
@@ -182,10 +188,21 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #friend-ask kbd{font:12px Menlo,monospace;border:1px solid #c9e9dd80;border-radius:3px;padding:0 .4em;margin-right:.45em}
 .escorted #friend{z-index:5}
 .asking #friend{bottom:max(30vh,220px)}
+/* Clear of the frame numbers above and the caption below. */
+@media(min-width:1000px){.asking.escorted #friend{bottom:max(20vh,150px)}}
+/* The same sentence twice is one too many. The spoken one is by the lamp. */
+#guide-answer{transition:opacity .3s}
+#friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{opacity:.5}
 #walkhelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(3.2vh,env(safe-area-inset-bottom));margin:0;pointer-events:none;color:#f4ead8;font:15px/1.4 system-ui;text-align:center;width:max-content;max-width:92vw;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000;transition:opacity .8s}
 #walkhelp .touch{display:none}
 #walked{color:#c9e9dd;font:17px/1.4 Georgia,serif}
 #walked:empty{display:none}
 @media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#friend-ask kbd,#friend-ask .how{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
 @media(max-width:700px){#friend{left:18px;right:18px;max-width:none;bottom:max(24vh,env(safe-area-inset-bottom))}.escorted #friend{bottom:max(230px,34vh)}}
+/* On a phone the caption of the prints needs that place. The spoken line takes
+   the room of the answer it repeats. */
+@media(max-width:700px){
+  .asking.escorted #friend:has(#friend-voice:not([hidden])){bottom:calc(max(18px,env(safe-area-inset-bottom)) + 108px)}
+  .asking.escorted #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 @media(max-width:470px){#guide-radio small{display:none}#guide-ask{gap:2px}#guide-ask input{flex:1}}

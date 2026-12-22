@@ -272,6 +272,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     if(action==='help')return answer(help)
     if(action==='answer_yes'||action==='answer_no'){
       const said=friend?.answer(action==='answer_yes',seq?'voice':'words')
+      if(seq&&said!=null)return report(seq,'heard',said)
       return answer(said||(said===''?'Noted.':'I wasn’t asking anything just then.'))
     }
     if(action==='walked'){friend?.reveal();return answer(friend?.recap()??'We’ve only just started.')}

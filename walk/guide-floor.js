@@ -62,7 +62,10 @@ function incoming(ctx,remote) {
   const samples = new Float32Array(meter.fftSize)
   source.connect(meter)
   meter.connect(gate)
-  gate.connect(ctx.destination)
+  // Close and dry, but from the side the companion's lamp is on.
+  const side = ctx.createStereoPanner?.()
+  if (side) {gate.connect(side);side.connect(ctx.destination)}
+  else gate.connect(ctx.destination)
   // Keep Chromium's remote track pulling even when the only output is the
   // graph. This element has no audible route and never carries microphone data.
   const sink = new Audio()
@@ -79,6 +82,7 @@ function incoming(ctx,remote) {
       volume.setValueAtTime(volume.value,t)
       volume.linearRampToValueAtTime(value ? 1 : 0,t+fade)
     },
+    place(pan) {side?.pan.setTargetAtTime(pan,ctx.currentTime,.12)},
     speaking() {
       meter.getFloatTimeDomainData(samples)
       let power = 0
@@ -89,6 +93,7 @@ function incoming(ctx,remote) {
       source.disconnect()
       meter.disconnect()
       gate.disconnect()
+      side?.disconnect()
       sink.pause()
       sink.srcObject = null
       remote.stop()
@@ -367,6 +372,9 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     get recording(){return !!current},
     get talking(){return active && ctx.currentTime < duckUntil},
     get connected(){return !!(mic || remote)},
+    // An exhibit is speaking in this room. The companion lets it.
+    get sounding(){return !!sounding()},
+    place(pan){voice?.place(pan)},
     mute(value){muted = !!value;capture()},
     rendered(){if (active) bench.rendered()}
   }
