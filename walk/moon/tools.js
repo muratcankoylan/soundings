@@ -33,18 +33,19 @@ export const PLACES={
   // One fit to seven photographs whose cameras are known. The real bag lies in a hollow
   // about .15 m deep, which the ground here does not have.
   bag:{from:parse('109:31:00'),x:-1.1,z:2.01,error:.1,seen:'AS11-40-5850, 5865, 5872, 5915, 5927 to 5931'},
-  // The ring of the scoop for the first soil. Place and lean from its outline in 5864,
-  // whose camera was solved for this file. The size is the museum's: 14.3 by 12.1 cm
-  // and 3.2 cm high, https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
+  // The ring of the scoop for the first soil. Its lean is from its outline in 5864, and
+  // it stands where that line of sight meets the ground as it is here. The size is that of
+  // the one in the museum, 14.3 by 12.1 cm and 3.2 cm high:
+  // https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
   // The scoop's handle was pushed into the soil in the lander's shadow. It is left out,
   // because our copy of 5869 shows nothing there.
-  ring:{from:parse('109:36:08'),x:-2.92,z:2.23,error:.15,seen:'AS11-40-5864'},
+  ring:{from:parse('109:36:08'),x:-2.80,z:2.20,error:.2,seen:'AS11-40-5864'},
   // Beside the reflector, from the plate to the red tip.
   boom:{from:parse('111:04:30'),x:-1.59,z:21.18,tip:[-1.33,21.73],error:.3,seen:'AS11-40-5952'},
   strip:{from:parse('111:02:00'),x:.35,z:22.62,tip:[.75,22.73],error:.4,seen:'AS11-40-5946 to 5953'},
   // The first of two, nine tenths of a metre in front of the solar wind sheet. It
   // leans a little. The hammer is seen on television from 111:15:04 to 111:15:36.
-  core:{from:parse('111:14:50'),until:parse('111:15:45'),x:-3.64,z:-6.99,error:.2,seen:'AS11-40-5963 and 5964'}
+  core:{from:parse('111:14:50'),until:parse('111:15:45'),x:-3.66,z:-7.06,error:.2,seen:'AS11-40-5963 and 5964'}
 }
 
 // --- Things that all three parts of this kind share ---
@@ -591,24 +592,36 @@ function sack(h,T,quality){
   }
   // Two triangles for each patch, cut along the edge of the light where it runs across.
   // The corners on that edge exist twice, so each side keeps its own light.
-  const side=(a,b,c)=>{const m=unit([0,1,2].map(k=>dirs[a*3+k]+dirs[b*3+k]+dirs[c*3+k]));return near(edge,...m)&&past(edge,...m)>0}
-  const twin=a=>{let b=on.get(a);if(!b){b=p.length/3;on.set(a,b);p.push(...p.slice(a*3,a*3+3));c.push(...c.slice(a*3,a*3+3));uv.push(uv[a*2],uv[a*2+1])}return b}
-  const tri=(...v)=>{index.push(...(v.some(a=>on.has(a))&&side(...v)?v.map(a=>on.has(a)?twin(a):a):v))}
+  const side=(a,b,c)=>{const [x,y,z]=unit([0,1,2].map(k=>dirs[a*3+k]+dirs[b*3+k]+dirs[c*3+k]));return near(edge,x,y,z)&&past(edge,x,y,z)>0}
+  // In 5850 and 5864 the whole front lies in the shade, right up to the edge of the light.
+  // Where the skin would still catch a little of the Sun of that hour, it looks away.
+  // The three numbers are the way to that Sun as the bag sees it.
+  const away=(v,i,most=9)=>{const k=v[i]*-.93+v[i+1]*.25+v[i+2]*.27+.03;if(k>0&&k<most){v[i]+=k*.93;v[i+1]-=k*.25;v[i+2]-=k*.27}}
+  const twin=a=>{if(!on.has(a))return a;let b=on.get(a);if(!b){b=p.length/3;on.set(a,b);p.push(...p.slice(a*3,a*3+3));c.push(...c.slice(a*3,a*3+3));uv.push(uv[a*2],uv[a*2+1])}return b}
+  const tri=(a,b,c)=>{if((on.has(a)||on.has(b)||on.has(c))&&side(a,b,c))index.push(twin(a),twin(b),twin(c));else index.push(a,b,c)}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
     const o=j*(nu+1)+i,q=o+nu+1
     if(on.has(o+1)&&on.has(q)&&!(on.has(o)&&on.has(q+1))){tri(o,q,o+1);tri(o+1,q,q+1)}else{tri(o,q+1,o+1);tri(o,q,q+1)}
   }
-  const s=new T.BufferGeometry();s.setIndex(index)
-  for(const [name,v,size] of [['position',p,3],['color',c,3],['uv',uv,2]])s.setAttribute(name,new T.Float32BufferAttribute(v,size))
-  s.computeVertexNormals()
-  // Below the strip that comes next the skin dips away, but keeps its light.
-  for(const i of low)for(const [k,l] of [LONG,1,1].entries())s.attributes.position.array[i+k]-=dirs[i+k]*.006*l
-  // The seam where the skin closes must not show.
-  const {normal:q}=s.attributes,m=new T.Vector3()
-  for(let j=0;j<=nv;j++){
-    const a=j*(nu+1),b=a+nu;m.set(q.getX(a)+q.getX(b),q.getY(a)+q.getY(b),q.getZ(a)+q.getZ(b)).normalize()
-    q.setXYZ(a,m.x,m.y,m.z);q.setXYZ(b,m.x,m.y,m.z)
+  // The light on the skin, from all the triangles that meet in a corner. Where the skin
+  // closes, both edges get the same, so the seam does not show.
+  const q=new Float32Array(p.length)
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
+    q[a]+=x;q[a+1]+=y;q[a+2]+=z;q[b]+=x;q[b+1]+=y;q[b+2]+=z;q[c]+=x;q[c+1]+=y;q[c+2]+=z
   }
+  for(let i=0;i<q.length;i+=3){
+    const l=1/(Math.hypot(q[i],q[i+1],q[i+2])||1),x=dirs[i],y=dirs[i+1],z=dirs[i+2];q[i]*=l;q[i+1]*=l;q[i+2]*=l
+    if(i>=dirs.length||x>.2&&y<.22||!on.has(i/3)&&near(edge,x,y,z)&&past(edge,x,y,z)>0)away(q,i);else if(x>.2&&y<.45)away(q,i,.11)
+  }
+  for(let j=0;j<=nv;j++){
+    const a=j*(nu+1)*3,b=a+nu*3,[x,y,z]=unit([q[a]+q[b],q[a+1]+q[b+1],q[a+2]+q[b+2]])
+    q[a]=q[b]=x;q[a+1]=q[b+1]=y;q[a+2]=q[b+2]=z
+  }
+  // Below the strip that comes next the skin dips away, but keeps its light.
+  for(const i of low){p[i]-=dirs[i]*.006*LONG;p[i+1]-=dirs[i+1]*.006;p[i+2]-=dirs[i+2]*.006}
+  const s=new T.BufferGeometry();s.setIndex(index)
+  for(const [name,v,size] of [['position',p,3],['normal',q,3],['color',c,3],['uv',uv,2]])s.setAttribute(name,new T.BufferAttribute(new Float32Array(v),size))
   h.add(s)
   // The shaded side of the valley is a strip of its own, with a margin on both sides,
   // so that the light ends on a sharp line. The margins have the light of the skin.
@@ -632,7 +645,7 @@ function sack(h,T,quality){
       along.subVectors(b[j],a[j]).add(b[j+1]).sub(a[j+1]);n.subVectors(row[j+1],row[j]).cross(along).normalize()
       for(const v of [row[j],row[j+1]]){
         if(j!==1)n.subVectors(v.out[1],v.out[0]).cross(m.subVectors(b[row.indexOf(v)],a[row.indexOf(v)])).normalize()
-        p.push(v.x,v.y,v.z);q.push(n.x,n.y,n.z)
+        p.push(v.x,v.y,v.z);q.push(n.x,n.y,n.z);if(j===1)away(q,q.length-3)
       }
       if(k)index.push(o-2,o-1,o+1,o-2,o+1,o)
     })
@@ -673,7 +686,7 @@ export function create(kit){
   const {camera:stations,bag,ring,boom,strip:ribbon,core}=PLACES,round=fine?12:6
   const stick=thing('stereo camera',0,0,h=>walkingStick(h,fine),{dust:.8})
   stick.add(stout(T,[[[.012,.36,-.079],[.012,.826,-.079]],[[.0,.826,-.079],[.146,.826,-.079]]],quality))
-  const sackOf=thing('jettison bag',bag.x,bag.z,h=>sack(h,T,quality),{turn:166,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.15,.15)}})
+  const sackOf=thing('jettison bag',bag.x,bag.z,h=>sack(h,T,quality),{turn:166,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.025,.025)}})
   // An oval hoop, dug in with its north-east side. In 5864 it leans by 15 degrees, but
   // the ground falls that way there and is level here, so ten must do. Its wall has one
   // dark joint, a little to the right of the middle.

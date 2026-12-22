@@ -255,8 +255,14 @@ export function create(kit){
     const s=new T.BufferGeometry()
     for(const [name,a,size] of [['position',p,3],['normal',q,3],['uv',uv,2]])s.setAttribute(name,new T.Float32BufferAttribute(a,size))
     s.setIndex(index);shiny(s)
-    const hoop=(at,r,c)=>shiny(new T.TorusGeometry(R,r,n(3,3,6),n(14,28,72)).rotateX(Math.PI/2).translate(at.x,at.y,at.z),c)
-    hoop(high,.0015,[.80,.50,.38]);if(fine)hoop(low,.0015,DEEP)
+    const hoop=(at,r,c)=>shiny(new T.TorusGeometry(R,r,n(3,3,6),n(14,20,72)).rotateX(Math.PI/2).translate(at.x,at.y,at.z),c)
+    if(fine)hoop(low,.0015,DEEP)
+    // Sunlight runs along the rim in the south-east only, white and wide.
+    {
+      const s=new T.TorusGeometry(R,.0015,n(3,3,6),n(20,36,72)).rotateX(Math.PI/2),{position:p}=s.attributes,c=[]
+      for(let i=0;i<p.count;i++){const k=Math.exp(-(((Math.atan2(p.getX(i),-p.getZ(i))-2.44)/.42)**2));c.push(.24+.66*k,.10+.70*k,.07+.67*k)}
+      s.setAttribute('color',new T.Float32BufferAttribute(c,3));shiny(s.translate(high.x,high.y,high.z),null)
+    }
     // The seam on the south side, a strip of grey tape, with its row of ties.
     const seam=v=>new T.Vector3().lerpVectors(low,high,v).add(new T.Vector3(0,0,R+.0045))
     shiny(strip(T,seam(0).toArray(),seam(1).toArray(),[1,0,0],.021,{plain:true}),[.24,.26,.28])
@@ -285,7 +291,7 @@ export function create(kit){
     plate(.0050,.0004,BLACK);plate(.0008,.0054,STAR)
     // The arm in the north-east shines: it mirrors the white joint of the aerial. The
     // western one is the darkest.
-    if(fine)for(const [b,c] of [[.803,[.42,.45,.51]],[4.992,[.082,.106,.154]]]){const at=(l,w)=>[mx+l*Math.sin(b)+w*Math.cos(b),y+.0066,mz-l*Math.cos(b)+w*Math.sin(b)];white(skin((u,v)=>at(.046+.090*v,(u-.5)*(.040-.026*v)),1,3,(u,v)=>v<.2?STAR:c),null)}
+    if(fine)for(const [b,c] of [[.803,[.42,.45,.51]],[4.992,[.082,.106,.154]]]){const at=(l,w)=>[mx+l*Math.sin(b)+w*Math.cos(b),y+.0066,mz-l*Math.cos(b)+w*Math.sin(b)];white(skin((u,v)=>at(.030+.106*v,(u-.5)*(.044-.030*v)),1,4,(u,v)=>v<.1?STAR:v<.4&&c[0]<.1?[.045,.050,.070]:c),null)}
     // The cup of the level is as wide as a thumbnail.
     rod([.045,y+.006,.010],[.045,y+.0135,.010],.0084,{sides:n(6,14,24),end:.0078},[.74,.70,.60]);rod([.045,y+.0130,.010],[.045,y+.0139,.010],.0064,{sides:n(6,12,20)},[.20,.17,.075])
     mball(.0425,y+.0152,.0065,.0019,SILVER);if(fine)ball(.0545,y+.0110,.0125,.0030,WHITE)
@@ -296,18 +302,19 @@ export function create(kit){
     if(fine)feet.forEach(([x,z],i)=>box(.0062,.0070,.0062,x,top+.001,z,i<2?ORANGE:WHITE))
     // The lid is a mirror under a black sky. So it is left open, and inside the
     // drum the same rods stand once more, upside down and in the colour of the
-    // film. The colour of the wall behind them is the lid's own faint shine, which
-    // grows toward the north-east, where the aerial stands.
+    // film, a little bent, because the film is not quite flat. The colour of the wall
+    // behind them is the lid's own faint shine, which grows toward the north.
     if(fine){
-      const h=heap(T),haze=[.0085,.0025,.0014],pale=[.46,.17,.10],turn=v=>2*y-v,k=n(6,8,12),wide=n(20,40,72),inside=[low.x,low.y+.010,low.z]
-      for(const [x,z] of feet)h.rod([x,turn(top),z],[x,y-.004,z],.0021,{sides:k},pale)
+      const h=heap(T),haze=[.0085,.0028,.0021],pale=[.46,.17,.10],bent=[.0010,-.0026,.0021,-.0017,.0028,-.0012,.0006],turn=v=>2*y-v,k=n(6,8,12),wide=n(20,34,72),inside=[low.x,low.y+.010,low.z]
+      feet.forEach(([x,z],i)=>h.cord([...bent.map((d,j)=>[x+d*(i-1.6),y-.003-j*.0145,z+d]),[x,turn(top),z]],.0022,n(8,11,30),n(3,3,6),pale))
       for(const [x,z] of [feet[0],feet[2]])h.rod([x+.0020,y-.0145,z+.0040],[x+.0062,y-.0145,z+.0095],.0090,{sides:k},pale)
       h.rod([bar[0][0],turn(top),bar[0][1]],[bar[1][0],turn(top),bar[1][1]],.0026,{sides:k},pale)
       const g=h.take(0,0,[THEN[0],-THEN[1],THEN[2]])
       h.pipe(inside,[high.x,y-.0005,high.z],R-.002,{sides:wide},haze);h.disc(inside,[0,1,0],R-.002,wide,haze)
       const w=h.take(),{position:p,color:c}=w.attributes
-      for(let i=0;i<p.count;i++){const k=(.20+.80*clamp(((p.getX(i)-low.x)*.6-(p.getZ(i)-low.z)*.8)/R,0,1)**1.5)*(p.getY(i)>.4?1:.35);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}
-      h.add(w);h.add(g);h.disc([.1375,.4555,-.0985],[-.7,0,.7],.017,14,[.050,.036,.034]) // the joint of the aerial in it
+      for(let i=0;i<p.count;i++){const k=(1.35+1.45*clamp((low.z-p.getZ(i))/R,0,1)**2)*(p.getY(i)>.4?1:.24);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}
+      h.add(w);h.add(g);h.rod([high.x,y-.0012,high.z],[high.x,y-.0008,high.z],R-.0115,{sides:wide,end:R-.0128,open:true},[.021,.0070,.0050]) // a seam near its edge
+      h.disc([.1375,.4555,-.0985],[-.7,0,.7],.017,14,[.050,.036,.034]) // the joint of the aerial in it
       const m=lay(T,group,h,plain);m.name='mirrored'
     }else shiny(new T.CircleGeometry(R-.001,18).rotateX(-Math.PI/2).translate(high.x,y-.0005,high.z),DEEP)
   }
