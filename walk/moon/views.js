@@ -33,7 +33,7 @@ export function named({ring,poses}){
   return poses.length===1?first:ring?first+'–'+last.slice(-2):first+' +'+(poses.length-1)
 }
 
-export function createViews({T,renderer,parent,matter,ground,poses,photo,quality='high',reduced=()=>false,say=()=>{},onMatch=()=>{},onRing=()=>{}}){
+export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()=>null,quality='high',reduced=()=>false,say=()=>{},onMatch=()=>{},onRing=()=>{}}){
   const uniforms={image:{value:null},edge:{value:1},show:{value:0},line:{value:0},keep:{value:0}}
   // The sheet has a paper margin. What the photograph shows is 0 to 1 in 'at'.
   const MARGIN=.022,geometry=new T.PlaneGeometry(1+2*MARGIN,1+2*MARGIN)
@@ -121,6 +121,13 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
       .catch(()=>{if(!mine.signal.aborted){place.failed=true;say('That photograph could not be loaded.')}})
   }
   function leave(){lock=null;time=0;entering=false;rest=0}
+  // A picture that the visitor took has a place as well, but no pin.
+  function own(pose){
+    const q=new T.Quaternion(...pose.quaternion),p=new T.Vector3(...pose.position),forward=new T.Vector3(0,0,-1).applyQuaternion(q)
+    const place={pose,q,p,yaw:Math.atan2(-forward.x,-forward.z)}
+    place.stand={ring:0,t:pose.t,p,places:[place]}
+    return place
+  }
   // The pins of photographs that had been taken by then.
   function standing(clock){
     if(Math.floor(clock)===taken)return
@@ -197,7 +204,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,quality
     // A photograph that somebody holds in the museum can be the way in. It is
     // loaded first. Resolves to its place, or to nothing.
     async bring(id){
-      const place=places.find(p=>p.pose.id===id)
+      const pose=places.some(p=>p.pose.id===id)?null:mine(id)
+      const place=pose?own(pose):places.find(p=>p.pose.id===id)
       if(!place||lock)return null
       if(place===near&&image)return place
       return await choose(place)&&near===place?place:null

@@ -1,4 +1,4 @@
-// A photograph that travels as twenty letters.
+// A photograph that travels as twenty letters, or twenty-two.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -33,12 +33,25 @@ test('twenty letters bring the camera back to a centimetre, a hundredth of a deg
     assert.ok(q.angleTo(new T.Quaternion(...p.quaternion))*180/Math.PI<.01);assert.equal(p.id,ID);assert.ok(p.own)
   }
 })
-test('whatever somebody writes into a link, the camera stands on the Moon in the hours of the mission',()=>{
-  for(const bad of [undefined,null,'','abc','A'.repeat(19),'A'.repeat(21),'A'.repeat(19)+'!','<script>alert(1)</sc'])assert.equal(unpack(bad,ground),null)
+test('a photograph of our own days needs two letters more, and keeps its second',()=>{
+  const roll=dice(5)
+  for(let i=0;i<400;i++){
+    const x=(roll()-.5)*200,z=(roll()-.5)*200,up=1.2+roll()*2,clock=1.8e9+roll()*2.2e9
+    const q=new T.Quaternion().setFromEuler(new T.Euler((roll()-.5)*3,(roll()-.5)*6.28,(roll()-.5)*.3,'YXZ'))
+    const text=pack({clock,position:[x,ground(x,z)+up,z],quaternion:q.toArray()},ground);assert.match(text,/^[\w-]{22}$/)
+    const p=unpack(text,ground)
+    assert.ok(Math.abs(p.t-clock)<=.5&&Math.hypot(p.position[0]-x,p.position[2]-z)<.0075&&Math.abs(p.position[1]-ground(p.position[0],p.position[2])-up)<.0006)
+    assert.ok(q.angleTo(new T.Quaternion(...p.quaternion))*180/Math.PI<.01);assert.deepEqual(carried('#photo='+text),{photo:text})
+  }
+  // The last hour of the mission still fits the short one.
+  assert.equal(pack({clock:LIFTOFF+3600,position:[0,2,0],quaternion:[0,0,0,1]},ground).length,20)
+})
+test('whatever somebody writes into a link, the camera stands on the Moon at an hour that the museum knows',()=>{
+  for(const bad of [undefined,null,'','abc','A'.repeat(19),'A'.repeat(21),'A'.repeat(23),'A'.repeat(19)+'!','<script>alert(1)</sc','<script>alert(1)</scri'])assert.equal(unpack(bad,ground),null)
   const roll=dice(11),letters='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-  for(let i=0;i<500;i++){
-    const p=unpack(Array.from({length:20},()=>letters[roll()*64|0]).join(''),ground),[x,y,z]=p.position
-    assert.ok(p.t>=LANDING+60&&p.t<=LIFTOFF+3600&&Math.abs(x)<=300&&Math.abs(z)<=300)
+  for(let i=0;i<1000;i++){
+    const late=i%2,p=unpack(Array.from({length:late?22:20},()=>letters[roll()*64|0]).join(''),ground),[x,y,z]=p.position
+    assert.ok(late?p.t>=LIFTOFF+3600&&p.t<=4117e6:p.t>=LANDING+60&&p.t<=LIFTOFF+3600);assert.ok(Math.abs(x)<=300&&Math.abs(z)<=300)
     const up=y-ground(x,z);assert.ok(up>=.299&&up<=5.001);assert.ok(Math.abs(Math.hypot(...p.quaternion)-1)<1e-9)
   }
 })

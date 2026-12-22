@@ -131,7 +131,7 @@ async function main(){
   // The Moon has a pace of its own, on top of what the rooms have settled for.
   // Its picture has the grain of a film, so it may go below the screen's pixels.
   const speed=pace({spare:true}),afar=pace({slow:21}),grain=.7
-  const plain=device(renderer).drawn,picture=developer(renderer,{lean:plain})
+  const {drawn:plain,memory:gigabytes}=device(renderer),picture=developer(renderer,{lean:plain})
   let least=1,stale=false,outside=null
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
@@ -388,16 +388,16 @@ async function main(){
     },
     back(){
       friend?.suspend(false);escort?.abroad(null);audio?.world(1);stale=afar.scale<1
-      document.body.classList.remove('outside')
+      document.body.classList.remove('outside');unhung=.4
     }
   }
-  let arrived=false
+  let arrived=false,unhung=6
   outside=wayOut(beyond)
   // The easel of a photograph that came with the link: see letter.js.
   const rooms=boundary(wings.constrain)
-  let letter=null
+  let letter=null,drying=null
   const walker=beyond.walker=body(T,camera,canvas,{
-    reduced:state.reduced,constrain:outside.constrain((p,last)=>{rooms(p,last);letter?.block(p,last)}),
+    reduced:state.reduced,constrain:outside.constrain((p,last)=>{rooms(p,last);letter?.block(p,last);drying?.block(p,last)}),
     onStep(p,v,side){
       audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())
       outside.trod(p,side,camera.rotation.y)
@@ -412,6 +412,17 @@ async function main(){
     await picture.prime(easel.group,camera,scene).catch(()=>{})
     letter=easel;scene.add(easel.group);inward.offer(easel)
   }).catch(()=>interrupted('The photograph from the link could not be shown.')):null
+  // The visitor's own pictures dry on a line in Shadow: see drying.js. It is put up when
+  // there is something to hang on it.
+  async function hang(){
+    if(drying||!outside.prints.length)return
+    const early=!outside.trips,m=await import('./drying.js'),line=m.createDrying({T,outside,small:gigabytes<=4,reduced:()=>state.reduced})
+    if(early)line.settle(outside.prints)
+    line.update(0,camera.position)
+    await picture.prime(line.group,camera,scene).catch(()=>{})
+    if(drying)return line.dispose()
+    drying=line;scene.add(line.group);inward.hang(line)
+  }
   const nearby=pointAnswer({read,record,
     describe(text){caption=text;captions()},
     view:mountView(T,wings,camera,listening,[{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"tape","p":[2.36,1.25,1.62],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"paper0","p":[-4.871,1.24,-3.57],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369922.976,"id":"radio-1-15-369600-5138432","mount":"paper1","p":[-3.869,1.24,-3.57],"sha":"411012d0a8b1d3059b683dbd7d95806a893439788521e4a53eff7d5f06424ecb","start":369921.152,"uncertainty":2.5}],description.panel.voices.voices)})
@@ -555,7 +566,7 @@ async function main(){
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
-    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!trip.scenes?.pictures;el('tvfilm').hidden=!outside.film()
+    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.shots.length;el('tvfilm').hidden=!outside.film()
     el('beyond').hidden=[...el('beyond').children].every(b=>b.hidden)
     pictures()
     annex.pause();wish.pause();pause.showModal()
@@ -661,7 +672,8 @@ async function main(){
   function pictures(){
     const shots=outside.shots
     el('shots').hidden=!shots.length
-    el('shots').lastElementChild.replaceChildren(...shots.map((shot,i)=>{
+    el('fresh').textContent='Put in a new film';el('fresh').value=''
+    el('shots').querySelector('div').replaceChildren(...shots.map((shot,i)=>{
       const b=document.createElement('button'),p=document.createElement('img')
       b.type='button';p.src=shot.image;p.alt='';b.append(p)
       b.setAttribute('aria-label',`Copy a link that leads into picture ${i+1}`)
@@ -674,6 +686,12 @@ async function main(){
     setTimeout(()=>URL.revokeObjectURL(a.href),4000)
   }
   el('film').onclick=async()=>{const sheet=await outside.sheet();if(sheet)keep(sheet,'soundings-moon-pictures.jpg')}
+  // Nobody loses twelve pictures to one click.
+  el('fresh').onclick=e=>{
+    const n=outside.shots.length
+    if(!e.target.value)return void(e.target.value='sure',e.target.textContent=n>1?`Throw these ${n} pictures away`:'Throw this picture away')
+    outside.fresh();pictures();el('film').hidden=true;el('film').parentElement.querySelector('button:not([hidden])')?.focus()
+  }
   el('tvfilm').onclick=()=>{const film=outside.film();if(film)keep(film.file,film.name)}
   // The friend forgets the outing together with the footprints.
   el('smooth').onclick=()=>{outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??'';el('send').hidden=el('smooth').hidden=true;el('tvfilm').hidden=!outside.film()}
@@ -719,6 +737,9 @@ async function main(){
       audio?.update(camera)
       wings.update(dt,now*.001)
       letter?.update(dt)
+      // Nobody waits for them at the entrance.
+      if(running&&unhung>0&&(unhung-=dt)<=0)hang().catch(()=>record('unavailable','The drying line'))
+      drying?.update(dt,camera.position)
       inward.update(dt,running?walker.pressing:0)
       transport.update(dt,camera)
       printer.update()

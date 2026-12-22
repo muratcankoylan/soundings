@@ -40,6 +40,7 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 | Press **P** | Only the ground that the photographs know stays lit. The rest is our work, and now you can see how much that is. |
 | Press **[** or **]** | The mission clock turns. The Sun climbs, and footprints come one at a time, each at the second it was made. |
 | Press **/** and type a word | The photographs that were taken out there answer from where their cameras stood. |
+| Hold **F** and press **Space** | You take a picture. **Escape** turns it into a link, and whoever opens the link can walk into your photograph. At home it hangs to dry in *Shadow*, and you can walk into it as well. |
 | Jump | In Houston somebody asked for one jump at 111:24. Nobody passed it on. |
 | Come down with Eagle | Walk on at the last console of *The Descent*. You hear the tape as it was, until you take the stick and land it yourself. |
 

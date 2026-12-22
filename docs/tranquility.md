@@ -16,7 +16,8 @@ the other rooms came from.
    among all the prints of a panorama. Darkens the ground that no photograph knows.
 5. Types a word. All 1,361 photographs weigh it, and those that were taken here
    answer from the places where their cameras stood.
-6. Takes pictures of their own, with the crosses of the plate.
+6. Takes pictures of their own, with the crosses of the plate, and sends one as a link that
+   somebody else can walk into.
 7. Moves the clock. The Sun rises, shadows shorten, the crew's prints appear.
 8. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it.
 9. Talks with the companion at home, 1.3 seconds away in each direction.
@@ -86,6 +87,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `witness.js` | How well the photographs know each spot of the ground, and the light that shows it | yes |
 | `seek.js` | A typed word and the photographs that answer it | not `answers()` |
 | `magazine.js` | The visitor's own camera and its twelve pictures | yes |
+| `postcard.js` | One of those pictures as twenty letters: the second, the place and the direction | no |
 | `voices.js`, `radio.js` | What the tapes hold of the moonwalk, second by second, and when it is heard | no |
 | `sound.js` | Breath, boots and radio inside the helmet | yes |
 | `hours.js`, `checklist.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, the list on the cuff, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
@@ -104,7 +106,8 @@ These files outside the folder belong to it:
 | File | Does |
 | --- | --- |
 | `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph. Keeps the trail of prints between visits and turns it into a link |
-| `walk/stepin.js` | The two other ways out: a print whose camera has a known place, and the console at the end of The Descent. Whoever walks on against one of them is there |
+| `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there |
+| `walk/letter.js` | The easel in Shadow with the photograph that came with the link |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
 | `walk/lines-outside.js` | What the companion answers to a call with **E** |
@@ -180,7 +183,30 @@ is not seen by the light meter.
 
 `?moon=low`, `medium` or `high` in the address sets the quality by hand.
 `#walk=` and a trail of prints in the address shows somebody else's walk. `&eagle=` after it
-shows where they came down by hand.
+shows where they came down by hand, and `&photo=` holds a photograph.
+
+## A photograph that somebody can step into
+
+A picture that a visitor takes is a second of the mission, a place and a direction. Those are
+fifteen bytes, so `postcard.js` writes them as twenty letters: tenths of a second, centimetres,
+and angles of a hundredth of a degree. The link holds them, and the last 120 footprints of whoever took it.
+It holds no image and no name, and no server keeps anything.
+
+Whoever opens it gets the same second on their own Moon. It takes the picture anew, with the
+shadow of a photographer who stands where the first one stood, and hangs it on the easel in
+Shadow. That is why the photograph can open: the place behind it is there already. Pins and
+rings of the museum stay off the picture. The way back into the museum is on it when it was
+in view, because a visitor saw it too.
+
+A picture from after the mission has a clock too large for tenths of a second. Its link
+counts whole seconds and has twenty-two letters.
+
+The visitor's own pictures need no link. They hang on two cords in Shadow (`walk/drying.js`),
+twelve at most, and each knows its second and its place. The browser keeps them until the
+visitor smooths out the footprints.
+
+A link that is damaged, or that claims a place or a time outside the site and the mission, opens
+the museum as usual.
 
 ## The crew
 

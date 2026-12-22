@@ -589,7 +589,10 @@ export function create(kit){
     const push=(vx*north[0]+vz*north[1])*dt*3.2
     parts[3].v+=push*.5;parts[4].v+=push*.35;parts[2].v+=push*.5
   }
-  const pole={x:FOOT.x,z:FOOT.z,r:.03},solid=[pole],touched=bump(pole,nudge)
+  // Nobody walks through the cloth. Two rails follow the way it hangs, so that the
+  // eyes stay in front of it and a shoulder still moves it.
+  const [near,middle,end]=[[.1,.08],[.65,.2],[1.2,.07]].map(([s,n])=>[FOOT.x+axis[0]*s+north[0]*n,FOOT.z+axis[1]*s+north[1]*n])
+  const pole={x:FOOT.x,z:FOOT.z,r:.03},solid=[pole,{from:near,to:middle,r:-.03},{from:middle,to:end,r:-.03}],touched=bump(pole,nudge)
   return {
     nudge,group:root,
     get solid(){return there?solid:[]},

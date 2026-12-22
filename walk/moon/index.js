@@ -214,6 +214,7 @@ export async function openMoon(kit){
   // A photograph that came as a link is made here, before anybody goes out.
   await next()
   let letter=null
+  const places=new Set(scenes.views.places.map(p=>p.pose.id))
   try{letter=scenes.develop()}catch(error){issue('The photograph from the link could not be made.');console.warn('Soundings: no picture from the link.',error)}
 
   return {
@@ -301,8 +302,9 @@ export async function openMoon(kit){
     },
     trod:(p,side,yaw)=>trail.step(p,side,yaw),
     ask:()=>scenes.ask(),
-    // The frames that have a place out there, and the way in through one of them.
-    places:new Set(scenes.views.places.map(p=>p.pose.id)),
+    // The frames that have a place out there, the visitor's own among them, and the
+    // way in through one of them.
+    places,leads:id=>places.has(id)||!!scenes.mine(id),
     async into(id){
       const place=!active&&await scenes.views.bring(id)
       if(!place||active||!kit.running())return false
@@ -319,7 +321,7 @@ export async function openMoon(kit){
     sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
     // Each of them, and what a link needs to lead into it. The other way round,
     // the photograph that a link brought.
-    shots:()=>scenes.magazine.shots,card:i=>scenes.card(i),get letter(){return letter},
+    shots:()=>scenes.magazine.shots,fresh(){scenes.magazine.clear()},card:i=>scenes.card(i),get letter(){return letter},
     // The visitor's television film, when it has run once.
     film:()=>broadcast.kept,
     // What has been done out there, in a sentence.

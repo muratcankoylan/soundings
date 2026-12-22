@@ -12,7 +12,7 @@ const frame=id=>String(id).replace(/^record-photo-/,'')
 
 // What a link can bring along: the footprints of somebody who was here before,
 // the place where they put Eagle down, and a photograph that they took out there.
-const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}$/}
+const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/}
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){
@@ -32,7 +32,11 @@ export function wayOut(kit){
   // for pictures gets it only when they ask for it with their feet.
   const wait=navigator.connection?.saveData?4:own.drawn?2.6:own.coarse||own.memory<=4?7:0
   const {walk:guest='',eagle:landed='',photo:card=''}=carried(location.hash)
-  let moon=null,state='cold',calm=0,failure='',words=true
+  let moon=null,state='cold',calm=0,failure='',words=true,kept=null
+  // The pictures of an earlier visit, as moon/magazine.js left them in this browser.
+  function earlier(){
+    try{const list=JSON.parse(kit.storage?.getItem('soundings.magazine')??'[]');return Array.isArray(list)?list.filter(s=>/^data:image\/jpeg;base64,/.test(s?.image)).slice(0,12):[]}catch{return []}
+  }
   // The real radio, for the helmet.
   function tape(output){
     const head=shuttle(read)
@@ -70,7 +74,7 @@ export function wayOut(kit){
     ask:()=>moon?.active?moon.ask():false,
     // Any photograph whose camera's place is known is also a way in.
     // Raising a print of the walk's own magazine is reason enough to load it all.
-    leads:id=>!!moon&&!moon.active&&moon.places.has(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
+    leads:id=>!!moon&&!moon.active&&moon.leads(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
     // The last minutes of the landing: see moon/ride.js. False while nothing is loaded.
     board:()=>moon?.board()??Promise.resolve(false),get riding(){return moon?.riding??''},
     call(){if(state==='cold')load()},
@@ -81,8 +85,11 @@ export function wayOut(kit){
     get letter(){return card?{id:'for-you',state:moon?.letter?'ready':moon||state==='failed'?'failed':'waiting',...moon?.letter}:null},
     // The address of this museum with the visitor's own trail in it.
     link(){const walk=moon?.trail();return walk?address({walk,eagle:moon.landed()}):''},
-    // The visitor's own pictures, and the address that leads into one of them.
-    get shots(){return moon?.shots()??[]},card(i){const c=moon?.card(i);return c?address({...c,eagle:moon.landed()}):''},
+    // The visitor's own pictures, and the address that leads into one of them. 'prints'
+    // also knows those of an earlier visit, before the Moon is loaded: see drying.js.
+    get shots(){return moon?.shots()??[]},get prints(){return moon?.shots()??(kept??=earlier())},
+    // A new film. The pictures on the old one are thrown away.
+    fresh(){moon?.fresh()},card(i){const c=moon?.card(i);return c?address({...c,eagle:moon.landed()}):''},
     sheet:async()=>moon?.sheet()??null,film:()=>moon?.film()??null,
     // What the visitor has done out there, in a sentence.
     get done(){return moon?.done()??''},

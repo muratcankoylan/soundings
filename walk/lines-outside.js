@@ -84,7 +84,7 @@ const outside={
     'after.step':{text:'You went to the minute of the first step. There’s a whole room in here for that one sentence.',source:'The hours the visitor turned to. firststep.json'},
     'after.leap':{text:'You jumped, and came down slowly. Here the same jump would be over in a sixth of the time.',source:weight},
     'after.call':{text:'You’re back. Thank you for calling.',source:'host'},
-    'after.pictures':{text:'You’ve brought pictures home. They’re on the page where you pause.',source:'The pictures the visitor took outside, “Save my pictures” in index.html'},
+    'after.pictures':{text:'You’ve brought pictures home. They’re drying on the line by the door to The Photographs.',source:'The pictures the visitor took outside, walk/drying.js'},
     'after.steps':{text:'You just walked. Your footprints stay out there, because there’s no wind.',source:'The visitor’s own footprints, walk/moon/prints.js. The Moon has no air'},
     // And at most one question
     'after.earth':{text:'Did you look up at the Earth out there? I was on it.',source:'host'},

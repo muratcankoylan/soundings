@@ -36,13 +36,22 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   // hangs where they stood, like one of the crew's.
   const letter=unpack(kit.card,world.ground.height)
   let sheet=null
+  // The visitor's own pictures lead back to where they were taken. 'own-0' is the first.
+  const shot=id=>magazine.shots[/^own-(\d+)$/.exec(id)?.[1]]
+  const mine=id=>{const s=shot(id);return s?.position?{id,own:true,name:'YOURS',t:s.clock,position:s.position,quaternion:s.quaternion,...OWN}:null}
+  async function picture(id){
+    if(id===ID)return new T.CanvasTexture(sheet)
+    const image=new Image();image.src=shot(id).image;await image.decode()
+    const map=new T.Texture(image);map.needsUpdate=true;return map
+  }
   const views=createViews({T,renderer,parent:world.bare,matter:world.matter,ground:world.ground,poses:letter?[...poses,letter]:poses,
     async photo(id,signal){
-      if(id!==ID)return kit.photo(id,signal)
-      const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
-    },quality:kit.quality,reduced:kit.reduced,say:(line)=>words.say({title:'Photograph',line},3),
+      if(id!==ID&&!shot(id))return kit.photo(id,signal)
+      const map=await picture(id);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
+    },mine,quality:kit.quality,reduced:kit.reduced,say:(line)=>words.say({title:'Photograph',line},3),
     onMatch(pose,first,entered){
       if(!entered)visit(pose.t)
+      if(pose.own&&pose.id!==ID)return void words.say({title:'Your picture '+(+pose.id.slice(4)+1),source:print(pose.t)+' mission time',line:'You took it from here. Everything stands as it did.'},3,8)
       if(pose.own)return void words.say({title:'A photograph for you',source:print(pose.t)+' mission time · taken by a visitor, in this reconstruction',
         line:entered?'Somebody stood here and sent you this.'+(kit.guest?' The footprints that end at your feet are theirs.':''):'Your eye is where their camera was.'},3,9)
       const row=kit.title(pose.id)
@@ -214,7 +223,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   }
   async function shoot(){
     if(busy)return
-    if(magazine.left<=0){words.say(at('The magazine is full. Your pictures are on the page behind Escape.','Your camera'),3);return}
+    if(magazine.left<=0){words.say(at('The film is full. The page behind Escape has a new one, and saves your pictures first if you like.','Your camera'),3);return}
     busy=true;words.flash();world.part('hands')?.click?.();helmet?.step({impact:.12})
     try{
       // A picture shows what is there, and not what is known.
@@ -387,6 +396,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       }finally{world.update(0,{camera,here:null});world.time(now)}
       return {canvas:sheet,t:letter.t}
     },
+    // A picture that the visitor took, as a place to stand on. Null when there is none.
+    mine,
     // One of the visitor's own pictures, for a link.
     card(i){const s=magazine.shots[i];return s?.position?{photo:pack(s,world.ground.height),walk:s.way??''}:null},
     // Moves the finished eye: see views.js.

@@ -5,6 +5,7 @@ import {moon} from './robot-moon.mjs'
 import {visitor} from './robot-body.mjs'
 import {apply} from '../walk/moon/gate.js'
 
+globalThis.Image??=class{decode(){return Promise.resolve()}}
 const issues=[],make=link=>moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link})
 const m=await make(),{outside}=m,{scenes,gait}=outside,{views}=scenes
 const clock=()=>scenes.clock,v=visitor(m,{x:4,z:9,rate:20})
@@ -75,7 +76,15 @@ test('a picture that somebody takes leads somebody else to the same place and se
   for(let i=0;i<120;i++){w.step();await new Promise(setImmediate)}
   // It is not one of the crew's, and does not count as one.
   assert.deepEqual(there.scenes.snapshot().found,[]);assert.equal(there.scenes.place.look().match,null)
+  // At home the picture hangs on a line, and leads back to where it was taken.
+  scenes.place.turn('landed');await run(3);outside.home();assert.ok(outside.leads('own-0'));assert.ok(!outside.leads('own-1'));assert.ok(!outside.leads('own-x'))
+  assert.equal(await outside.into('own-1'),false);assert.ok(await outside.into('own-0'))
+  const back=outside.gait.state;assert.ok(Math.hypot(back.x-shot.position[0],back.z-shot.position[2])<.02);assert.ok(Math.abs(clock()-shot.clock)<1)
+  assert.equal(scenes.snapshot().match.id,'own-0');assert.equal(scenes.place.look().match,null);await run(6)
+  assert.equal(scenes.snapshot().match,null);assert.ok(!scenes.snapshot().found.includes('own-0'))
   // Whoever forgets their footprints does not send them either.
   outside.forget();assert.equal(outside.card(0).walk,'');assert.equal(outside.card(0).photo,card.photo)
+  // A full film takes no more. A new one does, and the old pictures are gone.
+  outside.fresh();assert.deepEqual(outside.shots(),[]);assert.equal(outside.leads('own-0'),false);assert.equal(outside.sheet(),null)
   assert.deepEqual(issues,[])
 })

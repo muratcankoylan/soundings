@@ -15,6 +15,8 @@
 - Jump, throw a stone, shake the seismometer and see it drawn, take twelve pictures of your own, run to the crater in the east. In Houston somebody asked for one jump at 111:24. Nobody passed it on. You could make it.
 - Back in the room the print shows your own walk as television sent it in 1969. Save it as a film. Your grey footprints follow you in.
 - In *The Photographs*, a print whose camera has a known place lets you walk on into it.
+- **Send a photograph that somebody can step into.** Take a picture out there, press **Escape** and choose it. The link holds twenty letters and no image. Whoever opens it finds your photograph on an easel in *Shadow*, still wet. It comes up while they walk toward it, and then they walk into it and stand where you stood, at the same second of the mission. The footprints that end at their feet are yours.
+- **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
 
 ### The five rooms
