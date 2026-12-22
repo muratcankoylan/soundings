@@ -926,7 +926,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     if(roll){
       roll.update(dt,observer,Math.atan2(-aim.x,-aim.z),camera,reduced)
-      air.gate(roll.gate)
+      air.gate(roll.gate);air.pane(roll.pane)
       // Walked past the last frame. The prints go home and the empty frame stays.
       if(roll.done){roll.leave();air.rest()}
     }

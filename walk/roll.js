@@ -277,6 +277,8 @@ export function emptyFrame({T,root,rows,side,atlas,frame,block,paper,load,inside
     },
     // Where the frame is along the room, so that the prints can draw aside for it.
     get gate(){return mode==='coming'&&!arrived?place.z:null},
+    // Where it hangs and half its width, so that no print gets in front of it.
+    get pane(){return arrived&&mode==='held'?[place.x,place.z,(OPENING/2+lip)*body.scale.x]:null},
     walk(forward,across){
       if(mode!=='held')return
       lens.move(forward,across)

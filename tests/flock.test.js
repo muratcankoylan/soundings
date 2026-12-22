@@ -273,3 +273,25 @@ test('a chosen print stays, its lookalikes come round it and the rest go home',(
   air.rest();run(air,14)
   assert.equal(air.idle,true)
 })
+
+test('no print hangs between the visitor and the frame, even close to a wall',()=>{
+  for(const [side,speed] of [[1.6,0],[-1.6,0],[1.6,1.2],[-1.6,1.2]]){
+    const air=room(),spot=[side,1.64,-12]
+    air.part(spot);run(air,1,{from:spot,each:t=>air.gate(-30+t*16)});air.gate(null)
+    const pane=()=>air.pane([spot[0],spot[2]-1.72,.6])
+    run(air,8,{from:spot,each:pane})
+    const look=()=>{
+      pane()
+      let n=0
+      for(let i=0;i<N;i++){
+        const [x,y,z]=air.at.subarray(i*3,i*3+3),on=spot[2]-z
+        // Half the frame at that depth, and half a print.
+        if(on>.05&&on<1.72&&y>.9&&y<2.5&&Math.abs(x-spot[0])<.62*on/1.72+.2)n++
+      }
+      return n
+    }
+    let most=0
+    run(air,6,{from:spot,each:()=>{spot[2]-=speed/60;most=Math.max(most,look())}})
+    assert.equal(most,0,side+' '+speed)
+  }
+})

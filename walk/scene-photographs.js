@@ -59,7 +59,7 @@ export function scene(kit){
   let atlas=null
   let clock=0,phase='idle',time=0
   let greeted=false,answer=null,offer=-1,tries=0,dwell=0,from=null,kept=null,back=false
-  let pending=0,cued=false,held=0,told=false,asking=false,side=1
+  let pending=0,cued=false,held=0,told=false,asking=false,side=1,shown=null
   const here=()=>!kit.annex.active&&wings.name()===WALL
   const to=next=>{phase=next;time=0}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.')
@@ -152,6 +152,11 @@ export function scene(kit){
     kept.done=true
     if(!wish.present('“'+kept.word+'”',[kept.row],['Your choice']))return
     asked.mark(kept.row)
+    shown=wish.current
+    wish.hand(true);friend.hold({radio:true})
+    to('returning')
+  }
+  function still(){
     friend.ask({id:'photographs.return',text:lines['photographs.return'].text,seconds:16,
       yes:()=>{to('leaving');return 'photographs.still'},no:()=>{to('leaving');return 'photographs.changed'},
       words:()=>false,silence:()=>{to('leaving');return null}})
@@ -317,7 +322,7 @@ export function scene(kit){
         if(friend.asking&&mine()&&friend.asking.id!=='photographs.walk'&&(now||phase==='fits'))friend.dismiss()
         answer=now;offer=-1;tries=0
         if(replaced){greeted=true;wish.hand(true);friend.hold({radio:true});friend.unsay('photographs.time','photographs.agree','photographs.yours');to('word')}
-        else if(phase!=='return'&&phase!=='leaving'){wish.hand(false);friend.hold(null);friend.come();to('idle')}
+        else if(!/^(?:return|leaving)/.test(phase)){wish.hand(false);friend.hold(null);friend.come();to('idle')}
       }
       const busy=wish.typing||kit.escort?.moving||kit.escort?.recording||kit.escort?.talking
       if(phase==='word'){
@@ -339,9 +344,13 @@ export function scene(kit){
         if(time>3.4){wish.dismiss();to('idle')}
       }else if(phase==='kept'){
         if(time>17||time>5&&flat(asked.at(kept.row),me)>2.9){wish.dismiss();friend.come();to('idle')}
-      }else if(phase==='return'||phase==='leaving'){
-        if(!asked.out)to('idle')
-        else if(phase==='leaving'&&time>3.2){wish.dismiss();to('idle')}
+      }else if(/^(?:return|leaving)/.test(phase)){
+        if(!asked.out||wish.current!==shown){
+          // It was sent away, or the guide has put something else up.
+          if(friend.asking?.id==='photographs.return')friend.dismiss()
+          shown=null;wish.hand(false);friend.hold(null);to('idle')
+        }else if(phase==='returning'){if(flat(asked.at(kept.row),me)<1.9||time>12)still()}
+        else if(phase==='leaving'&&time>3.2)wish.dismiss()
       }else if(phase==='idle'&&!asked.out&&!busy&&!friend.asking&&!friend.speaking){
         if(kept&&!kept.done&&friend.clock-kept.at>30&&(me.x>44||back&&me.seconds>2)&&me.still>.4)remember()
         else if(!greeted&&me.seconds>2.2&&!kit.sounding())greet()

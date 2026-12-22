@@ -121,3 +121,38 @@ test('the moving easel carries the quotation through playback and stays quiet af
   assert.equal(links.stats.count,1)
   assert.equal(links.stats.playing,null)
 })
+
+test('a line asked for by an exhibit plays although it was heard before, and says when it has ended',async t=>{
+  const context={save(){},restore(){},translate(){},fillRect(){},fillText(){}}
+  const old=globalThis.document
+  globalThis.document={createElement:()=>({getContext:()=>context})}
+  t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document})
+  const nodes=[],moves=[],captions=[],done=[]
+  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}}
+  const ctx={currentTime:0,state:'running',createGain:()=>({connect(){},disconnect(){},gain}),
+    createBufferSource(){const n={connect(){},disconnect(){},start(){},stop(){}};nodes.push(n);return n},async decodeAudioData(){return {duration:5.12}}}
+  const vault={manifest:'fixture',stats:{active:[]},lifting:false,point,root:new T.Group(),easel:new T.Group()}
+  const links=contacts(vault,{schema:1,platesSha:'fixture',voices:[crater]},
+    {record(){},describe:s=>captions.push(s),issue:assert.fail,read:async()=>{},memory:{has:()=>true}})
+  links.init(ctx,{source:()=>({move:p=>moves.push(p),active(){}})})
+  let stopped=0
+  links.interrupt=()=>stopped++;links.complete=id=>done.push(id)
+  const id='radio-2-13-370200-7001088',ended=links.cue(id,[20,1.6,3.6])
+  // Walking on past a print must not cancel it while it loads.
+  links.update({position:new T.Vector3(30,1,3.6)},true)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(links.stats.playing,id)
+  assert.deepEqual(moves,[[20,1.6,3.6]])
+  assert.equal(stopped,1,'the room radio makes way')
+  assert.match(captions[0],/one in the command module.*CMP.*102:57:19.*scan page 322/)
+  nodes[0].onended()
+  assert.equal(await ended,true)
+  assert.deepEqual(done,[id])
+  assert.equal(links.stats.playing,null)
+  // Interrupted, it reports that it was not heard to the end.
+  const again=links.cue(id,[20,1.6,3.6])
+  await new Promise(resolve=>setImmediate(resolve))
+  links.stop();nodes[1].onended()
+  assert.equal(await again,false)
+  assert.equal(await links.cue('radio-9-99-0-0',[0,0,0]),false)
+})
