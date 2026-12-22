@@ -408,7 +408,7 @@ async function main(){
   const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:interrupted,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
   const posted=outside.letter?import('./letter.js').then(async m=>{
-    const easel=m.createLetter({T,outside,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
+    const easel=m.createLetter({T,outside,photo:beyond.photo,title:beyond.title,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
     await picture.prime(easel.group,camera,scene).catch(()=>{})
     letter=easel;scene.add(easel.group);inward.offer(easel)
   }).catch(()=>interrupted('The photograph from the link could not be shown.')):null

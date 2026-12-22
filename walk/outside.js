@@ -12,7 +12,9 @@ const frame=id=>String(id).replace(/^record-photo-/,'')
 
 // What a link can bring along: the footprints of somebody who was here before,
 // the place where they put Eagle down, and a photograph that they took out there.
-const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/}
+// The plan of the place, a page of its own, sends one of the crew's photographs or a
+// view that somebody chose on it.
+const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\d$/,from:/^plan$/}
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){
@@ -31,7 +33,7 @@ export function wayOut(kit){
   // Whoever pays for every byte, draws without a graphics card or has little room
   // for pictures gets it only when they ask for it with their feet.
   const wait=navigator.connection?.saveData?4:own.drawn?2.6:own.coarse||own.memory<=4?7:0
-  const {walk:guest='',eagle:landed='',photo:card=''}=carried(location.hash)
+  const {walk:guest='',eagle:landed='',photo:card='',frame:chosen='',from=''}=carried(location.hash)
   let moon=null,state='cold',calm=0,failure='',words=true,kept=null
   // The pictures of an earlier visit, as moon/magazine.js left them in this browser.
   function earlier(){
@@ -46,7 +48,7 @@ export function wayOut(kit){
     state='loading'
     // A phone gives back the pictures of the far rooms first: see crossing.js.
     kit.wings.spare?.()
-    import('./moon/index.js').then(m=>m.openMoon({...kit,device:own,quality,tape,guest,landed,card})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
+    import('./moon/index.js').then(m=>m.openMoon({...kit,device:own,quality,tape,guest,landed,card,from})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
         state='failed';failure=String(error?.message||error)
         console.warn('Soundings: the photograph stays closed.',error)
@@ -58,7 +60,7 @@ export function wayOut(kit){
         const {x,z}=camera.position,near=kit.inside()&&Math.hypot(x-X,z-Z)
         calm=kit.calm()?calm+dt:0
         // Whoever comes with a photograph in their hands is not kept waiting.
-        if(card||near&&near<(wait||7)||!wait&&calm>4)load()
+        if(card||chosen||near&&near<(wait||7)||!wait&&calm>4)load()
       }
       moon?.step(dt)
       // Nobody talks over the photograph while it opens.
@@ -82,7 +84,11 @@ export function wayOut(kit){
     home(){moon?.home()},rest(){moon?.rest()},forget(){moon?.forget()},
     guest:!!guest,
     // A photograph came with the link: null, 'waiting', 'ready' or 'failed'.
-    get letter(){return card?{id:'for-you',state:moon?.letter?'ready':moon||state==='failed'?'failed':'waiting',...moon?.letter}:null},
+    // One that was chosen on the plan is a scan of the archive, and is there at once.
+    get letter(){
+      if(card)return {id:'for-you',from,state:moon?.letter?'ready':moon||state==='failed'?'failed':'waiting',...moon?.letter}
+      return chosen?{id:chosen,from,scan:true,state:'ready'}:null
+    },
     // The address of this museum with the visitor's own trail in it.
     link(){const walk=moon?.trail();return walk?address({walk,eagle:moon.landed()}):''},
     // The visitor's own pictures, and the address that leads into one of them. 'prints'

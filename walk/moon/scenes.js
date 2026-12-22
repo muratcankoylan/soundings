@@ -34,7 +34,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   const words=createWords({el,plain:()=>el('unmarked').checked})
   // A photograph that somebody took out here and sent as a link: see postcard.js. It
   // hangs where they stood, like one of the crew's.
-  const letter=unpack(kit.card,world.ground.height)
+  const letter=unpack(kit.card,world.ground.height),plan=kit.from==='plan'
   let sheet=null
   // The visitor's own pictures lead back to where they were taken. 'own-0' is the first.
   const shot=id=>magazine.shots[/^own-(\d+)$/.exec(id)?.[1]]
@@ -52,6 +52,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     onMatch(pose,first,entered){
       if(!entered)visit(pose.t)
       if(pose.own&&pose.id!==ID)return void words.say({title:'Your picture '+(+pose.id.slice(4)+1),source:print(pose.t)+' mission time',line:'You took it from here. Everything stands as it did.'},3,8)
+      if(pose.own&&plan)return void words.say({title:'The view you chose',source:print(pose.t)+' mission time · a reconstruction',line:'This is the place, at that second, as well as we can tell today.'},3,8)
       if(pose.own)return void words.say({title:'A photograph for you',source:print(pose.t)+' mission time · taken by a visitor, in this reconstruction',
         line:entered?'Somebody stood here and sent you this.'+(kit.guest?' The footprints that end at your feet are theirs.':''):'Your eye is where their camera was.'},3,9)
       const row=kit.title(pose.id)

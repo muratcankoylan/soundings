@@ -59,5 +59,7 @@ test('a link says only what it is asked for',()=>{
   const walk='AbC_-9123',eagle='-1234_567_123_45_31_1',photo='A'.repeat(20)
   assert.deepEqual(carried('#walk='+walk),{walk});assert.deepEqual(carried(`#walk=${walk}&eagle=${eagle}`),{walk,eagle})
   assert.deepEqual(carried(`#photo=${photo}&walk=${walk}&eagle=${eagle}`),{photo,walk,eagle});assert.deepEqual(carried('#photo='+photo),{photo})
-  for(const bad of ['','#','#example','#constructor=aaaaaaaaaa','#__proto__=aaaaaaaaaaaa','#photo=%3Cb%3E','#photo='+photo+'A','#walk=ab','#walk='+'a'.repeat(9001)])assert.deepEqual(carried(bad),{})
+  // The plan of the place sends a photograph of the crew's, or a view that somebody chose.
+  assert.deepEqual(carried('#frame=as11-40-5874&from=plan'),{frame:'as11-40-5874',from:'plan'});assert.deepEqual(carried(`#photo=${photo}&from=plan`),{photo,from:'plan'})
+  for(const bad of ['#frame=as11-44-6550','#frame=as11-40-5874x','#frame=5874','#from=elsewhere','','#','#example','#constructor=aaaaaaaaaa','#__proto__=aaaaaaaaaaaa','#photo=%3Cb%3E','#photo='+photo+'A','#walk=ab','#walk='+'a'.repeat(9001)])assert.deepEqual(carried(bad),{})
 })

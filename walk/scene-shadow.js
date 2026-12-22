@@ -80,6 +80,9 @@ export function scene(kit){
   // the lamp throws a larger, softer shadow. That is optics, not an effect.
   const beside=me=>({x:me.x+side*(agree?.62:.4),z:agree?me.z-.06:Math.max(me.z+.62,-1.35)})
 
+  // What it says about a link that somebody came with.
+  const sent=()=>kit.outside?.letter&&(kit.outside.letter.from==='plan'?'shadow.plan':'shadow.letter')
+
   return {rooms:['Shadow'],
     enter(again){
       if(opened){
@@ -104,7 +107,7 @@ export function scene(kit){
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
       if(phase==='waiting'){
-        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(kit.outside?.letter?'shadow.letter':'shadow.come',{hold:15})}
+        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(sent()??'shadow.come',{hold:15})}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
@@ -158,7 +161,7 @@ export function scene(kit){
       if(ahead==='papers')lines.push('shadow.second')
       return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>kit.outside?.letter&&!kit.outside.trips?friend.line('shadow.letter'):seen.size?way.hint():friend.line('shadow.come'),
+    hint:()=>sent()&&!kit.outside.trips?friend.line(sent()):seen.size?way.hint():friend.line('shadow.come'),
     snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){

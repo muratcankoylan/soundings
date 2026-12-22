@@ -3,6 +3,10 @@
 // sheet on this easel is blank until this computer has made it. Then it comes up
 // as in a dish of developer, the dark parts first. Walk on against it, and you
 // stand where it was taken.
+//
+// The plan of Tranquility Base, a page beside the museum, sends people here as well.
+// They have chosen a place, or one of the crew's photographs. That one is the scan
+// from the archive.
 import {merge} from './merge.js'
 import {LAMP} from './develop.js'
 import {print} from './moon/frame.js'
@@ -14,7 +18,7 @@ const SIDE=1,PICTURE=.93,HIGH=1.5
 // How close somebody comes to its front, to its back and round its sides.
 const FRONT=.62,BACK=.72,HALF=.8
 
-export function createLetter({T,outside,narrow=false,reduced=()=>false}){
+export function createLetter({T,outside,photo=null,title=null,narrow=false,reduced=()=>false}){
   const [X,Z,x,z]=PLACES[narrow?'narrow':'wide'],YAW=Math.atan2(x-X,z-Z)
   const group=new T.Group();group.name='A photograph for you'
   group.position.set(X,0,Z);group.rotation.y=YAW
@@ -33,12 +37,12 @@ export function createLetter({T,outside,narrow=false,reduced=()=>false}){
     bar([0,HIGH+SIDE/2+.03,leg(TOP)],[0,HIGH+SIDE/2+.03,.022],.007),box(.09,.036,.02,0,HIGH+SIDE/2+.014,.014),
     bar([0,TOP-.02,leg(TOP)],[0,2.2,.06],.008),bar([0,2.2,.06],[0,2.17,.27],.008),box(.66,.018,.06,0,2.172,.28)]),bronze)
   const board=new T.Mesh(box(SIDE+.03,SIDE+.03,.016,0,HIGH,-.012),dark),lamp=new T.Mesh(box(.6,.008,.022,0,2.158,.28),lit)
-  const uniforms={image:{value:null},come:{value:0}}
+  const uniforms={image:{value:null},come:{value:0},wide:{value:1}}
   const sheet=new T.Mesh(new T.PlaneGeometry(SIDE,SIDE).translate(0,HIGH,0),new T.ShaderMaterial({uniforms,toneMapped:false,
     vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D image;uniform float come;varying vec2 at;
+    fragmentShader:`uniform sampler2D image;uniform float come,wide;varying vec2 at;
       void main(){
-        vec2 p=(at-.5)*${(SIDE/PICTURE).toFixed(5)}+.5,e=min(p,1.-p);
+        vec2 p=(at-.5)*${(SIDE/PICTURE).toFixed(5)}/vec2(wide,1.)+.5,e=min(p,1.-p);
         const vec3 paper=vec3(.80,.77,.71);
         vec3 held=texture2D(image,clamp(p,0.,1.)).rgb;
         // What is dark comes first, and what is bright takes its time.
@@ -54,13 +58,18 @@ export function createLetter({T,outside,narrow=false,reduced=()=>false}){
   const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=4
   const label=new T.Mesh(new T.PlaneGeometry(1.06,.155).translate(0,HIGH-SIDE/2-.135,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
   group.add(frame,board,lamp,sheet,label);group.updateMatrixWorld(true)
-  let told='',map=null
-  function write(state,t){
-    if(told===state)return
-    told=state
-    const [first,second]=state==='ready'?['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']:
-      state==='failed'?['A PHOTOGRAPH FOR YOU','It could not be made on this computer. Reload the museum to try again.']:
-      ['SOMEBODY SENT YOU A PHOTOGRAPH','It came as twenty letters. This computer is making the picture.']
+  let told='',map=null,scan=null
+  const plan=outside.letter.from==='plan'
+  function said({id,scan,state,t}){
+    if(state==='failed')return [plan?'THE VIEW YOU CHOSE':'A PHOTOGRAPH FOR YOU','It could not be shown on this computer. Reload the museum to try again.']
+    if(scan)return ['THE PHOTOGRAPH YOU CHOSE',[id.toUpperCase(),title?.(id)?.label].filter(Boolean).join(' · ')]
+    if(state==='ready')return plan?['THE VIEW YOU CHOSE',print(t)+' mission time, in this museum’s reconstruction.']:['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']
+    return plan?['THE VIEW YOU CHOSE','This computer is making the picture.']:['SOMEBODY SENT YOU A PHOTOGRAPH','It came as twenty letters. This computer is making the picture.']
+  }
+  function write(letter){
+    if(told===letter.state)return
+    told=letter.state
+    const [first,second]=said(letter)
     const c=slip.getContext('2d');c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,150);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
     c.font='600 38px Menlo,Consolas,monospace';c.fillText(first,512,48,960)
     c.font='27px Menlo,Consolas,monospace';c.fillText(second,512,104,984);words.needsUpdate=true
@@ -81,8 +90,17 @@ export function createLetter({T,outside,narrow=false,reduced=()=>false}){
       ;[p.x,p.z]=from(u,v)
     },
     update(dt){
-      const letter=outside.letter
-      write(letter.state,letter.t)
+      const letter=scan==='failed'?{...outside.letter,state:'failed'}:outside.letter
+      write(letter)
+      if(letter.scan){
+        if(!scan){
+          scan='waiting';const {w,h}=title?.(letter.id)??{};if(w&&h)uniforms.wide.value=w/h
+          photo(letter.id).then(t=>{map=uniforms.image.value=t;scan='ready'},()=>{scan='failed'})
+        }
+        if(scan!=='ready')return
+        // It was developed long ago.
+        uniforms.come.value=reduced()?1:Math.min(1,uniforms.come.value+dt);return
+      }
       if(!letter.canvas)return
       if(!map){map=uniforms.image.value=new T.CanvasTexture(letter.canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8}
       uniforms.come.value=reduced()?1:Math.min(1,uniforms.come.value+dt/5)

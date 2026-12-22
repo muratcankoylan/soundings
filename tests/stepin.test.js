@@ -42,6 +42,15 @@ test('the slip is there only when the place is ready, and the place is asked for
   r.outside.ready=true;r.step.update(.05,0);assert.deepEqual(slips.map(o=>o.visible),[true,false])
   r.vault.lifting=false;r.step.update(.05,0);assert.deepEqual(slips.map(o=>o.visible),[false,false])
 })
+test('a slip fits into the view of a phone that is held upright',()=>{
+  const r=room();r.camera.fov=60
+  for(const aspect of [1.6,.5,.4])for(const away of [.4,.5,.9,1.4]){
+    r.camera.aspect=aspect;r.camera.updateProjectionMatrix();r.stand(-.514,away);r.step.update(.05,0)
+    const [slip]=r.easel.children.filter(o=>o.visible&&/^Way into/.test(o.name)),ends=[-.4,.4].map(x=>slip.localToWorld(new T.Vector3(x,0,0)).project(r.camera).x)
+    assert.ok(ends[0]>=-1.02&&ends[1]<=1.02,aspect+' '+away+' '+ends)
+    if(aspect===1.6&&away>=.9)assert.equal(slip.scale.x,1)
+  }
+})
 test('the console at the end of The Descent leads into the landing',async()=>{
   const r=room(),descent=new T.Group();descent.position.set(0,0,-7.7);descent.updateMatrixWorld(true)
   let state='cold';const log=[],outside={leads:()=>false,get ready(){return state==='ready'},call(){log.push('call')},board:async()=>{log.push('board');return true}}

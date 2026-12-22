@@ -12,7 +12,7 @@ const LAMP=[0,.905,-24.49],FAR=-24.054 // the console's front, and how far a vis
 
 export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{},issue=()=>{}}){
   const local=new T.Vector3(),ahead=new T.Vector3(),inverse=new T.Matrix4(),owned=[]
-  const plate=new T.PlaneGeometry(.8,.0625),line=new T.PlaneGeometry(.8,.007);line.translate(.4,0,0)
+  const WIDE=.8,plate=new T.PlaneGeometry(WIDE,.0625),line=new T.PlaneGeometry(.8,.007);line.translate(.4,0,0)
   function write(text){
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=80
     const c=canvas.getContext('2d')
@@ -53,6 +53,11 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     camera.getWorldDirection(ahead).transformDirection(inverse)
     return ahead.z<-.72
   }
+  // A phone held upright sees less than a slip's width from close by.
+  function fit(){
+    const view=2*Math.tan(camera.fov*Math.PI/360)*camera.aspect*.92/WIDE
+    for(const {slip} of signs)if(slip.visible)slip.scale.setScalar(Math.max(.2,Math.min(1,-view*slip.getWorldPosition(ahead).applyMatrix4(camera.matrixWorldInverse).z)))
+  }
   return {stats,
     // The easel with the photograph that somebody sent.
     offer(easel){letter=easel;own=sign(easel.group,prints,'Way into the photograph for you',0,easel.top,.02);signs.push(own)},
@@ -84,6 +89,7 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
         hook.slip.visible=!!id&&outside.leads(id)
         if(hook.slip.visible){hook.slip.position.x=cords.at(i);if(!lead){which=signs.indexOf(hook);lead=id}}
       }
+      fit()
       if(busy)return
       if(lead!==stats.lead){push=0;stats.lead=lead}
       if(!pressing)done=false
