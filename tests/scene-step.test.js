@@ -94,6 +94,17 @@ test('the walk leaves one light a second and lays down both printed lines',async
   assert.equal(v.floor.children.length,0);assert.deepEqual(v.claim,{})
 })
 
+test('whoever asks for the walk does not first have to sit out an older line',async()=>{
+  const v=visit()
+  v.stats.passes=1
+  await v.run(1)
+  assert.equal(v.said.at(-1),'step.crowd')
+  v.friend.walk.said.add('step.walk');v.me.yaw=0
+  await v.run(.1)
+  assert.equal(v.friend.dropped,'step.crowd')
+  assert.equal(v.act.snapshot().phase,'carry')
+})
+
 test('walking off in the middle puts everything back',async()=>{
   const v=visit()
   v.friend.walk.said.add('step.walk');v.me.yaw=0
