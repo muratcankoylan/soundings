@@ -4,11 +4,17 @@
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
-The museum has five connected rooms. You can explore on your own or ask the guide to take you somewhere, bring photographs into view and play a recording where you’re standing. **Press G to try the typed guide.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
+The museum has five connected rooms, and [someone who walks them with you](#someone-to-walk-with). You can also ask to be taken somewhere, bring photographs into view and play a recording where you’re standing. **Press G to ask.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
 
 [![Inside the photograph gallery, two banks of prints curve towards a photograph of Earth. Enter the museum.](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/museum/)
 
 The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,300 playable radio clips**. The recordings cover 260 selected minutes across 52 channels. Several channels can carry the same conversation.
+
+## Someone to walk with
+
+A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. It asks more than it explains.
+
+When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every sentence about the mission has a [source written next to it](docs/companion.md). It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
 
 ## Walk with the guide
 
