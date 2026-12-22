@@ -155,7 +155,7 @@ def run(page, url):
     ask('Release')
     wait("g.last==='released' && !s.paused")
     ask('What am I missing?')
-    assert 'visor' in answer.inner_text(), answer.inner_text()
+    assert 'taking the picture' in answer.inner_text(), answer.inner_text()
     page.locator('#guide-pin').wait_for(state='visible', timeout=5000)
     ask('Turn toward it')
     wait("r.state==='arrived' && g.scene.ahead==='portrait'")
