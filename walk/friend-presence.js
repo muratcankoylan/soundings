@@ -10,17 +10,16 @@ const hand=1.03,capacity=720,recent=30
 // Additive light has to reach black before the edge of its square, or a
 // disc with a rim floats in the room instead of a lamp.
 function glow(shape){
-  const n=128,cv=document.createElement('canvas');cv.width=cv.height=n
-  const c=cv.getContext('2d'),image=c.createImageData(n,n)
+  // Eight bits of linear light show as rings in a dark room. Half floats don't.
+  const n=128,half=T.DataUtils.toHalfFloat,data=new Uint16Array(n*n*4)
   for(let i=0;i<n*n;i++){
     const r=Math.hypot(i%n-63.5,(i/n|0)-63.5)/63.5
     const edge=Math.max(0,1-r),[red,green,blue]=shape(r,edge*edge*(3-2*edge))
-    // Eight bits show as rings in a dark room. A little noise hides the steps.
-    const grain=Math.random()
-    image.data.set([red*255+grain|0,green*255+grain|0,blue*255+grain|0,255],i*4)
+    data.set([half(red),half(green),half(blue),half(1)],i*4)
   }
-  c.putImageData(image,0,0)
-  return new T.CanvasTexture(cv)
+  const light=new T.DataTexture(data,n,n,T.RGBAFormat,T.HalfFloatType)
+  light.minFilter=light.magFilter=T.LinearFilter;light.needsUpdate=true
+  return light
 }
 
 // A plain sole with a heel for the visitor, transverse bars for the companion.

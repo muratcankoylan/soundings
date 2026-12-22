@@ -200,6 +200,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       }
     }
     // Arrive at the rails, facing the tapes and not the wall behind them.
+    const named=point
     if(dest==='descent'&&!operation&&!point&&!print)point='eastTapes0'
     if(print)sight.start(print,method)
     else sight.drop()
@@ -229,7 +230,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     const r=route.snapshot()
     if(r.state==='pointing')return report(seq,'pointing','Directions only. Follow the arrow to '+roomFor(dest)+'. You control the walk.')
     if(operation==='team'&&control(r))return report(seq,r.state,'On the way to see the flight crew and Houston.')
-    const exhibit=print??landmarks[point]
+    const exhibit=print??landmarks[named]
     const toward=exhibit?.room===roomFor(dest)?exhibit.name:
       ['play','hold','release'].includes(operation)&&room()===rooms.shadow?landmarks.screen.name:roomFor(dest)
     if(method&&control(r))return report(seq,r.state,connection(sight.anchor,method,print))
