@@ -38,7 +38,7 @@ const PITCH=.0446,HOLE=.0203,GLASS=.019,RECESS=.019,DEPTH=1.4142*GLASS
 const cubeCode=`
 uniform mat3 cubeTurn;uniform vec3 cubeSoil,cubeAcross,cubeOver,cubeLight,cubeEarth;uniform vec2 cubePlace;
 uniform vec4 cubeSelf; // the visitor's eye, and 1 while somebody stands there
-uniform float cubeFloor,cubeSize;uniform sampler2D cubeMap;
+uniform float cubeFloor,cubeSize,cubeBright;uniform sampler2D cubeMap;
 varying vec2 cubeAt; // metres: x climbs the slope, y goes south
 ${soilCode}${SUIT}
 float cubeRoll(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -51,7 +51,7 @@ vec3 cubeGlobe(vec3 way,float blur){
   vec3 m=textureLod(cubeMap,vec2(lon/6.2831853+.5,.5-lat/3.14159265),1.5).rgb;
   float high=dot(n,cubeLight),day=smoothstep(-.02,.30,high)*(.35+.65*max(high,0.));
   vec3 e=mix(mix(vec3(.013,.040,.105),vec3(.2,.165,.09),m.r),vec3(.86,.88,.90),max(m.g,m.b*.8))+vec3(.045,.085,.165)*(1.+2.6*pow(1.-n.z,2.5));
-  return e*day*.62*(1.-smoothstep(1.-blur,1.+blur,r));
+  return e*day*.62*cubeBright*(1.-smoothstep(1.-blur,1.+blur,r));
 }
 // Light that comes from the direction 'way' to a point: black sky or lit ground,
 // with every shadow that lies on it.
@@ -59,7 +59,7 @@ vec3 cubeWorld(vec3 from,vec3 way){
   if(way.y>-.01)return vec3(0.);
   vec3 g=from+way*((from.y-cubeFloor)/-way.y);
   float lit=moonEclipse(vec3(g.x,cubeFloor,g.z),vec3(0.,1.,0.),moonSun);
-  return cubeSoil*vec3(1.,.985,.955)*moonSoil(moonSun.y,-way.y+.1,acos(clamp(dot(moonSun,-way),-1.,1.)))*mix(.03,1.,lit);
+  return coatLamp*cubeSoil*vec3(1.,.985,.955)*moonSoil(moonSun.y,-way.y+.1,acos(clamp(dot(moonSun,-way),-1.,1.)))*mix(.03,1.,lit);
 }
 float cubeFront(float c){return .035+.965*pow(1.-c,5.);}
 `
@@ -123,7 +123,7 @@ const cubeShade=`
       // The ground gives these holes hardly any light. What shows them in 5952 is
       // the white suit of the man with the camera, on the wall across from him.
       vec3 far=vec3(-d.x,.0001,-d.z)/max(length(d.xz),.01);
-      glow+=body*(cubeSoil*.022+.75*mix(coatSuit(moonAt,far*cubeTurn),suit,on));
+      glow+=body*(coatLamp*cubeSoil*.022+.75*mix(coatSuit(moonAt,far*cubeTurn),suit,on));
       diffuseColor.rgb=mix(diffuseColor.rgb,body,hole);metalnessFactor*=1.-hole;roughnessFactor=mix(roughnessFactor,.7,hole);
       cubeGlow=mix(cubeGlow,glow,hole);
     }
@@ -310,8 +310,8 @@ export function create(kit){
   // --- The hundred cubes ---
   const s=sky.uniforms,uniforms={
     cubeTurn:{value:new T.Matrix3()},cubeSoil:{value:regolith.uniforms.soil.value},cubeEarth:{value:sky.earth},
-    cubeAcross:s.across,cubeOver:s.over,cubeLight:s.light,cubePlace:s.place,cubeSize:s.size,cubeMap:s.picture,
-    cubeSelf:{value:new T.Vector4()},cubeFloor:{value:floor},coatSelf:loan.self
+    cubeAcross:s.across,cubeOver:s.over,cubeLight:s.light,cubePlace:s.place,cubeSize:s.size,cubeBright:s.bright,cubeMap:s.picture,
+    cubeSelf:{value:new T.Vector4()},cubeFloor:{value:floor},coatSelf:loan.self,coatLamp:{value:sun.light}
   }
   const cube=new T.MeshStandardMaterial({roughness:.4,metalness:.5})
   cube.onBeforeCompile=shader=>{

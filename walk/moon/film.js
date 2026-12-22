@@ -18,12 +18,13 @@ export function createFilm({T,renderer,quality='high',shared=null}){
   // One pixel that is less than black, or no number at all, would blacken the
   // whole picture through the meter and the glow. So neither ever sees one.
   const sound='vec3 sound(vec3 c,float most){return mix(vec3(0.),min(c,vec3(most)),greaterThan(c,vec3(0.)));}'
+  // 'dim' holds the picture back when the light is very low or gone: see sky.js.
   const gain=`float gain(){
       float seen=texelFetch(meter,ivec2(0),0).r,near=clamp(seen,-5.4,-3.2);
-      return exposure*key*exp2(-.5*(near+seen));
+      return exposure*key*exp2(-.5*(near+seen))*dim;
     }`
-  const shrink=pass({image:{value:null},meter:{value:null},key:{value:.62},texel:{value:new T.Vector2()},least:{value:0},exposure:{value:1}},`
-    uniform sampler2D image,meter;uniform vec2 texel;uniform float least,exposure,key;varying vec2 at;
+  const shrink=pass({image:{value:null},meter:{value:null},key:{value:.62},texel:{value:new T.Vector2()},least:{value:0},exposure:{value:1},dim:{value:1}},`
+    uniform sampler2D image,meter;uniform vec2 texel;uniform float least,exposure,key,dim;varying vec2 at;
     ${gain}${sound}
     vec3 see(vec2 p){vec3 c=sound(texture2D(image,p).rgb,64.);if(least<=0.)return c;c*=gain();float l=max(c.r,max(c.g,c.b));return min(c*max(0.,l-least)/max(l,1e-4),vec3(24.));}
     void main(){
@@ -58,10 +59,10 @@ export function createFilm({T,renderer,quality='high',shared=null}){
   let turn=0
   const uniforms={
     image:{value:target.texture},meter:{value:light[0].texture},key:{value:.62},halo:{value:glow[0][1].texture},exposure:{value:1},glow:{value:.5},grain:{value:.02},seed:{value:0},
-    size:{value:new T.Vector2(1,1)},crosses:{value:0},veil:{value:0},fade:{value:0},fadeTo:{value:new T.Color(0,0,0)},tint:{value:new T.Color(1,1,1)}
+    dim:{value:1},dusk:{value:0},size:{value:new T.Vector2(1,1)},crosses:{value:0},veil:{value:0},fade:{value:0},fadeTo:{value:new T.Color(0,0,0)},tint:{value:new T.Color(1,1,1)}
   }
   const code=`
-    uniform sampler2D image,halo,meter;uniform float key,exposure,glow,grain,seed,crosses,veil,fade;uniform vec2 size;uniform vec3 fadeTo,tint;
+    uniform sampler2D image,halo,meter;uniform float key,exposure,dim,dusk,glow,grain,seed,crosses,veil,fade;uniform vec2 size;uniform vec3 fadeTo,tint;
     varying vec2 at;
     // The film the crew used, measured on the soft edge of the photographer's own
     // shadow: black where there is little light, and a shoulder that hardly burns out.
@@ -72,10 +73,16 @@ export function createFilm({T,renderer,quality='high',shared=null}){
     float rand(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     ${gain}
     vec3 develop(vec2 uv,vec2 pixel){
-      vec3 c=texture2D(image,uv).rgb*gain()+texture2D(halo,uv).rgb*glow;
+      vec4 seen=texture2D(image,uv);vec3 c=seen.rgb*gain()+texture2D(halo,uv).rgb*glow;
       c+=veil;
       // A lens of the time gives a little less light to the corners.
-      vec2 q=uv-.5;c*=1.-.32*dot(q,q)*1.4;
+      vec2 q=uv-.5;c*=1.-(.448+.25*dusk)*dot(q,q);
+      if(dusk>0.){
+        // By so little light the ground loses some of its colour and leans to blue, and lit
+        // and unlit part a little more. The Earth is bright enough to keep all of its own.
+        float night=dusk*clamp(seen.a,0.,1.),grey=dot(c,vec3(.3,.59,.11));
+        c=mix(c,grey*vec3(.80,1.,1.34),.55*night)*pow(max(grey,.001)*2.7,.35*night);
+      }
       c=slide(c*tint);
       float l=dot(c,vec3(.3,.59,.11));
       float n=(rand(pixel+seed*61.7)+rand(pixel*1.7+seed*17.3+9.)-1.);
@@ -115,6 +122,9 @@ export function createFilm({T,renderer,quality='high',shared=null}){
       width=w;height=h;target.setSize(w,h);uniforms.size.value.set(w,h)
       for(let i=0;i<steps;i++)for(const t of glow[i])t.setSize(Math.max(2,w>>i+2),Math.max(2,h>>i+2))
     },
+    // The last step on the screen has a program of its own. Without this it would be built
+    // when somebody first turns away from the way home, or just as night falls.
+    prime(){quad.material=finish;return renderer.compileAsync(stage,view)},
     // Draws the scene, spreads what is too bright, and leaves the finished
     // picture on 'to' (null is the screen).
     // 'box' is the part of the picture that is needed, in pixels from the lower
@@ -136,7 +146,7 @@ export function createFilm({T,renderer,quality='high',shared=null}){
       meter.uniforms.blend.value=settle||!turn?1:1-Math.exp(-seconds/.55);meter.uniforms.turn.value=turn=(turn+1)%4096||1
       draw(meter,light[1]);light.reverse()
       uniforms.meter.value=light[0].texture
-      for(const name of ['exposure','key','meter'])shrink.uniforms[name].value=uniforms[name].value
+      for(const name of ['exposure','key','meter','dim'])shrink.uniforms[name].value=uniforms[name].value
       for(let i=0;i<steps;i++){
         const from=i?glow[i-1][0]:target
         shrink.uniforms.image.value=from.texture;shrink.uniforms.texel.value.set(1/from.width,1/from.height).multiplyScalar(i?1:2)

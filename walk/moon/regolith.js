@@ -3,7 +3,8 @@
 // textures. Every ring moves in steps of its own grid, so distant ground never
 // shivers as you walk. Light is worked out per pixel: the Sun either clears the ground to
 // the east or it does not, at every scale from a hill to a grain.
-import {SPAN,CELLS,WIDE,WIDECELLS,FAR,FARCELLS} from './ground.js'
+import {horizon,SPAN,CELLS,WIDE,WIDECELLS,FAR,FARCELLS} from './ground.js'
+import {half} from './tiles.js'
 import {RADIUS} from './frame.js'
 import {shadowCode,WIDTH} from './sun.js'
 
@@ -282,7 +283,28 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     grid.instanceCount=count;place.needsUpdate=true
     place.clearUpdateRanges();place.addUpdateRange(0,count*4)
   }
-  return {mesh,material,uniforms,update,flight,
+  // The maps say how high the ground stands to the east of every point, because the
+  // Sun was there while the crew was. For an evening they are made again, in a mirror.
+  let west=false
+  function face(to){
+    if(to===west)return false
+    west=to
+    const each=(texture,heights,cell,wrap,write)=>{
+      const n=texture.image.width,line=new Float32Array(n*n),there=(j,i)=>j*n+(west?n-1-i:i)
+      for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)line[there(j,i)]=T.DataUtils.fromHalfFloat(heights[k*4])
+      const rise=horizon(line,n,cell,{wrap})
+      write(texture.image.data,half(rise),there,n,rise);texture.needsUpdate=true
+    }
+    for(const [t,cell] of [[near,SPAN/CELLS],[wide,WIDE/WIDECELLS],[far,FAR/FARCELLS]])each(t,t.image.data,cell,false,(data,rise,there,n)=>{
+      for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)data[k*4+1]=rise[there(j,i)]
+    })
+    for(const m of maps)each(m.shade,m.shape.image.data,m.span/m.shape.image.width,true,(data,rise,there,n,plain)=>{
+      const square=half(plain.map(v=>v*v))
+      for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){const h=there(j,i);data[k*2]=rise[h];data[k*2+1]=square[h]}
+    })
+    return true
+  }
+  return {mesh,material,uniforms,update,flight,face,
     fly(on){mesh.material=on?high??=recipe({...uniforms,...flight},{FLIGHT:1}):material;return mesh.material},
     // The windows close to the visitor are ready to be read.
     attach(){material.defines.FIELD=1;material.needsUpdate=true},

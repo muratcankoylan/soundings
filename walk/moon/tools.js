@@ -281,11 +281,12 @@ export function strip(T,a,b,side,wide,{step=.04,plain=false}={}){
 // too small for the shadow map: 1.2 is white that glows with .2, -.2 only glows.
 export const SUIT=`
 uniform vec4 coatSelf; // the visitor's chest, and 1 while the Sun reaches it
+uniform vec3 coatLamp; // all light here was written down for the Sun, and at night the lamp is the Earth
 vec3 coatSuit(vec3 p,vec3 n){
   if(coatSelf.w<=0.)return vec3(0.);
   vec3 d=coatSelf.xyz-p;float f=max(dot(d,d),.35);d=normalize(d);
   float k=max(.5-.5*dot(d,moonSun),0.);
-  return vec3(.170,.167,.161)*k*sqrt(k)/f*max(dot(n,d)*.8+.2,0.);
+  return coatLamp*vec3(.170,.167,.161)*k*sqrt(k)/f*max(dot(n,d)*.8+.2,0.);
 }`
 const NEAR=SUIT+`
 uniform float coatFloor,coatShine,coatGleam,coatBack;uniform vec2 coatDust,coatHalf,coatTall,coatEnds,coatOpen;uniform vec3 coatDeck,coatDrum,coatHaze;
@@ -367,7 +368,7 @@ vec3 coatUp=inverseTransformDirection(normal,viewMatrix),coatOwn=vec3(0.);
 #endif
 if(coatGleam>0.)coatOwn+=vec3(.0042,.0010,.0006); // tight film is never quite black
 if(coatHaze.g>0.&&dot(coatUp,moonSun)>0.)coatOwn+=coatHaze*dot(coatUp,moonSun)*moonEclipse(moonAt,coatUp,moonSun);
-totalEmissiveRadiance+=coatOwn;
+totalEmissiveRadiance+=coatOwn*coatLamp;
 float coatSpot=.6*coatStain(moonAt*31.)+.4*coatStain(moonAt*83.);
 diffuseColor.rgb*=.84+.26*coatSpot;
 // Dust lies low, in single grains when one is close enough to see them.
@@ -392,9 +393,9 @@ vec3 coatOut=inverseTransformDirection(geometryNormal,viewMatrix);
   bool on=part>.1;
   float lit=on?coatSun(vec3(moonAt.xz+run*min(wide*.5,.03+high*.6),coatDeck.y+.01).xzy,0.):coatSun(vec3(moonAt.xz+coatOut.xz*(.25+1.1*max(coatHigh,0.)),coatFloor+.03).xzy,.14);
   iblIrradiance*=max(1.-1.8*part,.1)*mix(.16+.5*smoothstep(0.,.16,coatHigh),1.,on?1.:lit); // from low down the lit ground is hard to see
-  iblIrradiance+=PI*.1*moonSun.y*coatShine*part*(on?mix(.05,1.,lit):1.);
-  iblIrradiance+=PI*(coatSuit(moonAt,coatOut)+coatBack*max(coatOut.y,0.));
-  if(coatLost>.002)iblIrradiance+=PI*coatLost*moonEclipse(moonAt+moonSun*.09+coatOut*.012,moonSun,moonSun);
+  iblIrradiance+=coatLamp*PI*.1*moonSun.y*coatShine*part*(on?mix(.05,1.,lit):1.);
+  iblIrradiance+=PI*(coatSuit(moonAt,coatOut)+coatLamp*coatBack*max(coatOut.y,0.));
+  if(coatLost>.002)iblIrradiance+=coatLamp*PI*coatLost*moonEclipse(moonAt+moonSun*.09+coatOut*.012,moonSun,moonSun);
   // Light that an upright mirror turns by the angle 2a spreads out as it goes.
   vec2 o=moonAt.xz-coatDrum.xy;float l=length(o)-coatDrum.z;
   if(coatDrum.z>0.&&l>.004){
@@ -402,16 +403,17 @@ vec3 coatOut=inverseTransformDirection(geometryNormal,viewMatrix);
     float drop=moonSun.y/length(moonSun.xz),a=acos(clamp(dot(o,normalize(moonSun.xz)),-1.,1.))/(1.+l/(l+coatDrum.z)),c=max(cos(a),0.),y=moonAt.y+l*drop;
     float fan=smoothstep(coatTall.x-.02,coatTall.x+.02,y)*(1.-smoothstep(coatTall.y-.02,coatTall.y+.02,y))*c*coatDrum.z/(2.*l+coatDrum.z*c);
     float streak=coatStain(vec3(atan(o.y,o.x)*7.,1.5,3.5));
-    iblIrradiance+=PI*vec3(.76,.30,.185)*fan*max(dot(coatOut,normalize(vec3(-o.x,drop,-o.y))),0.)*(.06+1.1*streak*streak);
+    iblIrradiance+=coatLamp*PI*vec3(.76,.30,.185)*fan*max(dot(coatOut,normalize(vec3(-o.x,drop,-o.y))),0.)*(.06+1.1*streak*streak);
   }
 }`
 const SHOW=`
-radiance=coatMirror(moonAt,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),radiance);
-if(coatGleam>0.)radiance+=coatGleam*coatLine(coatOut,inverseTransformDirection(geometryViewDir,viewMatrix));`
-export function coat({T,patch},{floor=0,dust=.6,top=.2,deck=null,half=[0,0],shine=1,drum=null,wings=null,ends=[0,0],open=null,bars=[],gleam=0,haze=[0,0,0],back=0,mirror=false},options){
+vec3 coatLit=max(coatLamp,vec3(.001));
+radiance=coatLit*coatMirror(moonAt,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),radiance/coatLit);
+if(coatGleam>0.)radiance+=coatLamp*coatGleam*coatLine(coatOut,inverseTransformDirection(geometryViewDir,viewMatrix));`
+export function coat({T,patch,sun},{floor=0,dust=.6,top=.2,deck=null,half=[0,0],shine=1,drum=null,wings=null,ends=[0,0],open=null,bars=[],gleam=0,haze=[0,0,0],back=0,mirror=false},options){
   const material=new T.MeshStandardMaterial(options),shows=mirror||options.metalness>.5,two=[0,1]
   const uniforms={
-    coatFloor:{value:floor},coatShine:{value:shine},coatDust:{value:new T.Vector2(dust,top)},coatDeck:{value:new T.Vector3(...(deck??[0,-99,0]))},coatHalf:{value:new T.Vector2(...half)},
+    coatLamp:{value:sun.light},coatFloor:{value:floor},coatShine:{value:shine},coatDust:{value:new T.Vector2(dust,top)},coatDeck:{value:new T.Vector3(...(deck??[0,-99,0]))},coatHalf:{value:new T.Vector2(...half)},
     coatDrum:{value:new T.Vector3(...(drum?.slice(0,3)??[0,0,0]))},coatTall:{value:new T.Vector2(...(drum?.slice(3)??[0,0]))},coatSelf:lent?.self??{value:new T.Vector4()},
     coatWing:{value:two.map(i=>new T.Vector4(...(wings?.[i]??[0,0,0,1])))},coatEnds:{value:new T.Vector2(...ends)},coatOpen:open??{value:new T.Vector2()},coatGleam:{value:gleam},coatBack:{value:back},coatHaze:{value:new T.Vector3(...haze)},
     coatFrom:{value:two.map(i=>new T.Vector4(...(bars[i]??[0,0,0]).slice(0,3),bars[i]?.[6]??0))},coatTo:{value:two.map(i=>new T.Vector3(...(bars[i]??[0,0,0,0,1,0]).slice(3,6)))}

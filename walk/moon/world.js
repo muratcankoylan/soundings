@@ -34,7 +34,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   const regolith=createRegolith({T,maps:site.maps,sun,quality})
   const matter=createMatter({T,renderer,sun,soil:regolith.uniforms.soil.value,quality})
   regolith.uniforms.earth.value=sky.earth
-  scene.add(regolith.mesh,sky.mesh,matter.lamp,matter.lamp.target,standing,moving,bare)
+  scene.add(regolith.mesh,sky.mesh,sky.stars,matter.lamp,matter.lamp.target,standing,moving,bare)
   await next()
   const prints=createPrints({T,renderer,regolith,quality})
   // What West crater threw out still lies around it: the field of boulders over
@@ -71,6 +71,9 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       const before=clock
       clock=typeof t==='string'?parse(t):t
       sky.set(clock)
+      regolith.uniforms.sunLight.value.setRGB(1,.985,.955).multiply(sun.light)
+      // From noon on the light comes from the west. High up it needs none of these maps.
+      if(sun.tangent<1.2&&regolith.face(sun.direction.x<0))rocks?.touch()
       for(const p of parts)p.time?.(clock,before)
       prints.time(clock)
       // The Sun moves half a degree in an hour. Its shadows are drawn again after
@@ -109,6 +112,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       if(high)rocks?.update(x,z,y)
       else{prints.update(x,z);field?.update(x,z);rocks?.update(x,z)}
       regolith.update(camera)
+      other.uniforms.dusk.value=sky.dusk;other.uniforms.dim.value=sky.dim
       other.shoot(scene,camera,to,{settle,seconds,box,hole})
     },
     // Builds every shader for the target it will be used with, then draws once
@@ -117,9 +121,9 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       // The mirrored surroundings belong to the shaders, so they are made first.
       matter.follow();matter.surround()
       renderer.setRenderTarget(film.target)
-      const ready=renderer.compileAsync(scene,camera)
-      renderer.setRenderTarget(null)
-      await ready;await next()
+      const ready=[renderer.compileAsync(scene,camera)]
+      renderer.setRenderTarget(null);ready.push(film.prime())
+      await Promise.all(ready);await next()
       world.render(camera,to,{settle:true})
     },
     dispose(){for(const p of parts)p.dispose?.();suit.dispose();prints.dispose();field?.dispose();rocks?.dispose();regolith.dispose();matter.dispose();sky.dispose();film.dispose();sun.dispose()}

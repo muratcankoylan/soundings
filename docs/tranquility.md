@@ -10,7 +10,7 @@ the other rooms came from.
 ## What a visitor does there
 
 1. Walks. One sixth of the weight, all of the mass. Prints stay.
-2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars.
+2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars by day.
 3. Listens. No sound outside, breath and radio inside.
 4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
    among all the prints of a panorama. Darkens the ground that no photograph knows.
@@ -38,7 +38,7 @@ These rules come before looks.
 | What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper | One look tells what is a copy of the Moon and what is a sign |
 | The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Seventy of the walk's 151 minutes are kept. The rest is not filled in |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |
-| No haze, no blue shade, no stars | There was none to see |
+| No haze, no blue shade, no stars by day | There was none to see |
 
 ## Frame and units
 
@@ -64,6 +64,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `tiles.js` | Two tiles of soil | no |
 | `make.js`, `worker.js` | The sums that take a second | no |
 | `ephemeris.js`, `earth.js`, `sky.js` | Where the Sun and the Earth stood, and their look | sky |
+| `today.js` | The same for any second until the year 2100, the calendar with its leap seconds, and when the Sun rises and sets there | no |
+| `stars.js` | 962 stars and five planets, drawn only when the Sun is down | drawing them |
 | `sun.js` | Soft shadows of what stands and what moves | yes |
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
 | `stones.js`, `rocks.js` | Loose stones, their places and their looks | rocks |
@@ -288,6 +290,31 @@ cabin's paint and panel and the look of the dust are reconstructed.
 - Wear has a cause. Dust lies low and where boots kicked it.
 - Textures are painted in code, on a canvas or in an array, and stay small. A
   brand, a face or a text that nobody can read has no place on them.
+
+## The sky of today
+
+The mission clock can be turned to this very minute. The place then has its own days and
+nights, about two weeks each.
+
+- Calculated: for every second from the landing until the year 2100 the Sun and the Earth
+  stand within a twentieth of a degree of a full calculation, and the Earth shows the side
+  that it shows then. The stars and five planets stand where they are.
+  `tests/moon-today.test.js` holds the true values.
+- The Sun rises when its upper edge reaches a level horizon. That is right to two or three
+  minutes. The hills round the place are not level, and one degree of hill is two hours.
+- At night the Earth is the lamp. A full Earth gives about 13 lux, as much as 58 full Moons
+  give us ([NASA, 1968](https://ntrs.nasa.gov/api/citations/19680001705/downloads/19680001705.pdf)),
+  and a ten-thousandth of sunlight. Its light is about a fifth more blue than sunlight
+  ([Thejll and others, 2014](https://arxiv.org/abs/1401.1994)).
+- Chosen: how bright that looks. Eyes get used to little light. So under a full Earth the
+  picture is made with three tenths of the strength of sunlight, and under a smaller one with
+  less. Then it is held back until it looks like a night.
+- After sunset the outer corona of the Sun stands over the horizon as a cone of light. In
+  January 1968 [Surveyor 7](https://pubs.usgs.gov/publication/70227018) photographed it, and
+  also the ground by the light of the Earth. The shape of the cone is simplified.
+- When the Earth covers the Sun, the ground gets only the light that the Earth's air bends
+  round its edge. No two eclipses are alike in that, so its colour and strength are a guess.
+- Not calculated: the clouds on the Earth are painted, and no hilltop is lit before sunrise.
 
 ## Budgets
 

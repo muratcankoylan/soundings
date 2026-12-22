@@ -422,7 +422,7 @@ export function strips(kit,lines){
           way.subVectors(points[Math.min(i+1,points.length-1)],points[Math.max(i-1,0)]);p.copy(point)
           if(where){p.applyMatrix4(where);way.transformDirection(where)}
           side.crossVectors(way,l);if(side.lengthSq()<1e-6*way.lengthSq())side.set(-l.z,0,l.x);side.normalize()
-          const blur=Math.max(drop(p,l)*WIDTH/2,.0006),a=off?0:Math.min(1,r/blur)*(dim?dim[i]:1),wide=r+blur,first=o*3
+          const blur=Math.max(drop(p,l)*(sun.uniforms.moonSunHalf?.value??WIDTH/2),.0006),a=off?0:Math.min(1,r/blur)*(dim?dim[i]:1),wide=r+blur,first=o*3
           for(let j=0;j<4;j++,o++){
             q.copy(p).addScaledVector(side,(j<2?-1:1)*(j%3?Math.abs(r-blur):wide))
             const k=drop(q,l);place[o*3]=q.x-l.x*k;place[o*3+2]=q.z-l.z*k;place[o*3+1]=ground.height(place[o*3],place[o*3+2]);dark[o*3]=j%3?a:0

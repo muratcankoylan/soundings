@@ -224,7 +224,7 @@ function visor({T,sun,quality='high'}){
       way.copy(sun.direction).applyQuaternion(turned.copy(camera.quaternion).invert())
       uniforms.shape.value.set(m[5]/m[0],1)
       // Gone when the Sun is more than about forty-five degrees from the middle.
-      if(way.z<-.5)uniforms.glare.value.set(way.x*m[0]/-way.z,way.y*m[5]/-way.z,smooth(.66,.90,-way.z))
+      if(way.z<-.5)uniforms.glare.value.set(way.x*m[0]/-way.z,way.y*m[5]/-way.z,smooth(.66,.90,-way.z)*sun.light.g)
       else uniforms.glare.value.z=0
       mesh.visible=uniforms.strength.value>0
     },

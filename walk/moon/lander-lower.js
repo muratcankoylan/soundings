@@ -1225,14 +1225,14 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       if(u.coverMore&&film.deep!==undefined)u.coverMore={value:u.coverMore.value.clone().setY(film.deep)}
       if(u.coverSoil&&film.clean)u.coverSoil={value:new T.Vector4()}
       if(u.coverFold&&film.bend!==undefined)u.coverFold={value:u.coverFold.value.clone().setY(film.bend)}
-      u.filmGlow={value:new T.Vector2(film.glow??0,film.dusk??0)}
+      u.filmGlow={value:new T.Vector2(film.glow??0,film.dusk??0)};u.filmLamp={value:sun.light}
       // At the edge of a very thin fold the tone is read beside it, far below 0 or
       // above 1. That made single glaring points, so it is held.
-      shader.fragmentShader=shader.fragmentShader.replace('void main() {','uniform vec2 filmGlow;\nvoid main() {').replace('#include <color_fragment>','#ifdef USE_COLOR\ndiffuseColor.rgb*=clamp(vColor.rgb,0.,1.);\n#endif').replace('#include <opaque_fragment>',`
+      shader.fragmentShader=shader.fragmentShader.replace('void main() {','uniform vec2 filmGlow;uniform vec3 filmLamp;\nvoid main() {').replace('#include <color_fragment>','#ifdef USE_COLOR\ndiffuseColor.rgb*=clamp(vColor.rgb,0.,1.);\n#endif').replace('#include <opaque_fragment>',`
         vec2 toLeg=vec2(${Math.sin(257*Math.PI/180).toFixed(4)},${(-Math.cos(257*Math.PI/180)).toFixed(4)});
         vec3 fold=inverseTransformDirection(normal,viewMatrix),lie=inverseTransformDirection(normalize(vNormal),viewMatrix);
         float deep=clamp(dot(fold,normalize(vec3(-moonSun.x,.45,-moonSun.z))),0.,1.)*smoothstep(-.1,.6,lie.y)*(1.-smoothstep(2.4,3.2,dot(moonAt.xz,toLeg)));
-        outgoingLight+=vec3(.092,.029,.0105)*deep*deep*filmGlow.x+reflectedLight.indirectDiffuse*(vec3(1.,.7,.85)*filmGlow.y*(.5+1.3*clamp(.35-.9*fold.y,0.,1.))-.8);
+        outgoingLight+=filmLamp*vec3(.092,.029,.0105)*deep*deep*filmGlow.x+reflectedLight.indirectDiffuse*(vec3(1.,.7,.85)*filmGlow.y*(.5+1.3*clamp(.35-.9*fold.y,0.,1.))-.8);
         #include <opaque_fragment>`)
     }
     return m

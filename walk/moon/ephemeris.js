@@ -1,7 +1,10 @@
 // Where the Sun and the Earth stood over the landing site, from a little before
 // the landing until after the departure. The curves were fitted to a full
 // calculation with the Moon's own wobble included, and agree with a second,
-// independent one to five thousandths of a degree.
+// independent one to five thousandths of a degree. The rest of the time comes from
+// today.js, which is off by a fiftieth of a degree where the two meet.
+import {sky as later} from './today.js'
+
 export const FIRST=102.5*3600,LAST=124.5*3600
 // Each quantity is a short polynomial over that time, running from -1 to 1.
 const curves={
@@ -16,10 +19,11 @@ const wrap=d=>((d+180)%360+360)%360-180
 // Bearings are clockwise from north, all angles in degrees. 'limb' and 'north'
 // turn clockwise from straight up on the Earth's disc, as the visitor sees it.
 export function sky(seconds){
-  const s=Math.min(LAST,Math.max(FIRST,seconds)),t=(2*s-FIRST-LAST)/(LAST-FIRST),v={}
+  if(seconds<FIRST||seconds>LAST)return later(seconds)
+  const t=(2*seconds-FIRST-LAST)/(LAST-FIRST),v={}
   for(const k in curves)v[k]=curves[k].reduceRight((sum,c)=>sum*t+c,0)
   return {
-    time:s,
+    time:seconds,
     sun:{azimuth:v.sunAzimuth,elevation:v.sunElevation,width:v.sunWidth},
     earth:{
       azimuth:v.azimuth,elevation:v.elevation,width:v.width,km:v.km,

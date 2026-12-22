@@ -3,7 +3,7 @@
 // follow the eye. The fine one holds everything. The wide one leaves out the
 // small relief of the soil, which regolith.js adds more sharply than it could. The graphics card then finds what
 // lies in shadow: a point is dark when the height of the shadow over it, carried
-// west from each obstacle and sinking with the Sun's angle, is above the ground.
+// away from the Sun from each obstacle and sinking with its angle, is above the ground.
 // Doubling the distance at every pass makes that exact in eight.
 import {SPAN,CELLS} from './ground.js'
 
@@ -106,31 +106,31 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     uniform sampler2D image;uniform vec2 shift;uniform float fall,far,part;varying vec2 at;
     void main(){
       vec2 here=texture2D(image,at*part).rg,q=at+shift;
-      if(q.x<1.&&q.y>0.&&q.y<1.){
+      if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
         vec2 there=texture2D(image,q*part).rg;there.x-=fall;there.y+=far;
         if(there.x>here.x)here=there;
       }
       gl_FragColor=vec4(here,0.,1.);
     }`)
-  const code=`uniform sampler2D height,shadow;uniform float texel,size,part,tangent;varying vec2 at;
+  const code=`uniform sampler2D height,shadow;uniform float texel,size,part,tangent,wide;varying vec2 at;
     float up(vec2 o){return texture2D(height,at+o/size).r;}
     // How much of the Sun's disc is hidden, and how steeply the obstacle stands.
     vec2 dark(){
       float hidden=0.,rise=0.;
       for(int i=-1;i<2;i++){
         vec2 q=at+vec2(0.,float(i)*.75/size),s=texture2D(shadow,q*part).rg;float over=s.x-texture2D(height,q).r;
-        hidden+=(i==0?.5:.25)*smoothstep(0.,s.y*.0097+.0009,over-.0003);
+        hidden+=(i==0?.5:.25)*smoothstep(0.,s.y*wide+.0009,over-.0003);
         rise=max(rise,s.y>0.?tangent+over/s.y:0.);
       }
       return vec2(hidden,rise);
     }`
-  const finish=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0}},`${code}
+  const finish=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0},wide:{value:0}},`${code}
     void main(){
       vec4 h=texture2D(height,at);
       vec2 slope=vec2(up(vec2(1.,0.))-up(vec2(-1.,0.)),up(vec2(0.,1.))-up(vec2(0.,-1.)))/(2.*texel);
       gl_FragColor=vec4(slope,1.-dark().x,h.b);
     }`)
-  const rest=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0}},`${code}
+  const rest=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0},wide:{value:0}},`${code}
     void main(){
       vec4 h=texture2D(height,at);
       gl_FragColor=vec4(min(dark().y*.5,1.),h.g,0.,1.);
@@ -160,20 +160,27 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     frame.middle.value.set(w.x,w.z);frame.span.value=w.span;frame.datum.value=w.datum;frame.texel.value=texel;frame.whole.value=w.fine?1:0
     full(soil,w.height,rect)
     const half=w.span/2+.4
+    // The drawn stones are cut smaller than the patch that stays dark under them. With a
+    // low Sun its rim looks like their foot, with a high light like a black ring.
+    const high=Math.min(1,Math.max(0,sun.direction.y*2-.8)),fit=1-.27*high*high*(3-2*high)
     const list=stones.within(w.x,w.z,()=>half*1.42,texel*1.2).filter(s=>Math.abs(s.x-w.x)<half&&Math.abs(s.z-w.z)<half)
     instances(lumps,w.height,list,(s,o)=>{
       place.array[o]=s.x;place.array[o+1]=s.z;place.array[o+2]=ground.height(s.x,s.z)-w.datum-s.d*s.tall*s.sunk;place.array[o+3]=s.yaw
-      look.array[o]=s.d;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=s.tone
+      look.array[o]=s.d*fit;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=s.tone
     },rect)
     instances(soles,w.height,prints.within(w.x,w.z,half),(p,o)=>{
       place.array[o]=p.x;place.array[o+1]=p.z;place.array[o+2]=0;place.array[o+3]=p.yaw
       look.array[o]=p.deep??.5;look.array[o+1]=p.side??1;look.array[o+2]=Math.abs(Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1;look.array[o+3]=p.wide??0
     },rect)
-    // The lower edge of the Sun decides where a shadow begins.
-    const tangent=Math.tan(Math.asin(sun.direction.y)-.0046)
+    // The lower edge of the light decides where a shadow begins, and its width how soft
+    // it ends. The Sun is half a degree wide, the Earth two.
+    const rim=sun.uniforms.moonSunHalf.value,tangent=Math.tan(Math.asin(sun.direction.y)-rim),wide=2*rim/Math.max(.01,1-sun.direction.y**2)
     low.set(sun.direction.x,sun.direction.z).normalize()
-    // Every obstacle that can reach the patch lies within the last pass to its east.
-    const passes=w.fine?8:7,area=rect&&[rect[0],Math.max(0,rect[1]-4),Math.min(w.size-rect[0],rect[2]+2**passes),Math.min(w.size-Math.max(0,rect[1]-4),rect[3]+8)]
+    // Every obstacle that can reach the patch lies within the last pass toward the light:
+    // to its east while the crew was here, to its west in the evening and at night.
+    const passes=w.fine?8:7,reaches=(i,v,more)=>{const from=Math.max(0,Math.floor(rect[i]+Math.min(0,v)-more));return [from,Math.min(w.size,Math.ceil(rect[i]+rect[i+2]+Math.max(0,v)+more))-from]}
+    let area=null
+    if(rect){const [x,across]=reaches(0,low.x*2**passes,0),[y,down]=reaches(1,low.y*2**passes,4);area=[x,y,across,down]}
     const span=to=>{to.viewport.set(0,0,w.size,w.size)}
     reach.forEach(span)
     start.uniforms.image.value=w.height.texture
@@ -187,7 +194,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     }
     for(const [material,to] of [[finish,w.light],[rest,w.more]]){
       const v=material.uniforms
-      v.height.value=w.height.texture;v.shadow.value=reach[a].texture;v.size.value=w.size;v.part.value=part;v.tangent.value=tangent
+      v.height.value=w.height.texture;v.shadow.value=reach[a].texture;v.size.value=w.size;v.part.value=part;v.tangent.value=tangent;v.wide.value=wide
       full(material,to,rect)
     }
     renderer.setRenderTarget(target);renderer.autoClear=auto
@@ -220,8 +227,9 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
         // While the Sun is being moved the wide window takes turns.
         if(lost||w.old&&(w.fine||++turn%2===0)){compose(w);w.old=false}
         else for(const p of redo){
-          const t=w.span/w.size,px=(p.x-w.x+w.span/2)/t,pz=(p.z-w.z+w.span/2)/t,r=.32/t,west=1.1/t
-          const a=Math.floor(Math.max(0,px-west)),b=Math.floor(Math.max(0,pz-r-4)),c=Math.ceil(Math.min(w.size,px+r)),d=Math.ceil(Math.min(w.size,pz+r+4))
+          const t=w.span/w.size,px=(p.x-w.x+w.span/2)/t,pz=(p.z-w.z+w.span/2)/t,r=.32/t,x=-low.x*.8/t,z=-low.y*.8/t
+          // The new shadow lies on the side away from the light.
+          const a=Math.floor(Math.max(0,px-r+Math.min(0,x))),b=Math.floor(Math.max(0,pz-r-4+Math.min(0,z))),c=Math.ceil(Math.min(w.size,px+r+Math.max(0,x))),d=Math.ceil(Math.min(w.size,pz+r+4+Math.max(0,z)))
           if(c>a&&d>b)compose(w,[a,b,c-a,d-b])
         }
       })

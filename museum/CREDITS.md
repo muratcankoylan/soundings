@@ -38,6 +38,7 @@ Nobody has filmed or scanned this place on the ground, so it is put together fro
 | Craters, boulders and skyline near Eagle | Measured for Soundings in the same photographs. NASA's [traverse map of 1969](https://astrogeology.usgs.gov/search/map/apollo_11_traverse_map) and the [published distances](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11Photogrammetry.html) served to check them. |
 | West crater and the land beyond | Published sizes and distances. |
 | The site today | [NASA's recommendations for the historic sites](https://www.nasa.gov/wp-content/uploads/2017/10/617743main_nasa-usg_lunar_historic_sites_reva-508.pdf), 2011, and the pictures of the [Lunar Reconnaissance Orbiter Camera](https://www.lroc.asu.edu/images/1097). |
+| Sun and Earth on any day | Worked out after Jean Meeus, Astronomical Algorithms, and checked against [Astropy](https://www.astropy.org) and the ephemeris DE421 of NASA's Jet Propulsion Laboratory. |
 | Stars | The [Extended Hipparcos Compilation](https://arxiv.org/abs/1108.4971) by Erik Anderson and Charles Francis, 2012, by way of [d3-celestial](https://www.npmjs.com/package/d3-celestial) by Olaf Frohn, under a BSD licence. |
 
 The voices are the archive's own tapes. Breath, boots and the engine are made by the browser, because no recorder was there to catch them.

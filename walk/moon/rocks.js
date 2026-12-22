@@ -34,8 +34,10 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         float lit=sunny>0.&&sunlit>0.?sunlit*moonEclipse(world,n,moonSun):0.;
         // Bare rock is a little brighter than the dust, and dust lies on top of it.
         vec3 stuff=soil*tone*mix(1.42,1.02,smoothstep(.45,.9,n.y));
-        float bounce=.0024+.011*max(0.,-dot(n.xz,normalize(moonSun.xz)))+.006*max(0.,-n.y);
-        gl_FragColor=witness(stuff*(sunLight*moonSoil(sunny,max(dot(n,toEye),.05),g)*lit+sunLight*bounce*2.6*smoothstep(-.6,.1,foot)),world);
+        float bounce=(.0024+.011*max(0.,-dot(n.xz,normalize(moonSun.xz)))+.006*max(0.,-n.y))*smoothstep(-.6,.1,foot);
+        // Under a high light the ground is bright all round a stone and close up to it.
+        bounce=mix(bounce,.0085+.0095*max(0.,-n.y),smoothstep(.4,.9,moonSun.y));
+        gl_FragColor=witness(stuff*(sunLight*moonSoil(sunny,max(dot(n,toEye),.05),g)*lit+sunLight*bounce*2.6),world);
       }`
   })
   const levels=[{detail:2,from:.15,shapes:4,most:Math.round(900*scale)},{detail:1,from:0,shapes:4,most:Math.round(2400*scale)}]

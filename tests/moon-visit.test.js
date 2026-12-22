@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {moon} from './robot-moon.mjs'
 import {visitor} from './robot-body.mjs'
 import {apply} from '../walk/moon/gate.js'
+import {clockOf} from '../walk/moon/today.js'
 
 globalThis.Image??=class{decode(){return Promise.resolve()}}
 const issues=[],make=link=>moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link})
@@ -40,7 +41,7 @@ test('a look through a photograph turns the clock to its second, and stepping ba
   const flag=clock();scenes.key('KeyE');await run(3);assert.ok(Math.abs(clock()-flag)<6)
 })
 test('the clock goes on to this very minute through the dark, and back again',async()=>{
-  const {world}=outside,{film}=world,skies=new Set(),digits=new Set(),hour=document.getElementById('hour'),now=()=>(Date.now()-Date.UTC(1969,6,16,13,32))/1000
+  const {world}=outside,{film}=world,skies=new Set(),digits=new Set(),hour=document.getElementById('hour'),now=()=>clockOf(Date.now())
   const cross=async id=>{
     skies.clear();digits.clear();let dark=0;assert.ok(scenes.place.turn(id))
     await run(6,()=>{const s=Math.round(world.clock/3600);if(!skies.has(s)&&skies.size)dark=film.uniforms.fade.value;skies.add(s);digits.add(hour.textContent);return scenes.snapshot().goal===null})
