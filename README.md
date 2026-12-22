@@ -37,11 +37,15 @@ Each room has a [four-minute instrumental](museum/CREDITS.md#room-music). Cross 
 
 ### How voice changes the walk
 
+You already walk with [a companion](docs/companion.md) who writes beside a small green lamp. When you add voice, that same companion speaks. It is an AI and it says so. It says hello once, asks more than it tells and keeps quiet while a recording plays. When the voice runs out after five minutes, your walk goes on and it returns to writing.
+
 You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.
 
 GPT Live 1.2 carries the conversation over WebRTC. Decisions checks for a single clear action. GPT 6.3 Astra handles requests that need the recent conversation or evidence from the room. The Three.js scene decides when the walk has ended or the prints are actually visible.
 
 The typed guide runs in the browser without an API key. For voice, [run the service](guide-server/README.md#run-a-private-voice-visit) or use a [host invitation](guide-server/README.md#invite-a-visitor). Choose **Gleam** or **Delta** before connecting. The host pays for API usage.
+
+With voice on, OpenAI receives your microphone audio, the conversation and notes from the museum. The notes include a short list of what you have seen together. Your camera, your exact position and anything you type stay in the page. [Exactly what gets sent](guide-server/README.md#what-gets-sent)
 
 [Inside the voice harness and five test visits](docs/voice-harness.md) · [Guide controls](guide-server/README.md) · [How the guide sees the room](ARCHITECTURE.md#which-way-is-right)
 

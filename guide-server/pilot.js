@@ -4,7 +4,8 @@ import {randomUUID,timingSafeEqual} from 'node:crypto'
 import {SidebandWS} from 'openai/resources/live/sideband/ws'
 import {liveEvent,browserEvent} from './trace.js'
 import {director,sessionFor,view} from './director.js'
-import {guideVoices,edition,visitMilliseconds} from '../walk/guide-intent.js'
+import {guideVoices,edition,isIntent,visitMilliseconds} from '../walk/guide-intent.js'
+import {recall} from '../walk/friend-voice.js'
 
 // Each slot consumes a whole prepaid allowance, even after a crash. Exclusive
 // creation prevents a second server or a restart from reusing an admission.
@@ -43,6 +44,9 @@ export function validOffer(sdp){
 }
 const attach=(api,id)=>new SidebandWS(api,{session_id:id},{handshakeTimeout:7000,reconnect:null})
 const accountingGrace=5000
+// The voice stops opening subjects, then says goodbye while there is time to
+// finish the sentence. A recording may push the goodbye back, not past its end.
+const lastMinute=50000,lastWords=35000,tooLate=9000
 
 export function pilot({client,reserve,code,invites,traces,connect=attach,life=visitMilliseconds}){
   if(invites&&traces)throw Error('Guest visits cannot record test traces')
@@ -54,6 +58,7 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
     let log
     let side,brain,started=false,closing=false,final=false,settle,ticket,invitation,offer=false
     let seconds=0,reason='closed',watchdog,timeout,deadline,heartbeat,alive=true
+    let windDown,farewell
     let accountingDeadline,accountingTimer,liveVerified=false
     const tokens=new Map()
     // Only aggregate, bounded routing categories survive settlement.
@@ -92,7 +97,7 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
       if(final)return
       final=true;closing=true;liveVerified=verified
       accountingDeadline??=Date.now()+accountingGrace
-      for(const t of [watchdog,timeout,deadline,heartbeat])clearTimeout(t)
+      for(const t of [watchdog,timeout,deadline,heartbeat,windDown,farewell])clearTimeout(t)
       brain?.close()
       settleUsage()
       side?.close()
@@ -113,7 +118,7 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
         watchdog=setTimeout(()=>finish(false),3500)
       }
     }
-    async function start(sdp,context){
+    async function start(sdp,context,walk){
       if(busy||disabled)return close('busy')
       try{
         if(invites){
@@ -125,6 +130,11 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
       }catch{return close('limit')}
       busy=true;shutdown=()=>close('shutdown')
       timeout=setTimeout(()=>close('expired'),life)
+      if(life>lastMinute){
+        const end=Date.now()+life-tooLate
+        windDown=setTimeout(()=>{if(started)brain.windDown()},life-lastMinute)
+        farewell=setTimeout(()=>{if(started)brain.farewell(end)},life-lastWords)
+      }
       brain=director({client,send,trace,log,tell:body=>{
         log?.('live.context',body)
         side.send(body)
@@ -152,8 +162,8 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
         }})
       let result
       try{
-        const session=sessionFor(context,voice)
-        log?.('live.open',{edition,voice,context,model:session.model,instructions:session.instructions})
+        const session=sessionFor(context,voice,walk)
+        log?.('live.open',{edition,voice,context,walk,model:session.model,instructions:session.instructions})
         result=await client.live.create({session,transport:{type:'webrtc',sdp}},{maxRetries:0,timeout:18000})
         side=connect(client,result.session.id)
       }catch(err){
@@ -184,6 +194,7 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
           started=true;clearTimeout(deadline)
           send({type:'answer',sdp:result.transport.sdp})
           brain.observe(context,true)
+          if(walk)brain.shared(walk,true)
         }else if(started)brain.event(e)
       })
       if(closing){closing=false;close(reason)}
@@ -224,8 +235,10 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
           ticket=randomUUID();return send({type:'ticket',ticket,...(log?{debug:true}:{})})
         }
         if(m.type==='offer'&&!offer&&ticket&&ticket===m.ticket&&validOffer(m.sdp)&&view(m.view)){
+          const walk=m.walk===undefined?null:recall(m.walk)
+          if(m.walk!==undefined&&!walk)return close('protocol')
           offer=true;ticket=null
-          start(m.sdp,view(m.view)).catch(()=>{close('connection');finish(false)})
+          start(m.sdp,view(m.view),walk).catch(()=>{close('connection');finish(false)})
           return
         }
         if(started){
@@ -236,6 +249,14 @@ export function pilot({client,reserve,code,invites,traces,connect=attach,life=vi
             return brain.observe(next)
           }
           if(m.type==='receipt')return brain.receipt(m)
+          // Three small messages for the companion. Each one is ids from a list
+          // that both sides hold. An id this build does not know does nothing.
+          if(m.type==='moment'&&typeof m.id==='string'&&m.id.length<=60)return brain.moment(m.id)
+          if(m.type==='walk'){
+            const next=recall(m.walk)
+            if(next)return brain.shared(next)
+          }
+          if(m.type==='did'&&isIntent(m.action))return brain.did(m.action)
           if(m.type==='cancel'){
             log?.('browser.takeover')
             brain.cancel()

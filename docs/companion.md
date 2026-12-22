@@ -56,6 +56,7 @@ export function scene(kit){
 | `friend.lead([[x,z],…],{done})` | Walk ahead with the light. The visitor still does the walking |
 | `friend.hold({exhibits,radio})`, `friend.hold(null)` | Keep the room’s other sounds silent during a scene |
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
+| `friend.voicing` | True while the live voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
 | `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()` |
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.

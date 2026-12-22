@@ -47,6 +47,8 @@ export const isIntent=value=>typeof value==='string'&&(actions.includes(value)||
 export function routeKey(action,view){
   if(action==='resume_walk'&&view?.paused&&Number.isSafeInteger(view.pauseId))return 'pause-'+view.pauseId
   if((action==='another'||action==='back')&&view?.room)return 'room-'+view.room
+  // A yes belongs to one question, whatever else has come into view.
+  if(replies.includes(action)&&view?.asking)return 'asking-'+view.asking
   return null
 }
 const absoluteSearches=['houston','crew','controllers','first_steps',...subjects].map(name=>'show_'+name)
@@ -55,6 +57,7 @@ export const isPrintRequest=action=>isIntent(action)&&(
 export const acceptsViewChange=action=>isIntent(action)&&(action==='stop'||observations.includes(action)||listening.includes(action)||
   (controls.includes(action)&&action!=='dismiss_prints')||
   action.startsWith('go_')||action.startsWith('locate_')||action.startsWith('bring_')||
+  action.startsWith('see_')||action==='seek_collins'||
   action==='team'||absoluteSearches.includes(action)||isSearch(action))
 const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
 

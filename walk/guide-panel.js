@@ -4,6 +4,7 @@ import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
 import {rooms,intent} from './guide-intent.js'
 import {pressed} from './asking.js'
+import {keepsakes,question} from './friend-voice.js'
 
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
@@ -35,7 +36,7 @@ function pointer(camera,bar){
 export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault,friend,voiceTransport}){
   const open=el('guide-open'),bar=el('companion'),query=el('guide-query'),mic=el('guide-mic')
   const clock=el('voice-time')
-  const consent=el('consent'),access=el('access-code'),line=el('voice-line'),switcher=el('guide-mode')
+  const consent=el('consent'),access=el('access-code'),theirs=el('voice-line'),mine=el('friend-voice'),switcher=el('guide-mode')
   const say=text=>write(el('guide-answer'),text)
   const focus=()=>el('room').focus({preventScroll:true})
   const draw=createPath(scene,camera,reduced)
@@ -70,20 +71,40 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     else if(action.startsWith('go_'))menu(false)
     tour.execute(action,seq)
   }
-  const currentView=()=>({...tour.view(),reduced:!!reduced()})
-  let mode=null,preferred='walk',live=null,timer,lastDebug=''
+  // Only what the voice needs to know about this second. A question travels as
+  // the id of its reviewed line.
+  const waiting=()=>friend?.asking?question(friend.asking.id):null
+  const currentView=()=>{
+    const {asking,...view}=tour.view(),open=waiting()
+    return {...view,reduced:!!reduced(),...(open?{asking:open}:{}),
+      ...(floor.snapshot().owner==='archive'?{tape:true}:{})}
+  }
+  let mode=null,preferred='walk',live=null,lastDebug='',standing=''
+  const lamp=new T.Vector3()
   el('trace-notice').hidden=!document.querySelector('meta[name="soundings-test-trace"]')
   const service=pilotAvailable()
   open.hidden=false;mic.hidden=!service
   if(service?.shared){
-    write(el('voice-invite'),'Your code covers one AI voice visit of up to five minutes.')
+    write(el('voice-invite'),'Your code lets your companion speak for up to five minutes. It is an AI.')
     access.placeholder='Invitation code'
     access.setAttribute('aria-label','Invitation code')
   }
-  function caption(text){
-    clearTimeout(timer);line.hidden=!text;write(line,text)
-    if(text)timer=setTimeout(()=>caption(''),5000)
+  // The companion speaks where it writes, beside its lamp. What it heard you say
+  // is faint and stays in this panel.
+  const fades=new Map()
+  function caption(text,who='friend'){
+    const line=who==='you'?theirs:mine
+    clearTimeout(fades.get(line));line.hidden=!text;write(line,text)
+    if(text)fades.set(line,setTimeout(()=>{
+      caption('',who)
+      if(line!==mine||!friend)return
+      // A question stays, in writing, with its two buttons. A line that was
+      // written while the voice talked gets its time to be read.
+      if(!friend.asking||!friend.write(friend.asking.id))friend.write()
+    },line===mine&&el('friend-line').textContent?1600:5000))
+    if(text&&line===mine)caption('','you')
   }
+  const hear=(text,asked)=>waiting()===asked?friend.hear(text):null
   function updateMode(){
     mode=reduced()?'point':preferred
     switcher.disabled=!!reduced()
@@ -112,7 +133,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.leave();draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
     document.body.classList.remove('escorted')
-    query.value=access.value='';caption('');focus()
+    query.value=access.value='';caption('');caption('','you');focus()
   }
   function interrupt(){
     if(live&&!live.ready)live.close()
@@ -138,7 +159,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     // Two people talking come first, then the commands of the museum.
     const said=friend?.hear(text)
     if(said!=null){if(said)say(said);live?.observe();return}
-    execute(intent(text,tour.view())||'clarify')
+    const action=intent(text,tour.view())||'clarify'
+    live?.did(action)
+    execute(action)
   }
   mic.onclick=()=>{
     if(live?.ready){floor.mute(!floor.snapshot().muted);focus();return}
@@ -156,15 +179,23 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     access.value='';consent.hidden=true;focus()
     say('Checking access…')
     lastDebug=''
-    live=liveVisit({code,voice:el('guide-speaker').value,floor,view:currentView,action:execute,status:say,caption,ended(reason){
-      live=null
-      // The walk, the prints and the subject belong to the visitor.
-      floor.disconnect()
-      say(({device:'Microphone unavailable.',access:service.shared?'Check the invitation code. It may have expired or already been used.':'Check your private access code.',
-        limit:'All voice visits have been used. You can still type here.',version:'Reload the museum to update the guide.',
-        expired:'My voice has run out for today. I’m still here, and you can type.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
-        'Voice disconnected. You can still type here.')
-    }},voiceTransport)
+    live=liveVisit({code,voice:el('guide-speaker').value,floor,view:currentView,action:execute,status:say,caption,hear,
+      unsaid:id=>friend?.write(id),
+      shared:()=>friend?keepsakes(friend.walk,room()):null,
+      // Your two sets of footprints light up while the voice says goodbye.
+      farewell(){
+        if(friend?.farewell)friend.farewell()
+        else{friend?.reveal(26);friend?.wave(4)}
+      },
+      ended(reason){
+        live=null;standing=''
+        // The walk, the prints and the subject belong to the visitor.
+        floor.disconnect()
+        say(({device:'Microphone unavailable.',access:service.shared?'Check the invitation code. It may have expired or already been used.':'Check your private access code.',
+          limit:'All voice visits have been used. You can still type here.',version:'Reload the museum to update the guide.',
+          expired:'My voice has run out for today. I’m still here, and you can type.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
+          'Voice disconnected. You can still type here.')
+      }},voiceTransport)
   }
   tour.link(()=>live?.observe(),(...args)=>live?.receipt(...args))
   window.addEventListener('pagehide',end)
@@ -197,6 +228,16 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       write(roomSound,s.background?'Room radio on':'Room radio off')
       roomSound.setAttribute('aria-pressed',String(!!s.background))
       for(const b of tapes)b.toggleAttribute('data-active',s.owner==='archive'&&b.dataset.tape===s.cue)
+    }
+    if(live?.ready){
+      live.remember()
+      // A nod, a key or the end of a tape changes what the voice may say next.
+      const now=(waiting()??'')+'/'+s.owner
+      if(now!==standing){standing=now;live.observe()}
+      if(friend?.at){
+        lamp.set(friend.at.x,1.1,friend.at.z).applyMatrix4(camera.matrixWorldInverse)
+        floor.place(.5*lamp.x/Math.max(1,Math.hypot(lamp.x,lamp.z)))
+      }
     }
     if(live?.testing){
       const state={mode,route:r.state,room:room(),paused:tour.paused,
@@ -238,6 +279,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     }
   }
   return {end,update,say,visible:vision.visible,live:()=>!!live?.ready,
-    // Reviewed companion lines travel by id. Their words never leave this page.
-    speak:id=>!!live?.ready&&!!live.moment?.(id)}
+    // Reviewed companion lines travel by id. A false answer means write it.
+    // The companion never talks over the room's own recording.
+    speak:id=>!!live?.ready&&!friend?.playing&&live.moment(id)}
 }

@@ -83,6 +83,7 @@ export function sharedWalk(){
     wire(room){
       const id=longest(),missed=behind(room)
       return {rooms:visited.map(name=>keys[name]).filter(Boolean),heard:[...heard.keys()].filter(k=>/^[a-z]{3,12}$/.test(k)).slice(-4),
+        seen:[...dwell].filter(([,seconds])=>seconds>2.5).map(([key])=>key).slice(-10),
         ...(id?{longest:id}:{}),...(missed?{behind:missed}:{})}
     }}
 }
