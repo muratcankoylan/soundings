@@ -18,6 +18,11 @@ export const hours=[
   at('inside',111,37,28,'Back inside','The stones go up, and the hatch is about to close. The footprints stay.'),
   at('before',124,20,0,'Before liftoff','The Sun has climbed to twenty-two degrees. The shadows are half as long as on arrival.')
 ]
+// The clock that started with the rocket was never stopped. This is what it says now.
+const START=Date.UTC(1969,6,16,13,32)
+export const today={id:'now',get t(){return (Date.now()-START)/1000},title:'This very minute',line:'The mission clock was never stopped. This is Tranquility Base as it is now.'}
+// The day on Earth that belongs to a second of the mission.
+export const dated=t=>new Date(START+t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
 // The minutes of radio that are left, as starts and ends in mission seconds.
 export const kept=[[102,10,100],[109,6,20],[109,55,10],[110,10,10],[110,50,10],[111,18,10],[111,31,10],[112,17,10],[113,11,10],[114,27,10],[121,41,10],[122,24,10],[122,57,10],[123,14,10]]
   .map(([h,m,minutes])=>[time(h,m),time(h,m+minutes)])

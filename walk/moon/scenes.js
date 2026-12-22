@@ -14,7 +14,7 @@ import {createSeek,answers,side} from './seek.js'
 import {createLandfall} from './landfall.js'
 import {createWitness} from './witness.js'
 import {createList,createPage} from './checklist.js'
-import {hours,coming,kept,desks} from './hours.js'
+import {hours,coming,today,dated,kept,desks} from './hours.js'
 import {tape as landing} from './landing.js'
 import {poses,nearest} from './poses.js'
 import {print,smooth,clamp,HATCH,LIFTOFF} from './frame.js'
@@ -84,9 +84,9 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   let cuff=false,shown=0,fresh=0
   function tick(id,v){acts.add(id);if(list.mark(id,v))words.say(at('Ticked off on your cuff'+(kit.device?.coarse?'.':'. Q shows it.'),'Your list',''),1,4)}
   const found=new Set(),seenHours=new Set(),forward=new T.Vector3(),toEarth=new T.Vector3()
-  let clock=world.clock,told=clock,goal=null,from=0,turned=0,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0
+  let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0
   // The whole mission clock, with the ride at its beginning.
-  const all=kit.board?[coming,...hours]:hours,ride=()=>kit.ride?.()??null
+  const all=[...kit.board?[coming]:[],...hours,today],ride=()=>kit.ride?.()??null
   let helmet=null,radio=null,hinted='',spoken='',wish=0,last=null,hint=0,wind=null,word=0,back=null
   // What was done since this page was opened. The cuff also remembers earlier
   // visits, and nobody should hear of those as if they were today's.
@@ -111,7 +111,24 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     if(Math.floor(t)!==Math.floor(told)||goal!==null){told=t;world.time(t)}
     words.hour(t)
   }
-  function to(t){from=clock;goal=t;turned=0;radio?.moved()}
+  const dim=k=>{world.film.uniforms.fadeTo.value.setRGB(0,0,0);world.film.uniforms.fade.value=k}
+  // Whatever ends a turn of the clock before it is done.
+  function halt(){goal=null;if(leap){leap=0;dim(0)}}
+  function to(t){
+    halt()
+    from=clock;goal=t;turned=0;radio?.moved()
+    // From the mission to our own time the Sun rose more than seven hundred times.
+    // Nobody wants to see that in two seconds. The picture goes dark, the digits run.
+    leap=Math.abs(goal-from)>2*86400?1:0
+  }
+  function crossing(dt){
+    turned=Math.min(1,turned+dt/(kit.reduced()?.5:3.4))
+    const dark=kit.reduced()?+(turned<1):smooth(0,.2,turned)*(1-smooth(.62,1,turned))
+    if(leap===1&&dark>=.999){leap=2;clock=goal;told=goal;world.time(goal)}
+    dim(turned<1?dark:0)
+    words.hour(from+(goal-from)*smooth(.2,.6,turned))
+    if(turned>=1){if(leap===1)set(goal);goal=null;leap=0;radio?.moved()}
+  }
   // Whoever looks through a photograph is there at its second, and afterwards
   // again where their own clock was.
   function visit(t){if(t){back??=goal??clock;to(t)}}
@@ -127,7 +144,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     if(h.t>LIFTOFF-600)tick('liftoff')
     back=null;to(h.t);call=null
     const line=[h.line,company(h.t)].filter(Boolean).join(' ')
-    words.say({title:h.title,source:print(h.t)+' mission time',line},3,5+.06*line.length)
+    words.say({title:h.title,source:print(h.t)+' mission time'+(h===today?' · '+dated(h.t):''),line},3,5+.06*line.length)
     record('outside/hour',print(h.t))
   }
   // Who is out here at that second, and which way to look for the prints to come.
@@ -158,7 +175,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   const place={
     // Seconds for one way to the Earth.
     get way(){return (world.sky.now?.earth.km??385000)/LIGHT},
-    look:()=>({hour:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
+    look:()=>({hour:(goal??clock)>LIFTOFF+86400?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
       metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
     where,
     // Turns the clock to one of the hours. False when there is none of that name.
@@ -284,11 +301,11 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     shutter(){if(up>.8&&!ride()?.on)shoot()},
     enter(place=null){
       out=true;since=walked=0;last=null;listen();words.open(true);words.hour(clock)
-      if(place){if(place.pose.t){back=goal=null;set(place.pose.t)}views.open(place)}
+      if(place){if(place.pose.t){back=null;halt();set(place.pose.t)}views.open(place)}
       else views.arrive()
       helmet?.dry(kit.plain());radio?.enable(true)
     },
-    leave(){ride()?.leave();views.shut();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;cuff=false;wind=null;words.wind(0);++word;quiet();if(back!==null){goal=null;set(back);back=null}},
+    leave(){ride()?.leave();if(goal!==null)set(goal);halt();views.shut();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;cuff=false;wind=null;words.wind(0);++word;quiet();if(back!==null){goal=null;set(back);back=null}},
     step(e){
       helmet?.step(e);++boots;if(clock<HATCH)++early
       const felt=world.part('seismometer')?.group
@@ -312,9 +329,10 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       helmet?.level(active?1:0,active?0:open);helmet?.update(dt,{speed:here?.speed??0,air:!!here?.air})
       if(!active){if(open>0)views.until(world.clock);return}
       // In Eagle there is nothing else to do.
-      if(ride()?.update(dt)&&ride().on){goal=null;up=0;cuff=false;words.frame(0);set(ride().clock);witness.show(false);witness.update(9,clock);return}
+      if(ride()?.update(dt)&&ride().on){halt();up=0;cuff=false;words.frame(0);set(ride().clock);witness.show(false);witness.update(9,clock);return}
       since+=dt;if(last)walked+=Math.hypot(here.x-last.x,here.z-last.z);last={x:here.x,z:here.z}
-      if(goal!==null){
+      if(goal!==null&&leap)crossing(dt)
+      else if(goal!==null){
         turned=Math.min(1,turned+dt/(kit.reduced()?.01:1.9))
         set(from+(goal-from)*smooth(0,1,turned));if(turned>=1){goal=null;radio?.moved()}
       }else{

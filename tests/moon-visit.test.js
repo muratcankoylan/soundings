@@ -39,6 +39,20 @@ test('a look through a photograph turns the clock to its second, and stepping ba
   await stand(place);scenes.key('KeyE');await run(3);scenes.place.turn('flag');await run(3)
   const flag=clock();scenes.key('KeyE');await run(3);assert.ok(Math.abs(clock()-flag)<6)
 })
+test('the clock goes on to this very minute through the dark, and back again',async()=>{
+  const {world}=outside,{film}=world,skies=new Set(),digits=new Set(),hour=document.getElementById('hour'),now=()=>(Date.now()-Date.UTC(1969,6,16,13,32))/1000
+  const cross=async id=>{
+    skies.clear();digits.clear();let dark=0;assert.ok(scenes.place.turn(id))
+    await run(6,()=>{const s=Math.round(world.clock/3600);if(!skies.has(s)&&skies.size)dark=film.uniforms.fade.value;skies.add(s);digits.add(hour.textContent);return scenes.snapshot().goal===null})
+    assert.equal(skies.size,2,'no sky in between');assert.ok(dark>.99,'and nobody sees the change');assert.ok(digits.size>8);assert.equal(film.uniforms.fade.value,0)
+  }
+  await stand(views.stands[0].places[0]);await cross('now');assert.ok(Math.abs(clock()-now())<8);assert.equal(scenes.place.look().hour,'now')
+  for(const v of [world.sun.direction,world.sky.earth])assert.ok(v.toArray().every(Number.isFinite))
+  await cross('flag');assert.ok(Math.abs(clock()-396601)<9);assert.equal(scenes.place.look().hour,'flag')
+  // Whoever goes home in the middle of it finds the hour that they asked for.
+  scenes.place.turn('now');await run(1);assert.ok(film.uniforms.fade.value>0);outside.home();assert.equal(film.uniforms.fade.value,0);assert.ok(Math.abs(clock()-now())<8)
+  assert.ok(await outside.into('as11-40-5927'));scenes.place.turn('flag');await run(5,()=>scenes.snapshot().goal===null)
+})
 test('no pin stands before its photograph was taken, unless it answers a word',async()=>{
   const last=views.stands.findLast(s=>s.t>clock()+60&&views.stands.every(o=>o===s||o.p.distanceTo(s.p)>5));assert.ok(last)
   await stand(last.places[0]);assert.notEqual(views.near?.stand,last)
