@@ -69,7 +69,7 @@ test('walk through Shadow to every stop without pose jumps and face the correspo
   const v=visit()
   for(const [name,x,z] of [['photographs',12,3.6],['descent',0,-16.382],
     ['wall39601',0,-13.032],['wall39817',0,-23.082],['wall5396',0,-26.432],['alarm',0,18.5],
-    ['tapes',11.8,18.5],['overlap',-14,18.5],['step',-11.62,3.6],['shadow',0,3.6]]){
+    ['tapes',16.6,18.5],['overlap',-13,18.5],['step',-9.9,3.6],['shadow',0,3.6]]){
     const p=walk(v,name)
     assert.ok(Math.hypot(p.x-x,p.z-z)<.1)
     if(name==='descent'||name.startsWith('wall')){
@@ -247,6 +247,16 @@ test('walk to every gallery bay, the end print and all twelve descent mounts, wi
   }
   const door=walk(v,'shadow',1/24,landmarks.fromDescent)
   assert.ok(Math.hypot(door.x,door.z-3.6)<.1)
+})
+
+test('read both sorting cabinets from the side they are printed on',()=>{
+  const v=visit()
+  for(const [id,yaw] of [['directory',.434],['directoryReturn',-.855]]){
+    const point=landmarks[id],p=walk(v,point.stop,1/24,point)
+    const across=Math.atan2(p.x-point.x,p.z-point.z)-yaw
+    assert.ok(Math.abs(across)<.62,id)
+    checkSight(v,point)
+  }
 })
 
 test('enter at the rear dial from the western study and follow either side of the annulus',()=>{

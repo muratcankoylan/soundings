@@ -1,4 +1,5 @@
 """Build the complete walk from its pinned source and the published installation pack."""
+from gzip import compress
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
@@ -6,6 +7,7 @@ from tempfile import TemporaryFile
 from zipfile import ZipFile
 import json
 import os
+import posixpath
 import re
 
 from gallery_install import apply
@@ -115,6 +117,27 @@ def module(name, source, parts):
     return source
 
 
+def pack_light(body):
+    """Each row as its difference from the row above, for archive.js to restore."""
+    row = 4096
+    return compress(body[:row]+bytes((a-b) & 255 for a, b in zip(body[row:], body)), 9, mtime=0)
+
+
+def preload(data):
+    """Name every module of the first screen in the page, so that none waits to be discovered."""
+    found, queue = [], ['museum/walk.js']
+    while queue:
+        name = queue.pop(0)
+        if name in found:
+            continue
+        found.append(name)
+        for link in re.findall(r"^(?:import|export)\b[^'\n]*?from\s*'(\.[^']+)'|^import '(\.[^']+)'", data[name].decode(), re.M):
+            queue.append(posixpath.normpath(posixpath.join(posixpath.dirname(name), link[0] or link[1])))
+    links = ''.join(f'<link rel="modulepreload" href="{posixpath.relpath(name, "museum")}">' for name in found)
+    page = data['museum/index.html'].decode()
+    data['museum/index.html'] = change(page, '</head>', links+'</head>').encode()
+
+
 def gallery_plan():
     content = (SITE/'gallery.json').read_bytes()
     if sha256(content).hexdigest() != '6e085a91d36f7c63fc1a60fc3f65d77f166877d366b20cda3ef4f0d20a97adae':
@@ -163,6 +186,8 @@ def install(result, vendor, plan):
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()
     data['words.bin'] = word_table(data)
+    for name in ('light-DIRECT.bin', 'light-INDIRECT.bin'):
+        data[name+'.pack'] = pack_light(data[name])
     # Contemporary music ships separately from the pinned Apollo records.
     for room in ('shadow', 'photographs', 'descent', 'step', 'investigations'):
         name = f'music/{room}.mp3'
@@ -179,6 +204,7 @@ def install(result, vendor, plan):
     addon = 'RoundedBoxGeometry.js'
     result['vendor/'+addon] = (vendor/'examples/jsm/geometries'/addon).read_bytes().replace(
         b"from 'three'", b"from './three.module.js'")
+    preload(result)
 
 
 def local_packs():

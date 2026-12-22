@@ -30,6 +30,7 @@ function contactHit(ray,world){
   return Math.abs(u-x)<=tile.width/2&&Math.abs(v-y)<=tile.height/2?{rank,distance:t}:null
 }
 export const contactRank=(ray,world)=>contactHit(ray,world)?.rank??-1
+export const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]??'th')
 export const linkAt=(edge,count)=>clamp(Math.floor((2.75-edge)*count/1.99),0,Math.max(0,count-1))
 
 export function shelves(g,kit,atlas){
@@ -104,13 +105,14 @@ export function shelves(g,kit,atlas){
         still+=dt
         if(still>.48&&forced===undefined)picked=hit
         rim.visible=true;rim.position.set(...slot(rank),.32)
-        status.line=names[hit]+'   ·   '+rows[hit].links.length+(rows[hit].links.length===1?' geometric link':' geometric links')+'   ·   '+(picked===hit?'S   step back with this print':'Hold your gaze')
+        const n=rows[hit].links.length
+        status.line=names[hit]+(n?'   ·   shares ground with '+n+(n===1?' other':' others'):'')+'   ·   '+(picked===hit?'Step back and take it along.':'Keep looking and you can take it along.')
         status.ids=[rows[hit].id]
         status.evidence=names[hit]+'   '+rows[hit].label+'\n'+(hit===atlas.a?'This is the reference photograph.':
           'Rank for 5930   /   DINOv2   '+atlas.ranks[hit][1]+'   /   '+siglip+'   '+atlas.ranks[hit][0])
         status.cell=hit
-      }else status.line='Look at a print. A gold mark means another exposure shares features.'
-      status.hint='DINOv2 rank from 5930   /   gold marks a link   /   S   step back to compare'
+      }else status.line='Look at one small print. A gold mark means another picture shares its ground.'
+      status.hint='Closest to 5930 at the top     ↓  step back to compare'
     }else{
       watch=null;still=0
       if(picked==null)return
@@ -135,13 +137,13 @@ export function shelves(g,kit,atlas){
         head.paint((c,w,h)=>{
           c.fillStyle='#172526';c.fillRect(0,0,w,h)
           label(c,names[picked],35,55,57,amber)
-          label(c,heading+(title==='GEOMETRY'&&count?'  '+(pick+1)+'/'+count:''),w/2,55,40,mint,'center',588)
-          label(c,peer?names[peer[0]]:'NO LINK',w-35,55,57,paper,'right')
+          label(c,{MIXED:'found by '+(atlas.captionQuery?'title':'picture'),IMAGE:'found by picture','NEXT NUMBER':'next on the roll'}[title]??'shares ground'+(count?', '+(pick+1)+' of '+count:''),w/2,55,46,mint,'center',588,'Georgia')
+          label(c,peer?names[peer[0]]:'nothing found',w-35,55,57,paper,'right')
         })
         foot.paint((c,w,h)=>{
           c.fillStyle='#152021';c.fillRect(0,0,w,h)
-          label(c,peer?'DINOv2 RANK   '+peer[2]+'    /    SigLIP 2 RANK   '+peer[3]+(peer[1]?'    /    '+peer[1]+' MATCHED POINTS':''):'NO CORRESPONDING RECORD IN THIS TEST',w/2,38,45,amber,'center',1640)
-          label(c,'GEOMETRY       /       NEXT NUMBER       /       DINOv2       /       SigLIP 2',w/2,93,29,mint,'center',1640)
+          label(c,peer?'By picture it comes '+nth(peer[2])+'. By '+(atlas.captionQuery?'title':'the other search')+' it comes '+nth(peer[3])+'.'+(peer[1]?' '+peer[1]+' points line up.':''):'This test found nothing to put beside it.',w/2,40,47,amber,'center',1640,'Georgia')
+          label(c,'Step sideways: shared ground, next on the roll, by picture, by title',w/2,97,34,mint,'center',1640)
         })
       }
       status.mode='compare';status.comparison=title
@@ -151,7 +153,7 @@ export function shelves(g,kit,atlas){
         title==='IMAGE'?'DINOv2 looks for a similar view across the whole photograph.':
         atlas.captionQuery?'SigLIP 2 searched for “'+anchor.label+'”.':'SigLIP 2 searched with the photograph on the left.'
       status.line=issue||(loading?'Checking the scans…':explanation)
-      status.hint='Move inward for geometry, outward for rankings   /   S   return the print'
+      status.hint='←  →  another way to compare     ↓  put the print back'
       status.ids=[anchor.id,...(peer?[rows[peer[0]].id]:[])]
       status.evidence=[names[picked]+'   '+anchor.label,heading+'   '+(peer?names[peer[0]]+'   '+rows[peer[0]].label:'No eligible match.'),
         '',explanation,'',...(peer?['DINOv2 rank   '+peer[2]+'   /   SigLIP 2 rank   '+peer[3],

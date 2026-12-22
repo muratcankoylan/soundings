@@ -245,8 +245,9 @@ export function furnish(scene,media,actions){
   glass.position.set(4.38+( .491-.5)*4.69,2.858+(.5-.145)*4.904,-6.28)
   panel.add(glass)
   const lensTex=media.portrait.clone()
-  lensTex.repeat.set(.101,.101)
-  lensTex.offset.set(.491-.0505,.855-.0505)
+  const visorAt=[.491,.855],resting=[.25,.16],part=.101
+  lensTex.repeat.set(part,part)
+  lensTex.offset.set(resting[0]-part/2,resting[1]-part/2)
   lensTex.needsUpdate=true
   const lens=active('portrait',mount(glass,new T.CircleGeometry(.523,80),
     new T.MeshBasicMaterial({map:lensTex}),0,0,.019))
@@ -267,10 +268,34 @@ export function furnish(scene,media,actions){
   }
   cube(panel,metal,hub+.719,5.576,-6.23,3.08,.092,.115,.012)
   cube(glass,black,0,-.614,.012,1.06,.121,.047,.007)
-  const tab=inscription(glass,['VISOR   /   DETAIL'],1.03,.101,[0,-.61,.039])
+  const tab=inscription(glass,['LOOK CLOSER'],1.03,.101,[0,-.61,.039])
   const target={tape:0,portrait:0,compare:0,paper0:0,paper1:0}
   const movement={compare:0,portrait:0}
   let last='',spin=0
+  // The magnifier goes where the visitor looks. Whoever finds the visor finds
+  // the person taking the picture, so the room never points at it first.
+  const gaze=new T.Vector3(),look={on:0,x:0,y:0,u:resting[0],v:resting[1],still:0,found:false,near:false}
+  function aim(dt,camera,reduced){
+    look.near=movement.portrait>.72
+    camera.getWorldDirection(gaze)
+    const c=camera.position,hit=(-6.36-c.z)/gaze.z
+    const u=(c.x+gaze.x*hit-4.38)/4.69+.5,v=(c.y+gaze.y*hit-2.858)/4.904+.5
+    const inside=look.near&&hit>0&&u>.05&&u<.95&&v>.05&&v<.96
+    const close=inside&&Math.abs(u-visorAt[0])<.075&&Math.abs(v-visorAt[1])<.07
+    look.still=close?look.still+dt:Math.max(0,look.still-dt*2)
+    if(look.still>.8)look.found=true
+    const held=close&&look.still>.35
+    const k=reduced?1:1-Math.exp(-dt*(held?6:9))
+    look.on+=((inside?1:0)-look.on)*(reduced?1:1-Math.exp(-dt*5))
+    if(inside){
+      const at=(-6.075-c.z)/gaze.z
+      const goal=held?visorAt:[u,v]
+      look.u+=(goal[0]-look.u)*k;look.v+=(goal[1]-look.v)*k
+      look.x+=((held?4.38+(visorAt[0]-.5)*4.69:c.x+gaze.x*at)-look.x)*k
+      look.y+=((held?2.858+(visorAt[1]-.5)*4.904:c.y+gaze.y*at)-look.y)*k
+    }
+    lensTex.offset.set(resting[0]+(look.u-resting[0])*look.on-part/2,resting[1]+(look.v-resting[1])*look.on-part/2)
+  }
   function focus(hit){
     last=hit?.id??''
   }
@@ -302,6 +327,11 @@ export function furnish(scene,media,actions){
     glass.scale.setScalar(1.36)
     glass.position.y=4.43-2.381*movement.portrait
     glass.position.z=-6.245+.17*movement.portrait
+    aim(dt,camera,live.reduced)
+    if(look.on>.001){
+      glass.position.x+=(look.x-glass.position.x)*look.on
+      glass.position.y+=(Math.min(4.74,look.y)-glass.position.y)*look.on
+    }
     for(const {wire,guide,pulley,sign} of cables){
       const dx=glass.position.x+sign*.42*glass.scale.x
       const y=glass.position.y+.372*glass.scale.y
@@ -335,7 +365,7 @@ export function furnish(scene,media,actions){
     if(id==='tape')actions.play(0,'tape')
     return true
   }
-  return {pick,focus,use,withdraw,update,choices,target,identify}
+  return {pick,focus,use,withdraw,update,choices,target,identify,look}
 }
 
 // The archive remains untouched. The scale is time inside one decoded excerpt.

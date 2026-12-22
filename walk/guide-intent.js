@@ -1,6 +1,6 @@
 // Shared with the voice service. Commands are a closed vocabulary.
 // A request can name an exhibit, never a coordinate, a URL or a media source.
-export const edition='apollo-guide-8'
+export const edition='apollo-guide-9'
 export const guideVoices=['gleam','delta']
 export const visitMilliseconds=5*60*1000
 export const rooms=Object.freeze({
@@ -13,11 +13,15 @@ export const subjects=['earthrise','earth','moon','surface','craters','lunar mod
   'visor','ladder','launch','clouds','orbit']
 export const series=['houston','crew','controllers','first_steps','image','title','next','overlap',...subjects]
 export const sides=['left','right','ahead','behind']
-export const listening=['hear_request','hear_reply','hear_earth','hear_echo','radio_on','radio_off']
+export const listening=['hear_request','hear_reply','hear_earth','hear_echo','hear_step','hear_columbia','radio_on','radio_off']
+// Named exhibits a visitor can ask to walk to. Resolved in guide-map.js.
+export const sights=['portrait','prints','papers','screen','projector','deck','receiversEast','dial24','alarmMonitor','directory','earthPrint']
+// Answers to a question the companion has just asked out loud.
+export const replies=['answer_yes','answer_no']
 export const controls=['pause_walk','walk_on','walk_off','dismiss_prints','end_visit']
 export const observations=['recordings','marks','mark_left','mark_right','mark_ahead','passed','progress','explain_match','survey','inspect','more','heard','layout','other_side','notice','story','alarm_story','photo_story','earth_story',
   ...Object.keys(rooms).map(r=>'way_'+r),
-  ...sides.map(s=>'look_'+s),'print_left','print_right']
+  ...sides.map(s=>'look_'+s),'print_left','print_right','own_shadow','walked']
 export const actions=Object.freeze([
   'scan','unscan','return_passed','mount','next_exposure','prev_exposure','partner','overlapping',
   'image_peer','title_peer','links','origin','resume_walk','show_related',
@@ -25,6 +29,7 @@ export const actions=Object.freeze([
   ...sides.flatMap(s=>['turn_'+s,'visit_'+s]),
   ...Object.keys(rooms).map(r=>'go_'+r),...series.map(s=>'show_'+s),
   'team','detail','left','middle','right','carry','match','why','another','back','stop','stay',
+  ...sights.map(s=>'see_'+s),...replies,'seek_collins',
   'request','linked','reply','earth','echo','again','play','hold','release','refuse','clarify','help'
 ])
 export const isFrame=value=>typeof value==='string'&&/^(?:AS11-\d\d-\d{4}|AS11-40-5882A|S69-\d{5}|USN-A11-SPLASH)$/.test(value)
@@ -42,6 +47,8 @@ export const isIntent=value=>typeof value==='string'&&(actions.includes(value)||
 export function routeKey(action,view){
   if(action==='resume_walk'&&view?.paused&&Number.isSafeInteger(view.pauseId))return 'pause-'+view.pauseId
   if((action==='another'||action==='back')&&view?.room)return 'room-'+view.room
+  // A yes belongs to one question, whatever else has come into view.
+  if(replies.includes(action)&&view?.asking)return 'asking-'+view.asking
   return null
 }
 const absoluteSearches=['houston','crew','controllers','first_steps',...subjects].map(name=>'show_'+name)
@@ -50,6 +57,7 @@ export const isPrintRequest=action=>isIntent(action)&&(
 export const acceptsViewChange=action=>isIntent(action)&&(action==='stop'||observations.includes(action)||listening.includes(action)||
   (controls.includes(action)&&action!=='dismiss_prints')||
   action.startsWith('go_')||action.startsWith('locate_')||action.startsWith('bring_')||
+  action.startsWith('see_')||action==='seek_collins'||
   action==='team'||absoluteSearches.includes(action)||isSearch(action))
 const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
 
@@ -191,11 +199,22 @@ function spatial(s,ctx){
 export function intent(text,ctx={}){
   let s=clean(String(text).slice(0,320))
   if(!s)return 'clarify'
+  // Only an open question gives a bare yes or no a meaning.
+  if(ctx.asking){
+    if(/^(?:oh |well )?(?:yes|yeah|yep|sure|of course|please do|okay|ok|go ahead)(?: please| lets| it is| i do)?$/.test(s))return 'answer_yes'
+    if(/^(?:oh |well )?(?:no|nope|nah|not now|not really|no thanks|no thank you)(?: it isnt| i dont)?$/.test(s))return 'answer_no'
+    // Houston has been asked for a reading. See call.js.
+    if(/^call\.(?:ask|second)$/.test(ctx.asking)){
+      if(/^(?:its |thats |were |we are )?(?:a )?(?:no ?go|abort)(?: houston| eagle)?$/.test(s))return 'answer_no'
+      if(/^(?:its |thats |were |we are )?(?:a )?go(?: go)*(?: on that alarm| for landing| houston| eagle)*$/.test(s))return 'answer_yes'
+    }
+  }
+  if(/\b(?:dont|do not|didnt|did not|never|not) (?:\w+ ){0,3}(?:stop|end|finish|leave)\b/.test(s))return ctx.paused?'resume_walk':null
   if(/^(?:please )?(?:end|finish|close) (?:the |our |this )?(?:visit|guide|voice session|tour)$/.test(s))return 'end_visit'
   if(/^(?:turn )?auto ?walk on$/.test(s))return 'walk_on'
   if(/^(?:turn )?auto ?walk off$/.test(s))return 'walk_off'
   if(/^(?:please )?pause (?:our |the )?walk$/.test(s))return 'pause_walk'
-  if(/^(put (the |these )?(photographs|pictures|photos|prints) away|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
+  if(/^(?:please )?(put ((the |these |those |all the )?(photographs|pictures|photos|prints)|them( all)?) (away|back)|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
   if(/^(?:please )?(?:turn off|mute|stop|silence) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_off'
   if(/^(?:please )?(?:turn on|unmute|start|resume|bring back) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_on'
   if(/^(?:list|show me|what|which|can you list|what can i listen to|what can i hear)\b/.test(s)&&
@@ -203,13 +222,15 @@ export function intent(text,ctx={}){
   if(/^(?:(?:please|can you|could you|let me|lets|can i|i want to) )*(?:play|listen to|hear)\b/.test(s)&&
     !/\b(dont|not|never|without|they heard|they hear|film|video|movie|recordings|again|rooms?|photographs?)\b/.test(s)){
     if(/\b(other channel|echo|relay|hr2 28)\b/.test(s))return 'hear_echo'
+    if(/\b(first steps?|small step|giant leap)\b/.test(s))return 'hear_step'
+    if(/\b(collins|columbia|command module)\b/.test(s))return 'hear_columbia'
     if(/\b(earth|window|hr1 15)\b/.test(s))return 'hear_earth'
     if(/\b(houston|reply|response|answer)\b/.test(s))return 'hear_reply'
     if(/\b(radio|recording|tape|alarm|1202|request)\b/.test(s))return 'hear_request'
   }
   if(/^(?:please )?dismiss (?:the )?(?:labels|overlay|connections)$/.test(s))return 'unscan'
   if(/\b(stop|cancel|enough|nevermind|never mind|dismiss|quiet)\b/.test(s.replace(/\bnext stop\b/g,'')))return 'stop'
-  if(/\b(stay|wait|dont move|hold still)\b/.test(s))return /again|replay/.test(s)?'again':'stay'
+  if(/\b(stay|wait|dont move|hold still)\b/.test(s)&&!/^(?:how|when|where|why|who|what|did|do|does|was|were)\b/.test(s))return /again|replay/.test(s)?'again':'stay'
   // Only a clear correction can replace a negation. A passing reference is
   // insufficient authority for movement, even with a planner enabled.
   s=s.split(/\b(?:actually|i meant|i mean|instead(?= show me))\b/).at(-1).trim()
@@ -218,7 +239,22 @@ export function intent(text,ctx={}){
   s=s.replace(/^(?:(?:oh |all )?right (?!side|hand|now|there|one|print|photo)|okay |ok |hey |so |well |um |uh )+/,'')
   if(ctx.kind==='team'&&/^(?:no|yes) (?:the )?(?:crew|controllers|houston|ones on the ground)$/.test(s)||
     /^no (?:the )?(?:other side|opposite side|one on the (?:left|right))$/.test(s))s=s.replace(/^(?:no|yes) /,'')
-  if(/\b(no|never|not|dont|without|except|avoid|exclude|collins|rover|nobody|all three|everyone together|three together)\b/.test(s))return 'refuse'
+  if(/\bcollins\b/.test(s)&&!/\b(?:no|never|not|dont|without|except|avoid|exclude|craters?)\b/.test(s))return 'seek_collins'
+  if(/^(?:so |and |but )?(?:who(?:s| is| was)? (?:missing|not (?:here|there|in (?:the|these|any) (?:pictures?|photos?|photographs?|prints?)))|(?:who(?:s| is| was)|wheres|where is|where was|find|show me) the (?:third|other|missing) (?:man|astronaut|crew ?member|one of them)|who stayed (?:behind|in orbit|up there))$/.test(s))return 'seek_collins'
+  if(/\b(rover|all three|everyone together|three together)\b/.test(s))return 'refuse'
+  // A sentence with a denial never triggers what it names. If it names nothing
+  // the guide can do, it is conversation and not a forbidden request.
+  const denial=/\b(?:no|never|not|dont|do not|without|except|avoid|exclude|nobody|cant|cannot|wont)\b/
+  if(denial.test(s)){
+    if(/^(?:no|without|except|avoid|exclude|nobody)\b/.test(s))return 'refuse'
+    if(/^i (?:really |still |just )?(?:dont|do not|cant|cannot|never|have never|am not) (?!want|wish)/.test(s))return null
+    const rest=s.replace(new RegExp(denial.source,'g'),' ').replace(/\s+/g,' ').trim()
+    const named=rest?intent(rest,{...ctx,asking:null}):null
+    return named&&named!=='clarify'?'refuse':null
+  }
+  const sight=exhibitRequest(s)
+  if(sight)return sight
+  if(/\b(?:my|our|your) (?:own )?shadows?\b|\bis that me\b/.test(s))return 'own_shadow'
   const tracking=trackingIntent(s,ctx)
   if(tracking)return tracking
   if(/\b(where is|wheres|which (way|door)|how (do|can|would) (i|we) get|directions to|way to|how far)\b/.test(s)){
@@ -262,7 +298,7 @@ export function intent(text,ctx={}){
   if(/\b(what is|tell me about|explain|how does|who is|where is|where are|tell me more)\b/.test(s))return 'detail'
   if(/\b(beyond the photograph)\b/.test(s)&&/\b(go|visit|take|walk)\b/.test(s))return 'go_overlap'
   if(/\b(i saw|i liked|i visited|reminds me|i remember|talked about|we saw|i watched|i heard)\b/.test(s))return 'clarify'
-  if(/^(?:(?:please|could you|can you|take me to|show|me|us|the|1202|alarm|transcript) )*(?:timeline|infographic|time line|page 314)(?: please)?$/.test(s))return 'go_alarm'
+  if(/^(?:(?:please|could you|can you|take me to|show|me|us|the|1202|alarm|transcript) )*(?:timeline|infographic|time line|page 31[24])(?: please)?$/.test(s))return 'go_alarm'
   if(/\b(what did houston|what did they say|reply|answer|respond|response|go on that alarm)\b/.test(s))return 'reply'
   if(/\b(hear|listen|play)\b.*\b(they heard|they hear|this photo|this picture|this print)\b/.test(s))return 'linked'
   if(/\b(what|whats|why|who|which|when|how|where)\b/.test(s)&&/\b(film|video|radio|tape|recording|hear|sound)\b/.test(s))return 'detail'
@@ -306,6 +342,21 @@ export function intent(text,ctx={}){
   return null
 }
 
+// “Look at the portrait” names one exhibit. “Look at the photo” does not.
+const named=[
+  [/(?:portrait|visor|(?:big |large )?(?:photo|picture|photograph) of (?:buzz )?aldrin|buzz aldrins (?:portrait|visor))/,'portrait'],
+  [/(?:two |small )?contact prints/,'prints'],[/(?:transcript(?: stand| pages?)?|reading stand)/,'papers'],
+  [/(?:film |big |projection )?screen/,'screen'],[/(?:film )?projector/,'projector'],[/(?:tape )?deck/,'deck'],
+  [/(?:surface |descent )?receivers?/,'receiversEast'],[/red dial/,'dial24'],[/(?:program )?alarm monitor/,'alarmMonitor'],
+  [/(?:tape )?directory/,'directory'],[/(?:big |large )(?:picture of |photo of |print of )?earth(?: print)?|earth print/,'earthPrint']
+]
+function exhibitRequest(s){
+  const m=s.match(/^(?:(?:please|can you|could you|can we|could we|lets|let us|i want to|id like to|i would like to|now) )*(?:look at|see|show (?:me|us)|go (?:over )?to|walk (?:me |us )?(?:over )?to|take (?:me|us) to|bring (?:me|us) to|find|visit|go and see) (?:the |that |this )?(.+?)(?: please)?$/)
+  if(!m)return null
+  for(const [name,id] of named)if(new RegExp('^(?:'+name.source+')$').test(m[1]))return 'see_'+id
+  return null
+}
+
 function hasGallerySubject(ctx){
   return ctx.room===rooms.photographs&&!['image','title','overlap','next'].includes(ctx.kind)&&
     !!(ctx.frames?.length||ctx.sight?.anchor||ctx.sight?.frame||ctx.sight?.tracking)
@@ -327,5 +378,6 @@ export function candidates(ctx){
   if(ctx.room===rooms.tapes)can.push('earth','echo')
   if(ctx.room===rooms.shadow)can.push('play')
   if(ctx.cue)can.push('again')
+  if(ctx.asking)can.push(...replies)
   return can
 }

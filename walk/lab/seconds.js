@@ -2,6 +2,7 @@ import * as T from 'three'
 import {screen,studyHeader,box,bank,ink,label,amber,mint,paper,clamp,fade} from './stage.js'
 
 import {ribbons} from './ribbons.js'
+import {board as stand} from './board.js'
 
 export const deskAt=x=>clamp(Math.floor((x+5.76)/2.88),0,3)
 export const pathAt=x=>clamp(Math.floor((x+5.46)/.21),0,51)
@@ -38,7 +39,7 @@ export function seconds(g,kit,data,audio,baseline){
   })
   g.add(field)
   const xAt=i=>(i-25.5)*.21
-  screen(g,10.92,.19,0,1.796,.275,3120,68,c=>{
+  const codes=screen(g,10.92,.19,0,1.796,.275,3120,68,c=>{
     c.fillStyle='#0b1616';c.fillRect(0,0,3120,68)
     channels.forEach((r,i)=>label(c,r.code.slice(2),30+60*i,33,22,focus.includes(r.code)?amber:paper,'center',54))
   })
@@ -47,7 +48,7 @@ export function seconds(g,kit,data,audio,baseline){
   const link=new T.InstancedMesh(new T.SphereGeometry(.042,8,6),ink('#fff2c6'),52)
   link.frustumCulled=false;g.add(link)
   const cursor=box(g,.012,2.55,.012,0,3.12,.56,ink('#ffeeb8'))
-  let marked=false
+  let marked=false,sealed=false
   function drawLines(c,w,h){
     c.fillStyle='#0c1416';c.fillRect(0,0,w,h)
     lines.forEach((l,i)=>{
@@ -59,14 +60,16 @@ export function seconds(g,kit,data,audio,baseline){
       }
       label(c,stamp(l.start).slice(0,9),64,55+102*i,44,mint)
       label(c,l.role,498,55+102*i,44,amber)
-      label(c,l.text,710,55+102*i,48,paper,'left',1570,'Georgia')
+      // The answer stays a blank line until it has been heard or asked for.
+      if(sealed&&i===4){c.fillStyle='#8f7446';c.fillRect(710,70+102*i,900,4)}
+      else label(c,l.text,710,55+102*i,48,paper,'left',1570,'Georgia')
     })
   }
   const printed=screen(g,10.74,2.38,0,3.13,.48,2340,520,drawLines)
   const tags=[]
-  screen(g,10.94,.29,0,4.49,.25,2250,70,(c,w,h)=>{
+  const legend=screen(g,10.94,.29,0,4.49,.25,2250,70,(c,w,h)=>{
     c.fillStyle='#182424';c.fillRect(0,0,w,h)
-    label(c,'52 PATHS    /   TIME ↑     BRIGHT   POSSIBLE SPEECH     DIM   NOISE     GAP   NO CUT     ●   MATCH',w/2,h/2,30,mint,'center',2150)
+    label(c,'One column for each recording. Time climbs. Bright means somebody may be speaking.',w/2,h/2,35,mint,'center',2150,'Georgia')
   })
   for(let i=0;i<4;i++){
     const x=(i-1.5)*2.88
@@ -81,7 +84,8 @@ export function seconds(g,kit,data,audio,baseline){
   let band=''
   const schema=studyHeader(g,1780,120,true)
   const spots=Array.from({length:4},(_,i)=>fade(g,3,1.05,(i-1.5)*2.88,1,.594,0xf8b960,.16))
-  let tick='',selected='',lastMode='',wait=0,peak='',previous=-1
+  const board=stand(g)
+  let tick='',selected='',lastMode='',wait=0,peak='',previous=-1,staged=null
   function reset(t=0){
     audio.stop();lastMode='';status.t=t;tick=peak=selected='';wait=0
   }
@@ -129,7 +133,7 @@ export function seconds(g,kit,data,audio,baseline){
             const a=Math.max(anchor,c.start),b=Math.min(c.start+c.duration,anchor+1,start+26)
             return {c,offset:a-c.start,duration:b-a,at:a-anchor}
           }).filter(k=>k.duration>.009)
-          if(cuts.length)audio.cue('held '+select.code,cuts)
+          if(cuts.length)audio.cue('held '+select.code,cuts,{repeat:1.1})
         }
       }
       previous=select.code;lastMode=m;status.t=t
@@ -139,24 +143,26 @@ export function seconds(g,kit,data,audio,baseline){
     const now=start+(held?Math.min(25,t):t)
     const ref=lines.filter(l=>l.start<=now).at(-1)
     const concurrent=matches.filter(e=>now>=e.start&&now<e.start+e.duration+1.42).at(-1)
-    unfold(z,t,select.code,concurrent,!baseline&&!muted)
+    unfold(z,t,select.code,concurrent,!baseline&&!muted&&!staged)
     const cut=select.clips.find(c=>now>=c.start&&now<c.start+c.duration)
     const a=Math.min(25,t)
     status.mode=m;status.channel=select.code
     status.ids=[ref.id,...select.clips.filter(c=>c.start<start+a+1&&c.start+c.duration>start+a).map(c=>c.id)]
-    status.evidence='Printed air-to-ground • '+ref.role+'   '+stamp(ref.start)+'    “'+ref.text+'”  (PDF '+ref.page+')\n'+select.code+'   '+select.name+'   '+stamp(now)+'  ±2.5 s\n'+
+    status.evidence='Printed air-to-ground • '+ref.role+'   '+stamp(ref.start)+'    “'+ref.text+'”  (printed page '+(ref.page-2)+', scan page '+ref.page+')\n'+select.code+'   '+select.name+'   '+stamp(now)+'  ±2.5 s\n'+
       (cut?'Archive tag • '+cut.status+(cut.caption?'\nMachine caption • '+cut.caption:''):'No retained sample at that instant.')+
       (concurrent?'\n'+concurrent.name+' • '+(concurrent.peers.length+1)+' paths including reference. Timing differences do not identify who heard it.':'')+'\nPrinted code to printed reply • 23 s. This is not the duration of deliberation.'
-    printed.mesh.visible=muted
+    printed.mesh.visible=muted&&!staged
     if(muted){
       status.ids=[ref.id]
-      status.evidence='Air-to-ground transcript PDF '+ref.page+'   '+stamp(ref.start)+'   '+ref.role+'   “'+ref.text+'”\nRecording evidence excluded.'
+      status.evidence='Air-to-ground transcript, printed page '+(ref.page-2)+', scan page '+ref.page+'   '+stamp(ref.start)+'   '+ref.role+'   “'+ref.text+'”\nRecording evidence excluded.'
     }
-    link.visible=field.visible=cursor.visible=rail.visible=gleam.visible=!muted
-    const state=marked?'PAGE 314':muted?'PRINT ONLY':m==='reset'?(t>0?'REWIND':'READY'):m==='flow'?(t>=26?'END':'LIVE'):'HELD'
+    link.visible=field.visible=cursor.visible=rail.visible=gleam.visible=!muted&&!staged
+    legend.mesh.visible=codes.mesh.visible=caption.mesh.visible=schema.mesh.visible=!staged
+    board.update(staged,dt,x,z,span)
+    const state=marked?'on printed page 312':muted?'the printed page only':m==='reset'?(t>0?'rewinding':'ready'):m==='flow'?(t>=26?'end of the tapes':'playing'):'one second, held'
     rail.position.y=gleam.position.y=baseY+(Math.min(25,t))*dy
     cursor.position.x=xAt(channels.indexOf(select))
-    drawTags(select.code)
+    drawTags(staged?staged.desk==null?'':desks[staged.desk].code:select.code)
     if(peak!==concurrent?.name){
       peak=concurrent?.name;link.count=0
       if(concurrent)for(const r of [{code:concurrent.channel,start:concurrent.start},...concurrent.peers]){
@@ -170,7 +176,7 @@ export function seconds(g,kit,data,audio,baseline){
     caption.mesh.scale.set(scale,Math.max(.39,scale),1)
     caption.mesh.position.x=clamp(x,-5.81+2.47*scale,5.81-2.47*scale)
     caption.mesh.position.y=1.49+(1-scale)*.16
-    strip.mesh.visible=m==='hold'&&!muted
+    strip.mesh.visible=m==='hold'&&!muted&&!staged
     if(strip.mesh.visible){
       const bin=Math.round(a*50)
       strip.mesh.position.x=clamp(x,-4.5,4.5)
@@ -180,7 +186,7 @@ export function seconds(g,kit,data,audio,baseline){
         band=channel
         strip.paint((c,w,h)=>{
           c.fillStyle='#122223';c.fillRect(0,0,w,h)
-          label(c,select.code+'      /      ONE SECOND      /      TAPE LEVEL',w/2,24,28,mint,'center',930)
+          label(c,'How loud '+select.code+' is in this second',w/2,24,34,mint,'center',930,'Georgia')
           c.fillStyle=amber
           select.peaks?.slice(bin,bin+50).forEach((p,j)=>{
             if(p)c.fillRect(20+18.4*j,81-p*.152,13,1+p*.304)
@@ -193,22 +199,23 @@ export function seconds(g,kit,data,audio,baseline){
       tick=id
       caption.paint((c,w,h)=>{
         c.fillStyle='#091719';c.fillRect(0,0,w,h)
-        label(c,stamp(now)+'  ±2.5 s   /   '+state+'   /   '+select.code+' '+(m==='paths'?select.name:bands[i]),36,40,43,amber,'left',w-72)
-        label(c,'AIR–GROUND PRINT   '+ref.role+'   '+ref.text,36,109,41,paper,'left',w-72)
+        label(c,(m==='paths'?select.code+' '+select.name:bands[i])+'   ·   '+stamp(now)+'  ± 2.5 s   ·   '+state,36,40,43,amber,'left',w-72)
+        label(c,'On the page, '+ref.role+':  “'+ref.text+'”',36,109,47,paper,'left',w-72,'Georgia')
       })
       schema.paint((c,w,h)=>{
         c.fillStyle='#191d1c';c.fillRect(0,0,w,h)
-        label(c,marked?'PAGE 314     /     REQUEST TO REPLY     + 5 s     /     FIRST 1202 TO REPLY     + 23 s':muted?'AIR–GROUND TRANSCRIPT ONLY':concurrent?concurrent.name.toUpperCase()+'     /     '+(concurrent.peers.length+1)+' PATHS WITH MATCHING SIGNAL':'1202    /    CREW REPORT TO HOUSTON REPLY     +     3 s TAPE TAIL',w/2,h/2,39,amber,'center',1690)
+        label(c,marked?'Five seconds from the request to the reply. Twenty-three from the first 1202.':muted?'The printed page only. No tape is used here.':concurrent?'“'+concurrent.name+'” sounds alike on '+(concurrent.peers.length+1)+' recordings':'From the first 1202 to Houston’s reply, on 52 recordings',w/2,h/2,45,amber,'center',1690,'Georgia')
       })
     }
     status.heldSecond=a
     status.matches=concurrent?1+concurrent.peers.length:0
-    status.line=m==='reset'?'Walk forward to start the tapes. Come closer to hold one second.':
-      m==='flow'?(t>=26?'Walk back past the gold line to rewind.':select.note):
-      select.code+'   ·   '+(cut?cut.status:'gap at cursor')+(concurrent?'   ·   '+(1+concurrent.peers.length)+' paths resemble the audio for “'+concurrent.name+'”':'   ·   One second overhead. Gaps are missing tape.')
-    status.hint=m==='reset'?'A  ←  MISSING VOICE       W  ↑  1202       PHOTOGRAPH  →  D':
-      m==='flow'?'A D   follow a desk     /     W   '+(baseline?'paths':'hold')+'     /     S   rewind':
-      (m==='hold'?'A D   compare desks    /    W   all 52 paths    /    S   resume':'A D   step through the 52 paths    /    S   return to the desks')
+    status.line=m==='reset'?'Walk forward and the tapes start.':
+      m==='flow'?(t>=26?'Walk back past the gold line to hear it again.':select.note):
+      (cut?cut.status==='noise'?'The archive marked this part as noise.':'One second, held. Listen to it as long as you like.':'No tape for this second. The gap stays empty.')+
+        (concurrent?' “'+concurrent.name+'” sounds alike on '+(1+concurrent.peers.length)+' recordings.':'')
+    status.hint=m==='reset'?'←  The missing voice       ↑  The 1202       Beyond the photograph  →':
+      m==='flow'?'←  →  another desk     ↑  '+(baseline?'all 52 recordings':'hold one second')+'     ↓  start again':
+      (m==='hold'?'←  →  the same second at another desk     ↑  all 52 recordings     ↓  go on':'←  →  one recording at a time     ↓  back to the desks')
     return status
   }
   function inspect(ray){
@@ -220,5 +227,6 @@ export function seconds(g,kit,data,audio,baseline){
     const line=lines[Math.floor(y/102)]
     return line&&y%102<=92?{kind:'transcript',line,distance:hit.distance}:null
   }
-  return {update,reset,status,inspect,mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
+  return {update,reset,status,inspect,stage(state){if(!!state!==!!staged){tick='';selected=null};staged=state},
+    seal(value){if(sealed!==value){sealed=value;printed.paint(drawLines)}},mark(value){if(marked!==value){marked=value;printed.paint(drawLines)}}}
 }

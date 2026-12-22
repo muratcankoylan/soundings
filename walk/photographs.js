@@ -1,7 +1,9 @@
 import {readRecord} from './records.js'
+import {print} from './media.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
+import {emptyFrame} from './roll.js'
 const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
@@ -14,15 +16,9 @@ const smooth=t=>t*t*(3-2*t)
 function bytes(name,hash,signal){
   return readRecord(new URL(name,import.meta.url),hash,{signal})
 }
-async function jpeg(T,name,hash,w,h,signal){
-  const raw=await bytes(name,hash,signal)
-  const url=URL.createObjectURL(new Blob([raw],{type:'image/jpeg'}))
-  const image=new Image()
-  try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
-  if(image.naturalWidth!==w||image.naturalHeight!==h)throw Error('Image bounds '+name)
-  const t=new T.Texture(image)
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
-  return t
+async function jpeg(T,name,hash,w,h,signal,small){
+  const picture=await print(hash,()=>bytes(name,hash,signal),{width:w,height:h,signal,small,room:'The Photographs'})
+  return picture.hang()
 }
 
 const vertex=`
@@ -143,7 +139,7 @@ function batch(T){
       shape.setAttribute(k,new T.Float32BufferAttribute(a,w))
     shape.setIndex(indices)
     return new T.Mesh(shape,new T.ShaderMaterial({
-      side,vertexColors:true,uniforms:{map:{value:map},guideEdge:{value:0}},
+      side,vertexColors:true,uniforms:{map:{value:map},developed:{value:1},guideEdge:{value:0}},
       vertexShader:`
         attribute vec2 corner;
         varying vec2 c,at;
@@ -157,7 +153,7 @@ function batch(T){
         }`,
       fragmentShader:`
         uniform sampler2D map;
-        uniform float guideEdge;
+        uniform float guideEdge,developed;
         varying vec2 c,at;
         varying vec3 p,d;
         varying float level;
@@ -171,7 +167,7 @@ function batch(T){
           // The back is bare fibre paper. It catches the lamps overhead as a print turns.
           float fibre=fract(sin(dot(floor(c*vec2(210.,190.)),vec2(12.9898,78.233)))*43758.5453);
           float lamp=.30+.70*pow(abs(dot(normal,normalize(vec3(.35,.80,.48)))),1.6);
-          vec3 film=gl_FrontFacing?texture2D(map,at).rgb:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
+          vec3 film=gl_FrontFacing?texture2D(map,at).rgb*developed:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
           float matte=mix(.68,1.,smoothstep(0.,.067,edge));
           float falloff=.92-.19*pow(clamp((3.8-p.y)/3.6,0.,1.),2.);
           vec3 plate=film*matte*level*(falloff+.23*pool);
@@ -200,7 +196,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const {side,rows,groups}=book
   const large=rows[1360]
   const [atlas,enlargement]=await Promise.all([
-    jpeg(T,'./contact.jpg',book.atlas,side,side),
+    jpeg(T,'./contact.jpg',book.atlas,side,side,undefined,1000),
     jpeg(T,'/media/'+large.src,large.sha,large.w,large.h)
   ])
   const root=new T.Group()
@@ -800,6 +796,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     if(disposed)return
     disposed=true
     release();lookup.abort();for(const i of [...near.keys()])putAway(i)
+    roll?.dispose()
     const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture])
     root.traverse(o=>{if(o.isMesh){data.add(o.geometry);data.add(o.material);if(o.isInstancedMesh)data.add(o)}})
     for(const d of data)d.dispose()
@@ -814,13 +811,15 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // every word, so it is fetched once, on the first visit to this room.
   let air=null,table=null,reading=null
   const lookup=new AbortController()
+  function wallAt(s,z){
+    const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
+    return bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
+  }
   function words(){
-    return reading??=bytes('./words.bin',WORDS,lookup.signal).then(raw=>{
+    // The prints themselves come first on a slow line.
+    return reading??=atlas.source.picture.ready.catch(()=>{}).then(()=>bytes('./words.bin',WORDS,lookup.signal)).then(raw=>{
       table=lexicon(raw)
-      air=flock({places,rows,book:table,reduced,edge:(s,z)=>{
-        const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
-        return bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
-      }})
+      air=flock({places,rows,book:table,reduced,edge:wallAt})
       stats.words=table.size
       return table
     }).catch(error=>{reading=null;stats.failures++;stats.lastError=String(error);return null})
@@ -868,6 +867,31 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     horizontal.normalize()
     slip.quaternion.setFromRotationMatrix(basis.makeBasis(horizontal,vertical,normal.crossVectors(horizontal,vertical)))
   }
+  // One frame of the roll at about the size it is seen. The full scan is only
+  // held while it is being reduced.
+  async function reduce(i,signal){
+    const r=rows[i],source=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,signal)
+    const scale=Math.min(1,900/Math.max(r.w,r.h)),w=Math.round(r.w*scale),h=Math.round(r.h*scale)
+    const {texture,ctx}=paper(T,w,h)
+    ctx.imageSmoothingQuality='high';ctx.drawImage(source.image,0,0,w,h)
+    source.dispose()
+    return texture
+  }
+  // Built the first time somebody asks for a name that no title here has.
+  // The lit half of the Earth on the end wall, measured on the scan.
+  const globe=V((.52-.5)*7.89*large.w/large.h,4.24+(.5-.637)*7.89,-47.43)
+  let roll=null
+  function part(camera){
+    if(!air||observer.z>0)return null
+    roll??=emptyFrame({T,root,rows,side,atlas,frame,block,paper,load:reduce,V,X,lamp,bronze,brass,gun,
+      inside:(x,z,margin)=>clamp(x,wallAt(-1,z)+margin,wallAt(1,z)-margin)})
+    marked=-1;roles=null
+    withdraw()
+    air.part(observer.toArray())
+    aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    roll.come(observer,Math.atan2(-aim.x,-aim.z),reduced)
+    return roll
+  }
   async function develop(i){
     const r=rows[i],session=new AbortController(),item={session,mesh:null}
     near.set(i,item);developing++
@@ -884,7 +908,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       }
       for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
       root.add(item.mesh)
-    }catch(error){if(!session.signal.aborted){item.failed=true;stats.failures++;stats.lastError=String(error)}}
+    }catch(error){if(!session.signal.aborted){item.failed=true;item.wait=6;stats.failures++;stats.lastError=String(error)}}
     finally{developing--}
   }
   function putAway(i){
@@ -898,6 +922,12 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     if(!air)return
     viewedBy=camera
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    if(roll){
+      roll.update(dt,observer,Math.atan2(-aim.x,-aim.z),camera,reduced)
+      air.gate(roll.gate);air.pane(roll.pane)
+      // Walked past the last frame. The prints go home and the empty frame stays.
+      if(roll.done){roll.leave(globe);air.rest()}
+    }
     const turning=before.distanceTo(aim)>.016*Math.max(1,dt*60)
     before.copy(aim)
     const moved=air.update(dt,observer.toArray(),aim.toArray(),turning,camera.aspect<1)
@@ -916,6 +946,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     air.write(position.array,color.array)
     position.needsUpdate=color.needsUpdate=true
     // Surest first and two at a time, so that opening them never holds up a frame.
+    // A scan that failed is asked for again a little later.
+    for(const [i,item] of near)if(item.failed&&(item.wait-=dt)<0)putAway(i)
     const close=new Set(air.seated)
     for(const i of [...close].sort((a,b)=>air.chance(b)-air.chance(a)))
       if(developing<2&&near.size<18&&!near.has(i))void develop(i)
@@ -946,6 +978,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     marked=-1
     roles=answer.roles
     withdraw()
+    roll?.dismiss(reduced)
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     air.ask(answer,observer.toArray(),aim.toArray(),camera.aspect<1)
     return true
@@ -972,9 +1005,19 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       return row?row.frame+'   ·   '+row.label:null
     },
     load:words,
-    rest(){air?.rest()},
+    rest(){air?.rest();roll?.dismiss(reduced)},
+    // The empty frame, its roll of film and the prints that stand aside for it.
+    part,get roll(){return roll},get parted(){return !!air?.parted},
+    // Which print the room put first, where any of them is now, and the
+    // visitor's own choice drawing its nearest lookalikes round it.
+    get first(){return air?.first??-1},
+    front(i){air?.front(i)},
+    gather:i=>air?.gather(i)??[],
+    get kept(){return air?.kept??-1},
+    chance:i=>air?.chance(i)??0,
+    at(i){return air&&i>=0?root.localToWorld(V(air.at[i*3],air.at[i*3+1],air.at[i*3+2])):null},
     tease(p){if(air&&!air.out)air.tease(p)},
-    answer:yes=>air?.answer(yes)??null,
+    answer:(yes,i)=>air?.answer(yes,i)??null,
     rustle:()=>air?.rustle()??{sound:0,nerves:0},
     get book(){return table},get out(){return !!air?.out},get moving(){return !!air&&!air.idle},
     get settled(){return !!air?.settled},get age(){return air?.age??0},get lone(){return air?.lone??-1},get count(){return air?.seated.length??0},
@@ -988,8 +1031,13 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const row=rows[i],{crop,w,h}=row,scale=size/Math.max(w,h)
     const left=x-w*scale/2,top=y-h*scale/2
     if(row===large)c.drawImage(enlargement.image,left,top,w*scale,h*scale)
-    else c.drawImage(atlas.image,...crop,left,top,w*scale,h*scale)
+    else{
+      const sheet=atlas.source.picture.copy??atlas.image,k=sheet===atlas.image?1:sheet.width/side
+      c.drawImage(sheet,...crop.map(v=>v*k),left,top,w*scale,h*scale)
+    }
   }
+  drawContact.ready=Promise.all([atlas,enlargement].map(t=>t.source.picture.ready))
+  drawContact.ready.catch(()=>{})
   return {drawContact,asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
 }
 

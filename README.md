@@ -4,11 +4,27 @@
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
-The museum has five connected rooms. You can explore on your own or ask the guide to take you somewhere, bring photographs into view and play a recording where you’re standing. **Press G to try the typed guide.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
+The museum has five connected rooms, and [someone who walks them with you](#someone-to-walk-with). You can also ask to be taken somewhere, bring photographs into view and play a recording where you’re standing. **Press G to ask.** [Live voice](guide-server/README.md#run-a-private-voice-visit) is an optional service you can host.
 
 [![Inside the photograph gallery, two banks of prints curve towards a photograph of Earth. Enter the museum.](docs/cover.jpg)](https://muratcankoylan.github.io/soundings/museum/)
 
 The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,300 playable radio clips**. The recordings cover 260 selected minutes across 52 channels. Several channels can carry the same conversation.
+
+## Someone to walk with
+
+A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. It asks more than it explains.
+
+When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every line written for a room has a [source next to it](docs/companion.md). Its small talk and its short remarks about exhibits, which come from the [exhibit list](walk/guide-map.js), don’t name sources yet. It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
+
+Each room has one thing for the two of you to do.
+
+| Room | What you do |
+| --- | --- |
+| *Shadow* | Stand in the projector beam. Then hear one remark on one tape after another and see what a machine wrote for each. |
+| *The Descent* | Walk along the rail. One sentence comes with you and only the tape changes. Ten tapes have no machine words. Write down what you hear, and that tape moves next to the caption most like yours. |
+| *The First Step* | From the wall, twelve tapes say the sentence together. Step up to a dial and one tape has it alone. Then walk the 23 seconds between two lines that the page stamps with the same second. |
+| *The Photographs* | Type **loneliness**. Prints leave the wall, and you say which one fits. Then ask **Who is missing?** and look through an empty frame at 79 pictures from the spacecraft he flew. |
+| *Investigations* | Houston is asked for a reading on the alarm. You answer, go or no go, before you hear theirs. Then step off the edge of a photograph, and listen to a tape with an empty label. |
 
 ## Walk with the guide
 
@@ -20,7 +36,7 @@ In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guid
 
 | Try this next | What to look for |
 | --- | --- |
-| **Show me photographs of the team** → **Houston** | The cabin view gives way to people at the consoles and visitors watching the landing. |
+| **Show me photographs of the team** → **Houston** | The cabin view gives way to the prints that might fit that word. You have the last say. |
 | **Find frame 5930** → **Show me the connections** | Compare the closest visual match with the result for the catalogue title. **Next frame** follows the film roll instead. |
 | **What’s on my right?** → **Turn toward it** | The guide uses your current position and the direction you’re facing. |
 | **Play the Earth call** | The recording plays here. Open **Radio** to hear a possible relay on a second channel. |
@@ -31,11 +47,15 @@ Each room has a [four-minute instrumental](museum/CREDITS.md#room-music). Cross 
 
 ### How voice changes the walk
 
+You already walk with [a companion](docs/companion.md) who writes beside a small green lamp. When you add voice, that same companion speaks. It is an AI and it says so. It says hello once, asks more than it tells and keeps quiet while a recording plays. When the voice runs out after five minutes, your walk goes on and it returns to writing.
+
 You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.
 
 GPT Live 1.2 carries the conversation over WebRTC. Decisions checks for a single clear action. GPT 6.3 Astra handles requests that need the recent conversation or evidence from the room. The Three.js scene decides when the walk has ended or the prints are actually visible.
 
 The typed guide runs in the browser without an API key. For voice, [run the service](guide-server/README.md#run-a-private-voice-visit) or use a [host invitation](guide-server/README.md#invite-a-visitor). Choose **Gleam** or **Delta** before connecting. The host pays for API usage.
+
+With voice on, OpenAI receives your microphone audio, the conversation and notes from the museum. The notes include a short list of what you have seen together. Your camera, your exact position and anything you type stay in the page. [Exactly what gets sent](guide-server/README.md#what-gets-sent)
 
 [Inside the voice harness and five test visits](docs/voice-harness.md) · [Guide controls](guide-server/README.md) · [How the guide sees the room](ARCHITECTURE.md#which-way-is-right)
 

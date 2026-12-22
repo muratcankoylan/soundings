@@ -11,10 +11,16 @@ const stories={
     'The voices in this room are talking about a different shadow. The lunar module was still descending when the crew spotted it.'
   ],
   alarm:[
-    'Eagle is coming down when a number flashes up. 1202 means the guidance computer has run out of space for waiting jobs. The crew needs to know whether to keep flying.',
-    'Find the two lines on page 314. The crew asks for a reading. Five seconds later Houston gives them the go to continue.',
+    'Eagle is coming down when a number comes up, 1202. The page has the crew saying it twice, then asking Houston for a reading. They need to know whether to keep flying.',
+    'Find the two lines on printed page 312. The crew asks for a reading. Five seconds later Houston gives them the go to continue.',
     'Now look further up the page. The number appears 23 seconds before that reply. Reading from the first mention and reading from the request give two different waits.',
     'Those gaps measure time between printed lines. Anyone listening on a headset could have heard another conversation in between. The wall has 52 channels.'
+  ],
+  descent:[
+    'Thirty-four tapes on these rails sound like one sentence. Walk along and the voice stays. The paper shows what a machine wrote for each tape.',
+    'For one tape the machine wrote “Raja week copy”. For another it wrote “our personal car”. By sound, both match the same remark about Earth.',
+    'Ten of those tapes have no machine words at all. Someone who searches for the word “Earth” will never find them.',
+    'At the far end, one stretch of tape plays uncut. The page puts six seconds between the window and “Program alarm.” Two short lines about DELTA-H sit in between.'
   ],
   photo:[
     'The photographer’s shadow draws your eye in 5930. Look all the way to the right and there’s a tiny piece of gold.',
@@ -38,14 +44,15 @@ const stories={
     'A headset looks like a clue. The photograph can’t tell us which channel anyone had selected. The tapes let us hear a few of the possibilities.'
   ],
   step:[
-    'Houston’s first television view came through upside down. The people watching had to work out what part of the ladder they were seeing.',
-    'The ladder photograph and the television view are separate records. The rungs help you find your bearings, even when the clocks can’t put them in the same instant.',
-    'Look at the sequence on the wall. The television picture, the radio report and the photograph each leave a different part of the first step out.'
+    'The same three seconds run through dial after dial. Step sideways and another recorder has them, sometimes clearly and sometimes under a lot of hiss.',
+    'The paper over the red dial gives two lines the same second. On the tape there’s a long quiet stretch between them.',
+    'The small prints beside the red dial are separate exposures. Nobody knows the time of any of them, so they can’t settle the second either.'
   ]
 }
 const trails={
   shadow:['show_visor','show_shadow','go_shadow'],
   alarm:['show_houston','go_descent','request','reply'],
+  descent:['earth','see_alarmMonitor','go_alarm'],
   photo:['show_image','show_title','show_next','go_overlap'],
   earth:['show_earthrise','earth','echo'],
   step:['go_step','show_footprint'],
@@ -60,6 +67,7 @@ const contextStory=(room,kind,cue)=>{
   if(room===rooms.tapes||['earth','echo'].includes(cue)||['home','earth','earthrise','window'].includes(kind))return 'earth'
   if(room===rooms.photographs)return 'photo'
   if(room===rooms.shadow&&!cue)return 'shadow'
+  if(room===rooms.descent&&!cue)return 'descent'
   return 'alarm'
 }
 const opposite={left:'right',right:'left',ahead:'behind',behind:'ahead'}
@@ -147,9 +155,10 @@ export function story({room,pose,read}){
     const end={shadow:'The two contact prints sit below the portrait in Shadow.',
       photo:'The two frames are on the alignment table in Beyond the photograph.',
       alarm:'You can hear the request and reply separately at the timeline.',
+      descent:'The long tape is under the big photograph of Earth.',
       earth:'Both recordings are at The missing voice.',crew:'The second copy is in The Descent.',
       cabin:'The identification comes from the catalogue entry for each print.',
-      step:'You can follow the full sequence around The First Step.'}
+      step:'Both lines are printed over the red dial in The First Step.'}
     const words=line('story/'+key,stories[key],end[key])
     if(words===previous)return 'That’s the last detail I can verify in this thread.'
     previous=words
@@ -216,7 +225,7 @@ export function story({room,pose,read}){
       if(subject.id&&(seen.get(subject.id)??0)<landmarks[subject.id].facts.length)return place(subject.id)
       if(subject.id){
         const stop=landmarks[subject.id].stop
-        return topic(({step:'step',photographs:'photo',overlap:'photo',tapes:'earth',descent:'crew',alarm:'alarm'})[stop]??key,true)
+        return topic(({step:'step',photographs:'photo',overlap:'photo',tapes:'earth',descent:'descent',alarm:'alarm'})[stop]??key,true)
       }
     }
     return topic(action.endsWith('_story')?action.split('_')[0]:key)

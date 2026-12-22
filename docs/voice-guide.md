@@ -10,7 +10,38 @@ The guide lives in the [existing walk](../walk/walk.js). Keep the same five room
 
 This document records the original design and its proposed evaluations. For the working guide, supported actions, limits and test commands, see [the implementation notes](../guide-server/README.md). The archive checks below describe the installation at the pinned revision.
 
-[First walk](#the-first-walk) · [Archive findings](#a-small-retrieval-test) · [SDK setup](#the-sdk-boundary) · [Actions](#the-action-contract) · [Deployment](#deployment-privacy-and-cost) · [Build sequence](#build-in-this-order) · [Tests](#verification-before-public-access)
+[The companion speaks](#the-companion-speaks) · [First walk](#the-first-walk) · [Archive findings](#a-small-retrieval-test) · [SDK setup](#the-sdk-boundary) · [Actions](#the-action-contract) · [Deployment](#deployment-privacy-and-cost) · [Build sequence](#build-in-this-order) · [Tests](#verification-before-public-access)
+
+## The companion speaks
+
+Added 22 December 2026. The design below describes a guide you call for. The museum now has [a companion](companion.md) who walks with you from the start, without a key or a microphone. Voice gives that companion a voice. These rules replace the ones further down where they differ.
+
+| In the original design | Now |
+| --- | --- |
+| “You’re the AI guide in Soundings.” | The friend with the green lamp who was already there. It is still an AI, the consent panel says so and it says so when asked. |
+| The visitor speaks first. | One short hello when the call opens, from the middle of the walk. It never introduces the museum. |
+| The guide speaks only when asked. | It may say one reviewed line first, in a quiet moment. The browser sends the id of the line. |
+| Silence while someone studies a print. | Still the rule. A line gives way to the visitor, the voice and every recording. It is written instead and never saved for later. |
+| One dry, close voice. | Close and dry, placed a little to the side where the lamp is. |
+| Captions in the control panel. | The companion’s words appear beside its lamp, marked AI. What it understood of yours appears faintly in the panel. |
+| Past visits and typed history stay in the browser. | They still do. During one visit the browser also sends a capped list of ids for what the two of you have seen, and which action a typed request became. |
+| Visitor text stays between Live, the server and Astra. | While the companion waits for an answer, the server returns the visitor’s words to their own page. The room decides what counts as an answer. |
+| The connection ends at the limit. | It says one goodbye first. The walk, the prints and the written companion stay. |
+
+### What crosses each boundary now
+
+| Boundary | What crosses |
+| --- | --- |
+| Browser to Live | Microphone audio, after consent. |
+| Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. |
+| Live to guide server | Transcript fragments and session events. |
+| Guide server to browser | Named actions. The visitor’s own words while a question is open. The id of a line it let go. A goodbye signal. |
+| Guide server to Decisions and Astra | The current words, bounded context, the open question and the names of places seen together. |
+| Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, earlier visits. |
+
+The consent panel says this in plain words before the browser asks for the microphone. The [full list](../guide-server/README.md#what-gets-sent) names every message.
+
+Without a paid session these changes could be tested only against a stand-in for Live. Listen for four things. Does the hello arrive without prompting? Is a line said soon enough to belong to the moment? Do the archive lines stay word for word? Does the goodbye sound like a friend?
 
 ## The first walk
 
@@ -54,7 +85,7 @@ I ran [the shipping lexicon](../walk/words.js) on the staged word table with no 
 | “crew” | Eleven results. The same visiting Apollo 12 astronauts lead at 0.929. | A synonym alone makes the wrong interpretation look more certain. |
 | “mission control” | S69-39600 scores 0.992. S69-39601 and S69-39817 both score zero. | One phrase misses the controllers. A separate `controllers` query scores those prints 0.927 and 0.951. |
 | “no people” | The parser keeps `people`. | Detect exclusions before reducing phrases to the word table. Refuse an unsupported exclusion. |
-| “Michael Collins” | No matching named title. | Say what the catalogue lacks. Never identify a person from a likeness. |
+| “Michael Collins” | No matching named title. | Say what the catalogue lacks. Never identify a person from a likeness. The room now answers with [an empty frame](companion.md#the-photographs). |
 | “rover” | Eleven candidates, none at 0.90. | Require catalogue support before presenting a concrete object as present. |
 | “footprint” | Six prints, three over 0.90. AS11-40-5878 leads. | Keep this existing positive control. |
 
@@ -78,8 +109,8 @@ The [gallery check](../tests/gallery.mjs) found 632 linked photographs, 37 disti
 | --- | --- |
 | Print | `record-photo-s69-39600`, catalogue attribution to Apollo 12 astronauts watching from Houston. Exposure time unknown. |
 | Linked cut | `radio-2-13-369000-8456192`, HR2.13, tape 102:38:48.512 ±2.5 s, duration 2.560 s. The [mission index](../walk/mission.js) has one candidate for this print alone. Recompute for the actual selected pair and history. |
-| Printed request | `record-line-314-369528-2`, page 314, CDR, 102:38:48 ±1 s. The crew asks for a reading on the 1202 alarm. |
-| Printed reply | `record-line-314-369533-3`, page 314, CC, 102:38:53 ±1 s. The transcript reports a go. The earlier cut ends before this line. |
+| Printed request | `record-line-314-369528-2`, scan 314 (printed page 312), CDR, 102:38:48 ±1 s. The crew asks for a reading on the 1202 alarm. |
+| Printed reply | `record-line-314-369533-3`, scan 314 (printed page 312), CC, 102:38:53 ±1 s. The transcript reports a go. The earlier cut ends before this line. |
 | Second room | The same cut ID is in the time exhibit. Its printed marks are +18 s and +23 s from the exhibit start. Select the reply separately and verify playback. |
 | Control | S69-39601 has a different default cut. AS11-36-5291 and AS11-36-5393 have no reviewed link. A silent exhibit is a valid outcome. |
 
@@ -153,7 +184,7 @@ Use this proposed starting configuration for the first SDK contract test.
 }
 ~~~
 
-Add the following initial `instructions` and a small text summary of the current room and held item. Compare low and medium eagerness with spoken frame numbers. Voice and eagerness are startup choices. Keep standby out of the first test until wake latency and late tool results have been measured.
+The current instructions are in [director.js](../guide-server/director.js). The first version read as follows. Add the following initial `instructions` and a small text summary of the current room and held item. Compare low and medium eagerness with spoken frame numbers. Voice and eagerness are startup choices. Keep standby out of the first test until wake latency and late tool results have been measured.
 
 > You’re the AI guide in Soundings, an Apollo 11 museum. Walk with the visitor. Point out one detail they can check, then leave room to look or listen. Tell them when a connection is uncertain. Keep your own voice distinct from the historical recordings.
 >
@@ -220,7 +251,7 @@ A result handle is scoped to one visit, catalogue revision and request. Resolve 
 ### Movement through the real building
 
 - Put `guide-route.js` next to [body.js](../walk/body.js). Feed bounded forward and turn intent into its existing update before velocity integration. Keep [crossing.js](../walk/crossing.js), [museum.js](../walk/museum.js), body clearance, 90 Hz substeps and the normal 1.68 m/s walk. No teleports, locked mouse, pitch sweep or writes to the pose from a model.
-- Start with a small graph of authored, unobstructed segments and approach poses. Reuse the walkthrough’s world `(x,z)` in metres. From `(0,3.6)`, approach The Photographs at `(12,3.6)`, The First Step at `(−11.62,3.6)` and The Descent at `(0,−12.417)`. Pass through `(0,10.3)` to `(0,18.5)` for the alarm. Beyond that, the tape and picture studies are near `(11.8,18.5)` and `(−8.75,18.5)`. These are test positions. Verify each final viewing angle and clearance in the scene.
+- Start with a small graph of authored, unobstructed segments and approach poses. Reuse the walkthrough’s world `(x,z)` in metres. From `(0,3.6)`, approach The Photographs at `(12,3.6)`, The First Step at `(−9.9,3.6)` and The Descent at `(0,−12.417)`. Pass through `(0,10.3)` to `(0,18.5)` for the alarm. Beyond that, the tape and picture studies are near `(11.8,18.5)` and `(−8.75,18.5)`. These are test positions. Verify each final viewing angle and clearance in the scene.
 - For a visitor already deep in a wing, connect to the closest reachable route segment. Simulate the entire connecting segment through the same collision rule. Route between wings through Shadow. Use the actual passage transform `(−x, 24.6 − z)` for Investigations. Stop and offer a visible bearing if no connector passes. A quarter metre from the waypoint is insufficient if a cabinet blocks the sightline.
 - Look ahead to the next tangent. Ease into turns, cap angular velocity initially at 45°/s, brake before the destination and respect manual gaze. Stop assisted movement if progress falls below 10 cm over 1.5 s outside braking. Replan once, then point the way. Let a mouse drag, stick, key, touch movement or inspection override the guide in the same simulation tick. Clear only assisted velocity. No automatic resumption.
 - The 12 m aisle takes roughly seven seconds at walking speed. Use that time to resolve “team” and load the short list. Start with a light on one jamb, then the next. In direction mode the visitor chooses the pace. Keep crouching, leaning and turning under visitor control.
@@ -272,7 +303,7 @@ For development, serve the staged museum with the same path prefix and the guide
 | Guide server to Astra | A bounded text question and relevant public record excerpts with allowed actions and evidence IDs. Never send visitor audio, cookies or the raw room. |
 | Persistent metrics | Anonymous build ID, durations, operation type, cancellation reason, success category and accounted usage. Keep the billing identifier separate from analytics. No audio, SDP, raw questions or full conversation traces. |
 
-The first consent text should say “You’ll hear an AI guide. Your microphone goes to OpenAI. Soundings processes the conversation to control exhibits. You can end voice at any time.” Link a short data notice explaining the server connection, optional Astra requests and retention. Keep the local-only claim scoped to local mode. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) list default abuse-monitoring retention of up to 30 days. `store: false` does not establish zero retention. Check actual project settings before opening access.
+The current text is in the [voice panel](../walk/index.html). The first consent text should say “You’ll hear an AI guide. Your microphone goes to OpenAI. Soundings processes the conversation to control exhibits. You can end voice at any time.” Link a short data notice explaining the server connection, optional Astra requests and retention. Keep the local-only claim scoped to local mode. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) list default abuse-monitoring retention of up to 30 days. `store: false` does not establish zero retention. Check actual project settings before opening access.
 
 **Visual input is optional.** The browser already knows precisely which print is visible, which corner contains a match and which tape is sounding. Start there. If people frequently point at details with no reviewed region, test one clearly disclosed, cropped public exhibit image against the metadata-only baseline. Treat model-suggested locations as hypotheses. A later live museum-only video trial requires a new opt-in, a send-only video transceiver in the initial offer, a compatible H.264 path and a reliable way to exclude controls, private text and unrelated tabs. [WebRTC video setup](https://developers.openai.com/api/docs/guides/voice-webrtc) · [Live model capabilities](https://developers.openai.com/api/docs/models/gpt-live-1.2)
 

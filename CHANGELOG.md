@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Someone walks with you now. A small green light with its own footsteps looks at what you look at, says one thing and waits for you. It trembles when it isn’t sure. It works offline and without a microphone. **Walk alone** turns it off. [How the companion works](docs/companion.md)
+- Every room has one thing for the two of you to do. Stand in the projector beam in *Shadow*. Walk a sentence along 34 tapes in *The Descent*. Cross the seconds that the page left out in *The First Step*. Decide what *loneliness* looks like in *The Photographs*. Answer Houston in *Investigations* before you hear the reply.
+- Ask **Who is missing?** in *The Photographs*. No title in the gallery names Michael Collins, so the room brings an empty frame. The roll of film from his spacecraft turns as you walk.
+- With voice switched on, the same companion speaks. It says hello once, asks more than it tells and keeps quiet while a recording plays. [What it may say](docs/voice-guide.md)
+- Room radio stays on for the answer. A question from Eagle is followed by Houston’s reply from the same stretch of tape.
+- The first view needs 13.4 MB instead of 37.4 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
+- On a phone the museum opens facing the projector. The page also has a picture when you share its link.
+- The gold at the edge of frame 5930, the 1202 reply and the blank tape are no longer explained before you’ve had a chance to look or listen.
+- **Leave me alone** holds in every room. Say **come back**, or ask for something, and your companion is there again.
+- A fast look around no longer counts as a nod. Before, turning to aim at something could answer a question for you.
+- The film roll fades from one frame to the next. The old sliding frames flashed too often for people who are sensitive to flashing light.
+- If your connection drops, pictures, tapes and captions come back when it does. Before, you had to reload.
+- The recording of the first step now shows the right tape time, 109:24:24.640. It was eight minutes early.
+- The companion’s words no longer cover the guide on a sideways phone or a zoomed page. The arrow keys that turn your view are now written down.
+- Asking the guide for one subject, such as **Houston**, now brings the prints that might fit instead of a fixed set of three.
+
 - Each room has its own [quiet instrumental](museum/CREDITS.md#room-music). Music and room radio have separate switches, and requested recordings play with the music down.
 
 - The four reels in *The Photographs* now clear the cases and roof arches. The comparison tracks turn with the walls. Across the other rooms, the entrance signs, lamps and suspended displays have new supports. [How the geometry is checked](ARCHITECTURE.md#clearance-in-the-five-rooms)

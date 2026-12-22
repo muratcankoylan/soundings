@@ -38,6 +38,12 @@ The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on
 
 [Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. This lets the reflection follow the projector without baking a new room for every frame.
 
+### What loads first
+
+The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
+
+[The reader](walk/records.js) checks every byte against its SHA-256 digest, whether a room asked early or late. The [site build](site/installation.py) packs the 8.4 MB of baked light into 1.1 MB without loss, and the check runs on the unpacked file. A frame draws only the rooms that show [through a doorway](walk/view.js).
+
 ### How a voice moves through a doorway
 
 [acoustics.js](walk/acoustics.js) traces a path from the listener to the source through the openings. It uses the first leg to pan the sound and the total path length to set delay and attenuation. A detour around a wall or an obstruction from a cabinet reduces transmission and lowers the cutoff of a low-pass filter. Short delays approximate reflections from the floor and ceiling.
@@ -126,7 +132,7 @@ Press **G** to start a visit. [The panel](walk/guide-panel.js) accepts typed req
 1. **Find.** “The team” brings forward the highest ranked print from each of three reviewed sets covering the cabin, the controllers and Houston. “Houston” narrows the results to three reviewed records. [The catalogue](walk/guide-catalog.js) interleaves the gallery’s rankings for *mission control* and *controllers* within that set. Asking for *earthrise* uses the word table across the gallery. Asking to compare 5930 switches to the measured image, title and film sequence results.
 2. **Walk.** [The route](walk/guide-route.js) feeds steering into the same [body](walk/body.js) and collision checks as keyboard movement. Movement pauses the walk and preserves its destination, source print and comparison method. “Continue” computes a route from the current pose. Stop discards it. In directions mode the route supplies floor marks and a bearing while the visitor moves. A changed destination cancels work waiting at the old one.
 3. **Check.** The travelling print must match the other mount by record, frame number and file digest. For frames 5930 and 5931, the browser projects a measured pair of image coordinates onto the moving prints each frame. The ring stays on the same physical detail as the viewer turns.
-4. **Listen.** [The audio controller](walk/guide-floor.js) keeps the continuous room programme audible while the guide is open. Its gain follows the mix, from 0.62 for typing to 0.32 for a connected visit and 0.09 under narration. A requested cut plays alone. The controller verifies the recording, waits briefly for speech to finish and closes the microphone during playback. It restores the previous microphone and radio choices afterward. Local exhibit speakers stay suspended until the guide closes.
+4. **Listen.** [The audio controller](walk/guide-floor.js) keeps the continuous room programme audible while the guide is open. Its gain follows the mix, from 0.62 for typing to 0.32 for a connected visit and 0.09 under narration. A requested cut plays alone. The controller verifies the recording, waits briefly for speech to finish and closes the microphone during playback. It restores the previous microphone and radio choices afterward. Exhibits beside you keep playing while the guide is open. They drop under speech and stop for a requested recording. In *Investigations* the studies use the room’s sound, so the programme waits outside.
 
 The optional [voice service](guide-server/README.md) accepts a local access code on loopback or a single-use invitation through a separate [HTTPS gateway](guide-server/shared.js). Only the public origin and the browser WebRTC modules enter a voice-enabled Pages build. The browser sends microphone audio to GPT Live over WebRTC. The [director](guide-server/director.js) receives transcript fragments and delegation events over a server connection. It keeps the scene at speech onset as well as the current view.
 
@@ -141,6 +147,16 @@ A visitor can ask what’s on their right while photographs are still loading. T
 At the start of a visit the server includes the validated opening view in Live’s initial context. When a print holds your attention, [the browser](walk/guide-sight.js) looks up the first image and title results, the next exposure and any measured overlap in [the same atlas](walk/guide-atlas.js) as the chart. The server checks the source and frame formats, then sends the facts through the silent context channel. This lookup makes no additional model request and leaves the camera alone. While a comparison is open its source stays fixed.
 
 A request to see the first steps illustrates how retrieval works. The [catalogue](walk/guide-catalog.js) runs three searches within reviewed groups of Magazine 40 exposures. The first ranked result for each supplies a different piece of evidence. Frame 5866 shows the ladder, 5878 a footprint and 5880 a boot. For other subjects, Astra can propose up to three catalogue words. [The search](walk/guide-search.js) checks support for every concept and uses the gallery’s precomputed scores and visual neighbours to rank eligible prints. A request for a room takes a separate path through the navigator.
+
+### Walking beside someone
+
+[The companion](walk/friend.js) is a position on the floor, a line of text and at most one open question. It has no figure. You see [a lamp, a pool of light and a second set of footprints](walk/friend-presence.js), and in the projector beam a second outline. It stays in view, a little ahead and to one side, checks its place against the same floor plan as you, and comes closer when you stop. Its footsteps go through the room’s sound with their own direction.
+
+It decides when to talk from your body. Stand still in front of something for a few seconds and it may say one sentence about it. Walk away and it drops the sentence. It never speaks over a recording. A question can be answered with **Y**, **N**, a button, a nod, a typed sentence or a spoken one. All of these reach the same function.
+
+[Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. The memory lives in the page and is gone when you reload.
+
+Each room adds [one scene](docs/companion.md#writing-a-scene). Its lines are [written in advance with their sources](walk/friend-lines.js), and a [test](tests/friend.test.js) checks that no line lacks one. Its short remarks about exhibits are the facts in the [exhibit list](walk/guide-map.js), which doesn’t name sources yet.
 
 ### Which way is right?
 
@@ -158,7 +174,7 @@ The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pai
 
 The [floor light](walk/guide-path.js) follows the first 12 metres of the route. For each segment, it checks which sign planes the visitor would cross from the front, within 1.5 metres of the centre of the opening. The first crossing along the path wins. This matters in the passage to *Investigations*, where there are signs facing both ways. One depth-tested plane lights the selected opening. Pausing, stopping or arriving hides it. Reduced motion holds the floor light steady.
 
-The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded [contact sheet and end-wall print](walk/photographs.js) as the gallery. Each of 34 bays contributes two strips of 20 prints. The larger image in the centre is AS11-44-6674. The sign draws once when the room loads and adds no selectable copies or image requests. [Taste](https://docs.tastelabs.com/ai-tools/mcp) supplied visual references during design. The build and the running museum use only the local renderer and collection assets.
+The [artwork](walk/room-print.js) above *The Photographs* uses the same decoded [contact sheet and end-wall print](walk/photographs.js) as the gallery. Each of 34 bays contributes two strips of 20 prints. The larger image in the centre is AS11-44-6674. The sign fills in when those two pictures arrive and adds no selectable copies or image requests. [Taste](https://docs.tastelabs.com/ai-tools/mcp) supplied visual references during design. The build and the running museum use only the local renderer and collection assets.
 
 [Door tests](tests/guide-doors.test.js) check that every print appears exactly once in the arch. [Route tests](tests/guide-path.test.js) check both travel directions, a turn, a near miss and when the light should switch off.
 

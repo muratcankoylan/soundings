@@ -19,7 +19,7 @@ test('first walk, correction and grounded alternatives',()=>{
     ['Stay here. Play it again.','again'],['Let’s go to another room','another'],
     ['Hold that frame','hold'],['Compare 5930','show_image'],['The title','show_title'],
     ['The bottom print','right'],['What was the next picture?','show_next'],
-    ['No people','refuse'],['the rover','refuse'],['Michael Collins','refuse'],
+    ['No people','refuse'],['the rover','refuse'],['Michael Collins','seek_collins'],
     ['I saw Houston in the film','clarify'],['stop, actually Houston','stop'],
     ['Tell me about that film','detail'],['Show all three together','refuse']
   ]){
@@ -190,6 +190,43 @@ test('the latest subject wins, interaction is in place, stale loads cannot publi
   tour.ask('stop');pending();await tick();tour.after(.04)
   assert.deepEqual(frames,[])
   assert.equal(tour.snapshot().last,'cancelled')
+})
+
+test('nobody is greeted with a model comparison, and one subject goes the way of a typed word',async()=>{
+  let place='Shadow',state='idle',answer='',away=0,known=true
+  const issued=[],words=[],seen=[]
+  const route={lead(){state='moving';return true},cancel(){state='cancelled'},snapshot:()=>({state}),update(){}}
+  const floor={enter(){},leave(){},stop(){},update(){},snapshot:()=>({})}
+  const catalog={update(){},steer(){},stop(){},snapshot:()=>({ready:false,frames:[],failed:[]}),async present(kind){issued.push(kind);return true}}
+  const friend={word(text){words.push(text);return known},putAway(){away++;return true},seekCollins:()=>'No title here has his name.'}
+  const tour=visit({route,catalog,floor,friend,room:()=>place,display:text=>{answer=text;seen.push(text)}})
+  tour.enter('walk')
+  tour.ask('Take me to The Photographs')
+  place='The Photographs';state='arrived'
+  tour.after(.04);await tick()
+  assert.deepEqual(issued,[])
+  assert.match(answer,/way home/)
+  tour.ask('go to the photographs')
+  assert.deepEqual(issued,[])
+  assert.doesNotMatch(seen.join(' '),/DINO|SigLIP|5930/)
+  tour.ask('Show me loneliness');await tick()
+  assert.deepEqual([words,issued],[['loneliness'],[]])
+  assert.match(answer,/loneliness/)
+  // Groups of named people still come from the reviewed selection.
+  tour.ask('Show me the crew');await tick()
+  assert.deepEqual([words,issued],[['loneliness'],['crew']])
+  // A word the room does not know falls back to the catalogue.
+  known=false
+  tour.ask('Show me earthrise');await tick()
+  assert.deepEqual(issued,['crew','earthrise'])
+  tour.ask('put them away')
+  assert.equal(away,0,'a pending catalogue set is the guide’s own')
+  tour.ask('put them away')
+  assert.equal(away,1);assert.match(answer,/going back/)
+  tour.ask('stop')
+  assert.equal(away,2)
+  tour.ask('who is missing')
+  assert.equal(answer,'No title here has his name.')
 })
 
 test('a preview cannot steer, play audio, replace a trip or fetch outside a clear gallery position',()=>{

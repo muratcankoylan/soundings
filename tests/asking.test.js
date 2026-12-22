@@ -35,6 +35,20 @@ test('looking around is not an answer',()=>{
   assert.deepEqual(read(t=>[.008*Math.sin(t*30),.006*Math.sin(t*23)]),[])
 })
 
+test('aiming at something, overshooting and coming back is not an answer',()=>{
+  // A drag: there, a little back, a little further. Each leg takes a sixth of a second.
+  const legs=list=>t=>{
+    let at=0,k=(t-1)*6
+    for(const leg of list){if(k<=0)break;at+=leg*Math.min(1,k);k--}
+    return at
+  }
+  for(const list of [[.12,-.05,.03],[.2,-.08,.04],[.1,-.1,.06]]){
+    const path=legs(list)
+    assert.deepEqual(read(t=>[0,-path(t)]),[],'sideways '+list)
+    assert.deepEqual(read(t=>[path(t),0]),[],'up '+list)
+  }
+})
+
 test('a pause after an answer keeps one gesture from counting twice',()=>{
   const nod=(t,from,to)=>during(t,from,to)?.08*Math.sin((t-from)*2*Math.PI*2):0
   assert.deepEqual(read(t=>[nod(t,1,4),0],6),['yes'])

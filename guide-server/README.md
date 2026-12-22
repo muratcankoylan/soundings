@@ -1,6 +1,6 @@
 # Walk with the guide
 
-Press **G** in the full museum to type a request. That path runs in the browser. To speak with the guide, choose a setup below.
+[Someone walks the museum with you](../docs/companion.md) and writes beside a small green lamp. With voice, that same companion speaks. Press **G** in the full museum to type a request. That path runs in the browser. To talk, choose a setup below.
 
 | Goal | What you need |
 | --- | --- |
@@ -27,17 +27,29 @@ Press **G** in the full museum to type a request. That path runs in the browser.
 | Tell me about the alarm → Go on → Give me a tour → Next chapter | Each “Go on” adds a detail. Each “Next chapter” advances one stop, leaving time to listen. |
 | Show me photographs of the team → Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
 | Middle → Where else is this? | A small copy travels with you. Brass corners mark the other copy in *The Descent*. Select by position if the order changes. |
-| Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on page 314 in *Investigations*. The photograph cannot establish what those observers heard. |
+| Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on printed page 312 in *Investigations*. The photograph cannot establish what those observers heard. |
 | Show me the 1202 timeline | Five seconds separate the printed request and reply. The entire exchange starts earlier. |
 | Compare 5930 → Use the title → Next frame | Keep 5930 in view. The other print changes from 5941 to 5502 to 5931. Look for the line joining a measured point in both scans. |
 | Hear the Earth call → Hear the same sound elsewhere | Compare HR1.15 and HR2.28. The second channel has no machine caption. |
 | Show me the film → Hold that frame → Release | The projector in *Shadow* holds the image while the rest of the room keeps moving. |
 
+### Things to try with the companion
+
+| Do or say | What to look for |
+| --- | --- |
+| Start voice and say nothing | One short hello, then quiet. It does not explain the museum. |
+| Stand in the projector light in *Shadow* | The companion says its lines aloud. Each caption appears beside the lamp and shows what was said. |
+| Answer its question with “go on then” or “not now” | Any wording works. The two buttons, **Y**, **N** and a nod work too. |
+| Answer in your own words when it asks what you heard | Your words appear faintly in the panel, as they were understood. |
+| Talk while it is about to speak | It lets the line go. The line appears in writing. |
+| “Where have we been?” | It remembers the places where you stood together. |
+| Keep the visit open for four and a half minutes | One short goodbye. The footprints light up. The walk, the prints and the written companion stay. |
+
 After you enter the code and grant microphone access, you can put the controls away. Choose **Gleam** (default) or **Delta** before connecting. The [voice stays fixed](https://developers.openai.com/api/docs/guides/live-conversations#voice-options) during a visit.
 
-Try “Let’s walk to The Descent.” Partway there, say “Pause our walk.” Ask about a photograph, then say “Let’s continue that walk.” Try “I’ll steer, just point the way” and “Take over the walking.” To clear the aisle, say “Put those photographs away.” “End the visit” disconnects the microphone and leaves you in the museum. If you mute the microphone or an archive excerpt takes the floor, the guide cannot hear you. The controls remain available.
+Try “Let’s walk to The Descent.” Partway there, say “Pause our walk.” Ask about a photograph, then say “Let’s continue that walk.” Try “I’ll steer, just point the way” and “Take over the walking.” To clear the aisle, say “Put those photographs away.” “End the visit” disconnects the microphone and leaves you in the museum. If you mute the microphone or an archive excerpt takes the floor, the guide cannot hear you. The microphone also pauses while an exhibit beside you plays, and the button then says **Mic paused**. Stop and X still work. The controls remain available.
 
-**Radio** lists four short recordings. You can listen from any room, even during a walk. Try “Can we hear the alarm?” followed by “And Houston’s reply?” To visit the source, ask to see the 1202 timeline. The **Room radio** switch controls the background programme separately.
+**Radio** lists six short recordings. You can listen from any room, even during a walk. Try “Can we hear the alarm?” followed by “And Houston’s reply?” To visit the source, ask to see the 1202 timeline. The **Room radio** switch controls the background programme separately.
 
 **Auto-walk on** lets the guide steer through doorways. Move to take over. Release the movement keys and say **Continue the walk** to resume from your new position. **Auto-walk off** gives you a bearing and leaves the camera alone. Reduced motion uses directions. Press **G** to put the cursor back in the question field. **Stop** or **X** discards the route. **End** releases the microphone and restores ordinary exhibits. Opening the pause menu or leaving the page also ends voice.
 
@@ -95,14 +107,28 @@ A valid code yields a connection ticket before the browser requests the micropho
 
 ### What gets sent
 
-The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after the service checks the code. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The guide uses transcript fragments, the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, the current and previous focused photographs, the comparison source, the top image and title matches, the next exposure, the number of matched points, the tracked print, remaining distance, label state and action results. Coordinates stay in the browser. There is no webcam or screen capture.
+The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after the service checks the code. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The browser sends the service the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, the current and previous focused photographs, the comparison source, the top image and title matches, the next exposure, the number of matched points, the tracked print, remaining distance, label state and action results. The service also reads transcript fragments from the call. Coordinates stay in the browser. There is no webcam or screen capture.
+
+Seven more things travel for the companion. All of them are ids from lists that both sides hold, except the one marked as text.
+
+| Direction | Message | What it carries |
+| --- | --- | --- |
+| Browser to service | `moment` | The id of one [reviewed line](../walk/friend-lines.js) or exhibit fact. The service looks the words up. An id it does not know is dropped and never spoken. |
+| Browser to service | `asking` in the view | The id of the question the companion has just asked, or the word `question` if it has no reviewed id. The view also says when an archive excerpt is playing. |
+| Browser to service | `walk` | At most 24 ids of places you stood at and lines you were given, plus the rooms, the requested recordings, the place you stayed longest and one you have not faced. No path, no coordinates, no saved prints, nothing you said or typed. Nobody who walks alone sends it. It goes with the offer and at most every 15 seconds when it changes. |
+| Browser to service | `did` | Which named action a typed request became. The typed words stay in the page. A typed search is not reported at all, because its name would contain the word. |
+| Browser to service | settings in the view | Whether auto-walk, reduced motion and the room radio are on, and which radio excerpt was requested last. Reduced motion is an accessibility setting. The voice needs it to describe an arrow instead of a walk. |
+| Service to browser | `unsaid` | The id of a line that the voice had to let go. The page writes that line. |
+| Service to browser | `words`, as text | What you said, up to 320 characters, only while a question from the companion is open. It goes back to your own page, which decides whether it is an answer. The page returns `heard` or `unheard` and the companion’s reply. |
+
+The page also shows your words as they were understood. That text comes straight from the call. It is not stored or sent on. The service sends one message without content, `goodbye`, when the voice is about to stop.
 
 The [voice instructions](director.js) follow the [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting). The browser keeps the current view for delegated questions. Changes within a room are grouped for up to 1.5 seconds before reaching the voice as silent context. Distance changes alone send no new model note. A spoken answer can interrupt an earlier one. Asking about a direction alone cannot start a walk or a recording. The computer alarm story draws on [NASA’s account of the landing](https://www.nasa.gov/missions/apollo/apollo-11/wide-awake-on-the-sea-of-tranquillity/) and the [printed times](../PAPER.md#walking-through-23-seconds).
 
 | Request | Context sent by the service |
 | --- | --- |
-| [Decisions](decisions.js) | Up to 320 characters from the latest turn, room, movement, pause, auto-walk and floating print flags, plus the last requested recording label. |
-| [Astra](director.js) | The current request, up to three recent exchanges, scene and exhibit state, catalogue vocabulary, earlier tool results and a possible next stop. The response follows a restricted schema. |
+| [Decisions](decisions.js) | Up to 320 characters from the latest turn, room, movement, pause, auto-walk and floating print flags, plus the last requested recording label. While the companion waits for an answer, also its question. |
+| [Astra](director.js) | The current request, up to three recent exchanges, scene and exhibit state, catalogue vocabulary, earlier tool results, a possible next stop, the companion’s open question and the names of places you have seen together. The response follows a restricted schema. |
 
 Live and Astra use `store: false`. The Decisions call uses only the bounded input and the fixed questions. The pilot records visit reservations, elapsed seconds, close status, token counts and aggregate counts by action and outcome. By default the ledger excludes conversations. An operator can explicitly enable local test traces as described below. The service never records raw microphone audio or admission credentials. See [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Opening the guide starts no voice connection. The separate **V** shortcut uses on-device recognition where available.
 
@@ -116,6 +142,12 @@ Live can answer directly. For a museum request, [client delegation](https://deve
 
 When auto-walk is on, up to eight Decisions calls can check turns that Live answered without delegating. This check can pause the current walk or return steering to the visitor. It cannot start motion or playback, clear photos or end the visit. A late delegation reuses the result. The [photo gallery](../ARCHITECTURE.md#when-live-answers-before-a-delegation) also supports a limited preview.
 
+An open question adds one exception. The companion asked, so your answer needs no delegation. The page gets your words first. If it does not know them, up to twelve Decisions calls per visit can recognise a yes or a no in other wording. The answer is tied to that question and is discarded if the question has closed.
+
+The companion can also speak first. It may say one reviewed line at a time when nobody is talking, no recording is playing and the page asks for it. A line that has to wait is written instead. There is no queue. Three lines can follow each other, then one every six seconds, with at most 40 in a visit. A line that rests on the archive is said word for word. The companion’s own small talk can be reworded. The hello belongs to the session instructions, so nothing is waiting to be said when a visit opens.
+
+About 50 seconds before the limit the voice stops opening new subjects. About 35 seconds before, it says one goodbye. A recording or a sentence in progress goes first. If there is no longer time to finish, it says nothing and the page writes instead.
+
 The server supplies the opening view in `session.input`. It sends changes and late results as [quiet context](https://developers.openai.com/api/docs/guides/live-conversations) and uses `session.commentary.append` for a current answer. A possible next stop stays in the planner until the conversation warrants it. Selecting **End** stops the tracks immediately and allows up to four seconds for the connection to finish reporting usage.
 
 ### Reviewing a local test
@@ -126,7 +158,7 @@ Set `SOUNDINGS_TRACE_DIR` to a private absolute directory outside this checkout 
 node guide-server/read-trace.js "$SOUNDINGS_TRACE_DIR"
 ```
 
-Pass a specific JSONL file to inspect an earlier visit. The reader prints seconds since admission, both speakers, voice choice, Decisions scores, Astra latency, named actions, browser confirmations, room transitions and the audio mix. It groups speech fragments using their source timestamps. Treat the transcript as the model’s interpretation of speech. The audio events describe the browser’s mix and cannot confirm what reached a listener’s ears.
+Pass a specific JSONL file to inspect an earlier visit. The reader prints seconds since admission, both speakers, lines the companion said first or let go, answers that went to the page, the goodbye, voice choice, Decisions scores, Astra latency, named actions, browser confirmations, room transitions and the audio mix. It groups speech fragments using their source timestamps. Treat the transcript as the model’s interpretation of speech. The audio events describe the browser’s mix and cannot confirm what reached a listener’s ears.
 
 Each local test gets one mode-0600 file capped at 4 MiB. It records transcript deltas, delegation IDs, scene context, planner inputs and structured outputs, superseded work, function arguments, receipts, route and microphone state, radio channel, cut ID, target gain, usage and closure. It excludes WebRTC offers and answers, access tokens, keys and raw audio. Spoken personal information can appear in a transcript. Keep files private and remove them when review is complete. The normal admission ledger remains separate.
 
@@ -150,6 +182,8 @@ Ask “So how do we know when he stepped off?” If the guide offers to show you
 ## Diagnosing a missed action
 
 During the visit, inspect `house.snapshot().guide` in the browser. Check `paused` and `route.state` after moving. Check `anchor`, `catalog.held`, `catalog.frames`, `catalog.ready` and `catalog.failed` after a search. The last 32 event categories under `events` clear when the visit ends.
+
+If the companion writes a line instead of saying it, something else had the floor. Compare `moment` with `moment_dropped` in the counts below. `answered` counts spoken replies that the page accepted and `echo` counts its own voice coming back through the speakers.
 
 Afterwards, the `routing` counts in `.visits/<number>.closed` distinguish a request for prints (`retrieve`) from a confirmed display (`visible`). A `preview` is an in-place action during a gap in delegation. An `unrouted` event counts a reminder to Live, which can still delegate later. A `cancelled` event can mean a manual takeover. The counters alone cannot tell you what the visitor said or which photographs appeared.
 

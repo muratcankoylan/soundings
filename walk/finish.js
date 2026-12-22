@@ -1,4 +1,4 @@
-import {visibility,returnLight} from './light.js'
+import {visibility,returnLight,company} from './light.js'
 import {grounds} from './practical.js'
 import * as T from 'three'
 
@@ -151,6 +151,7 @@ export function finish(scene,description,media,control) {
       directLight:media.direct,bounceLight:media.bounce,plate:media.portrait,film:media.video,
       U:u,V:v,N:new T.Vector3().crossVectors(u,v),repeatM:pitch,dye:new T.Vector3(...dye),polish,grey}
     const uniforms=Object.fromEntries(Object.entries(properties).map(([k,value])=>[k,{value}]))
+    Object.assign(uniforms,company)
     uniforms.adaptation=control.adaptation
     uniforms.film=media.gate.texture
     uniforms.fit=media.gate.fit

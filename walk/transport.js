@@ -3,8 +3,10 @@
 // a hit target. Its location, audio and lettering belong to the same record.
 import * as T from 'three'
 import {adapter,station} from './firststep.js'
+import {held,later} from './sentence.js'
 import {shuttle,deskCodes} from './shuttle.js'
 import {pickup} from './pickup.js'
+import {looked,witnesses} from './witness.js'
 
 const pitch=Math.PI*2/52,drumZ=-9.6
 const top=1.884,radius=4.911,width=.466,height=.319
@@ -69,7 +71,8 @@ function strip(root){
 
 export function register(clock,{read,record,issue,describe}){
   const frame=adapter(T,clock.root),head=shuttle(read),paperLog=strip(clock.root)
-  const foot=new T.Vector3(),point=new T.Vector3()
+  const slips=witnesses(clock,{read,describe(text){if(text||!stats.open)describe(text)}})
+  const foot=new T.Vector3(),point=new T.Vector3(),ahead=new T.Vector3()
   const stats={code:null,slot:null,open:false,focus:null,pending:false,reading:false,uses:0,failures:0,record:null}
   let ctx,bus,ticket=0,extension=0,dirty=true,notice='',firstID=null,elapsed=0
   const player=pickup(head,{output:()=>({context:ctx,bus}),issue,
@@ -77,18 +80,17 @@ export function register(clock,{read,record,issue,describe}){
       dirty=true
       if(s.playing&&s.record){
         const source=s.record
-        last.set(stats.code,source)
         record('audition',{id:source.id,desk:source.desk,cue:source.at,start:source.start,
           uncertainty:s.uncertainty,duration:s.duration,point:point.toArray()})
         describe(source.desk+' · '+stamp(source.start)+' · '+source.status+
           (source.caption&&source.status==='speech'?' · Machine caption · '+source.caption:''))
       }else describe('')
     }})
-  stats.audio=player.stats
+  stats.audio=player.stats;stats.slips=slips.stats
   function approach(camera,previous){
     frame.point(camera.getWorldPosition(foot))
     const seat=station(foot.x,foot.z,previous)
-    if(!seat?.archive)return null
+    if(!seat?.archive||!clock.log)return null
     const id='archive-'+deskCodes[seat.index]
     return {...seat,id,zone:id,tapeKey:'archive'}
   }
@@ -99,7 +101,6 @@ export function register(clock,{read,record,issue,describe}){
     stats.focus=stats.record=stats.slot=stats.code=null
     firstID=null;elapsed=0
   }
-  const last=new Map()
   async function advance(start){
     const id=++ticket
     stats.pending=true
@@ -107,10 +108,10 @@ export function register(clock,{read,record,issue,describe}){
     try{
       let line
       if(start){
-        const prior=last.get(stats.code)
-        line=await head.seek(stats.code,prior?.start??head.current?.at??393864.64)
+        // Each approach starts at the sentence, on this tape's own clock. A
+        // step to the next dial can then be compared with this one.
+        line=await head.seek(stats.code,held(stats.slot)?.kind==='b'?393840+later+.6:393864.9)
         if(id!==ticket)return false
-        if(prior&&prior.id===line.id)line=await head.step(1)
       }else line=await head.step(1)
       if(id!==ticket)return false
       // At the far end of the surviving tapes, continue with mission time
@@ -163,6 +164,11 @@ export function register(clock,{read,record,issue,describe}){
     return advance(true)
   }
   function update(dt,camera){
+    const eye=frame.point(camera.getWorldPosition(foot))
+    const x=eye.x,y=eye.y,z=eye.z+9.6
+    const to=frame.point(camera.localToWorld(ahead.set(0,0,-1)))
+    slips.update(dt,stats.open?stats.slot:-1,{r:Math.hypot(x,z),y,at:looked(x,z,to.x-x,to.z+9.6-z),
+      tan:Math.tan(camera.fov*Math.PI/360),aspect:camera.aspect})
     if(!stats.open&&!extension)return
     if(stats.open&&camera.position.distanceTo(point)>2.1)close()
     const goal=stats.open?1:0

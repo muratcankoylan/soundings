@@ -100,7 +100,7 @@ test('directions identify the near doorway and preserve the distant destination'
 
 test('a second request for a detail picks a different exhibit in Shadow',()=>{
   const s=book()
-  assert.match(s.describe(intent('What am I missing?',empty),empty),/visor/)
+  assert.match(s.describe(intent('What am I missing?',empty),empty),/taking the picture/)
   assert.equal(s.target('there'),'portrait')
   assert.match(s.describe(intent('Show me something easy to miss',empty),empty),/5906/)
   assert.equal(s.target('there'),'prints')

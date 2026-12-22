@@ -1,20 +1,33 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Soundings · Apollo 11</title><link href="./dark.css" rel="stylesheet">
+<title>Soundings · Apollo 11</title>
+<meta name="description" content="Walk through Apollo 11 with a small green light beside you. Ask the photographs for a word, stand in the projector beam, and hear Mission Control from another desk.">
+<meta property="og:title" content="Soundings · Apollo 11">
+<meta property="og:description" content="Walk through Apollo 11 with a small green light beside you. Ask the photographs for a word, stand in the projector beam, and hear Mission Control from another desk.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/asking.jpg">
+<meta property="og:image:alt" content="Asked for the word loneliness, seven Apollo 11 photographs have left the gallery wall. An astronaut’s shadow is in the centre.">
+<meta name="twitter:card" content="summary_large_image">
+<link href="./dark.css" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
-<canvas id="room" tabindex="0" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag to turn, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
-<p id="status" role="status"><span>
-  <span id="opening">Opening the archive…</span>
+<canvas id="room" tabindex="0" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
+<div id="status"><span>
+  <span id="opening" role="status">Opening the archive…</span>
+  <progress id="arriving" max="1" aria-label="Opening the museum"></progress>
+  <span id="meanwhile">Put your headphones on if you have them. A small green light is waiting for you inside, by the projector.</span>
   <span id="recovery" hidden><a href="./">Retry</a></span>
-</span></p>
+</span></div>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
+<p id="walked"></p>
 <p class="figures"><button type="button" id="start-guide">Explore with a guide</button> · Press G during your visit</p>
 <div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
+<label><input type="checkbox" id="alone">Walk alone, without the companion</label>
+<p class="figures">The companion is a program, not a person. What it says was written in advance, with an AI’s help.</p>
 <p class="figures">Infographics &nbsp; <a href="/paper/#museum" target="_blank" rel="noopener">Floor plan</a> · <a href="/paper/#access" target="_blank" rel="noopener">Photo pairs</a> · <a href="/paper/#sound" target="_blank" rel="noopener">Radio</a></p>
-<p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use W A S D to walk. Drag to look, or press L for free look. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
+<p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use W A S D to walk. Drag to look, or press L for free look. The left and right arrow keys turn too. Page Up and Page Down look up and down. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
 <p class="touch">Drag on the left to walk and on the right to turn. Hold still to look closer. Hold the top left corner to pause.</p>
 <p>In The Photographs, press / and type a word, or hold V and say it. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away, or press X, to send them home.</p>
 <p>Stand by a print in The Photographs. The picture beside it changes twice, six seconds apart. Carry your print through Shadow to Investigations, between the two banks of receivers. Move along the right wall to compare searches. Press I for sources, / to ask about a record or R to trace a walk there.</p>
@@ -38,6 +51,9 @@
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>
 <div id="named" hidden><p id="said"></p><p id="about" role="status"></p><p id="settle" hidden><span id="which"></span> <span class="how">Nod, or shake your head.</span> <span class="keys"><button type="button" value="yes"><kbd>Y</kbd>yes</button><button type="button" value="no"><kbd>N</kbd>no</button></span></p></div>
 <button id="invite" type="button" hidden>Ask for something</button>
+<section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p><p id="friend-voice" hidden></p>
+<p id="friend-ask" hidden><span class="how">Nod, or shake your head.</span> <button type="button" value="yes"><kbd>Y</kbd><span>yes</span></button><button type="button" value="no"><kbd>N</kbd><span>no</span></button></p></section>
+<p id="walkhelp" hidden><span class="desk">W A S D to walk · drag or ← → to turn · Esc to pause</span><span class="touch">Drag left to walk · drag right to look · hold the top left corner to pause</span></p>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
 <button type="button" id="guide-open" hidden aria-keyshortcuts="G" aria-expanded="false" aria-controls="companion">Guide <kbd>G</kbd></button>
 <canvas id="guide-vision" role="img" hidden></canvas>
@@ -63,13 +79,17 @@
       <button type="button" data-tape="reply">Houston’s reply <small>2.24 s</small></button>
       <button type="button" data-tape="earth">Earth in the window <small>2.94 s</small></button>
       <button type="button" data-tape="echo">Possible relay <small>2.98 s</small></button>
+      <button type="button" data-tape="step">The first step <small>2.91 s</small></button>
+      <button type="button" data-tape="columbia">One in the command module <small>5.12 s</small></button>
     </div>
   </section>
   <form id="consent" hidden>
     <p id="trace-notice" hidden>This local test saves the conversation transcript, guide decisions, room changes and playback events on this computer. It does not save audio.</p>
-    <p><strong id="voice-invite">Talk with the AI guide for up to five minutes.</strong> OpenAI receives your microphone audio, recent conversation and exhibit details, including directions, distances, frame numbers and results. Your camera stays off. Choose End to disconnect.</p>
+    <p><strong id="voice-invite">Let your companion speak for up to five minutes. It is an AI.</strong> OpenAI receives your microphone audio and what you both say. The museum adds notes: the room, what is near you, distances, frame numbers, results, its open question, whether you use reduced motion, auto-walk or the room radio, and a short list of what you have seen and heard together and what your companion has said.</p>
+    <p>The museum’s own server reads the conversation as text, to move the exhibits and pass on your answers.</p>
+    <p>Your words also come back to this page as text, so your companion can use your answers. Typed words stay here. Only their result is sent. Your camera stays off. Choose End to stop.</p>
     <p>OpenAI may retain data for abuse monitoring for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">Data controls</a></p>
-    <label class="guide-speaker">Guide voice
+    <label class="guide-speaker">Its voice
       <select id="guide-speaker"><option value="gleam">Gleam</option><option value="delta">Delta</option></select>
     </label>
     <div class="access"><input id="access-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Access code" placeholder="Access code" maxlength="64" required>

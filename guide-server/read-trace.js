@@ -32,6 +32,9 @@ export function timeline(rows){
     else if(event==='planner.request')add('Astra plan '+d.number+'  '+d.input.question)
     else if(event==='planner.decision')add('Plan '+d.number+'  '+(d.action??'no result')+'  '+d.elapsedMs+' ms'+(d.superseded?' (superseded)':''))
     else if(event==='tool.dispatch')add('#'+d.seq+'  '+d.action+(d.preview?' (preview)':''))
+    else if(event==='friend.moment')add((d.said?'Speaks first  ':'Lets go  ')+d.id)
+    else if(event==='friend.words')add('#'+d.seq+'  an answer to '+d.asking+' goes to the page')
+    else if(event==='friend.goodbye')add('Goodbye')
     else if(event==='tool.receipt')add('#'+d.seq+'  '+d.state+' in '+d.room+'  '+d.message)
     else if(event==='browser.state'){
       if(d.action&&d.origin==='panel')add('Panel  '+d.action)

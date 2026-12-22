@@ -1,4 +1,6 @@
 import {connections} from './portal.js'
+import {seen} from './view.js'
+import {rank} from './media.js'
 import * as T from 'three'
 import {photographs} from './photographs.js'
 import {descent} from './descent.js'
@@ -7,12 +9,17 @@ import {firststep} from './firststep.js'
 // Rooms share a metre grid. No teleportation, camera switches or audio
 // resets at a threshold. Across a door the visible item owns its own interaction.
 export async function join(scene,shadow,camera,renderer,media,options){
+  const hall=new T.Group()
+  hall.name='Shadow'
+  hall.add(...scene.children.filter(o=>!o.isLight))
+  scene.add(hall)
   const [vault,clock,bank]=await Promise.all([
     photographs(T,{reduced:options.reduced,credits:options.credits,metal:media.surfaces.metal.diff}),
     firststep(T,{...options,surfaces:media.surfaces}),
     descent(T,{...options,adaptation:shadow.control.adaptation,metal:media.surfaces.metal})
   ])
   clock.loadContactSheet(vault.contactSheet)
+  vault.contactSheet.source.picture.rooms.add('The First Step')
   function attach(g,x,z,yaw){
     g.root.position.set(x,0,z)
     g.root.rotation.y=yaw
@@ -37,55 +44,67 @@ export async function join(scene,shadow,camera,renderer,media,options){
     clock.focus(hit?.step?hit:null)
   }
   function constrain(next,last){sector(last).constrain(next,last)}
-// Insert after all four sectors are attached. Use generous boxes beyond
-// jamb faces so numerical edge changes keep the entire gallery submitted.
-  const frustum=new T.Frustum(),pv=new T.Matrix4()
-  const opening=(x,y,z,dx,dy,dz)=>new T.Box3(
-    new T.Vector3(x-dx,y-dy,z-dz),new T.Vector3(x+dx,y+dy,z+dz))
-  const gates=[
-    [vault,opening(8,1.6,3.6,.49,1.78,1.82)],
-    [clock,opening(-8,1.6,3.6,.49,1.78,1.82)],
-    [bank,opening(0,3.1,-7.29,1.76,3.34,1.06)]
-  ]
-  function visible(filter=true){
+  // Investigations is built after this. Its three lamps stay with the scene,
+  // because a change in the number of lights would compile every shader again.
+  const rooms=new Map([['Shadow',hall],['The Photographs',vault.root],['The First Step',clock.root],['The Descent',bank.root]])
+  function enclose(name,root){
+    const lamps=[]
+    root.traverse(o=>{if(o.isLight)lamps.push(o)})
+    for(const lamp of lamps)scene.attach(lamp)
+    rooms.set(name,root)
+  }
+  const found=new Set()
+  function visible(){
     camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    const active=at()
-    let mask=0
-    for(let i=0;i<3;i++){
-      const [wing,box]=gates[i]
-      const open=!filter||wing===active||frustum.intersectsBox(box)
-      wing.root.visible=open
-      if(open)mask|=1<<i
-    }
-    return mask
+    seen(camera,found)
+    for(const [name,root] of rooms)root.visible=found.has(name)
   }
   function update(dt,now){
     shadow.update(dt,now,camera)
     vault.update(dt,camera)
     bank.update(dt,camera)
     clock.update(dt,camera)
+    // The first frames have nothing to do but appear.
+    if(chores&&--pause<0){
+      const end=performance.now()+dt*80
+      do if(chores.next().done)chores=null
+      while(chores&&performance.now()<end)
+    }
     visible()
   }
   function motion(value){vault.setReduced(value);bank.setReduced(value);clock.setReduced(value)}
-  // Run the actual render path on all three approaches. Shader compilation
-  // alone does not charge the driver for transferring the contact sheet.
-  function prime(){
-    const test=new T.PerspectiveCamera(75,1,.035,105)
-    const tiny=new T.WebGLRenderTarget(48,48)
-    const original=renderer.getRenderTarget()
-    renderer.setRenderTarget(tiny)
-    try{
-      for(const dir of [-1,1]){
-        test.position.set(dir*8.3,1.64,3.6)
-        test.lookAt(dir*16,1.4,3.6)
-        renderer.render(scene,test)
-      }
-      test.position.set(0,1.64,-9)
-      test.lookAt(0,1.4,-24)
-      renderer.render(scene,test)
-    }finally{renderer.setRenderTarget(original);tiny.dispose()}
+  // Compile every material for the canvas before the first frame, off the main
+  // thread where the browser can.
+  const prime=()=>renderer.compileAsync(scene,camera)
+  // Then send the rooms behind the doors to the graphics card while the visitor
+  // looks round the first one. One picture in a frame, the nearest room first,
+  // and at the end one drawing in a corner that this frame will paint over.
+  const doorways={Shadow:[0,0,0,-6],'The Photographs':[8.3,3.6,16,3.6],'The First Step':[-8.3,3.6,-16,3.6],
+    'The Descent':[0,-9,0,-24],Investigations:[0,14,0,30]}
+  const visitor=new T.PerspectiveCamera(75,1,.035,105),size=new T.Vector2()
+  function* furnish(){
+    const left=new Set(rooms.keys())
+    while(left.size){
+      const yaw=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y
+      const name=[...left].reduce((a,b)=>rank([b],camera.position,yaw)<rank([a],camera.position,yaw)?b:a)
+      const root=rooms.get(name),maps=new Set()
+      left.delete(name)
+      root.traverse(({material})=>{
+        for(const m of material?[material].flat():[])
+          for(const v of [...Object.values(m),...Object.values(m.uniforms??{}).map(u=>u?.value)])if(v?.isTexture)maps.add(v)
+      })
+      for(const map of maps){renderer.initTexture(map);yield}
+      for(const [other,r] of rooms)r.visible=other===name
+      const [x,z,tx,tz]=doorways[name]
+      visitor.position.set(x,1.64,z);visitor.lookAt(tx,1.4,tz)
+      renderer.getSize(size)
+      renderer.setViewport(0,0,32,32);renderer.setScissor(0,0,32,32);renderer.setScissorTest(true)
+      try{renderer.render(scene,visitor)}
+      finally{renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,size.y)}
+      yield
+    }
   }
-  return {vault,clock,bank,focus,pick:ray=>reach.pick(at(),ray),use:reach.use,constrain,update,motion,name,
+  let chores=furnish(),pause=2
+  return {vault,clock,bank,focus,pick:ray=>reach.pick(at(),ray),use:reach.use,constrain,update,motion,name,enclose,
     floor:()=>at()===vault?'metal':at()===clock?'stone':at()===bank?'metal':'wood',prime}
 }

@@ -34,9 +34,11 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     describe('')
     if(natural){
       const next=script[memory.state.cursor]
-      due=t+(r.index==null?4.6:!next?7:next.chapter!==r.chapter?4:2.45)
-      hold=Math.min(due-.45,Math.max(t+.75,started+3.9))
-    }else hide()
+      const answer=r.index==null?score.reply():null
+      due=t+(answer?Math.max(.3,Math.min(4,answer.wait)):r.index==null?4.6:!next?7:next.chapter!==r.chapter?4:2.45)
+      // Leave the card up while the same people are still talking.
+      hold=answer?due+1.5:Math.min(due-.45,Math.max(t+.75,started+3.9))
+    }else{score.leave();hide()}
   }
   function stop(){
     if(!ctx)return
@@ -107,6 +109,7 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
       stats.started++;stats.chapter=r.chapter
       if(r.phrase!=null)stats.archive++
       const clock=stamp(r.start)
+      hold=0
       show({title:r.chapter,clock,channel:r.channel,line:r.line})
       describe(r.channel+' · '+clock+' ±2.5 s · '+r.id+
         (r.phrase!=null&&cue.caption?' · Machine caption · '+cue.caption:''))

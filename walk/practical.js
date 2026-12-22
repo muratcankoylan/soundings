@@ -1,4 +1,4 @@
-import {visibility} from './light.js'
+import {visibility,company} from './light.js'
 import {housings,sleeves} from './sleeves.js'
 // The same ceiling and wall strips illuminate both the moving view of the
 // timber floor and the metal fittings at hand. Geometry in m, linear RGB.
@@ -416,7 +416,7 @@ function fittings(layout,T,materials) {
 export function practical(T,scene,layout,merge,rig,projection,scan){
   const {film,fit,size,live,exposure}=rig.screen.material.uniforms
   const emulsion=rig.screen.getWorldPosition(new T.Vector3())
-  const light={ore:{value:scan.diff},metalARM:{value:scan.arm},film,fit,gateSize:size,live,exposure,emulsion:{value:emulsion},projection}
+  const light={ore:{value:scan.diff},metalARM:{value:scan.arm},film,fit,gateSize:size,live,exposure,emulsion:{value:emulsion},projection,...company}
   const names=['iron','bronze','steel','wood','soot']
   const stock=Object.fromEntries(scene.children.filter(x=>names.includes(x.name))
     .map(m=>[m.name,m.material]))

@@ -1,4 +1,9 @@
-import {readRecord} from './records.js'
+import {readRecord,readAhead,onArrival} from './records.js'
+import {opening as arrivals} from './opening.js'
+import {print,later,shadow,openMedia,beginMedia,opened,updateMedia,furnished,mediaStats} from './media.js'
+import {createFriend} from './friend.js'
+import {presence} from './friend-presence.js'
+import {scenes} from './friend-scenes.js'
 import {openGraphics} from './graphics.js'
 import {museum,boundary} from './museum.js'
 import {proximity,shadowAt} from './proximity.js'
@@ -11,31 +16,26 @@ import {filmBench} from './print.js'
 import {register} from './transport.js'
 import {contacts} from './contact.js'
 import * as T from 'three'
-import {photograph,atlas} from './finish.js'
+import {atlas} from './finish.js'
 import {darkroom} from './room.js'
 import {join} from './crossing.js'
 import {address} from './address.js'
 import {relay} from './relay.js'
 import {asking} from './asking.js'
 import {body} from './body.js'
+import {pace} from './pace.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
-const mark=performance.now()
+const mark=performance.now(),arriving=arrivals(el)
 let received=0
 
 async function read(url,expected,signal){
   const bytes=await readRecord(url,expected,{signal})
   received+=bytes.byteLength
   return bytes
-}
-async function photo(buffer,repeat=false,linear=false){
-  const img=new Image()
-  img.src=URL.createObjectURL(new Blob([await buffer],{type:'image/jpeg'}))
-  try {await img.decode();return photograph(img,repeat,linear)}
-  finally {URL.revokeObjectURL(img.src)}
 }
 async function emulsion(bytes,sha){
   const v=await loadFilm(await bytes,sha,.72)
@@ -49,41 +49,63 @@ async function emulsion(bytes,sha){
 async function load(description){
   const local=file=>read('./'+file,description.files[file])
   const original=file=>read('/media/'+file,description.media[file])
+  const photo=async(file,options)=>(await print(description.media[file],()=>original(file),options)).hang()
   const surfaces={}
   const scans=Object.entries({wood:'dark_wooden_planks',metal:'metal_plate_02',stone:'sandstone_blocks_04'})
   async function surface([name,asset]){
     const skin=surfaces[name]={}
     await Promise.all(['diff','arm','nor_gl'].map(async map=>{
-      skin[map]=await photo(local(asset+'/'+map+'_1k.jpg'),true,map!=='diff')
+      const file=asset+'/'+map+'_1k.jpg'
+      skin[map]=(await print(description.files[file],()=>local(file),{first:true})).hang({tiles:1,linear:map!=='diff'})
     }))
   }
-  const [video,portrait,shadow,a,b,direct,bounce,tapes,register]=await Promise.all([
+  // These hang on the wall behind the visitor's first step, and the two cuts
+  // play from the desk. Both follow as soon as the room is open.
+  const register=await Promise.all([['page-314',1025],['page-316',1026],['as11-40-5867',1224],['as11-40-5878',1224],['as11-40-5943',1224]]
+    .map(([key,width])=>photo('record-'+key+'.jpg',{width,height:1280})))
+  const tapes=later(shadow,()=>Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))))
+  tapes.catch(()=>{})
+  const first={first:true}
+  // The Earth at the far end of The Descent is in the first view, through the door.
+  const [video,portrait,companion,a,b,earth,direct,bounce]=await Promise.all([
     emulsion(original(description.film.src),description.media[description.film.src]),
-    photo(original('record-as11-40-5903.jpg')),photo(original('record-as11-40-5906.jpg')),
-    photo(original('record-page-317.jpg')),photo(original('record-page-318.jpg')),
+    photo('record-as11-40-5903.jpg',first),photo('record-as11-40-5906.jpg',first),
+    photo('record-page-317.jpg',first),photo('record-page-318.jpg',first),photo('record-as11-44-6549.jpg',first),
     local('light-DIRECT.bin'),local('light-INDIRECT.bin'),
-    Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))),
-    Promise.all(['page-314','page-316','as11-40-5867','as11-40-5878','as11-40-5943'].map(key=>photo(original('record-'+key+'.jpg')))),
     ...scans.map(surface)])
-  return {video,filmCredit:description.film.plate,portrait,shadow,register,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
+  return {video,filmCredit:description.film.plate,portrait,shadow:companion,register,earth,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
 }
+
+// Every room asks for one of these before it can be built. Start them now, so
+// that no room waits for the one before it.
+const plans=[
+  ['./plates.json','c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'],
+  ['./comparison.json','25c6e0301a35a0d7dda28c4e0770c11017ffc742f3f3412b913c1658f37e7768'],
+  ['./front.json','f5e4bcfc8f3038190484d78d3a70a170944e36f65662a8f6e700adfc7d1310be'],
+  ['./firststep.json','b60769f5db468a705910d7e409187cc07b8142541cd63bd438aa61c1b9bd95f2'],
+  ['./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde']]
 
 let stage='room manifest'
 async function main(){
+  onArrival(arriving.take)
+  for(const [url,sha] of plans)readAhead(url,sha)
   const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
+  openMedia(renderer)
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
   camera.position.set(1.40,1.64,4.69)
   camera.lookAt(-1.47,1.998,-6.30)
-  // On a narrow frame the hand-sized replay deck introduces the same
-  // record as the floor-to-ceiling print beyond it.
+  // On a narrow frame the film, the light lane and whoever stands in it have
+  // to fit one column.
   if(innerWidth<innerHeight){
-    camera.position.set(.5,1.64,5.10)
-    camera.lookAt(4.88,1.825,-6.32)
+    camera.position.set(-.6,1.64,5.10)
+    camera.lookAt(-4.6,1.78,-3.2)
   }
+  const speed=pace()
+  let least=1
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
     if(w<1||h<1)return
@@ -95,7 +117,9 @@ async function main(){
     const ratio=Math.max(0,Math.min(1,(camera.aspect-.85)/.15))
     camera.fov=74+(Math.max(60,framed)-74)*ratio
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h))))
+    const density=Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)))
+    least=Math.min(1,1/density)
+    renderer.setPixelRatio(density*Math.max(least,speed.scale))
     renderer.setSize(w,h,false)
   }
   resize()
@@ -119,12 +143,13 @@ async function main(){
     window.addEventListener(name,wake,{capture:true,passive:true})
   }
   const [media,book]=await loading
+  onArrival(null);arriving.ready();beginMedia(camera)
   const registry=JSON.parse(new TextDecoder().decode(book))
   let film=media.video.image
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
   const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
   el('motion').checked=state.reduced
-  let audio,ctx,channel,tape,stock,escort,running=false,started=false,drawn=0
+  let audio,ctx,channel,tape,stock,escort,friend,held=false,running=false,started=false,drawn=0
   let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
   let storage
   try{storage=window.sessionStorage}catch{}
@@ -149,6 +174,11 @@ async function main(){
     rememberMusic()
     canvas.focus({preventScroll:true})
   }
+  // Somebody who wants to walk alone says so once.
+  const alone=el('alone')
+  try{alone.checked=window.localStorage.getItem('soundings.alone')==='on'}catch{}
+  alone.addEventListener('change',()=>{try{window.localStorage.setItem('soundings.alone',alone.checked?'on':'off')}catch{}})
+  document.body.classList.toggle('still',state.reduced)
   const memory=history(storage,'soundings.446')
   const events=[]
   function record(type,id){
@@ -157,7 +187,9 @@ async function main(){
     if(events.length>=200)events.shift()
     events.push({type,id,t:performance.now()-mark,position:camera.position.toArray()})
   }
+  let lately=null
   function captions(){
+    if(caption)lately={text:caption,at:ctx?.currentTime??0}
     el('caption').textContent=spoken||caption
     el('caption').hidden=!spoken&&!(el('notes').checked&&caption)
   }
@@ -221,6 +253,7 @@ async function main(){
     if(el('unmarked').checked)el('dispatch').hidden=true
     if(el('single').checked||el('dry').checked)continuation.stop()
     state.reduced=el('motion').checked
+    document.body.classList.toggle('still',state.reduced)
     walker.setReduced(state.reduced)
     wings.motion(state.reduced)
     wings.clock.setDry(el('dry').checked)
@@ -256,16 +289,18 @@ async function main(){
   let activeChannel=null
   function notify(event){
     if(!ctx)return null
+    if(event.type==='move'){channel.move(event.point);return null}
     record(event.type,event.id)
     if(event.descent){
       if(event.type==='play'){
         activeChannel=event.id
         channel.move(event.point)
         channel.active(true)
-      }else if(event.id===activeChannel){activeChannel=null;channel.active(false)}
+        caption=event.caption??'';captions()
+      }else if(event.id===activeChannel){activeChannel=null;channel.active(false);caption='';captions()}
       return {context:ctx,destination:channel.input}
     }
-    return {context:ctx,destination:ctx.destination}
+    return {context:ctx,destination:audio.ring}
   }
   stage='galleries'
   const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})
@@ -283,11 +318,11 @@ async function main(){
       if(!continuation.stats.playing)caption=''
       captions()
     }})
-  wings.prime()
+  await wings.prime()
   let location=wings.name()
   const walker=body(T,camera,canvas,{
     reduced:state.reduced,constrain:boundary(wings.constrain),
-    onStep(p,v,side){audio?.step(p,v,side,wings.floor())},
+    onStep(p,v,side){audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())},
     onAddress:value=>{if(!value||(!annex.active&&!escort?.active))questions.held(value)},
     onPause:rest
   })
@@ -312,9 +347,10 @@ async function main(){
     const i=hit.id==='tape'?nextTape:hit.id==='paper0'?0:hit.id==='paper1'?1:-1
     return description.recordings[i]?.id
   }
+  let from=null
   const visits=proximity({
     nearest(name,held){
-      if(annex.active)return null
+      if(annex.active||friend?.claim.exhibits)return null
       switch(name){
         case 'The Photographs':return wings.vault.approach(camera,held)
         case 'The First Step':return transport.approach(camera,held)??wings.clock.approach(camera,held)
@@ -360,7 +396,9 @@ async function main(){
       }
       if(!hit.photo)links.stop()
       const uid=fixedID(hit)
-      if(uid&&memory.has(uid)&&!walker.inspecting){
+      // Turning from one page to the other is a comparison. Always play it.
+      const turned=hit.id?.startsWith?.('paper')&&from?.id.startsWith('paper')&&ctx.currentTime-from.at<6
+      if(uid&&memory.has(uid)&&!walker.inspecting&&!turned&&!hit.descent){
         repeat=hit
         if(hit.id==='tape'||hit.id.startsWith('paper'))room.objects.use(hit.id,true)
         record('already-heard',uid)
@@ -372,7 +410,7 @@ async function main(){
       Promise.resolve(result).catch(()=>interrupted('The selected record is unavailable.'))
     },
     depart(hit){
-      repeat=null
+      repeat=null;from={id:String(hit.id),at:ctx?.currentTime??0}
       record('withdraw',hit.id)
       printer.focus(null);wings.focus(null)
       if(hit.printer||hit.projector)bench.withdraw()
@@ -393,7 +431,7 @@ async function main(){
       (wings.name()!=='The Photographs'||!el('still').checked),
     // The guide holds the lab's comparison players and manages radio gain.
     // Routes and floating photographs leave the underlying programme intact.
-    allow:()=>running&&(escort?.active||(!annex.active&&!wings.vault.asked.out))&&
+    allow:()=>running&&!annex.active&&(escort?.active||!wings.vault.asked.out)&&!friend?.asking&&!friend?.claim.radio&&
       !current&&!spoken&&!questions.busy&&!nearby.busy&&!wish.typing&&
       !transport.stats.open&&!activeChannel,
     show(cue){
@@ -403,6 +441,12 @@ async function main(){
       el('source').textContent=cue.clock+'  ±2.5 s    /    '+cue.channel
       el('line').textContent=cue.line
     }})
+  // Any recording that comes from an exhibit, as opposed to the room radio.
+  function sounding(){
+    const bank=wings.bank.stats,clock=wings.clock.stats
+    return !!(current||activeChannel||listening.busy||links.busy||transport.stats.open||
+      bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic)
+  }
   links.complete=listening.complete=id=>{memory.note(id);memory.save()}
   links.interrupt=continuation.stop
   walker.setEnabled(false)
@@ -412,6 +456,7 @@ async function main(){
     escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
+    el('walked').textContent=friend?.recap()??''
     annex.pause();wish.pause();pause.showModal()
   }
   function enter(){
@@ -430,10 +475,44 @@ async function main(){
         transport.init(ctx,audio)
         tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
-        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,
+        const companion=presence(scene)
+        friend=createFriend({walker,body:companion,record,running:()=>running,
+          where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
+          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
+          moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':escort.owes?'owing':'listening':false,
+          speak:id=>!!escort?.speak(id),
+          // The recording that is playing, or the one that just ended.
+          hearing:()=>lately&&(caption||ctx.currentTime-lately.at<25)?{text:lately.text,now:!!caption}:null,
+          busy:()=>sounding()||questions.busy||nearby.busy||!!spoken||wish.typing||!el('consent').hidden||wings.vault.asked.out||
+            !!wings.vault.asked.moving||!!escort?.recording||!!escort?.talking||annex.replay||!!annex.snapshot().recording,
+          sound(p,v,side,material,yaw){audio?.step(p,v,side,material,yaw)},
+          show(text,sure=true){
+            el('friend-line').textContent=text
+            el('friend').hidden=!text
+            el('friend').classList.toggle('unsure',!sure)
+          },
+          question(job){
+            el('friend-ask').hidden=!job
+            // The guide panel can carry the words. The buttons still belong here.
+            if(!job)el('friend').hidden=!el('friend-line').textContent
+            else{
+              el('friend').hidden=false
+              el('friend-ask').querySelector('.how').textContent=job.how??'Nod, or shake your head.'
+              ;[...el('friend-ask').querySelectorAll('button')].forEach((b,i)=>{b.lastChild.textContent=job.choices[i]})
+            }
+          }})
+        for(const button of el('friend-ask').querySelectorAll('button'))button.onclick=()=>{
+          friend.answer(button.value==='yes','button');canvas.focus({preventScroll:true})
+        }
+        const kit={T,camera,scene,walker,friend,wings,annex,wish,audio,ctx,read,media,description,record,room,bench,
+          visits,listening,links,transport,continuation,registry,memory,companion,el,
+          get escort(){return escort},running:()=>running,reduced:()=>state.reduced,sounding,
+          caption(text){caption=text;captions()}}
+        for(const make of scenes)friend.add(make(kit))
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
-          describe(text){spoken=text;captions()},
+          describe(text){spoken=text;if(text)friend.forget();captions()},
           interrupt(){
             visits.reset();repeat=null
             questions.stop();nearby.stop();stopTape()
@@ -442,13 +521,15 @@ async function main(){
             if(!continuation.stats.playing)caption=''
             spoken='';captions()
           }})
-        stock=Promise.all(media.tapes.map(bytes=>ctx.decodeAudioData(bytes.slice(0))))
+        stock=media.tapes.then(tapes=>Promise.all(tapes.map(bytes=>ctx.decodeAudioData(bytes))))
         stock.then(([first])=>{
           // The idle deck shows the waveform of its real cut, with no playhead.
           state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
-        }).catch(()=>interrupted('This browser cannot decode the tape.'))
+        }).catch(error=>interrupted(/^Could not load/.test(error.message)?'The tapes did not arrive. Check your connection.':'This browser cannot decode the tape.'))
       }catch{interrupted('Audio unavailable. You can continue walking.')}
-      if(ctx)import('./music.js').then(module=>{
+      // The pictures come first on a slow line, then the music.
+      if(ctx)Promise.race([furnished(),new Promise(resolve=>setTimeout(resolve,8000))])
+        .then(()=>import('./music.js')).then(module=>{
         musicLevel=module.musicLevel
         score=module.createScore(ctx,message=>record('unavailable',message))
         musicSettings()
@@ -483,7 +564,9 @@ async function main(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
   function paint(now){
     const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
+    if(running&&speed.frame(now-previous,least))resize()
     previous=now
+    updateMedia(dt,camera)
     if(running||!started){
       if(!annex.replay){
         if(escort?.active)escort.before(dt)
@@ -499,7 +582,11 @@ async function main(){
       const p=camera.position
       // A guided answer can itself own the receiver wall. Do not cancel
       // it on the next frame of walking through a neighbouring bay.
-      const guided=escort?.active||questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      const guided=escort?.holding||questions.busy||nearby.busy||spoken||(listening.busy&&!visits.active?.relay)
+      // A guided walk lets go of the exhibit it starts from. A guide tape
+      // marks its own lines on the timeline while it plays.
+      if(!!escort?.moving!==held){held=!!escort?.moving;if(held)visits.reset()}
+      if(escort)annex.guide(escort.recording)
       if(running&&!guided)visits.update(dt,here)
       if(running&&!guided&&repeat&&visits.active===repeat&&walker.inspecting){
         const exact=repeat
@@ -517,24 +604,27 @@ async function main(){
       }
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
+      if(running&&friend)friend.update(dt,walker.pose())
       renderer.render(scene,camera)
       if(running)escort?.after(dt)
       if(running&&score){
         const bank=wings.bank.stats,clock=wings.clock.stats
         const foreground=current||activeChannel||questions.busy||nearby.busy||listening.busy||
-          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic
+          links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic||
+          !!friend?.claim.radio // two people are listening
         score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats))
       }
       drawn++
       if(!first){
         first=performance.now()-mark
+        opened(scene,()=>interrupted('A picture did not arrive. Check your connection.'))
         if(!document.hidden)enter()
       }
     }
     requestAnimationFrame(paint)
   }
-  const snapshot=()=>({running,first,received,drawn,music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
-    location,guide:escort?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
+  const snapshot=()=>({running,first,received,drawn,media:mediaStats(),music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
+    location,guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
     render:{...renderer.info.render},memory:{...renderer.info.memory}})
@@ -542,6 +632,7 @@ async function main(){
   requestAnimationFrame(paint)
 }
 main().catch(e=>{
+  arriving.failed()
   entry.hidden=false
   el('opening').textContent=stage==='graphics'
     ? 'WebGL 2 couldn’t start. Check that graphics acceleration is on, then restart your browser.'

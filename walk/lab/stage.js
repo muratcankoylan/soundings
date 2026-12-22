@@ -1,4 +1,5 @@
 import {readRecord} from '../records.js'
+import {print} from '../media.js'
 import * as T from 'three'
 import {amber,mint,paper,exposure} from '../room-print.js'
 import {galleryNames} from '../guide-doors.js'
@@ -15,12 +16,8 @@ export function checked(path,sha){
   return readRecord(path,sha,{redirect:'error'})
 }
 export async function texture(path,hashes,tiles=1){
-  const img=new Image(),url=URL.createObjectURL(new Blob([await checked('/walk/lab'+path,hashes[path])],{type:'image/jpeg'}))
-  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
-  const t=new T.Texture(img)
-  if(tiles!==1){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(tiles,tiles)}
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true
-  return t
+  const picture=await print(hashes[path],()=>checked('/walk/lab'+path,hashes[path]),{room:'Investigations'})
+  return picture.hang({tiles:tiles===1?0:tiles})
 }
 export function plane(g,w,h,x,y,z,material){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),material)
@@ -122,7 +119,7 @@ export async function architecture(scene,hashes){
     bank(g,strip,marks)
     const edge=screen(g,11,.52,0,.013,7.38,2048,98,(c,w,h)=>{
       c.fillStyle='#17201e';c.fillRect(0,0,w,h)
-      label(c,name==='time'?'←    01    MISSING VOICE       /       HOLD TIME       /       03    PHOTOGRAPH    →':name==='voice'?'PRINT         /         CLOCK         /         SOUND         /         SHARED      →':'TITLES      /      PIXELS      /      5930      /      5931     →',w/2,h/2,34,amber,'center',1930)
+      label(c,name==='time'?'←    The missing voice              Walk forward and the tapes start              Beyond the photograph    →':name==='voice'?'captions                    clocks                    sound                    one voice, maybe':'found by title                    found by picture                    5930                    the next picture    →',w/2,h/2,34,amber,'center',1930)
     })
     edge.mesh.rotation.x=-Math.PI/2
     if(name==='time'){

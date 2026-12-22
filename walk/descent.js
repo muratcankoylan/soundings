@@ -1,29 +1,27 @@
 import {readRecord} from './records.js'
+import {print} from './media.js'
 import {review} from './review.js'
+import {chorus,label as credit,reel,lineAt,alarmAt,shelve,phrase} from './chorus.js'
 // Installed on the two steel comparator cabinets. Share one front texture
 // between both ends of the passage. Only confirmed playback advances it.
-function nameplate(T,archive,order,printed){
+function nameplate(T,order){
   const sheet=document.createElement('canvas')
   sheet.width=1024;sheet.height=246
   const c=sheet.getContext('2d',{alpha:false})
   const map=texture(T,sheet)
   function mark(id){
-    const i=order.findIndex(row=>row.id===id)
-    const j=printed.findIndex(row=>row.id===id)
-    const slot=n=>String(n+1).padStart(2,'0')
-    if(id!==null&&(i<0||j<0))throw Error('Unknown sleeve')
-    const detail=id===null?'—     SLOTS   SOUND ––   LINE ––':
-      order[i].channel.split(' ')[0]+'  SLOTS  SOUND '+slot(i)+'   LINE '+slot(j)
+    const row=order.find(r=>r.id===id)
+    if(id!==null&&!row)throw Error('Unknown sleeve')
     c.fillStyle='#1c211f';c.fillRect(0,0,1024,246)
     c.strokeStyle='#a4906f';c.lineWidth=3;c.strokeRect(9,9,1006,228)
     c.textAlign='center';c.textBaseline='middle'
     c.fillStyle='#f8e7c6';c.font='bold 38px Menlo, monospace'
-    c.fillText('EARTH   /   34 OF 98 SHARE SOUND',512,47,955)
+    c.fillText('34 OF 98 SOUND LIKE ONE SENTENCE',512,47,955)
     c.font='30px Menlo,monospace';c.fillStyle='#e8cba3'
-    c.fillText('15 + 19   ·   1.34–1.38 s apart   ·   clocks ±2.5 s',512,98,960)
+    c.fillText('For 10 of those, the machine wrote no words.',512,98,960)
     c.fillStyle='#0d1112';c.fillRect(26,139,972,79)
     c.font='bold 37px Menlo, monospace';c.fillStyle='#ffb65e'
-    c.fillText('LAST SLEEVE '+detail,512,180,945)
+    c.fillText('LAST HEARD   '+(row?.channel??'––'),512,180,945)
     map.needsUpdate=true
   }
   mark(null)
@@ -38,7 +36,7 @@ function transportClock(T,rows,sequence,panel){
   let prior=null,quiet=null,changed=true,marked=null
   function expose(dt,reduced,stats,desk){
     const move=clock.advance(dt)
-    const next=stats.playing
+    const next=stats.last
     if(next&&next!==stats.alarm&&next!==marked){
       marked=next
       clock.mark(next)
@@ -87,39 +85,31 @@ const deckEdge=1.355
 const railX=1.736
 const shoulder=.54, release=.40
 
-function nearest(x,z,previous,order,alarm,shifting){
+// `tape` is the sleeve the visitor is with, chosen in chorus.js.
+function nearest({x,z,dx,dz},previous,alarm,tape){
   if(!Number.isFinite(x)||!Number.isFinite(z)||z>0||z< -24.1||Math.abs(x)>1.23)return null
   let best=null,limit=Infinity
-  function offer(kind,id,dx,dz,radius,index){
+  function offer(kind,id,dx,dz,radius,more){
     const retained=previous?.descent&&previous.id===id
     const distance=Math.hypot(dx,dz)
     if(distance>radius+(retained?.125:0))return
     const score=distance-(retained?.085:0)
     if(score>=limit)return
-    best={descent:true,id,kind,distance}
-    if(kind==='tape'){
-      best.index=index
-      best.label=order[index].channel
-    }
+    best={descent:true,id,kind,distance,...more}
     limit=score
   }
   for(const [cx,cz,yaw,id] of directories){
-    // Match the front face of each case, not the rear pedestal.
-    const dx=x-cx-.18*Math.sin(yaw),dz=z-cz-.18*Math.cos(yaw)
-    offer('order',id,dx,dz,1.012)
+    // Match the front face of each case, not the rear pedestal. Sorting the
+    // whole room takes a look at the cabinet, not a walk past it.
+    const u=x-cx-.18*Math.sin(yaw),v=z-cz-.18*Math.cos(yaw)
+    if(previous?.id===id||-(dx*u+dz*v)>.55*Math.hypot(u,v)*Math.hypot(dx,dz))offer('order',id,u,v,1.012)
   }
-  offer('alarm',alarm,x,z-monitorZ-.20,1.12)
+  offer('alarm',alarm,x,z-monitorZ-.20,1.6)
   offer('paper','descent-transcript',x-easel[0]-.18*Math.sin(easel[2]),z-easel[1]-.18*Math.cos(easel[2]),1.12)
-  // At 399 mm pitch, a single adjacent comparison avoids scanning 98
-  // records per frame. Keep a 40 mm margin around a sounding sleeve.
-  const side=x>0?1:0
-  const old=previous?.descent&&previous.kind==='tape'&&previous.index%2===side&&order[previous.index]?.id===previous.id
-  if(!shifting&&Math.abs(x)>=(old?release:shoulder)){
-    let index=2*clamp(Math.round((-z-start)/pitch),0,order.length/2-1)+side
-    if(old&&Math.abs(z-sleeveZ(previous.index))<pitch/2+.04)index=previous.index
-    const dz=z-sleeveZ(index)
-    if(Math.abs(dz)<=.31+(old?.10:0))offer('tape',order[index].id,Math.abs(x)-railX,dz,1.31,index)
-  }
+  // Keep a margin around a sounding sleeve.
+  const held=tape&&previous?.kind==='tape'&&previous.id===tape.row.id
+  if(tape&&Math.abs(x)>=(held?release:shoulder))
+    offer('tape',tape.row.id,Math.abs(x)-railX,0,1.31,{index:tape.index,label:tape.row.channel})
   return best
 }
 
@@ -132,15 +122,10 @@ const sorted=(a,key)=>[...a].sort((x,y)=>y[key]-x[key]||(x.id<y.id?-1:x.id>y.id?
 function read(url,expected,signal){
   return readRecord(url,expected,{signal})
 }
-async function image(file,hash,w,h){
-  const data=await read('/media/'+file,hash)
-  const img=new Image()
-  img.src=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
-  try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
-  if(img.width!==w||img.height!==h)throw Error('Invalid print '+file)
-  return img
-}
+const image=(file,hash,width,height)=>
+  print(hash,()=>read('/media/'+file,hash),{width,height,room:'The Descent'})
 function texture(T,image){
+  if(image.hang)return image.hang()
   const map=new T.Texture(image)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
@@ -628,7 +613,7 @@ function cassettes(T,parent,mat,archive,rows,uniforms){
     line(row.captioned?'Machine caption':'No caption','16',246,'#ecd3aa')
     c.fillStyle=example?'#99ebcf':row.id===archive.reference?'#f2dcb4':'#acb6b3'
     c.fillRect(8,268,W-16,42)
-    line(row.id===archive.find?'8 SOUND · LINE TIE':row.id===archive.reference?'REFERENCE':clock(row.begin),'bold 18',290,'#17120c')
+    line(row.id===archive.reference?'REFERENCE':clock(row.begin),'bold 18',290,'#17120c')
     c.restore()
     const s=i%2?1:-1,z=sleeveZ(i)
     const pos=new T.Vector3(railX*s,1.135,z)
@@ -758,9 +743,9 @@ function readingRoom(T,parent,mat,paper,indicator){
     ink.fillStyle='#151917';ink.fillRect(0,0,sheet.width,sheet.height)
     ink.textAlign='center';ink.textBaseline='middle'
     ink.fillStyle='#e9cda0';ink.font='bold 38px Menlo,monospace'
-    ink.fillText('THE 98 TAPES ARE ORDERED BY',512,41,972)
+    ink.fillText('THE 98 TAPES ARE SORTED BY',512,41,972)
     ink.fillStyle='#ffc26b';ink.font='bold 81px Menlo,monospace'
-    ink.fillText(mode==='sound'?'SHARED SOUND':'PRINTED LINE',512,117,959)
+    ink.fillText(mode==='sound'?'SOUND':'THE MACHINE’S WORDS',512,117,959)
     ribbon.needsUpdate=true
   }
   display('sound')
@@ -779,8 +764,8 @@ function readingRoom(T,parent,mat,paper,indicator){
     flat(T,group,indicator.map,0,.457,.153,.775,.186)
     kit.finish(group,mat,'Tape order directory')
     flat(T,group,ribbon,0,.151,.183,.735,.129)
-    flat(T,group,label(T,['TWIN LIGHTS   /   HR2.28','No machine caption   ·   8th by sound',
-      'Tied 48–80 by line   ·   slot 80','34 share sound   ·   2 too short to test'],.735,.293,
+    flat(T,group,label(T,['COME CLOSE TO SORT AGAIN','By sound, or by the words',
+      'a machine wrote down.','The green lamp marks HR2.28.'],.735,.293,
       '#112e29','#99ebcf'),0,-.095,.181,.735,.293)
   }
   const {group:alarm,kit}=consoleBody(0,monitorZ,0,1.049)
@@ -806,7 +791,7 @@ function readingRoom(T,parent,mat,paper,indicator){
   kit.box(black,0,-1.075,.01,.91,.034,.372,.008)
   kit.box(brass,0,-1.101,.241,.872,.006,.008)
   const monitor=kit.finish(alarm,mat,'Alarm channel monitor')
-  flat(T,alarm,label(T,['102∶38∶26    /    PROGRAM ALARM.','HR1.15   ·   CAPCOM   ·   PRINTED +6 s'],.851,.129),0,-.19,.186,.851,.129)
+  flat(T,alarm,label(T,['COME CLOSE   /   ONE TAPE, UNCUT','HR1.15 CAPCOM R   ·   tape clock ±2.5 s'],.851,.129),0,-.19,.186,.851,.129)
   const stand=new T.Group()
   stand.position.set(easel[0],1.342,easel[1]);stand.rotation.y=easel[2]
   parent.add(stand)
@@ -854,34 +839,46 @@ function readingRoom(T,parent,mat,paper,indicator){
   // The 18 mm recess separates all the details even at that distance.
   const leaf=flat(T,stand,texture(T,paper),0,.008,.089,.943,1.173)
   leaf.material.color.setHex(0xd8c7a8)
-  const tab=batch(T)
-  // Two unretouched enlargements from the bottom of printed page 311.
-  const carriage=new T.Group()
-  stand.add(carriage)
-  const i=paper.width,j=paper.height
-  const sheet=new T.Group()
-  carriage.add(sheet)
-  tab.box(brass,0,0,0,.927,.464,.031,.01)
-  tab.box(iron,0,0,.015,.914,.45,.018,.007)
-  for(const side of [-1,1]){
-    tab.box(brass,side*.483,0,-.043,.034,.165,.163,.006)
-    tab.box(black,side*.483,0,.033,.029,.091,.034,.003)
-    tab.round(steel,side*.483,0,.061,.013,.036,'z')
+  // One magnifier, two windows. The small one slides down the page itself.
+  // The long one above the speaker shows the same scan at eye level.
+  const lens=texture(T,paper)
+  lens.repeat.set(720/paper.width,77/paper.height)
+  function frame(kit,w,h){
+    kit.box(brass,0,0,0,w+.058,h+.058,.031,.01)
+    kit.box(iron,0,0,.015,w+.034,h+.034,.018,.007)
   }
-  tab.finish(sheet,mat,'Sliding magnifier')
-  for(const [y,srcY] of [[.085,1017],[-.092,1179]]){
-    const map=texture(T,paper)
-    const width=515,height=77
-    map.offset.set(380/i,1-(srcY+height*.5)/j)
-    map.repeat.set(width/i,height/j)
-    const reading=flat(T,sheet,map,0,y,.038,.868,.868*height/width)
+  function glass(parent,w,h){
+    const reading=flat(T,parent,lens,0,0,.028,w,h)
     reading.material.color.setHex(0xeadbbf)
   }
-  {
-    const tag=label(T,['EARTH   /   + 6 SECONDS   /   ALARM'],.858,.052)
-    flat(T,sheet,tag,0,.192,.039,.858,.052)
+  const carriage=new T.Group()
+  stand.add(carriage)
+  const tab=batch(T)
+  frame(tab,.868,.093)
+  for(const side of [-1,1]){
+    tab.box(brass,side*.483,0,-.043,.034,.125,.163,.006)
+    tab.box(black,side*.483,0,.033,.029,.071,.034,.003)
+    tab.round(steel,side*.483,0,.061,.013,.036,'z')
   }
-  carriage.position.set(0,.337,.177)
+  tab.finish(carriage,mat,'Sliding magnifier')
+  glass(carriage,.868,.093)
+  const bar=new T.Group(),beam=batch(T)
+  bar.position.set(0,1.655,monitorZ+.03);bar.rotation.x=-.06
+  parent.add(bar)
+  frame(beam,1.08,.1155)
+  for(const side of [-1,1]){
+    beam.round(brass,side*.41,-.135,-.03,.012,.16,'y',12)
+    beam.round(black,side*.41,-.2,-.03,.022,.02,'y',12)
+    beam.round(steel,side*.553,0,.026,.011,.012,'z',10)
+  }
+  beam.finish(bar,mat,'Long magnifier')
+  glass(bar,1.08,.1155)
+  // Pixels of the scan, counted from the top of printed page 311.
+  function read(line){
+    lens.offset.set(140/paper.width,1-(line+38.5)/paper.height)
+    carriage.position.set(0,.008+(.5-line/paper.height)*1.173,.177)
+  }
+  read(lineAt(0))
   flat(T,stand,label(T,['NASA   /   AIR TO GROUND   ·   PDF 313   /   PRINT 311'],.934,.079),0,-.637,.093,.934,.079)
   const plaques=batch(T)
   plaques.box(iron,1.163,1.525,-24.928,1.135,.617,.116,.028)
@@ -895,7 +892,7 @@ function readingRoom(T,parent,mat,paper,indicator){
   }
   plaques.finish(parent,mat,'Print identification')
   flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,1.525,-24.865,1.047,.538)
-  return {display,carriage,monitor}
+  return {display,read,stand,bar,monitor}
 }
 
 function transport(notify,state,stats){
@@ -919,7 +916,7 @@ function transport(notify,state,stats){
     }
     release(v)
   }
-  async function play(row,point,slot){
+  async function play(row,point,slot,caption=''){
     if(row.id===current?.id){stop();return false}
     stop()
     const token=generation
@@ -930,7 +927,7 @@ function transport(notify,state,stats){
     state.failure.value=-1
     state.progress.value=0
     try{
-      const {context,destination}=notify({type:'play',id:row.id,descent:true,point})||{}
+      const {context,destination}=notify({type:'play',id:row.id,descent:true,point,caption})||{}
       if(!context||!destination)throw Error('Audio unavailable')
       const bytes=await read('/loops/media/'+row.id,row.hash,voice.abort.signal)
       if(token!==generation)return false
@@ -946,7 +943,7 @@ function transport(notify,state,stats){
       src.onended=()=>{src.disconnect();gain.disconnect();release(voice)}
       src.start()
       notify({type:'sounding',id:row.id})
-      stats.playing=row.id;stats.pending=null;stats.plays++
+      stats.playing=stats.last=row.id;stats.pending=null;stats.plays++
       return true
     }catch(e){
       if(token!==generation)return false
@@ -962,7 +959,7 @@ function transport(notify,state,stats){
     state.progress.value=clamp((v.context.currentTime-v.now)/v.duration,0,1)
     state.voice.value=1
   }
-  return {play,stop,update}
+  return {play,stop,update,get busy(){return !!current}}
 }
 
 export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation={value:1}}={}){
@@ -981,12 +978,34 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   const mat=material(T,metal,state)
   const mounts=ribs(T,root,mat,archive,images)
   const bank=cassettes(T,root,mat,archive,rows,state)
-  const indicator=nameplate(T,archive,rows,printed)
+  const indicator=nameplate(T,rows)
   const desk=readingRoom(T,root,mat,paper,indicator)
   const stats={mode:'sound',passes:0,count:rows.length,matches:archive.hitCount,find:archive.find,rank:8,
-    reference:archive.reference,alarm:archive.alarm.id,changes:0,playing:null,pending:null,plays:0,errors:0}
+    reference:archive.reference,alarm:archive.alarm.id,changes:0,playing:null,last:null,pending:null,plays:0,errors:0}
   const player=transport(notify,state,stats)
-  let lowered=false,order=rows,dead=false,phase=0,committed=false,focused=null
+  const uncut=reel({notify,read,hashes:{[archive.reference]:rows.find(r=>r.id===archive.reference).hash,[archive.alarm.id]:archive.alarm.hash}})
+  let order=rows,dead=false,phase=0,committed=false,focused=null,goal='line',pace=.48
+  // The sentence, made when somebody first walks in. `beat` counts the frames
+  // since the museum last asked who is near, so a guide tape, a question or
+  // a closed door silences this room without telling it.
+  let song=null,beat=9,view=null,pin=null,told=null,later=null,held=false,line=lineAt(0),glow=0
+  const ear=new T.Vector3(),gaze=new T.Vector3()
+  function look(camera){
+    ear.copy(camera.position).applyMatrix4(state.inverseHall.value)
+    camera.getWorldDirection(gaze).transformDirection(state.inverseHall.value)
+    return {x:ear.x,y:ear.y,z:ear.z,dx:gaze.x,dy:gaze.y,dz:gaze.z,zoom:camera.zoom,narrow:camera.aspect<.85}
+  }
+  const place=p=>new T.Vector3().copy(p).applyMatrix4(root.matrixWorld).toArray()
+  function build(page,w,h){
+    const kit=batch(T)
+    kit.box(iron,0,0,-.012,w+.022,h+.022,.03,.006)
+    for(const s of [-1,1]){
+      kit.box(brass,s*(w/2+.006),0,.004,.03,h+.05,.03,.005)
+      for(const t of [-1,1])kit.round(steel,s*(w/2+.006),t*(h/2-.02),.021,.008,.008,'z',8)
+      kit.rod(brass,[s*.2,-h/2,-.03],[s*.2,-h/2-.13,-.17],.011)
+    }
+    kit.finish(page,mat,'Paper carriage')
+  }
   const sample=new T.Vector3(),prior=new T.Vector3()
   function constrain(next,previous){
     if(dead)return next
@@ -1022,12 +1041,19 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   }
   function approach(camera,previous){
     if(dead)return null
-    sample.copy(camera.position).applyMatrix4(state.inverseHall.value)
-    return nearest(sample.x,sample.z,previous,order,archive.alarm.id,phase>0)
+    beat=0
+    view=look(camera)
+    // Leaning over to read the page does not stop the tape it belongs to.
+    if(uncut.busy&&view.z< -22.3&&previous?.kind==='alarm')return previous
+    const at=phase>0?null:song?.state.at??null
+    const hit=nearest(view,previous,archive.alarm.id,at==null?null:{index:at,row:order[at]})
+    // The sentence has its own clock. Holding Space plays that whole cut.
+    if(hit?.kind==='tape'&&order[hit.index].match&&view.zoom<1.3)return null
+    return hit
   }
   function leave(){
-    lowered=false
     player.stop()
+    uncut.stop()
   }
   function focus(hit){
     focused=hit?.descent?hit:null
@@ -1035,64 +1061,117 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   }
   function commit(){
     committed=true
-    order=order===rows?printed:rows
-    stats.mode=order===rows?'sound':'line'
+    order=goal==='line'?shelve(printed,song?.notes??[]):rows
+    stats.mode=goal==='line'?'line':'sound'
     stats.rank=order.findIndex(r=>r.id===archive.find)+1
     state.pilotZ.value=sleeveZ(stats.rank-1)
     stats.changes++
     bank.order(order)
     desk.display(stats.mode)
   }
+  function turn(mode,seconds=.48){
+    player.stop()
+    goal=mode;pace=seconds;committed=false
+    state.focus.value=state.failure.value=-1
+    if(reduced){commit();update(0)}
+    else phase=.0001
+  }
   function use(hit){
     if(!hit?.descent||dead)return false
-    if(hit.kind==='paper'){
-      lowered=true
-      return true
-    }
+    if(hit.kind==='paper')return true
     if(hit.kind==='order'){
       if(phase>0)return false
-      player.stop()
-      committed=false
-      state.focus.value=state.failure.value=-1
-      if(reduced){commit();update(0)}
-      else phase=.0001
+      turn(stats.mode==='sound'?'line':'sound')
       return true
     }
-    if(hit.kind!=='alarm'&&(phase>0||hit.kind!=='tape'))return false
-    const row=hit.kind==='alarm'?archive.alarm:order[hit.index]
+    if(hit.kind==='alarm'){
+      if(hit.id!==archive.alarm.id)return false
+      later=null
+      return uncut.play(place(speaker))
+    }
+    if(phase>0||hit.kind!=='tape')return false
+    const row=order[hit.index]
     if(!row||row.id!==hit.id)return false
-    const source=state.receiver.value
-    if(hit.kind==='alarm')source.set(0,1.21,-24.42)
-    else source.copy(bank.centres[hit.index])
-    return player.play(row,source.clone().applyMatrix4(root.matrixWorld).toArray(),
-      hit.kind==='alarm'?98:bank.address.get(row.id))
+    state.receiver.value.copy(bank.centres[hit.index])
+    return player.play(row,place(bank.centres[hit.index]),bank.address.get(row.id),
+      credit(row,song?.caption(row)))
   }
-  function update(dt){
+  const speaker=new T.Vector3(0,1.21,-24.42),eye=new T.Vector3(),aim=new T.Vector3()
+  // The magnifier reads whatever line of the page the visitor looks at.
+  function sightline(camera){
+    desk.stand.updateWorldMatrix(true,false)
+    eye.copy(camera.position)
+    aim.copy(eye).add(camera.getWorldDirection(gaze))
+    desk.stand.worldToLocal(eye);desk.stand.worldToLocal(aim).sub(eye)
+    if(aim.z>-.05)return line
+    const y=eye.y+aim.y*(.089-eye.z)/aim.z
+    return clamp((.5-(y-.008)/1.173)*archive.paper.h,64,1174)
+  }
+  // Investigations marks the last tape somebody heard to the end. It says so
+  // on their way out, and not over the sentence.
+  function remember(dt){
+    if(pin){if(stats.playing===pin)stats.playing=null;pin=null}
+    if(player.busy||uncut.busy)return
+    if(later&&(later.wait-=dt)<=0){pin=stats.playing=archive.alarm.id;later=null}
+    while(song?.heard.length){
+      stats.last=told=song.heard.shift();stats.plays++
+      notify({type:'sounding',id:told})
+    }
+    if(told&&!pin&&view&&view.z>-1.7&&view.dz>0){pin=stats.playing=told;told=null}
+  }
+  function update(dt,camera){
     if(dead)return
     root.updateWorldMatrix(true,false)
     state.inverseHall.value.copy(root.matrixWorld).invert()
     if(phase>0){
-      phase=reduced?1:Math.min(phase+dt/.48,1)
+      phase=reduced?1:Math.min(phase+dt/pace,1)
       if(phase>=.5&&!committed)commit()
       state.shift.value=Math.sin(phase*Math.PI)
       if(phase>=1){phase=0;state.shift.value=0}
     }
-    const y=lowered?-.187:.337
-    desk.carriage.position.y+=(y-desk.carriage.position.y)*(reduced?1:1-Math.exp(-dt*9))
-    desk.carriage.position.z=focused?.kind==='paper'?.194:.177
-    player.update()
-    if(!stats.pending&&!stats.playing){
-      state.engaged.value=stats.listenID?bank.address.get(stats.listenID):-1
-      state.progress.value=stats.listenID?stats.listenPhase:0
-      state.voice.value=stats.listenID?1:0
+    const here=beat++<3&&view&&view.z<0&&!!camera
+    if(here){
+      view=look(camera)
+      song??=chorus(T,{parent:root,rows,shelf:printed,rail:railX,start,pitch,centres:bank.centres,seat:i=>sleeveZ(i),notify,read,build,place})
     }
+    if(!here)state.focus.value=-1
+    player.update();uncut.update()
+    if(uncut.stats.heard){
+      uncut.stats.heard=false;stats.runs=(stats.runs??0)+1
+      later={wait:9}
+      for(const id of [archive.reference,archive.alarm.id])notify({type:'sounding',id})
+    }
+    const near=song?.update(dt,{...view,order,live:here,busy:player.busy||uncut.busy,shifting:phase>0,held,
+      hidden:uncut.busy,reduced,level:.5+.5*clamp((Math.abs(view.x)-.1)/.6,0,1)})
+    song?.hang(order,phase===0||phase===1)
+    if(!player.busy){
+      const row=near?.sounding?near.row:null
+      const slot=row?bank.address.get(row.id):stats.listenID?bank.address.get(stats.listenID):-1
+      const talking=row?near.phase<phrase.spoken:!!stats.listenID
+      state.engaged.value=slot
+      state.voice.value=+talking
+      state.progress.value=!row?stats.listenID?stats.listenPhase:0:
+        clamp((row.sync-phrase.before+Math.min(near.phase,phrase.spoken))/(row.end-row.begin),0,1)
+      if(row)state.receiver.value.copy(bank.centres[near.at])
+    }
+    state.focus.value=near?.row&&!uncut.busy?bank.address.get(near.row.id):
+      focused?.kind==='tape'?bank.address.get(focused.id):-1
+    const at=uncut.stats.at
+    const to=at!=null?lineAt(at):focused?.kind==='paper'&&camera?sightline(camera):line
+    line=at!=null||reduced?to:line+(to-line)*(1-Math.exp(-dt/.12))
+    desk.read(line)
+    // An upright phone sees less than the bar is wide.
+    if(here)desk.bar.scale.setScalar(view.narrow?.84:1)
+    if(uncut.busy)state.receiver.value.copy(speaker)
+    glow=at!=null&&at>=alarmAt?Math.min(1,glow+dt/.05):Math.max(at!=null?0:focused?.kind==='alarm'?.12:0,glow-dt/3)
+    state.alarm.value=glow*.94
+    remember(dt)
     bank.expose(dt,reduced,stats,indicator)
-    state.alarm.value=stats.playing===archive.alarm.id?.94:focused?.kind==='alarm'?.45:0
   }
   function dispose(){
     if(dead)return
     dead=true
-    player.stop()
+    leave();song?.stop()
     root.removeFromParent()
     const geometries=new Set(),materials=new Set()
     root.traverse(o=>{
@@ -1104,8 +1183,44 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     bank.atlas.dispose()
     root.clear()
   }
+  // What the companion and the guide can ask of this room.
+  const sing={
+    get state(){return song?.state??null},
+    get ready(){return !!song?.ready},get resting(){return !!song?.resting},
+    get order(){return order},get turning(){return phase>0},get notes(){return song?.notes??new Map()},
+    get uncut(){return uncut.stats},get last(){return rows.filter(r=>r.match).length},
+    caption:row=>song?.caption(row)??null,
+    spot(id){
+      const i=order.findIndex(r=>r.id===id)
+      return i<0?null:{index:i,side:i%2?1:-1,x:bank.centres[i].x,z:bank.centres[i].z+root.position.z}
+    },
+    hush:(seconds,then)=>song?song.hush(seconds,then):then?.(),speak:()=>song?.speak(),wake:()=>song?.wake(),
+    hold:v=>{held=!!v},pin:v=>song?.pin(v),carry:id=>song?.carry(id),get z(){return (song?.z??0)+root.position.z},limit:n=>song?.limit(n),draft:(...a)=>song?.draft(...a),
+    // 'already' when the bank is in that order. The cabinets only toggle.
+    sort(mode){
+      if(phase>0)return false
+      if(stats.mode===mode)return 'already'
+      turn(mode);return true
+    },
+    // Whatever somebody wrote decides where the tape hangs, by the rule on
+    // its label. The archive's own order stays as it was around it.
+    write(id,text){
+      const row=rows.find(r=>r.id===id)
+      if(!song||!row)return null
+      const note=song.note(row,text)
+      return note
+    },
+    // First it falls to where the machine's silence puts it, then somebody
+    // brings it back to where the words on it belong.
+    drop(){if(phase>0)return false;turn('line',1.3);return true},
+    refile(){
+      if(phase>0)return false
+      this.hang();turn('line',1.3);return true
+    },
+    hang(){for(const note of song?.notes.values()??[])note.hung=true}
+  }
   update(0)
-  return {root,update,constrain,pick,approach,focus,use,stop:leave,mounts,
+  return {root,sing,update,constrain,pick,approach,focus,use,stop:leave,mounts,
     localBank(){
       const rows=order.map((r,i)=>({r,p:bank.centres[i].clone().applyMatrix4(root.matrixWorld).toArray()}))
       rows.push({r:archive.alarm,p:new T.Vector3(0,1.21,-24.42).applyMatrix4(root.matrixWorld).toArray(),alarm:true})

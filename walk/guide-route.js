@@ -13,11 +13,12 @@ const stops={
   wall39601:   westWall(0),
   wall39817:   westWall(3),
   wall5396:    westWall(4),
-  step:        {at:[-11.62,3.6],     yaw:Math.PI/2, pitch:0},
+  step:        {at:[-9.9,3.6],       yaw:Math.PI/2, pitch:0},
   alarm:       {at:landing,          yaw:Math.PI,   pitch:.24},
-  tapes:       {at:[11.8,18.5],      yaw:Math.PI,   pitch:.18},
-  // In the photo study x = +1 local exposes the rings on the registered scans.
-  overlap:     {at:[-14,18.5],       yaw:Math.PI+.17,pitch:.15}
+  tapes:       {at:[16.6,18.5],      yaw:Math.PI,   pitch:.18},
+  // Stop in front of the first picture, before anything has come out from
+  // behind its edge. The visitor takes that step.
+  overlap:     {at:[-13,18.5],       yaw:Math.PI,   pitch:.15}
 }
 const gap=([x,z],[u,v])=>Math.hypot(x-u,z-v)
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -32,6 +33,8 @@ const shadowViews=new Map([
   [landmarks.deck,[2.36,2.94]],[landmarks.projector,[-4.35,1.78]],
   [landmarks.receiversEast,[4.47,5.8]],[landmarks.receiversWest,[-4.47,5.8]]
 ])
+// The two sorting cabinets are turned towards whoever comes in. Read them from there.
+const cabinetViews=new Map([[landmarks.directory,[0,-8.95]],[landmarks.directoryReturn,[0,-30.2]]])
 const clockAngle=([x,z])=>Math.atan2(z-3.6,x+17.6)
 const ring=a=>[-17.6+6.4*Math.cos(a),3.6+6.4*Math.sin(a)]
 function viewFrom(p,point){
@@ -52,7 +55,7 @@ function stopFor(name,point){
     at=[endPrint?x-2.5:x,3.6]
   }
   else if(room==='The First Step')at=ring(clockAngle([x,z]))
-  else if(room==='The Descent')at=[0,Math.max(-30,z)]
+  else if(room==='The Descent')at=cabinetViews.get(point)??[0,Math.max(-31.3,z)]
   else return stops[name]
   return {at,point,...viewFrom(at,point)}
 }

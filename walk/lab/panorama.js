@@ -50,11 +50,16 @@ function register(g,a,b,photo,baseline){
     loc.set(x,y,1).applyMatrix3(H)
     marks.setMatrixAt(i,m.makeTranslation(...point(loc.x/loc.z,loc.y/loc.z),.43))
   })
-  marks.instanceMatrix.needsUpdate=true;dots.add(marks)
-  function update(fraction,ties){
+  marks.instanceMatrix.needsUpdate=true;marks.count=0;dots.add(marks)
+  const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  let counted=0
+  // The picture first and the proof afterwards. Once the next frame is all the
+  // way out, the matched points are ringed one after another.
+  function update(fraction,ties,dt=0){
     uniforms.frontier.value=.29+fraction*1.26
     uniforms.alignment.value=clamp(fraction*1.7)
-    dots.visible=!baseline&&ties
+    counted=baseline||!ties?0:calm?photo.points.length:Math.min(photo.points.length,counted+dt*16)
+    marks.count=Math.floor(counted);dots.visible=marks.count>0
   }
   // A hit on the glass can be transparent, or on either side of a moving
   // seam. Use the shader's actual homographies and current reveal fraction.
@@ -64,7 +69,7 @@ function register(g,a,b,photo,baseline){
     const id=exposure(hit.uv,uniforms,photo)
     return id?{id,distance:hit.distance}:null
   }
-  return {update,sample}
+  return {update,sample,get ringed(){return marks.count}}
 }
 export function exposure(uv,uniforms,photo){
   const x=-.51+uv.x*2.04,y=1.16-uv.y*1.54
@@ -87,17 +92,18 @@ function racks(g,atlas,map){
     })
   })
   geometry.setAttribute('crop',new T.InstancedBufferAttribute(new Float32Array(uv),4))
-  const mat=new T.ShaderMaterial({uniforms:{atlas:{value:map}},
+  const mat=new T.ShaderMaterial({uniforms:{atlas:{value:map},light:{value:.55}},
     vertexShader:`attribute vec4 crop; varying vec2 v;
     void main(){v=crop.xy+uv*crop.zw;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D atlas;varying vec2 v;
-    void main(){gl_FragColor=vec4(texture2D(atlas,v).rgb*.55,1.);
+    fragmentShader:`uniform sampler2D atlas;uniform float light;varying vec2 v;
+    void main(){gl_FragColor=vec4(texture2D(atlas,v).rgb*light,1.);
     #include <colorspace_fragment>
     }`})
   const slides=new T.InstancedMesh(geometry,mat,atlas.cells.length);slides.frustumCulled=false;g.add(slides)
   const m=new T.Matrix4()
   let last
-  return f=>{
+  return (f,light)=>{
+    mat.uniforms.light.value=light
     if(last===f)return
     last=f
     slots[0].forEach((a,i)=>{
@@ -136,55 +142,66 @@ export async function panorama(g,kit,data,baseline){
   const l=screen(candidate,2.45,.31,0,-1.45,.04,735,93,()=>{})
   const cursor=box(g,.003,3.6,.003,0,2.5,.418,ink('#ffd69d'))
   const status={name:'photo'}
-  let prev=''
+  let prev='',staged=null,light=.55
   const query=catalogue.captionQuery?'title':'image'
-  const hints={mixed:`SigLIP 2 searches with the ${query} of 5930. First comes ${siglip.frame}. Frame 5931 ranks ${mixedRank}.`,
-    image:`DINOv2 compares whole photographs. First comes ${dino.frame}. Frame 5931 ranks ${imageRank}.`,
-    anchor:'Look for a sliver of gold at the right edge of 5930. Step right to follow it into 5931.',
-    geometry:baseline?'Two consecutive exposures, unregistered.':ties+' shared points constrain this join. The terrain’s depth is unknown.'}
+  const hints={mixed:`SigLIP 2 searched with the ${query} and put ${siglip.frame} first. Frame 5931 ranks ${mixedRank}.`,
+    image:`DINOv2 searched with the picture and put ${dino.frame} first. Frame 5931 ranks ${imageRank}.`,
+    anchor:'There’s a scrap of gold at the right edge. Step right and follow it.',
+    geometry:baseline?'Two pictures in a row, not lined up.':ties+' points line up. They show how the frames fit, not when they were taken.'}
   const evidence=[p.a.frame+'    '+p.a.label,p.b.frame+'    '+p.b.label,'',
     'These consecutive frames hang '+metres.toFixed(2)+' m apart in The Photographs. '+ties+' matched points line up in the overlap.',
     p.limitation,'',hints.image,hints.mixed,
     'Read the two contact sheets from their inner top corners, alternating left and right. Walk across to see the order change.'].join('\n')
   function update(x,z,dt,active,replay,span,muted,look,picked){
+    // A scene keeps the contact sheets dark and chooses what hangs on the left.
+    const show=staged?staged.side:undefined
     const mode=modeAt(x),f=smooth((x-.14)/2.05)
-    const scanning=Math.abs(x)>3.03&&z<3.62
+    const scanning=!staged&&Math.abs(x)>3.03&&z<3.62
     const u=Math.max(smooth((x+2.65)/1.3),Math.abs(x)>3.03?smooth((4.31-z)/.69):0)
     field.visible=!scanning
-    rank(u)
-    glass.update(f,x>.36&&x<1.7)
+    light+=((staged?.05:.55)-light)*(1-Math.exp(-dt/.35))
+    rank(u,dt?light:light=staged?.05:.55)
+    glass.update(f,f>.985&&(!staged||staged.proof),dt)
     cursor.visible=f>0&&f<1
     cursor.position.x=point(.29+f*1.26,0)[0]
-    candidate.visible=x<-.55&&!scanning
-    const mixed=mode==='mixed'&&!scanning,other=mixed?siglip:dino
+    candidate.visible=staged?!!show&&!scanning:x<-.55&&!scanning
+    const mixed=(staged?show:mode)==='mixed'&&!scanning,other=mixed?siglip:dino
     const aspect=catalogue.shelves[other.index].aspect
     companion.material.map=mixed?first:second
+    // On a narrow screen the search hangs in front of the picture, and leaves
+    // the gold at the right edge uncovered.
+    const reach=Math.max(1,(z-.5)*(span??2)*.5),near=clamp(reach*.4,.5,1)
+    candidate.scale.setScalar(near)
+    candidate.position.x=Math.max(-3.42,x-reach+1.31*near)
     companion.scale.set(Math.min(1,2.49*aspect/2.38),Math.min(1,2.38/(2.49*aspect)),1)
-    rail.mesh.position.x=clamp(x,-3,3)
-    const display=scanning?'scanning':mode
+    // The caption stays under the pair, and out of the companion's corner.
+    rail.mesh.position.x=clamp(x-1.5*f,-3,3)
+    board.mesh.visible=!staged;rail.mesh.visible=!staged&&!scanning
+    const display=(scanning?'scanning':mode)+(show??'')
     if(display!==prev){
       board.paint((c,w,h)=>{
         c.fillStyle='#152120';c.fillRect(0,0,w,h)
-        label(c,'1,361 PRINTS    /    '+(mixed?'SigLIP 2 · '+query.toUpperCase():'DINOv2 · IMAGE')+'    /    5930 FIXED     /    '+(baseline?'UNREGISTERED':ties+' MATCHED POINTS'),w/2,h/2,40,mint,'center',1820)
+        label(c,'1,361 prints, sorted by how close each one is to 5930. '+(mixed?'By '+query+' here.':'By picture here.'),w/2,h/2,48,mint,'center',1820,'Georgia')
       })
       rail.paint((c,w,h)=>{
         c.fillStyle='#111d1d';c.fillRect(0,0,w,h)
-        label(c,mode==='geometry'?'5930    /    5931      •      '+(baseline?'SEQUENCE ONLY':'LOCAL FIT    •    '+ties+' POINTS'):'AS11-40-5930      •      THE PHOTOGRAPHER’S SHADOW',750,42,39,amber,'center',1420)
-        label(c,'NASA   /   JOHNSON SPACE CENTER      •      NO INFILL',750,94,29,paper,'center',1430)
+        label(c,mode==='geometry'?'AS11-40-5930, then AS11-40-5931':'AS11-40-5930   ·   The photographer’s shadow',750,42,45,amber,'center',1420)
+        label(c,'NASA, Johnson Space Center. Nothing between the frames is filled in.',750,96,36,paper,'center',1430,'Georgia')
       })
       l.paint((c,w,h)=>{
         c.fillStyle='#121e1e';c.fillRect(0,0,w,h)
-        label(c,other.frame+'    /    '+(mixed?'SigLIP 2':'DINOv2')+'   01',w/2,46,36,amber,'center',695)
+        label(c,other.frame+'   ·   '+(mixed?'SigLIP 2, by '+query:'DINOv2, by picture'),w/2,46,33,amber,'center',695)
       })
       prev=display
     }
     status.ids=[p.a.id,...(f>0?[p.b.id]:candidate.visible?[other.id]:[])]
     status.mode=mode;status.f=f;status.metric=u
-    status.line=mode==='geometry'&&x<1.7&&!baseline?'Rings mark matched features. Step right for the rest of 5931. S steps back.':hints[mode]
-    status.hint='A  ←  SigLIP 2    /    DINOv2    /    5930    /    OVERLAP  →  D'
+    status.line=mode==='geometry'&&f<.985&&!baseline?'Keep going right. The next picture is behind the edge.':hints[mode]
+    status.ringed=glass.ringed
+    status.hint='←  found by title      found by picture      5930      the next picture  →'
     status.evidence=evidence
     status.picked=null;status.cell=null;status.comparison=null;status.loaded=null
-    if(Math.abs(x)>2.8&&z>=3.62)status.hint='W   approach a contact sheet to choose any print     /     A D   change method'
+    if(Math.abs(x)>2.8&&z>=3.62)status.hint='↑  walk up to the small prints and choose any one'
     if(active)library?.update(x,z,dt,look,status,picked)
     if(status.comparison)candidate.visible=false
     return status
@@ -199,5 +216,5 @@ export async function panorama(g,kit,data,baseline){
     }
     return hit?.id?{kind:'photo',...hit}:null
   }
-  return {status,update,inspect,reset(){prev='';library?.reset()}}
+  return {status,update,inspect,stage(state){staged=state},reset(){prev='';library?.reset()}}
 }
