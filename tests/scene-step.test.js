@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {scene,around,floorAt,heading,path,speaks,remarks,dark,busy} from '../walk/scene-step.js'
 import {spread,trail} from '../walk/trail.js'
-import {printed,wrap,fit,stamp,scaled,looked,aside} from '../walk/witness.js'
+import {printed,wrap,fit,stamp,scaled,looked,aside,eased} from '../walk/witness.js'
 import {plate,route} from '../walk/lines-step.js'
 import {converse} from '../walk/friend-talk.js'
 import {lines} from '../walk/friend-lines.js'
@@ -251,4 +251,15 @@ test('a remark about one dial is withdrawn at the next',async()=>{
   assert.equal(v.said.at(-1),'step.crowd');assert.ok(v.friend.speaking)
   Object.assign(v.stats,{mode:'hold',index:red,passes:0});await v.run(.1)
   assert.equal(v.friend.dropped,'step.crowd');assert.ok(!v.friend.speaking)
+})
+
+test('a slip comes all the way out and stays there at any frame rate',()=>{
+  for(const dt of [1/120,1/60,.075]){
+    let out=0
+    for(let t=0;t<.4;t+=dt)out=eased(out,1,dt)
+    for(let k=0;k<20;k++){assert.equal(out,1,'the heading says who wrote it, so it is never cut');out=eased(out,1,dt)}
+    for(let t=0;t<.4;t+=dt)out=eased(out,0,dt)
+    assert.equal(out,0)
+  }
+  assert.equal(eased(0,1,1),1,'and at once with reduced motion')
 })

@@ -21,6 +21,9 @@ export function awaiting(order,at,dir,notes,skip){
 }
 export const written=text=>String(text??'').replace(/[\u0000-\u001f<>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)
 
+// In the guide's box a question is for the guide, not for the tape.
+export const inquiry=text=>/\?\s*$/.test(text)||/^(?:what|who|where|why|how|when|which|can you|can we|could you|tell me)\b/.test(tidy(text))||command(text)!=null
+
 export function command(text){
   const s=tidy(text)
   if(/\b(?:tapes?|sleeves?|them|these|bank|recordings?)\b/.test(s)&&/\b(?:sort|order|switch|arrange|resort)\b/.test(s)||/^(?:sort|order|switch)\b.*\b(?:sound|words?|captions?)$/.test(s))
@@ -91,7 +94,7 @@ export function scene(kit){
         if(how==='head'){setTimeout(()=>{if(open===tape)question(tape)});return null}
         return close('descent.blank')
       },
-      unsure:()=>close('descent.unsure'),silence:()=>{close();return null},words:receive})
+      unsure:()=>close('descent.unsure'),silence:()=>{close();return null},words:text=>inquiry(text)?false:receive(text)})
     el('friend-ask').hidden=true
     form.hidden=false;input.placeholder=prompt()
   }
@@ -203,6 +206,8 @@ export function scene(kit){
       if(phase==='uncut'){
         // One line, a breath after the tape. Walking off early earns none.
         if((bank.stats.runs??0)>runs&&!friend.walk.said.has('descent.six'))friend.say('descent.six',{after:1.3,hold:6})
+        // They have just heard what this would explain.
+        friend.walk.said.add('fact.alarmMonitor.0')
         return to('walk')
       }
       if(phase==='greet'){
@@ -283,6 +288,6 @@ export function scene(kit){
       }
     },
     snapshot:()=>({phase,at:sing.state?.at??null,row:row()?.channel??null,sounding:!!sing.state?.sounding,passes:sing.state?.passes??0,
-      phrase:sing.state?.phase??null,stop,asked:asked.size,open:open?.channel??null,mine:mine&&{...mine.note,spot:mine.spot??null},run:sing.uncut.at,mode:bank.stats.mode})
+      phrase:sing.state?.phase??null,stop,asked:asked.size,open:open?.channel??null,mine:mine&&{...mine.note,spot:mine.spot??null},run:sing.uncut.at,gap:!!sing.uncut.gap,mode:bank.stats.mode})
   }
 }

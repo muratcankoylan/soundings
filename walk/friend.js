@@ -224,8 +224,10 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       else write(line)
       doubt=line.sure?0:1
     }
-    if(line?.given&&live()==='speaking')line.begun=true
-    if(line&&clock>line.until&&asking?.id!==line.id)drop()
+    // A spoken line lasts until it has been said.
+    const aloud=line?.given!=null&&live()==='speaking'
+    if(aloud)line.begun=true
+    if(line&&clock>line.until&&asking?.id!==line.id&&!aloud)drop()
     if(!line)doubt=Math.max(0,doubt-dt*.8)
     if(asking){
       const move=head.update(clock,me.pitch,me.yaw)

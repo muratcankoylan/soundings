@@ -36,7 +36,7 @@ function transportClock(T,rows,sequence,panel){
   let prior=null,quiet=null,changed=true,marked=null
   function expose(dt,reduced,stats,desk){
     const move=clock.advance(dt)
-    const next=stats.playing
+    const next=stats.last
     if(next&&next!==stats.alarm&&next!==marked){
       marked=next
       clock.mark(next)
@@ -104,7 +104,7 @@ function nearest({x,z,dx,dz},previous,alarm,tape){
     const u=x-cx-.18*Math.sin(yaw),v=z-cz-.18*Math.cos(yaw)
     if(previous?.id===id||-(dx*u+dz*v)>.55*Math.hypot(u,v)*Math.hypot(dx,dz))offer('order',id,u,v,1.012)
   }
-  offer('alarm',alarm,x,z-monitorZ-.20,1.4)
+  offer('alarm',alarm,x,z-monitorZ-.20,1.6)
   offer('paper','descent-transcript',x-easel[0]-.18*Math.sin(easel[2]),z-easel[1]-.18*Math.cos(easel[2]),1.12)
   // Keep a margin around a sounding sleeve.
   const held=tape&&previous?.kind==='tape'&&previous.id===tape.row.id
@@ -764,7 +764,7 @@ function readingRoom(T,parent,mat,paper,indicator){
     flat(T,group,indicator.map,0,.457,.153,.775,.186)
     kit.finish(group,mat,'Tape order directory')
     flat(T,group,ribbon,0,.151,.183,.735,.129)
-    flat(T,group,label(T,['STAND HERE TO SORT AGAIN','By sound, or by the words',
+    flat(T,group,label(T,['COME CLOSE TO SORT AGAIN','By sound, or by the words',
       'a machine wrote down.','The green lamp marks HR2.28.'],.735,.293,
       '#112e29','#99ebcf'),0,-.095,.181,.735,.293)
   }
@@ -892,7 +892,7 @@ function readingRoom(T,parent,mat,paper,indicator){
   }
   plaques.finish(parent,mat,'Print identification')
   flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,1.525,-24.865,1.047,.538)
-  return {display,read,stand,monitor}
+  return {display,read,stand,bar,monitor}
 }
 
 function transport(notify,state,stats){
@@ -943,7 +943,7 @@ function transport(notify,state,stats){
       src.onended=()=>{src.disconnect();gain.disconnect();release(voice)}
       src.start()
       notify({type:'sounding',id:row.id})
-      stats.playing=row.id;stats.pending=null;stats.plays++
+      stats.playing=stats.last=row.id;stats.pending=null;stats.plays++
       return true
     }catch(e){
       if(token!==generation)return false
@@ -981,14 +981,14 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   const indicator=nameplate(T,rows)
   const desk=readingRoom(T,root,mat,paper,indicator)
   const stats={mode:'sound',passes:0,count:rows.length,matches:archive.hitCount,find:archive.find,rank:8,
-    reference:archive.reference,alarm:archive.alarm.id,changes:0,playing:null,pending:null,plays:0,errors:0}
+    reference:archive.reference,alarm:archive.alarm.id,changes:0,playing:null,last:null,pending:null,plays:0,errors:0}
   const player=transport(notify,state,stats)
   const uncut=reel({notify,read,hashes:{[archive.reference]:rows.find(r=>r.id===archive.reference).hash,[archive.alarm.id]:archive.alarm.hash}})
   let order=rows,dead=false,phase=0,committed=false,focused=null,goal='line',pace=.48
   // The sentence, made when somebody first walks in. `beat` counts the frames
   // since the museum last asked who is near, so a guide tape, a question or
   // a closed door silences this room without telling it.
-  let song=null,beat=9,view=null,pin=null,later=null,held=false,line=lineAt(0),glow=0
+  let song=null,beat=9,view=null,pin=null,told=null,later=null,held=false,line=lineAt(0),glow=0
   const ear=new T.Vector3(),gaze=new T.Vector3()
   function look(camera){
     ear.copy(camera.position).applyMatrix4(state.inverseHall.value)
@@ -1107,15 +1107,17 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     const y=eye.y+aim.y*(.089-eye.z)/aim.z
     return clamp((.5-(y-.008)/1.173)*archive.paper.h,64,1174)
   }
-  // Investigations marks the last tape somebody heard to the end.
+  // Investigations marks the last tape somebody heard to the end. It says so
+  // on their way out, and not over the sentence.
   function remember(dt){
     if(pin){if(stats.playing===pin)stats.playing=null;pin=null}
     if(player.busy||uncut.busy)return
     if(later&&(later.wait-=dt)<=0){pin=stats.playing=archive.alarm.id;later=null}
-    else if(song?.heard.length){
-      pin=stats.playing=song.heard.shift();stats.plays++
-      notify({type:'sounding',id:pin})
+    while(song?.heard.length){
+      stats.last=told=song.heard.shift();stats.plays++
+      notify({type:'sounding',id:told})
     }
+    if(told&&!pin&&view&&view.z>-1.7&&view.dz>0){pin=stats.playing=told;told=null}
   }
   function update(dt,camera){
     if(dead)return
@@ -1158,6 +1160,8 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     const to=at!=null?lineAt(at):focused?.kind==='paper'&&camera?sightline(camera):line
     line=at!=null||reduced?to:line+(to-line)*(1-Math.exp(-dt/.12))
     desk.read(line)
+    // An upright phone sees less than the bar is wide.
+    if(here)desk.bar.scale.setScalar(view.narrow?.84:1)
     if(uncut.busy)state.receiver.value.copy(speaker)
     glow=at!=null&&at>=alarmAt?Math.min(1,glow+dt/.05):Math.max(at!=null?0:focused?.kind==='alarm'?.12:0,glow-dt/3)
     state.alarm.value=glow*.94

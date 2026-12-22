@@ -235,6 +235,7 @@ test('a spoken line takes the written one with it, and a scene hears when the vo
   friend.say('host.hello');step()
   assert.equal(shown.at(-1),'')
   assert.equal(friend.voicing,true)
-  state='speaking';step(1);assert.equal(friend.voicing,true)
+  state='speaking';step(9);assert.equal(friend.voicing,true)
+  assert.equal(friend.speaking,true,'longer than the reading time of the line')
   state='listening';step();assert.equal(friend.voicing,false)
 })

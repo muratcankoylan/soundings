@@ -519,7 +519,7 @@ async function main(){
         stock.then(([first])=>{
           // The idle deck shows the waveform of its real cut, with no playhead.
           state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
-        }).catch(()=>interrupted('This browser cannot decode the tape.'))
+        }).catch(error=>interrupted(/^Could not load/.test(error.message)?'The tapes did not arrive. Check your connection.':'This browser cannot decode the tape.'))
       }catch{interrupted('Audio unavailable. You can continue walking.')}
       // The pictures come first on a slow line, then the music.
       if(ctx)Promise.race([furnished(),new Promise(resolve=>setTimeout(resolve,8000))])
@@ -611,7 +611,7 @@ async function main(){
       drawn++
       if(!first){
         first=performance.now()-mark
-        opened(scene,()=>interrupted('A photograph did not arrive. Check your connection.'))
+        opened(scene,()=>interrupted('A picture did not arrive. Check your connection.'))
         if(!document.hidden)enter()
       }
     }

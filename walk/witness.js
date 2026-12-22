@@ -50,6 +50,8 @@ export function aside(a,at,size){
   const slack=Math.max(0,(pitch-size*width/radius)/2-.003)
   return Math.max(-slack,Math.min(slack,Math.atan2(Math.sin(at-a),Math.cos(at-a))))
 }
+// Out a little slower than back, and then perfectly still.
+export const eased=(out,goal,dt)=>goal>out?Math.min(goal,out+dt*3.2):Math.max(goal,out-dt*4)
 export function stamp(t){
   const n=Math.floor(t+1e-6)
   return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':')
@@ -101,7 +103,7 @@ function sheet(root,i){
       shift=now||!mesh.visible?to:shift+(to-shift)*(1-Math.exp(-dt*5))
       mesh.position.x=Math.sin(a+shift)*radius;mesh.position.z=drumZ+Math.cos(a+shift)*radius
       mesh.rotation.y=a+shift
-      out=now?goal:Math.max(0,Math.min(1,out+(goal>out?dt*3.2:-dt*4)))
+      out=eased(out,goal,now?1:dt)
       const t=out*out*(3-2*out)
       mesh.visible=t>.01
       mesh.scale.set(size,Math.max(.01,size*t),1)

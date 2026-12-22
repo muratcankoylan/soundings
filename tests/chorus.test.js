@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {phrase,period,phaseAt,pause,beside,strip,common,neighbour,shelve,plain,excerpt,singer,cuts,runtime,lineAt,alarmAt,rule} from '../walk/chorus.js'
-import {command,awaiting,blank,unlike,written} from '../walk/scene-descent.js'
+import {command,inquiry,awaiting,blank,unlike,written} from '../walk/scene-descent.js'
 import descent from '../walk/lines-descent.js'
 import {intent} from '../walk/guide-intent.js'
 
@@ -134,6 +134,9 @@ test('the room answers its own requests and leaves the rest to the guide',()=>{
 })
 
 test('what a visitor writes is short, plain and never empty',()=>{
+  // Typed in the guide's box, a question stays a question.
+  for(const s of ['Who is speaking?','what is this','sort the tapes by sound'])assert.ok(inquiry(s),s)
+  for(const s of ['got the earth right out our front window','that’s the earth','what’s the earth right out our front window','roger, we copy'])assert.ok(!inquiry(s),s)
   assert.equal(written('  got   the\nearth '),'got the earth')
   assert.equal(written('<b>hi</b>').includes('<'),false)
   assert.equal(written('x'.repeat(300)).length,90)

@@ -197,7 +197,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
         floor.disconnect()
         say(({device:'Microphone unavailable.',access:service.shared?'Check the invitation code. It may have expired or already been used.':'Check your private access code.',
           limit:'All voice visits have been used. You can still type here.',version:'Reload the museum to update the guide.',
-          expired:'My voice has run out for today. I’m still here, and you can type.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
+          expired:'My voice has run out. I’m still here, and you can type.',provider:'Voice service unavailable.',visitor:'Voice ended.',busy:'Voice is busy. Please try again in a few minutes.'})[reason]||
           'Voice disconnected. You can still type here.')
       }},voiceTransport)
   }

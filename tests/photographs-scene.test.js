@@ -7,7 +7,7 @@ import {lines} from '../walk/friend-lines.js'
 import {judges} from '../walk/asking.js'
 import {intent} from '../walk/guide-intent.js'
 import {lexicon} from '../walk/words.js'
-import {scene,roomWord,question,verdict} from '../walk/scene-photographs.js'
+import {scene,roomWord,question,verdict,ahead} from '../walk/scene-photographs.js'
 
 const raw=readFileSync(new URL('../site/words.bin',import.meta.url))
 const book=lexicon(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length))
@@ -228,6 +228,38 @@ test('asked from another room, the search offers a walk first and starts on arri
   v.friend.hear('yes please')
   assert.deepEqual(v.log.filter(e=>e[0]==='visit'),[['visit','photographs']])
   assert.ok(!v.log.some(e=>e[0]==='part'))
-  v.go('The Photographs');await v.run(3)
+  v.go('The Photographs')
+  // The guide reports its arrival in the very frame in which the search starts.
+  let asked=null
+  v.asked.load=()=>new Promise(done=>{asked=done})
+  await v.run(1);assert.ok(asked)
+  // Whoever is first, the panel or the frame, it is said once.
+  assert.equal(v.friend.arriving('photographs'),lines['photographs.empty'].text)
+  assert.equal(v.friend.arriving('photographs'),null)
+  asked(book);await v.run(1)
   assert.ok(v.log.some(e=>e[0]==='part'))
+  await v.run(4)
+  assert.equal(v.friend.saying,null)
+})
+
+test('an interrupted trip still explains the empty frame',async()=>{
+  const v=visit({room:'The Descent',guided:true})
+  v.go('Shadow');await v.run(1);v.friend.seekCollins();v.friend.hear('yes')
+  v.go('The Photographs');await v.run(1)
+  assert.equal(v.friend.saying,null)
+  await v.run(1.5)
+  assert.equal(v.friend.saying,lines['photographs.empty'].text)
+  assert.equal(v.friend.arriving('photographs'),null)
+})
+
+test('the leading light stays in view until the visitor has turned',()=>{
+  const me={x:1.4,z:4.7,yaw:0}
+  const seen=p=>{const a=Math.atan2(-(p.x-me.x),-(p.z-me.z))-me.yaw;return Math.atan2(Math.sin(a),Math.cos(a))}
+  for(const [dx,dz,side] of [[3,0,-1],[-3,0,1],[.5,3,-1]]){
+    const p=ahead(me,dx,dz)
+    assert.ok(Math.abs(seen(p))<.45&&Math.sign(seen(p))===side,[dx,dz,seen(p)].join(' '))
+  }
+  assert.equal(ahead(me,.3,-3),null,'already ahead')
+  me.yaw=-Math.PI/2
+  assert.equal(ahead(me,3,0),null)
 })

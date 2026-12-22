@@ -181,7 +181,8 @@ place(bank,'directory','descent','the tape directory',-1.296,1.16,-9.774,
 place(bank,'directoryReturn','descent','the second tape directory',1.42,1.16,-31.39,
   'This cabinet sorts the same tapes as the one by the door.',
   'The green lamp marks HR2.28. It has no caption. By words it ties with dozens of others, and by sound it comes eighth.')
-place(bank,'alarmMonitor','descent','the program alarm monitor',0,1.66,-32.42,
+// Aim above the speaker, so the printed line and the photograph of Earth are both in view.
+place(bank,'alarmMonitor','descent','the program alarm monitor',0,1.92,-32.42,
   'This plays one uncut stretch of tape, from the remark about Earth to the 1202. The printed page gives the first part six seconds.',
   'Four seconds later comes the number, 1202. The timeline in Investigations follows the rest of the call.')
 place(bank,'easel','descent','the Earth call transcript',-1.12,1.342,-32.74,

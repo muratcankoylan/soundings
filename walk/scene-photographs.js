@@ -46,6 +46,15 @@ export function verdict(text){
   return null
 }
 
+// Nobody can follow a light that is behind them. Until the visitor has turned,
+// it waits at the edge of what they see, on the side to turn to.
+export function ahead(me,dx,dz){
+  const off=Math.atan2(-dx,-dz)-me.yaw,turn=Math.atan2(Math.sin(off),Math.cos(off))
+  if(Math.abs(turn)<=.5)return null
+  const a=me.yaw+Math.sign(turn)*.42
+  return {x:me.x-Math.sin(a)*2.4,z:me.z-Math.cos(a)*2.4}
+}
+
 // Say “you” only for an answer given during this walk.
 export function question(answer,row,{lone=false,tries=0}={}){
   if(lone)return 'photographs.lone'
@@ -59,7 +68,7 @@ export function scene(kit){
   let atlas=null
   let clock=0,phase='idle',time=0
   let greeted=false,answer=null,offer=-1,tries=0,dwell=0,from=null,kept=null,back=false
-  let pending=0,cued=false,held=0,told=false,asking=false,side=1,shown=null
+  let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null
   const here=()=>!kit.annex.active&&wings.name()===WALL
   const to=next=>{phase=next;time=0}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.')
@@ -205,7 +214,7 @@ export function scene(kit){
     return lines['photographs.empty'].text
   }
   function lead(){
-    pending=friend.clock+150
+    pending=friend.clock+150;promised=0;spoken=false
     if(kit.escort?.active){kit.escort.visit?.('photographs');return ''}
     const route=createRoute({body:walker})
     route.lead('photographs','point')
@@ -214,6 +223,8 @@ export function scene(kit){
       const next=route.snapshot().waypoint
       if(!next)return null
       const [x,z]=next,d=Math.hypot(x-me.x,z-me.z),k=Math.min(1,3.3/Math.max(.1,d))
+      const way=ahead(me,x-me.x,z-me.z)
+      if(way&&walker.passable([me.x,me.z],[way.x,way.z]))return way
       return {x:me.x+(x-me.x)*k,z:me.z+(z-me.z)*k}
     },{seconds:150,through:true})
     return 'photographs.way'
@@ -231,6 +242,8 @@ export function scene(kit){
       else{friend.hold(null);to('idle')}
       return
     }
+    // A trip that was interrupted at the door never reports an arrival.
+    if(promised&&!spoken&&friend.clock-promised>1.2){spoken=true;friend.say('photographs.empty',{hold:5.4})}
     if(!roll.arrived)return
     held+=dt
     if(!cued&&held>.7&&!friend.speaking){
@@ -268,7 +281,11 @@ export function scene(kit){
     if(!word)return false
     take(word);return true
   }
-  friend.arriving=dest=>pending&&dest==='photographs'?lines['photographs.empty'].text:null
+  friend.arriving=dest=>{
+    if(dest!=='photographs'||spoken||!pending&&!promised)return null
+    spoken=true;friend.walk.said.add('photographs.empty')
+    return lines['photographs.empty'].text
+  }
   friend.putAway=()=>wish.out&&(wish.dismiss(),true)
 
   return {rooms:[WALL],
@@ -305,9 +322,12 @@ export function scene(kit){
         if(friend.clock>pending)pending=0
         else if(!kit.escort?.moving&&me.seconds>.8){
           pending=0
-          // The guide's panel has said it on arrival. Otherwise the companion does.
-          const guided=kit.escort?.active
-          void begin().then(ok=>{if(ok&&!guided)friend.say('photographs.empty',{hold:5.4})})
+          // The guide's panel says it on arrival. Otherwise the companion does.
+          if(kit.escort?.active)promised=friend.clock
+          void begin().then(ok=>{
+            if(!ok)promised=0
+            else if(!promised&&!spoken){spoken=true;friend.say('photographs.empty',{hold:5.4})}
+          })
         }
         return
       }

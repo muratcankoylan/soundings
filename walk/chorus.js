@@ -223,7 +223,8 @@ export function reel({notify,read,hashes}){
       const {context,destination}=notify({type:'play',id:cuts[2][0],descent:true,point,caption:printed})||{}
       if(!context||!destination)throw Error('Audio unavailable')
       now={context}
-      made??=await build(context,abort.signal)
+      // A run with a hole in it tries again for the missing piece.
+      if(!made||made.gap)made=await build(context,abort.signal)
       if(mine!==ticket)return false
       const node=context.createBufferSource(),gain=context.createGain()
       node.buffer=made.buffer;gain.gain.value=made.gain
