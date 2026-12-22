@@ -38,9 +38,9 @@ const stories={
     'A headset looks like a clue. The photograph can’t tell us which channel anyone had selected. The tapes let us hear a few of the possibilities.'
   ],
   step:[
-    'Houston’s first television view came through upside down. The people watching had to work out what part of the ladder they were seeing.',
-    'The ladder photograph and the television view are separate records. The rungs help you find your bearings, even when the clocks can’t put them in the same instant.',
-    'Look at the sequence on the wall. The television picture, the radio report and the photograph each leave a different part of the first step out.'
+    'The same three seconds run through dial after dial. Step sideways and another recorder has them, sometimes clearly and sometimes under a lot of hiss.',
+    'The paper over the red dial gives two lines the same second. On the tape there’s a long quiet stretch between them.',
+    'The small prints beside the red dial are separate exposures. Nobody knows the time of any of them, so they can’t settle the second either.'
   ]
 }
 const trails={
@@ -149,7 +149,7 @@ export function story({room,pose,read}){
       alarm:'You can hear the request and reply separately at the timeline.',
       earth:'Both recordings are at The missing voice.',crew:'The second copy is in The Descent.',
       cabin:'The identification comes from the catalogue entry for each print.',
-      step:'You can follow the full sequence around The First Step.'}
+      step:'Both lines are printed over the red dial in The First Step.'}
     const words=line('story/'+key,stories[key],end[key])
     if(words===previous)return 'That’s the last detail I can verify in this thread.'
     previous=words

@@ -1,6 +1,7 @@
 import {readRecord} from './records.js'
 const arcs=[-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,-25]
 import {press,loadPage} from './register.js'
+import {choir,held,lane,span} from './sentence.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const tau=2*Math.PI, Z=-9.6, N=52, R=4.8, H=1.42
@@ -130,7 +131,7 @@ const fragment=`
   varying vec3 X,P,n,base;
   varying vec2 cell;
   uniform sampler2D scan,normals,arm,face;
-  uniform float grade,flatMode,currentSlot,selected;
+  uniform float grade,flatMode,currentSlot,selected,glow[52];
   uniform mat3 toLocal;
   const float pi=3.14159265359;
   float groove(float x,float w){
@@ -158,6 +159,9 @@ const fragment=`
     float lit=low(abs(a),0.,.205);
     float turn=low(line,currentSlot,.64);
     float focus=low(line,selected,.63);
+    // How loudly this tape is speaking. The dial, its lamp and the floor in
+    // front of it brighten with the recording itself.
+    float voice=glow[int(mod(col+76.,52.))]*low(line,col,.37);
     vec3 U=abs(N.y)>.73?vec3(1,0,0):normalize(vec3(N.z,0,-N.x));
     vec3 W=cross(U,N);
     vec2 uv=vec2(dot(X,U),dot(X,W));
@@ -183,7 +187,7 @@ const fragment=`
     float nearCenter=1.-smoothstep(4.99,5.22,r);
     float ambient=.22+.39*spot+.38*lit;
     float castShadow=.34+.66*pow(.5+.5*cos(13.*a-.65*h),3.);
-    vec3 localLamp=lamp*(turn*.97+focus*.72+lit*.38)*nearCenter;
+    vec3 localLamp=lamp*(max(turn*.7,voice*1.9)+focus*.72+lit*.38)*nearCenter;
     float lampGlow=low(h,1.83,.18)*low(localX,0.,.136);
     if(grade==3.){
       vec3 body=texture2D(face,cell).rgb;
@@ -194,7 +198,7 @@ const fragment=`
       float shadow=.17+.83*smoothstep(.048,.126,spindle);
       float wash=.35+.65*low(h,1.53,.48);
       vec3 lightField=(sky*.17+vec3(1.,.812,.60)*(.42+.48*spot+.34*lit))*wash;
-      lightField+=.37*localLamp*low(h,1.64,.3);
+      lightField+=.37*localLamp*low(h,1.64,.3)+voice*vec3(1.,.66,.34)*.62;
       C=body*lightField*(.76+.31*patina+.31*grain);
       if(glass>.5){
         vec3 bend=B+U*(-localX*.66)+vec3(0.,(h-1.42)*.72,0.);
@@ -232,6 +236,7 @@ const fragment=`
         C*=max(.13,1.-seam*.69);
         C+=lamp*brassLine*(.164+.09*gloss)*pow(.72+.28*cos(a*26.),2.);
         C+=lamp*.09*low(r,5.57,.275)*low(a,.168,.29)*gloss;
+        C+=lamp*voice*(.34*low(r,5.18,.42)+.15*low(r,5.75,.62))*(.4+.6*gloss);
         C+=sky*.1*field*slit*pow(max(.0,dot(H,L)),3.);
       }else{
         float seam=abs(localX);
@@ -326,7 +331,7 @@ function hall(T,root,channels,maps,simplified){
   const ring=new T.TorusGeometry(1,.006,4,144)
   const badge=new T.CircleGeometry(1,64),plane=new T.PlaneGeometry()
   const groups=new Map(),materials=new Map(),probe=new T.Object3D()
-  const localOrientation=new T.Matrix3(),active={value:99},selectedSlot={value:99}
+  const localOrientation=new T.Matrix3(),active={value:99},selectedSlot={value:99},level={value:new Float32Array(N)}
   const bronze=0xa77344,alloy=0xc6af8a,iron=0x243239,gun=0x4b5451,velvet=0x131c21
   const mineral=0x455960,enamel=0x366963,ivory=0xddd2b8,silk=0xffead1,orange=0xf86a27
   function material(mode){
@@ -334,7 +339,7 @@ function hall(T,root,channels,maps,simplified){
       const uniforms={
         scan:{value:maps.diff},normals:{value:maps.nor_gl},arm:{value:maps.arm},
         grade:{value:typeof mode==='string'?3:mode},face:{value:mode==='clock'?atlas:caption},
-        toLocal:{value:localOrientation},currentSlot:active,selected:selectedSlot,flatMode:{value:Number(simplified)}
+        toLocal:{value:localOrientation},currentSlot:active,selected:selectedSlot,glow:level,flatMode:{value:Number(simplified)}
       }
       materials.set(mode,new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms}))
     }
@@ -595,13 +600,14 @@ function hall(T,root,channels,maps,simplified){
     bulbs.setMatrixAt(i,transform(angle(i),4.736,1.839,0,.165,.026,.048))
   }
   root.add(hands,bulbs)
-  const phase=Float32Array.from(channels,home),paint=new T.Color()
-  let rolling=.3,previous=null
-  function dial(where,time,selected,litIndices,reduced=false){
-    if(where>=0&&previous!==null&&!reduced)rolling+=clamp(time-previous,0,.125)
-    previous=where<0?null:time
+  // Every hand waits at the second where its own tape holds the sentence.
+  const rest=channels.map((row,i)=>held(i)?.from??row.clips[0]?.start??0),paint=new T.Color(),warm=new T.Color(0xff5a16)
+  let rolling=.3
+  function dial(where,time,selected,glow,turning){
+    rolling+=turning
     active.value=where<0?99:Math.atan2(Math.sin(angle(where)),Math.cos(angle(where)))*N/tau
     selectedSlot.value=selected<0?99:Math.atan2(Math.sin(angle(selected)),Math.cos(angle(selected)))*N/tau
+    level.value.set(glow)
     if(!simplified){
       for(let k=0;k<12;k++){
         const side=k<6?-1:1
@@ -611,19 +617,16 @@ function hall(T,root,channels,maps,simplified){
       drive.instanceMatrix.needsUpdate=true
     }
     for(let i=0;i<N;i++){
-      const active=litIndices.includes(i)
-      // A common capstan advances the entire transfer at one rate. Only
-      // audible pickup heads light. The pointers keep their place at stop.
-      if(where>=0)phase[i]=time
-      const angleRad=phase[i]*tau/60
+      const angleRad=time(i,rest[i])*tau/60
       hands.setMatrixAt(i,transform(angle(i),4.796,H+.135*Math.cos(angleRad),.135*Math.sin(angleRad),
           .009,channels[i].clips.length?.191:.0001,.008,0,-angleRad))
-      bulbs.setColorAt(i,paint.setHex(active?0xff450c:selected===i?0xffedbf:i===24?0xff852e:0x402417))
+      paint.setHex(selected===i?0xffedbf:i===24?0xff852e:0x402417).lerp(warm,Math.min(1,glow[i]*1.25))
+      bulbs.setColorAt(i,paint)
     }
     hands.instanceMatrix.needsUpdate=true
     bulbs.instanceColor.needsUpdate=true
   }
-  dial(-1,0,-1,[])
+  dial(-1,(i,at)=>at,-1,new Float32Array(N),0)
   hands.computeBoundingSphere();hands.boundingSphere.radius+=.33
   function orient(){localOrientation.setFromMatrix4(root.matrixWorld).transpose()}
   function destroy(){
@@ -639,12 +642,11 @@ function hall(T,root,channels,maps,simplified){
 
 
 // One station for each of the 52 physical dial centres. Work in the
-// unrotated hall, where the gallery floor constrains radius to 5.12–7.94 m.
+// unrotated hall. The lane says how close the visitor stands to the drum.
 export function station(x,z,previous){
-  const radius=Math.hypot(x,z-Z)
   const prior=previous?.step?previous:null
-  const limit=prior?6.78:6.60
-  if(!(radius>=5.12-1e-5&&radius<=limit))return null
+  const near=lane(Math.hypot(x,z-Z),prior?.lane??null)
+  if(!near)return null
   const pitch=tau/N
   const azimuth=Math.atan2(x,z-Z)
   let index=(Math.round(azimuth/pitch)+24+N)%N
@@ -653,236 +655,18 @@ export function station(x,z,previous){
     // Hold a departing dial for a further ~55 mm at walking distance.
     if(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<pitch*.58)index=prior.index
   }
-  const archive=radius<=(prior?.tapeKey==='archive'?5.70:5.56)
   const a=angle(index)
   const distance=Math.hypot(x-R*Math.sin(a),z-Z-R*Math.cos(a))
-  return {step:true,index,distance,archive}
+  return {step:true,index,distance,lane:near,archive:near==='near'}
 }
 
-function home(row){
-  const first=row.hits[1]??row.hits.find(x=>x!==null)
-  const clip=row.clips.find(c=>first>=c.start&&first<c.end)
-    ??row.clips.find(c=>c.speech)??row.clips[0]
-  return Math.max(0,clip?.start??0)
-}
-function seek(row,t){
-  const next=row.clips.find(c=>c.end>t)
-  return next?Math.max(t,next.start):Math.max(0,row.clips.at(-1)?.start??0)
-}
-
-export function program(rows,i,second){
-  const row=rows[i]
-  if(!row?.clips.length)return null
-  const begin=Number.isFinite(second)?seek(row,clamp(second,0,59.999)):home(row)
-  const end=Math.min(60,begin+9.5,row.clips.at(-1).end)
-  const strips=[]
-  for(const j of [i,i-1,i+1]){
-    const r=rows[j]
-    if(!r)continue
-    if(j!==i&&!rows[Math.min(i,j)].shared)continue
-    const clips=r.clips.filter(c=>c.end>begin&&c.start<end)
-    if(clips.length)strips.push({index:j,code:r.code,clips})
-  }
-  return {begin,end,strips}
-}
-
-function transport(T,rows,targets,notify,stats){
-  const visits=new Map(),beginnings=[]
-  let now=null,ticket=0,cancel=null,solo=false,removed=false
-  let dry=false
-  const cache=new Map(),ear=new T.Vector3(0,1.64,0),right=new T.Vector3(1,0,0)
-  function finish(active){
-    if(!active)return
-    const t=active.ctx.currentTime
-    active.level.gain.setTargetAtTime(0,t,.014)
-    for(const n of active.sources)n.stop(t+.082)
-  }
-  function stop(){
-    const sound=now||cancel
-    ticket++
-    if(cancel)cancel.abort()
-    cancel=null
-    finish(now);now=null;solo=false
-    stats.playing=false;stats.pending=false;stats.solo=false;stats.voices=[]
-    if(sound)notify({type:'stop',step:true})
-  }
-  async function decode(ctx,c,signal){
-    if(cache.has(c.id))return cache.get(c.id)
-    const raw=await checked('/loops/media/'+c.id,c.sha256,signal)
-    const buf=await ctx.decodeAudioData(raw)
-    if(signal.aborted)throw Error('Stale recording')
-    if(buf.duration<=0||buf.duration>21||buf.numberOfChannels!==1)throw Error('Unexpected tape format')
-    stats.decoded++
-    // Keep less than 24 seconds of decoded sound across seeks.
-    let length=buf.duration
-    for(const [key,b] of [...cache].reverse()){
-      length+=b.duration
-      if(length>24)cache.delete(key)
-    }
-    cache.set(c.id,buf)
-    return buf
-  }
-  function mix(s,initial){
-    const t=s.ctx.currentTime
-    for(const bus of s.buses){
-      const q=targets[bus.index]
-      const dx=q.x-ear.x,dz=q.z-ear.z,d=Math.max(.1,Math.hypot(dx,dz))
-      const outside=Math.max(ear.z,0)
-      const crossX=ear.x+dx*outside/Math.max(.001,outside-q.z)
-      const edgeX=clamp(crossX,-1.54,1.54)
-      const bend=(outside>0)?Math.abs(crossX-edgeX):0
-      const direct=Math.exp(-bend*1.35)
-      const via=Math.max(.001,Math.hypot(edgeX-ear.x,outside))
-      const edge=((edgeX-ear.x)*right.x-outside*right.z)/via
-      const direction=clamp(direct*(dx*right.x+dz*right.z)/d+(1-direct)*edge,-1,1)
-      const primary=s.index===bus.index
-      const offAxis=Math.max(0,(q.s*dx+q.c*dz)/d)
-      const wall=1-.8*offAxis
-      const transmission=(.25+.75*direct)/(1+.58*outside**2)
-      let gain=(primary?.743:.112)*wall*transmission/(1+.27*Math.max(0,d-.8))
-      let pan=direction*.91
-      if(!primary&&solo)gain=0
-      if(dry){
-        gain=primary?1:0
-        pan=0
-      }
-      const hz=Math.min(s.ctx.sampleRate*.45,900+16000*wall*transmission)
-      bus.gain=gain;bus.pan=pan;bus.hz=dry?null:hz
-      if(initial){
-        bus.volume.gain.value=gain
-        bus.place.pan.value=pan
-        bus.filter.frequency.value=hz
-        bus.bypass.gain.value=Number(dry)
-        bus.wet.gain.value=Number(!dry)
-      }else{
-        bus.volume.gain.setTargetAtTime(gain,t,.028)
-        bus.place.pan.setTargetAtTime(pan,t,.017)
-        bus.filter.frequency.setTargetAtTime(hz,t,.038)
-        bus.bypass.gain.setTargetAtTime(Number(dry),t,.015)
-        bus.wet.gain.setTargetAtTime(Number(!dry),t,.015)
-      }
-    }
-  }
-  function clock(){
-    return now?now.begin+clamp(now.ctx.currentTime-now.start,0,now.end-now.begin):null
-  }
-  async function play(hit){
-    if(removed)return false
-    const i=hit.index,row=rows[i]
-    if(!row||row.code!==hit.id||!row.clips.length)return false
-    const same=now&&hit.second==null&&i===now.index
-    if(same)return true
-    const sameClock=now&&hit.second==null
-    if(sameClock&&now.buses.some(b=>b.index===i)&&row.clips.some(c=>clock()>=c.start&&clock()<c.end)){
-      now.index=i;solo=false;stats.solo=false;stats.lead=row.code
-      mix(now,false)
-      return true
-    }
-    let second=hit.second
-    if(!sameClock&&second==null){
-      const earlier=visits.get(i)??[]
-      const candidates=row.clips.filter(c=>c.speech&&c.end>0&&c.start<60)
-      const fresh=(c,times)=>times.every(t=>Math.abs(t-c.start)>4)
-      const preferred=home(row)
-      if(earlier.length||!fresh({start:preferred},beginnings)){
-        const choice=candidates.find(c=>fresh(c,beginnings)&&fresh(c,earlier))??
-          candidates.find(c=>fresh(c,earlier))??candidates.find(c=>c.start!==earlier.at(-1))
-        if(choice)second=choice.start
-      }
-    }
-    const schedule=program(rows,i,sameClock?clock():second)
-    if(!schedule)return false
-    const {begin,end,strips}=schedule
-    const generation=++ticket
-    if(cancel)cancel.abort()
-    cancel=new AbortController()
-    const signal=cancel.signal
-    const started=performance.now()
-    stats.pending=true;stats.error=null
-    try{
-      const {context:ctx,destination}=await notify({type:'play',step:true,id:row.code,
-        met:393840+begin,recording:strips[0].clips[0].id})
-      if(signal.aborted)return false
-      if(!ctx||!destination||destination.context!==ctx)throw Error('Missing shared audio bus')
-      const packets=[]
-      for(const strip of strips)for(const c of strip.clips)packets.push({strip,c})
-      await Promise.all(packets.map(async p=>{p.buf=await decode(ctx,p.c,signal)}))
-      if(generation!==ticket)return false
-      const level=ctx.createGain()
-      level.connect(destination)
-      const buses=strips.map(({index,code})=>{
-        const volume=ctx.createGain(),place=ctx.createStereoPanner()
-        const filter=ctx.createBiquadFilter(),bypass=ctx.createGain(),wet=ctx.createGain()
-        filter.type='lowpass';filter.Q.value=-3
-        volume.connect(filter);filter.connect(wet);wet.connect(place)
-        volume.connect(bypass);bypass.connect(level);place.connect(level)
-        return {volume,place,index,code,filter,bypass,wet}
-      })
-      let alive=0
-      const start=ctx.currentTime+.028
-      const next={ctx,level,start,index:i,begin,end,buses,sources:[],support:[]}
-      solo=false
-      mix(next,true)
-      for(const {strip,c,buf} of packets){
-        const from=Math.max(begin,c.start),last=Math.min(end,c.end)
-        // Follow the 64 ms codec allowance used in cycle 202, bounded by
-        // decoded support. No resampling for time alignment between channels.
-        const pad=Math.min(.064,Math.max(0,buf.duration-(c.end-c.start)))
-        const offset=from-c.start+pad
-        const seconds=Math.min(last-from,buf.duration-offset)
-        if(seconds<=0)continue
-        const n=ctx.createBufferSource(),shape=ctx.createGain()
-        n.buffer=buf;n.connect(shape)
-        shape.connect(buses.find(b=>b.index===strip.index).volume)
-        const at=start+from-begin,edge=Math.min(.004,seconds*.33)
-        shape.gain.setValueAtTime(0,at)
-        shape.gain.linearRampToValueAtTime(1,at+edge)
-        shape.gain.setValueAtTime(1,at+seconds-edge)
-        shape.gain.linearRampToValueAtTime(0,at+seconds)
-        n.onended=()=>{
-          n.disconnect();shape.disconnect()
-          if(--alive===0){
-            for(const b of buses)for(const node of [b.volume,b.place,b.filter,b.wet,b.bypass])node.disconnect()
-            level.disconnect()
-            if(now===next){
-              now=null;stats.playing=false;stats.voices=[];stats.solo=false
-              if(!cancel)notify({type:'stop',step:true})
-            }
-          }
-        }
-        n.start(at,offset,seconds)
-        next.support.push({index:strip.index,clip:c,from:at,to:at+seconds})
-        next.sources.push(n);alive++
-      }
-      if(!alive){level.disconnect();throw Error('No decoded support')}
-      finish(now)
-      visits.set(i,[...(visits.get(i)??[]),begin].slice(-8))
-      beginnings.push(begin)
-      if(beginnings.length>6)beginnings.shift()
-      now=next;cancel=null
-      Object.assign(stats,{playing:true,pending:false,solo:false,lead:row.code,cue:begin,
-        met:393840+begin,scheduled:packets.map(p=>p.c.id),
-        requested:hit.second,scheduledMs:performance.now()-started+28})
-      return true
-    }catch(e){
-      if(generation!==ticket)return false
-      stats.error=String(e.message??e)
-      stop()
-      throw e
-    }
-  }
-  function update(position,axis){
-    ear.copy(position);right.copy(axis)
-    if(now){
-      mix(now,false)
-      stats.met=393840+clock()
-      stats.voices=now.buses.map(b=>({channel:b.code,gain:b.gain,pan:b.pan,cutoff:b.hz}))
-    }
-    return now
-  }
-  return {stop,play,update,clock,setDry(v){dry=!!v;stats.dry=dry},dispose(){
-    removed=true;stop();cache.clear()
-  }}
+// Walking straight up to the drum must not skip the sentence. The tape log at
+// its edge opens for somebody who leans in after this dial has said it, or who
+// stays until it has said its three rounds. Then it is open from dial to dial.
+export function opens(open,inside,seat,stats){
+  if(seat?.lane!=='near')return false
+  const w=held(seat.index),here=stats.index===seat.index
+  return open||!w||w.silent||here&&(stats.resting||stats.passes>0&&!inside)
 }
 
 async function metal(T){
@@ -905,20 +689,20 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
   const {dial,targets,orient,destroy}=hall(T,root,channels,maps,simplified)
   const folio=press(T,root,channels,paper)
   const frame=adapter(T,root)
-  const stats={playing:false,decoded:0,pending:false,voices:[],error:null,channels:N,available:46,
-    hits:0,lead:null,met:null,focus:null,reduced:!!reduced,solo:false,dry:false}
-  const sound=transport(T,channels,targets,notify,stats)
+  const stats={channels:N,available:46,hits:0,focus:null,reduced:!!reduced}
+  const sound=choir({rows:channels,targets,stats,
+    read:(c,signal)=>checked('/loops/media/'+c.id,c.sha256,signal),
+    open:()=>notify({type:'play',step:true,id:'sentence'})})
   const position=new T.Vector3(),axis=new T.Vector3(),xAxis=new T.Vector3()
-  let active=false,focused=-1,last='',gone=false
-  const foot=new T.Vector3()
+  const foot=new T.Vector3(),glow=new Float32Array(N)
+  let active=false,focused=-1,seat=null,lit=true,last='',gone=false,log=false,inner=false
+  // One exhibit from the inner lane out to the door. Which dial speaks changes
+  // underneath it, so a step sideways never stops the sentence.
   function approach(camera,previous){
     if(gone)return null
     frame.point(camera.getWorldPosition(foot))
     const hit=station(foot.x,foot.z,previous)
-    if(!hit||hit.archive)return null
-    const row=channels[hit.index]
-    if(!row.clips.length)return null
-    return {...hit,id:row.code,zone:'clock-'+row.code,second:null}
+    return hit&&!(hit.archive&&log)?{...hit,id:'sentence',zone:'sentence'}:null
   }
   function pick(raycaster){
     if(gone)return null
@@ -935,16 +719,12 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
     }
     const sheet=folio.pick(local,near,best?.distance??far)
     if(sheet)best=sheet
-    // The left hub returns to the departure. The right hub cues the
-    // first step, both on the illuminated HR1.03 pickup below.
     if(d.z<-.00001&&!simplified){
       const t=(Z+4.958-o.z)/d.z
       if(t>=near&&t<=(best?.distance??far)){
         const x=o.x+t*d.x,y=o.y+t*d.y
         if(Math.hypot(Math.abs(x)-.386,y-3.067)<=.342){
-          const row=channels[24],offset=row.hits[x<0?0:1]
-          const second=row.clips.find(c=>c.start<=offset&&c.end>offset).start
-          best={id:row.code,distance:t,step:true,index:24,second,reel:x<0?'feed':'takeup'}
+          best={id:channels[24].code,distance:t,step:true,index:24,reel:x<0?'feed':'takeup'}
         }
       }
     }
@@ -960,15 +740,24 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
         block(t)
         continue
       }
-      let second=null
-      if(radial>.103&&radial<.275&&t<2.25)second=((Math.atan2(x,y)/tau+1)%1)*60
-      best={id:row.code,distance:t,step:true,index:i,second}
+      best={id:row.code,distance:t,step:true,index:i}
     }
     return best
   }
   function focus(hit){
-    focused=hit?.step&&hit.id!=null?hit.index:-1
+    focused=hit?.tapeKey==='archive'?hit.index:-1
     stats.focus=channels[focused]?.code??null
+  }
+  function stop(){
+    if(!sound.engaged)return
+    sound.stop();sound.report()
+    notify({type:'stop',step:true,id:'sentence'})
+  }
+  function hand(i,rest){
+    const t=sound.at()
+    if(t===null)return rest
+    if(stats.mode==='all')return held(i)?.silent===false?clamp(t,rest,rest+span):rest
+    return i===(stats.mode==='tape'?24:stats.index)?t:rest
   }
   function update(dt,camera){
     if(gone)return
@@ -980,38 +769,41 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
     orient()
     if(position.z<-.1)active=true
     if(active&&position.z>2.55){
-      active=false;sound.stop();focus(null)
+      active=false;stop();focus(null)
     }
-    const player=sound.update(position,axis)
-    const followIndex=stats.listenIndex??-1
-    const second=sound.clock()??(followIndex>=0?stats.listenAt:null)
-    const where=player?.index??followIndex
-    folio.update(player,stats)
-    const key=[where,focused,Math.floor((second??0)*(stats.reduced?1:24)),stats.solo,stats.dry].join('/')
-    if(key!==last){
-      const indices=player?.buses.filter(b=>b.gain>0).map(b=>b.index)??[]
-      if(!player&&followIndex>=0)indices.push(followIndex)
-      dial(where,second,focused,indices,stats.reduced)
-      last=key
-    }
+    seat=position.z<0?station(position.x,position.z,seat):null
+    log=opens(log,inner,seat,stats);inner=seat?.lane==='near'
+    sound.stand(inner&&!log?'hold':seat?.lane??null,seat?.index??null)
+    sound.update(position,axis);sound.report()
+    const t=sound.at(),index=stats.mode==='tape'?24:stats.mode==='hold'?stats.index:-1
+    folio.update(index<0||t===null?[]:[{index,code:channels[index].code,primary:true,
+      clip:channels[index].clips.find(c=>c.start<=t&&c.end>t)??null}],stats)
+    // Still dials cost nothing. One more pass after the last change puts
+    // every hand and lamp back.
+    const bright=sound.glow(glow,stats.reduced),chosen=stats.mode==='hold'?stats.index:focused
+    const key=index+'/'+chosen
+    if(!bright&&t===null&&!lit&&key===last)return
+    lit=bright||t!==null;last=key
+    dial(index,hand,chosen,glow,stats.playing&&!stats.reduced?dt:0)
   }
   function use(hit){
-    if(gone||!hit?.step||!hit.id)return false
+    if(gone||!hit?.step)return false
     stats.hits++
-    return sound.play(hit)
+    return sound.engage()
   }
-  return {root,approach,loadContactSheet:folio.mount,update,constrain:frame.constrain,pick,focus,use,stats,
+  return {root,page:folio.page,approach,loadContactSheet:folio.mount,update,constrain:frame.constrain,pick,focus,use,stats,
     localDesks(){
       return channels.map((r,i)=>{
         const {x,y,z}=targets[i]
         return {r,p:new T.Vector3(x,y,z).applyMatrix4(root.matrixWorld).toArray()}
       })
     },
-    invite(){
-      if(gone||stats.pending||stats.playing)return false
-      return sound.play({index:24,id:channels[24].code,step:true,second:null})
-    },
-    setReduced(v){stats.reduced=!!v},setDry:sound.setDry,stop:sound.stop,
+    // Seconds into the minute on the tape that is speaking, or null.
+    seconds:sound.at,again:sound.again,wait:sound.wait,tape:sound.tape,rest:sound.rest,
+    get seat(){return seat},
+    // True once the tape log may open at the drum’s edge.
+    get log(){return log},
+    setReduced(v){stats.reduced=!!v},setDry:sound.setDry,stop,
     dispose(){
       if(gone)return
       gone=true;sound.dispose();folio.dispose();destroy();root.removeFromParent()

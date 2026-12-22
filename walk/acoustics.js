@@ -286,6 +286,10 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
   // paper and footsteps on a separate path.
   echo.connect(damp);damp.connect(exhibits);exhibits.connect(stage)
   ambient.connect(stage);stage.connect(destination);dry.connect(destination)
+  // The First Step places its own recorders. It leaves here, so a spoken guide
+  // can lower it like every other exhibit.
+  const ring=gain(ctx,1)
+  ring.connect(destination)
   const shaft=channel(ctx,dry,ambient,ambient,set)
   // Synthetic exhibit sound. This branch feeds only the machinery
   // bus, never the historical source, questions, or original-only mix.
@@ -434,10 +438,10 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(leaves)for(const {source,level} of leaves){source.stop();source.disconnect();level.disconnect()}
     pinch.dispose()
     shaft.dispose()
-    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits])n.disconnect()
+    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits,ring])n.disconnect()
     voices.length=0;steps.clear();contacts.clear()
   }
-  return {source,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
+  return {source,ring,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
     dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean&&!guided?1:0,.014,ctx.currentTime===0)}},
     guide(flag){
       if(dead)return
@@ -446,6 +450,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
       guided=flag===true
       const level=typeof flag==='number'?clamp(flag,0,1):guided?0:1
       set(exhibits.gain,level,level?.09:.006)
+      set(ring.gain,level,level?.09:.006)
       set(dry.gain,clean&&!guided?1:0,.006)
       roomTone()
     },

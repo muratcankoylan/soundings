@@ -69,7 +69,7 @@ test('walk through Shadow to every stop without pose jumps and face the correspo
   const v=visit()
   for(const [name,x,z] of [['photographs',12,3.6],['descent',0,-16.382],
     ['wall39601',0,-13.032],['wall39817',0,-23.082],['wall5396',0,-26.432],['alarm',0,18.5],
-    ['tapes',11.8,18.5],['overlap',-14,18.5],['step',-11.62,3.6],['shadow',0,3.6]]){
+    ['tapes',11.8,18.5],['overlap',-14,18.5],['step',-9.9,3.6],['shadow',0,3.6]]){
     const p=walk(v,name)
     assert.ok(Math.hypot(p.x-x,p.z-z)<.1)
     if(name==='descent'||name.startsWith('wall')){
