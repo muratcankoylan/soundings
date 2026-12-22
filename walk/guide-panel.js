@@ -108,6 +108,9 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   function end(){
     if(!floor.active)return
     menu(false)
+    // The panel carried the words of an open question. The companion takes them over.
+    const job=friend?.asking
+    if(job&&!job.text&&!friend.say(job.id,{hold:24}))friend.dismiss()
     live?.close();live=null
     tour.leave();draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true

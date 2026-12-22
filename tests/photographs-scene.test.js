@@ -218,8 +218,13 @@ test('the same search starts from the / key and from the guide, and the companio
 test('asked from another room, the search offers a walk first and starts on arrival',async()=>{
   const v=visit({room:'The Descent',guided:true})
   v.go('Shadow');await v.run(1)
+  v.friend.say({id:'other',text:'Come and stand in the light with me.'})
   assert.equal(v.friend.seekCollins(),lines['photographs.walk'].text)
-  assert.equal(v.friend.asking.id,'photographs.walk')
+  assert.deepEqual(v.friend.asking,{id:'photographs.walk',text:null})
+  assert.equal(v.friend.saying,null,'no other line stands over the two buttons')
+  // When the guide is closed now, the companion can say the question.
+  assert.equal(v.friend.say('photographs.walk'),true)
+  assert.equal(v.friend.saying,lines['photographs.walk'].text)
   v.friend.hear('yes please')
   assert.deepEqual(v.log.filter(e=>e[0]==='visit'),[['visit','photographs']])
   assert.ok(!v.log.some(e=>e[0]==='part'))
