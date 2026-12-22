@@ -1,4 +1,4 @@
-import {rooms,series,intent,isIntent,isSearch,isPrintRequest,observations} from './guide-intent.js'
+import {rooms,series,subjects,intent,isIntent,isSearch,isPrintRequest,observations} from './guide-intent.js'
 import {story} from './guide-story.js'
 import {landmarks} from './guide-map.js'
 import {createFocus} from './guide-focus.js'
@@ -14,7 +14,7 @@ const roomFor=stop=>rooms[stop]??rooms.descent
 const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
   descent:'There are 98 recordings on these rails. At the tape directory, try switching from captions to sound. A recording with no caption comes eighth.',
-  photographs:'Look for the first two prints in bay one. That speck of gold in the first fills much more of the next picture.',
+  photographs:'The Photographs, 1,361 of them. The big Earth at the far end was taken on the way home.',
   alarm:'On printed page 312, the crew asks for a reading at 102:38:48. Houston replies five seconds later. The first printed 1202 came 23 seconds before the reply.',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
   overlap:'Look for the lunar module at the edge of frame 5930. Its landing gear is easier to see in the next exposure.',
@@ -147,6 +147,12 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       return c.matched?report(seq,'visible',c.mounted+' · The same photograph hangs here above the tapes.'):
         report(seq,'arrived','We’re at the wall. Turn toward the print to check the match.')
     }
+    // One subject takes the same way as a word typed with /. The visitor then
+    // has the last word about it.
+    if((subjects.includes(operation)||isSearch(operation))&&friend?.word?.(operation.replace(/^search_/,''))){
+      kind=null
+      return report(seq,'visible','“'+operation.replace(/^search_/,'')+'”. The prints that might fit are leaving the wall.')
+    }
     if(series.includes(operation)||operation==='team'||operation==='related'||isSearch(operation)){
       if(task.source){
         sight.compare(task.source)
@@ -171,7 +177,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
         held:'The frame is still. You can move closer.',released:'The reel is running again.'}
       return report(seq,line[result.state]?result.state:'failed',line[result.state]||'The projector couldn’t play that shot.')
     }
-    report(seq,'arrived',description[dest]??description.descent)
+    // An exhibit the companion has promised speaks for itself.
+    report(seq,'arrived',friend?.arriving?.(dest)??description[dest]??description.descent)
   }
   function go(dest,operation,seq,keep=false,point=null,print=null,method=null,source=null){
     if(!Object.hasOwn(rooms,dest)&&!Object.values(wall).includes(dest))return
@@ -183,10 +190,9 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
         if(trip?.phase==='printing'||trip?.phase==='loading')
           return report(seq,'answer','We’re in The Photographs. The prints are on their way.')
         if(c.ready)return report(seq,'answer',c.note??'We’re in The Photographs.')
-        source=sight.source(c)
+        // Nobody is greeted with a comparison of two models. A word is enough.
+        return report(seq,'answer',description.photographs)
       }
-      source??=atlas.find('5930')
-      if(source)operation='related'
     }
     if(print)sight.start(print,method)
     else sight.drop()
@@ -241,7 +247,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     const c=catalog.snapshot()
     const answer=t=>report(seq,'answer',t)
     if(action!=='clarify')misses=0
-    if(action==='stop'){stop();return report(seq,'cancelled','Stopped.')}
+    if(action==='stop'){stop();friend?.putAway?.();return report(seq,'cancelled','Stopped.')}
     if(action==='pause_walk'){
       if(paused)return answer('The walk is already paused.')
       if(turning){
@@ -254,7 +260,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     }
     if(action==='dismiss_prints'){
       const pending=trip?.phase==='loading'||trip?.phase==='printing'
-      if(!pending&&!c.kind&&!c.frames.length)return answer('There are no floating photographs here.')
+      if(!pending&&!c.kind&&!c.frames.length)return answer(friend?.putAway?.()?'The photographs are going back to their places.':'There are no floating photographs here.')
       if(pending)reset(true)
       catalog.stop()
       selection=kind=null
@@ -563,28 +569,6 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
   const read=createFocus({wings,camera,annex,shadow:options.shadow})
   const tour=visit({route,catalog,floor,room,atlas,friend,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
   const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault})
-  // An unhurried first step into the gallery shows how the two retrievals
-  // disagree. Never override a search, a stop, a wall visit or a replay.
-  let introduced=false,dwell=0,standing
-  function welcome(dt){
-    if(introduced)return
-    if(room()!==rooms.photographs){standing=null;dwell=0;return}
-    const gallery=wings.vault.asked
-    if(annex.replay||tour.busy||gallery.out||wish.typing||wings.vault.lifting){
-      introduced=true
-      return
-    }
-    const {x,z}=camera.position
-    if(!standing||Math.hypot(x-standing.x,z-standing.z)>.1){
-      standing={x,z};dwell=0;return
-    }
-    if(!gallery.book||!route.spaceForPrints()){dwell=0;return}
-    dwell+=dt
-    if(dwell<.65)return
-    introduced=true
-    if(floor.active)tour.execute('go_photographs')
-    else void catalog.present('related',null,atlas.find('5930'))
-  }
   return {get active(){return floor.active},end:ui.end,before:tour.before,
     // The guide owns the visitor's attention only while it is really using it.
     get holding(){return floor.recording||floor.talking||tour.travelling},
@@ -592,10 +576,11 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     get recording(){return floor.recording},get talking(){return floor.talking},get connected(){return floor.connected},
     after(dt){
       floor.rendered()
-      welcome(dt)
       if(floor.active){tour.after(dt);ui.update()}
       else catalog.update(dt)
     },
     speak:ui.speak,
+    // The companion can offer a walk that the guide then leads.
+    visit(dest){if(floor.active)tour.execute('go_'+dest)},
     snapshot:()=>({...tour.snapshot(),live:ui.live()})}
 }

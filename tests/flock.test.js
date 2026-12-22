@@ -231,3 +231,45 @@ test('crossing the gallery threshold always dismisses an incoming selection',()=
   assert.equal(air.out,false)
   assert.deepEqual(air.seated,[])
 })
+
+test('for a name no title has, every print stands aside and the way down the room stays clear',()=>{
+  const air=room(),spot=[0,1.64,-10]
+  air.part(spot)
+  assert.ok(air.out&&air.parted)
+  assert.deepEqual([air.first,air.held,air.lone,air.seated.length],[-1,-1,-1,0])
+  // The frame comes up the aisle and stops in front of the visitor.
+  run(air,3,{from:spot,each:t=>air.gate(-27+t*5)})
+  air.gate(null)
+  run(air,6,{from:spot})
+  const inTheWay=()=>{
+    let n=0
+    for(let i=0;i<N;i++){const [x,y,z]=air.at.subarray(i*3,i*3+3);if(Math.abs(x)<1&&y>.7&&y<2.6&&z<spot[2]&&z>-40)n++}
+    return n
+  }
+  assert.ok(inTheWay()<4,inTheWay()+' prints hang in the aisle')
+  // It has to outlast a walk of forty metres.
+  run(air,20,{from:spot,each:()=>{spot[2]=Math.max(-44,spot[2]-.03)}})
+  assert.ok(air.out)
+  air.rest();run(air,14,{from:spot})
+  assert.equal(air.idle,true)
+  assert.equal(air.parted,false)
+})
+
+test('a chosen print stays, its lookalikes come round it and the rest go home',()=>{
+  const air=room()
+  air.ask(opinion({300:.65,900:.6,320:.5},true),eye,ahead);run(air,5)
+  assert.equal(air.first,300)
+  // The visitor may name one that the room did not put first.
+  assert.equal(air.answer(true,900).row,900)
+  const kin=air.gather(900)
+  assert.deepEqual(kin,[901,902,903,904,905,906])
+  run(air,9)
+  assert.equal(air.kept,900)
+  assert.deepEqual(air.seated,[900,...kin])
+  assert.ok(reach(air,900)<1.2,'the chosen one is nearest '+reach(air,900))
+  for(const i of kin)assert.ok(reach(air,i)>reach(air,900)&&reach(air,i)<1.8,i+' '+reach(air,i))
+  for(const i of [300,320,40])assert.ok(reach(air,i)>2.5)
+  assert.equal(air.answer(false,300),null,'the choice is made')
+  air.rest();run(air,14)
+  assert.equal(air.idle,true)
+})

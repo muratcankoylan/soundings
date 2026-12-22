@@ -54,7 +54,7 @@ I ran [the shipping lexicon](../walk/words.js) on the staged word table with no 
 | “crew” | Eleven results. The same visiting Apollo 12 astronauts lead at 0.929. | A synonym alone makes the wrong interpretation look more certain. |
 | “mission control” | S69-39600 scores 0.992. S69-39601 and S69-39817 both score zero. | One phrase misses the controllers. A separate `controllers` query scores those prints 0.927 and 0.951. |
 | “no people” | The parser keeps `people`. | Detect exclusions before reducing phrases to the word table. Refuse an unsupported exclusion. |
-| “Michael Collins” | No matching named title. | Say what the catalogue lacks. Never identify a person from a likeness. |
+| “Michael Collins” | No matching named title. | Say what the catalogue lacks. Never identify a person from a likeness. The room now answers with [an empty frame](companion.md#the-photographs). |
 | “rover” | Eleven candidates, none at 0.90. | Require catalogue support before presenting a concrete object as present. |
 | “footprint” | Six prints, three over 0.90. AS11-40-5878 leads. | Keep this existing positive control. |
 

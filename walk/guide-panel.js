@@ -137,7 +137,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     query.value='';focus()
     // Two people talking come first, then the commands of the museum.
     const said=friend?.hear(text)
-    if(said!=null){if(said)say(said);live?.observe();return}
+    // A line the companion already shows is not printed twice.
+    if(said!=null){say(friend.saying===said?'':said);live?.observe();return}
     execute(intent(text,tour.view())||'clarify')
   }
   mic.onclick=()=>{
@@ -215,7 +216,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       view.links?'Take me to the title match':
       view.scanning&&!view.selected?'Read the labels · Hide labels':
       view.selected?'Show me the connections':
-      room()===rooms.photographs?'Try “Where else is this?” or “Compare 5930”':
+      room()===rooms.photographs?'Try “loneliness” or “Who is missing?”':
       room()===rooms.descent?'Try “Can I hear what they heard?”':
       room()===rooms.alarm?'Tell me the story of the alarm':'Show me what you see'
     if(query.placeholder!==prompt)query.placeholder=prompt

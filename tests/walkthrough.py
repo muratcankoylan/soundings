@@ -171,11 +171,11 @@ def walk(page, base):
         drag(quarter)
         move('w', 0, 12)
         capture('03-photographs', 'The Photographs')
-        # A visitor can enter without activating the guide. Wait for actual
-        # decoded quads on screen, then replace them with a native search.
-        wait("s.guide.catalog.ready && s.guide.catalog.kind==='related'")
-        intro = page.evaluate("house.snapshot().guide.catalog.frames")
-        assert sorted(intro) == ['AS11-37-5502', 'AS11-40-5930', 'AS11-40-5941'], intro
+        # A visitor can enter without activating the guide. The companion asks
+        # for a word and nothing leaves the wall before there is one.
+        wait("s.friend.asking==='photographs.word'")
+        assert page.evaluate("house.snapshot().guide.catalog.frames") == [] and \
+            not page.evaluate("house.snapshot().asked.out")
         # A word brings the prints that fit it. X sends every print home.
         page.keyboard.press('/')
         page.keyboard.type('footprint')

@@ -206,7 +206,7 @@ export function intent(text,ctx={}){
   if(/^(?:turn )?auto ?walk on$/.test(s))return 'walk_on'
   if(/^(?:turn )?auto ?walk off$/.test(s))return 'walk_off'
   if(/^(?:please )?pause (?:our |the )?walk$/.test(s))return 'pause_walk'
-  if(/^(put (the |these )?(photographs|pictures|photos|prints) away|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
+  if(/^(?:please )?(put ((the |these |those |all the )?(photographs|pictures|photos|prints)|them( all)?) (away|back)|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
   if(/^(?:please )?(?:turn off|mute|stop|silence) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_off'
   if(/^(?:please )?(?:turn on|unmute|start|resume|bring back) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_on'
   if(/^(?:list|show me|what|which|can you list|what can i listen to|what can i hear)\b/.test(s)&&
@@ -232,6 +232,7 @@ export function intent(text,ctx={}){
   if(ctx.kind==='team'&&/^(?:no|yes) (?:the )?(?:crew|controllers|houston|ones on the ground)$/.test(s)||
     /^no (?:the )?(?:other side|opposite side|one on the (?:left|right))$/.test(s))s=s.replace(/^(?:no|yes) /,'')
   if(/\bcollins\b/.test(s)&&!/\b(?:no|never|not|dont|without|except|avoid|exclude|craters?)\b/.test(s))return 'seek_collins'
+  if(/^(?:so |and |but )?(?:who(?:s| is| was)? (?:missing|not (?:here|there|in (?:the|these|any) (?:pictures?|photos?|photographs?|prints?)))|(?:who(?:s| is| was)|wheres|where is|where was|find|show me) the (?:third|other|missing) (?:man|astronaut|crew ?member|one of them)|who stayed (?:behind|in orbit|up there))$/.test(s))return 'seek_collins'
   if(/\b(rover|all three|everyone together|three together)\b/.test(s))return 'refuse'
   // A sentence with a denial never triggers what it names. If it names nothing
   // the guide can do, it is conversation and not a forbidden request.

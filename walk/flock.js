@@ -31,6 +31,9 @@ export function flock({places,rows,book,edge,reduced=false}){
   const eye=[0,1.64,0],gaze=[0,0,-1]
   let clock=0,out=false,idle=true,tall=false,word=null,hint=null,held=-1,looking=-1,looked=0,stirred=0
   const last=[0,0,0,0,0,0]
+  // Nobody is sought by this name. The prints all come out, look, and draw aside.
+  let parted=null
+  const aside=make()
 
   const inside=(x,z,margin)=>clamp(x,edge(-1,z)+margin,edge(1,z)-margin)
   const place=(k,d,yaw)=>{
@@ -124,7 +127,7 @@ export function flock({places,rows,book,edge,reduced=false}){
       const away=Math.abs(home[i*3+2]-eye[2])
       start[i]=clock+away/13+chance[i*4]*Math.min(.9,.15+away*.1)
     }
-    out=true;idle=false;hint=null;held=looking=-1;due.fill(0);stirred=clock
+    out=true;idle=false;hint=parted=null;held=looking=-1;due.fill(0);stirred=clock
     word={belief:answer,eye:eye.slice(),yaw:0,asked:clock,since:clock,beat:clock+1.3,lone:-1,over:null,fresh:true,answered:0}
     arrived.fill(0)
     // These are catalogue selections. There is no combined probability,
@@ -152,15 +155,42 @@ export function flock({places,rows,book,edge,reduced=false}){
   }
   function rest(){
     if(!out)return
-    const guided=!!word.belief.seats
-    out=false;word=null;held=looking=-1;seat.fill(-1);due.fill(0)
+    const guided=!!word?.belief.seats
+    out=false;word=parted=null;held=looking=-1;seat.fill(-1);due.fill(0)
     for(let i=0;i<N;i++)start[i]=guided?clock:clock+Math.abs(home[i*3+2]-eye[2])/18+chance[i*4]*.5
+  }
+  function part(camera){
+    for(let k=0;k<3;k++)eye[k]=camera[k]
+    if(!out)for(let i=0;i<N;i++){
+      const away=Math.abs(home[i*3+2]-eye[2])
+      start[i]=clock+away/17+chance[i*4]*.5
+    }
+    out=true;idle=false;hint=word=null;held=looking=-1;seat.fill(-1);due.fill(0);aside.fill(0)
+    parted={since:clock,gate:null,done:false}
+  }
+  // A visitor has decided. That print stays, the ones most like it come round it
+  // and everything else goes home.
+  function gather(row,limit=6){
+    if(!word||word.belief.seats||!(row>=0&&row<N))return []
+    const kin=[]
+    for(let k=0;k<K;k++){
+      const j=near[row*K+k]
+      if(j<N&&j!==row&&weight[row*K+k]&&!kin.includes(j))kin.push(j)
+    }
+    kin.length=Math.min(limit,kin.length)
+    seat.fill(-1);seat[row]=0;kin.forEach((i,k)=>{seat[i]=k+1})
+    word.kept=row;word.lone=-1;word.over=null;due.fill(0);held=looking=-1
+    belief.set(word.belief.p.subarray(0,N))
+    for(let i=0;i<N;i++)if(seat[i]<0)start[i]=clock+.2+Math.abs(home[i*3+2]-eye[2])/16+chance[i*4]*.6
+    return kin
   }
   // While a word is being typed the prints that fit it lean out of their slides.
   function tease(p){hint=p;idle=false}
-  function answer(yes){
-    if(!word||held<0||word.belief.seats)return null
-    const row=held,before=belief.slice(),hops=word.belief.answer(row,yes)
+  function answer(yes,row=-1){
+    if(!word||word.belief.seats||word.kept!=null)return null
+    if(row<0)row=held
+    if(row<0)return null
+    const before=belief.slice(),hops=word.belief.answer(row,yes)
     let moved=0
     for(let i=0;i<N;i++){
       next[i]=word.belief.p[i]
@@ -175,6 +205,7 @@ export function flock({places,rows,book,edge,reduced=false}){
 
   function think(){
     const b=word.belief
+    if(word.kept!=null){word.last=clock;return}
     if(word.fresh&&!b.settled&&clock>word.beat){
       // Each exchange is one real round of the calculation, slowed to be seen.
       word.beat=clock+BEAT
@@ -184,9 +215,12 @@ export function flock({places,rows,book,edge,reduced=false}){
     if(word.answered)for(let i=0;i<N;i++)if(due[i]&&clock>=due[i]){belief[i]=next[i];due[i]=0;heard=true}
     if(heard)settle(false)
     if(word.lone>=0){
-      const u=clock-word.since
-      if(held===word.lone&&u>3&&u<9)word.since+=Math.min(.6,(9-u)/6)*(clock-word.last)
-      if(u>7.4)rest()
+      const u=clock-word.since,o=word.lone*3
+      // It may have to cross the whole room. Its hesitation starts on arrival.
+      const far=Math.hypot(at[o]-eye[0],at[o+1]-eye[1],at[o+2]-eye[2])>3.2&&clock-word.asked<13
+      if(far&&u>1.7)word.since+=clock-word.last
+      else if((held===word.lone||word.front===word.lone)&&u>3&&u<9)word.since+=Math.min(.6,(9-u)/6)*(clock-word.last)
+      if(!far&&u>7.4)rest()
     }
     if(word?.over&&clock>word.over)rest()
     if(word)word.last=clock
@@ -215,7 +249,7 @@ export function flock({places,rows,book,edge,reduced=false}){
     for(let i=0;i<N;i++){
       const o=i*3,r=i*4,seated=word&&(seat[i]>=0||i===word.lone)
       const going=clock>=start[i]
-      const flying=out&&(!guided||seated)
+      const flying=out&&(!guided&&word?.kept==null||seated)
       if(flying){
         if(going){
           // The first thing a print does is jump.
@@ -252,17 +286,29 @@ export function flock({places,rows,book,edge,reduced=false}){
         // Keep a clear view down the room to the photograph at its end.
         const ax=eye[0]*Math.exp(-deep/8),ay=1.75+.02*deep,open=Math.min(1.35,.24*deep),h=Math.hypot(lx-ax,ly-ay)||.01
         if(h<open){const out=(open+.15*h)/h;lx=ax+(lx-ax)*out;ly=ay+(ly-ay)*out}
-        lx=inside(lx,lz,.3);ly=clamp(ly,.36,3.82)
+        if(parted){
+          // Closed at first, like a curtain. The frame comes through and each
+          // print keeps to the wall it came from.
+          const wall=hx<0?-1:1,past=parted.gate==null?parted.done?1:0:Math.sign(parted.gate-eye[2])*(hz-parted.gate)>-1.5||(hz-eye[2])*Math.sign(parted.gate-eye[2])<0?1:0
+          aside[i]+=(past-aside[i])*Math.min(1,dt*2.6)
+          const q=ease(aside[i]),mz=clamp(hz+(chance[r+2]-.5)*1.2,END+.6,-1.25)
+          lz=mix(lz,mz,q)
+          lx=mix(lx,inside(wall*9,lz,.24+.62*chance[r+1])+Math.sin(t*.37+chance[r+1]*6.3)*.05,q)
+          ly=mix(ly,.5+3.1*chance[r+3]+Math.sin(t*.43+chance[r+2]*6.3)*.08,q)
+        }
+        lx=inside(lx,lz,parted?.2:.3);ly=clamp(ly,.36,3.82)
         x=mix(x,lx,f);y=mix(y,ly,f);z=mix(z,lz,f)
-        light=mix(light,word?.15+(word.belief.feeling?.3:.85)*p**1.3:1,f)
+        light=mix(light,parted?mix(.8,.27,ease(aside[i])):word?.15+(word.belief.feeling?.3:.85)*p**1.3:1,f)
         if(seated){
           const alone=i===word.lone,u=clock-word.since,q=clamp((SURE-p)/.65,0,1)
           let hold=f,d=fits(p)-(seat[i]===0?.08:0),pull=1-q
+          if(word.kept!=null){d=i===word.kept?1.04:1.36;pull=1}
+          else if(i===word.front)d=Math.max(1.05,d-.26)
           if(alone){
             // It comes halfway, hesitates and gives up.
             hold=f*ease((u-.3)/1.5)*(1-ease((u-6.2)/1.1));d=FARTHEST+.35*(1-ease((u-.8)/2));pull=.25
           }
-          if(!guided&&i===held)d-=.07
+          if(!guided&&word.kept==null&&i===held)d-=.07
           if(guided)pull=1
           else if(word.belief.feeling&&p<SURE)d+=.06*Math.sin(t*.9+chance[r]*6.3)
           else d+=.15*q*Math.sin(t*(1.9+.6*chance[r])+chance[r+1]*6.3)
@@ -314,7 +360,7 @@ export function flock({places,rows,book,edge,reduced=false}){
       if(reduced){
         at[o]=seated?x:hx;at[o+1]=seated?y:hy;at[o+2]=seated?z:hz
         speed[o]=speed[o+1]=speed[o+2]=0;gone[i]=seated?1:0
-        if(!seated)light=word&&!guided ? .15+.85*p**1.3 : hint?light:1
+        if(!seated)light=parted||word?.kept!=null ? .3 : word&&!guided ? .15+.85*p**1.3 : hint?light:1
       }else{
         speed[o]+=((x-at[o])*k-speed[o]*c)*dt;speed[o+1]+=((y-at[o+1])*k-speed[o+1]*c)*dt;speed[o+2]+=((z-at[o+2])*k-speed[o+2]*c)*dt
         let v=Math.hypot(speed[o],speed[o+1],speed[o+2])
@@ -413,12 +459,22 @@ export function flock({places,rows,book,edge,reduced=false}){
     if(!idle)for(let i=0;i<N;i++){
       const o=i*3,v=Math.hypot(speed[o],speed[o+1],speed[o+2])
       if(gone[i]>0&&v>.05)sound+=v/(1+(at[o]-eye[0])**2+(at[o+1]-eye[1])**2+(at[o+2]-eye[2])**2)
-      if(word&&!word.belief.seats&&!word.belief.feeling&&(seat[i]>=0||i===word.lone)&&belief[i]<SURE)
+      if(word&&!word.belief.seats&&word.kept==null&&!word.belief.feeling&&(seat[i]>=0||i===word.lone)&&belief[i]<SURE)
         nerves+=Math.max(0,Math.sin(clock*1.15+chance[i*4+2]*6.3))**2*(i===word.lone?1:clamp((SURE-belief[i])/.65,0,1))
     }
     return {sound:Math.min(1,sound/9),nerves:Math.min(1,nerves/3)}
   }
-  return {ask,rest,tease,answer,update,write,rustle,at,
+  return {ask,rest,tease,answer,part,gather,update,write,rustle,at,
+    // Local depth of the frame on its way down the room, null once it has arrived.
+    gate(z){if(parted&&(parted.gate!==null||z!==null)){parted.done||=z===null;parted.gate=z}},
+    // The room's own first choice stands a little forward until somebody decides.
+    front(i){if(word)word.front=i},
+    get first(){
+      let best=-1
+      if(word&&!word.belief.seats)for(let i=0;i<N;i++)if(seat[i]>=0&&(best<0||belief[i]>belief[best]))best=i
+      return best
+    },
+    get parted(){return !!parted},get kept(){return word?.kept??-1},
     set reduced(value){reduced=!!value;idle=idle&&!out},
     get idle(){return idle},get out(){return out},get held(){return held},
     get lone(){return word?.lone??-1},get answered(){return word?.answered??0},

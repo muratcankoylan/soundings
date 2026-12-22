@@ -40,10 +40,10 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     line=null
   }
   // One question at a time. A nod, a key, a typed or a spoken word can answer.
-  function ask({id=null,text,yes=()=>{},no=()=>{},words=null,unsure=null,silence=null,seconds=26,sure=true,choices=['yes','no']}){
+  function ask({id=null,text,yes=()=>{},no=()=>{},words=null,unsure=null,silence=null,seconds=26,sure=true,choices=['yes','no'],how=null}){
     if(!enabled())return false
     if(asking)finish()
-    asking={id,text,yes,no,words,unsure,silence,until:clock+seconds,choices}
+    asking={id,text,yes,no,words,unsure,silence,until:clock+seconds,choices,how}
     head.clear()
     if(text)say({id,text},{sure,hold:seconds})
     question(asking)
@@ -85,7 +85,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       }
     }
     const said=converse(text,context())
-    if(!said)return null
+    // A room can still understand what no conversation and no command does.
+    if(!said)return acts.get(room)?.hear?.(text)??null
     if(said.act==='hush'){muted=true;drop();finish()}
     if(said.act==='wake'){muted=false;quiet.clear()}
     if(said.act==='reveal')body?.reveal()
@@ -158,7 +159,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
       const previous=room
       room=name;entered=clock;idles=0
       if(asking)finish()
-      drop();stand=claim=null
+      drop();claim=null
+      if(!stand?.through)stand=null
       if(again)body?.reveal(5)
       acts.get(name)?.enter?.(again,previous)
     }
@@ -212,7 +214,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   return {add,say,ask,answer,hear,update,step,walk,
     // Send the lamp somewhere, as {x,z} or as a function of the visitor's pose.
     // It comes back by itself after a while, or when leave(pose) says so.
-    go(spot,{seconds=30,leave,done}={}){stand={spot,until:clock+seconds,leave,done}},
+    // `through` keeps the lamp leading when the way crosses a doorway.
+    go(spot,{seconds=30,leave,done,through=false}={}){stand={spot,until:clock+seconds,leave,done,through}},
     // Walk ahead with the light and wait. The visitor still does the walking.
     lead(points,{seconds=70,done}={}){
       let i=0
@@ -237,7 +240,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     recap:()=>walk.recap(room??'Shadow'),goodbye:()=>walk.goodbye(room??'Shadow'),
     get asking(){return asking&&{id:asking.id,text:asking.text}},
     get at(){return at&&{...at}},get still(){return still},get clock(){return clock},get quiet(){return muted||quiet.has(room)},
-    get speaking(){return !!line?.shown},
+    get speaking(){return !!line?.shown},get saying(){return line?.text??null},
     snapshot:()=>({at:at&&[at.x,at.z],standing:!!stand,line:line?.shown?line.text:null,id:line?.id??null,asking:asking?.id??null,
       doubt,still,room,muted,said:[...walk.said],visited:walk.visited,metres:walk.metres,scene:acts.get(room)?.snapshot?.()??null,lit:body?.lit??0})}
 }
