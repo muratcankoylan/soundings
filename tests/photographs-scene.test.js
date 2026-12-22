@@ -95,7 +95,7 @@ function visit({room='The Photographs',guided=false}={}){
     links:{stats:{playing:null},stop(){},async cue(id){log.push(['cue',id]);return true}},escort:{active:guided,moving:false,visit:d=>log.push(['visit',d])},
     el:()=>({checked:false,hidden:true})}
   friend.add(scene(kit))
-  return {friend,asked,wish,log,answers,walk:p=>{me={...me,...p}},go:name=>{place=name},
+  return {friend,asked,wish,log,answers,spots,walk:p=>{me={...me,...p}},go:name=>{place=name},
     async run(seconds){for(let t=0;t<seconds;t+=1/30){friend.update(1/30,me);if(Math.round(t*30)%15===0)await null}},
     said:()=>[...friend.walk.said].filter(id=>id.startsWith('photographs.'))}
 }
@@ -166,13 +166,33 @@ test('the kept print comes back once, and only once',async()=>{
   await v.run(4);v.friend.hear('home');await v.run(4);v.friend.answer(true)
   await v.run(20)
   assert.equal(v.asked.out,false,'the prints went home again')
-  v.go('Shadow');await v.run(45);v.go('The Photographs');await v.run(4)
+  // It is still on its way down the room, so there is nothing to ask about.
+  const near={x:21.6,y:1.6,z:3.6}
+  v.spots.set(7,{x:40,y:1.6,z:3.6})
+  v.go('Shadow');await v.run(45);v.go('The Photographs');await v.run(6)
+  assert.equal(v.friend.asking,null)
+  assert.ok(v.friend.claim.radio)
+  v.spots.set(7,near);await v.run(1)
   assert.equal(v.friend.asking.id,'photographs.return')
   assert.deepEqual(v.log.filter(e=>e[0]==='present'),[['present','“home”',7]])
   v.friend.answer(true);await v.run(8)
   assert.equal(v.asked.out,false)
+  assert.equal(v.friend.claim.radio,undefined)
   v.go('Shadow');await v.run(50);v.go('The Photographs');await v.run(20)
   assert.equal(v.log.filter(e=>e[0]==='present').length,1)
+})
+
+test('a set the guide puts up while the kept print is out is left alone',async()=>{
+  const v=visit()
+  await v.run(4);v.friend.hear('home');await v.run(4);v.friend.answer(true);await v.run(20)
+  v.go('Shadow');await v.run(45);v.go('The Photographs');await v.run(4)
+  assert.equal(v.friend.asking.id,'photographs.return')
+  const gone=()=>v.log.filter(e=>e[0]==='dismiss').length,before=gone()
+  v.wish.current={heard:'Apollo 11 crew',seats:[1]}
+  await v.run(25)
+  assert.equal(v.friend.asking,null)
+  assert.equal(gone(),before)
+  assert.equal(v.wish.current.heard,'Apollo 11 crew')
 })
 
 test('the same search starts from the / key and from the guide, and the companion speaks three times at most',async()=>{

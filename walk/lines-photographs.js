@@ -24,7 +24,7 @@ export default {
     'photographs.nowalk':{text:'All right. Ask me again when you want to see it.',source:'host'},
     'photographs.empty':{text:'I looked. No title here has his name. So this frame came empty.',source:titles},
     'photographs.gap':{text:'I can’t tell you when these were taken. They only sit between the others.',sure:false,source:roll},
-    'photographs.out':{text:'Seventy-nine frames, all looking out of Columbia. I’ll leave the empty one up.',source:roll},
+    'photographs.out':{text:'That was the whole roll. I’ll leave the empty frame up.',source:roll},
     'photographs.how':{text:'Two models scored every print for your word. Near and still means sure. Far and restless is a guess.',source:table},
     'photographs.who':{text:'The catalogue here gives the roll, the lens and the event. It doesn’t say who held the camera.',source:'plates.json, the notes carry no photographer'},
     'photographs.hint':{text:'Say one word, and the prints that might fit it leave the wall. Then you decide.',source:table}

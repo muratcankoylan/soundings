@@ -878,6 +878,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     return texture
   }
   // Built the first time somebody asks for a name that no title here has.
+  // The lit half of the Earth on the end wall, measured on the scan.
+  const globe=V((.52-.5)*7.89*large.w/large.h,4.24+(.5-.637)*7.89,-47.43)
   let roll=null
   function part(camera){
     if(!air||observer.z>0)return null
@@ -922,9 +924,9 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     if(roll){
       roll.update(dt,observer,Math.atan2(-aim.x,-aim.z),camera,reduced)
-      air.gate(roll.gate)
+      air.gate(roll.gate);air.pane(roll.pane)
       // Walked past the last frame. The prints go home and the empty frame stays.
-      if(roll.done){roll.leave();air.rest()}
+      if(roll.done){roll.leave(globe);air.rest()}
     }
     const turning=before.distanceTo(aim)>.016*Math.max(1,dt*60)
     before.copy(aim)

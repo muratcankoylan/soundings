@@ -166,7 +166,16 @@ export function flock({places,rows,book,edge,reduced=false}){
       start[i]=clock+away/17+chance[i*4]*.5
     }
     out=true;idle=false;hint=word=null;held=looking=-1;seat.fill(-1);due.fill(0);aside.fill(0)
-    parted={since:clock,gate:null,done:false}
+    parted={since:clock,gate:null,done:false,pane:null}
+  }
+  // How much a print at this spot would hide of the frame.
+  function shaded(x,z){
+    if(!parted.pane)return 0
+    const [px,pz,half]=parted.pane,fx=px-eye[0],fz=pz-eye[2],d=Math.hypot(fx,fz)||.01
+    const dx=x-eye[0],dz=z-eye[2],on=(dx*fx+dz*fz)/d,across=Math.abs(dx*fz-dz*fx)/d
+    if(on<-1.2||on>d+1.4)return 0
+    // One beside a shoulder would be pushed round into the view.
+    return Math.max(ease((1.9-Math.hypot(dx,dz))/.3),on<0?0:ease((half*clamp(on/d,.25,1)+.62-across)/.3))
   }
   // A visitor has decided. That print stays, the ones most like it come round it
   // and everything else goes home.
@@ -262,7 +271,7 @@ export function flock({places,rows,book,edge,reduced=false}){
       if(guided&&seated)scale[i]=mix(1,word.scale,reduced?1:f)
       else if(scale[i]!==1)scale[i]=reduced||scale[i]>.999?1:mix(scale[i],1,dt*7)
       const hx=home[o],hy=home[o+1],hz=home[o+2],nx=wall[o],nz=wall[o+2]
-      let x=hx,y=hy,z=hz,k=3.2,c=3.4,top=3.4,light=1,calm=1,shakeX=0,shakeY=0
+      let x=hx,y=hy,z=hz,k=3.2,c=3.4,top=3.4,light=1,calm=1,shakeX=0,shakeY=0,tuck=0
       // Last stretch home is straight into the slide.
       if(!flying||f<1){
         const dx=at[o]-hx,dy=at[o+1]-hy,dz=at[o+2]-hz,away=dx*nx+dz*nz
@@ -295,8 +304,11 @@ export function flock({places,rows,book,edge,reduced=false}){
           lz=mix(lz,mz,q)
           lx=mix(lx,inside(wall*9,lz,.24+.62*chance[r+1])+Math.sin(t*.37+chance[r+1]*6.3)*.05,q)
           ly=mix(ly,.5+3.1*chance[r+3]+Math.sin(t*.43+chance[r+2]*6.3)*.08,q)
+          tuck=shaded(lx,lz)
         }
         lx=inside(lx,lz,parted?.2:.3);ly=clamp(ly,.36,3.82)
+        // Nothing hangs between the visitor and the frame. Such a print waits in its slide.
+        if(tuck){lx=mix(lx,hx+nx*.03,tuck);ly=mix(ly,hy,tuck);lz=mix(lz,hz+nz*.03,tuck);k=mix(k,16,tuck);c=mix(c,7.8,tuck)}
         x=mix(x,lx,f);y=mix(y,ly,f);z=mix(z,lz,f)
         light=mix(light,parted?mix(.8,.27,ease(aside[i])):word?.15+(word.belief.feeling?.3:.85)*p**1.3:1,f)
         if(seated){
@@ -467,6 +479,7 @@ export function flock({places,rows,book,edge,reduced=false}){
   return {ask,rest,tease,answer,part,gather,update,write,rustle,at,
     // Local depth of the frame on its way down the room, null once it has arrived.
     gate(z){if(parted&&(parted.gate!==null||z!==null)){parted.done||=z===null;parted.gate=z}},
+    pane(value){if(parted)parted.pane=value},
     // The room's own first choice stands a little forward until somebody decides.
     front(i){if(word)word.front=i},
     get first(){
