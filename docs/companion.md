@@ -63,6 +63,25 @@ export function scene(kit){
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
 
+## The First Step
+
+Every dial holds the same three seconds. [sentence.js](../walk/sentence.js) keeps one letter per dial, in ring order. Each installed cut from the minute was decoded and cross-correlated with HR1.03.
+
+| Letter | Dials | What the tape has in those seconds |
+| --- | --- | --- |
+| `a` | 18 | The copy that starts at 24.600 |
+| `b` | 20 | The copy that starts at 25.978 |
+| `x` | 2 | Both copies on one tape, HR1.16 INCO and HR1.14 CAPCOM L |
+| `o` | 1 | Other talk, HR2.15 Computer support |
+| `n` | 5 | A tape, but no sound was kept there |
+| `-` | 6 | No tape for this minute |
+
+The gap between the copies is 1.378 seconds on the tape clocks. Its cause is unknown and no line may explain it. HR1.13 Surgeon R is the weakest match (r .35) and the machine labelled it noise.
+
+Distance chooses what plays. From the wall, twelve matched tapes speak together. Within 6.9 metres of the drum’s centre the nearest dial holds the three seconds alone, up to three times. At the edge, inside 5.56 metres, the tape log opens after that dial has been heard. The mix lives in one gain, `audio.ring`, so a spoken guide can lower it.
+
+The walk with the lights stays on one tape, HR1.03. Its voice starts at 24.64, stops after “mankind” at 33.09, returns at 47.86 and reaches “surface” at 51.07. The ±2.5 seconds of the museum clock move all four together, so the difference stands. The two printed lines on page 377 (scan 379) carry the same stamp, 109:24:48. These onsets were read from the waveform and from machine captions. Nobody has confirmed them by ear.
+
 ## The Photographs
 
 **You decide.** A word sends the prints to the visitor. The companion says which one the room put first and asks if it fits. A nod, a shake, Y, N, a button, a typed or spoken answer and walking up to another print all decide. The chosen print stays, its nearest lookalikes come round it, and it returns once later in the visit. “You kept” is only ever said about `friend.walk.kept`. An answer that was on the device before this visit is announced as someone’s.

@@ -191,12 +191,8 @@ export function press(T,parent,channels,paper){
   }
   mask.dispose()
   let previous=null
-  function update(player,stats){
-    const t=player?.ctx.currentTime
-    const rows=player?.buses.filter(b=>b.gain>0).map(b=>{
-      const support=player.support.find(r=>r.index===b.index&&r.from<=t&&t<r.to)
-      return {index:b.index,code:b.code,primary:player.index===b.index,clip:support?.clip??null}
-    })??[]
+  // Which cut is under the head, on a small tab below the dial.
+  function update(rows,stats){
     const stamp=rows.map(r=>r.code+(r.primary?'*':'')+(r.clip?.id??'-')).join('/')
     if(stamp===previous)return
     previous=stamp
@@ -214,7 +210,7 @@ export function press(T,parent,channels,paper){
     })
     if(rows.length)display.texture.needsUpdate=true
   }
-  return {mount,pick,update,dispose(){
+  return {mount,pick,update,page:paper,dispose(){
     root.removeFromParent()
     for(const obj of root.children){obj.geometry.dispose();obj.material.dispose()}
     paper.dispose();titles.texture.dispose();display.texture.dispose()

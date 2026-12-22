@@ -18,7 +18,7 @@ const description={
   alarm:'On printed page 312, the crew asks for a reading at 102:38:48. Houston replies five seconds later. The first printed 1202 came 23 seconds before the reply.',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
   overlap:'Look for the lunar module at the edge of frame 5930. Its landing gear is easier to see in the next exposure.',
-  step:'Houston saw the ladder through a television camera. The photographs beside the doorway are separate exposures.'
+  step:'One sentence runs around this drum, on tape after tape. The page over the red dial prints it.'
 }
 const shown={
   team:'The flight crew is in the cabin. The other two prints show Houston during the landing.',

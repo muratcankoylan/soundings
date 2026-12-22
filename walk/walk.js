@@ -294,7 +294,7 @@ async function main(){
       }else if(event.id===activeChannel){activeChannel=null;channel.active(false);caption='';captions()}
       return {context:ctx,destination:channel.input}
     }
-    return {context:ctx,destination:ctx.destination}
+    return {context:ctx,destination:audio.ring}
   }
   stage='galleries'
   const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})

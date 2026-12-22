@@ -64,7 +64,7 @@ export function createFocus({wings,camera,annex,shadow}){
     const row=desks.get(hit.id)
     if(!row)return null
     return receipt('tape',row.code,row.code+' · '+row.desk,
-      hit.reel?'Both reels lead to the same channel. One cues the departure and the other the first step.':
+      hit.reel?'These two reels stand over channel HR1.03. Its dial is the red one below them.':
         'This dial covers one minute. The archive keeps '+row.clips.length+' audio segments from this channel.')
   }
 
