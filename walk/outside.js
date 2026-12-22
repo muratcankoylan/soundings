@@ -14,7 +14,7 @@ const frame=id=>String(id).replace(/^record-photo-/,'')
 // the place where they put Eagle down, and a photograph that they took out there.
 // The plan of the place, a page of its own, sends one of the crew's photographs or a
 // view that somebody chose on it.
-const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\d$/,from:/^plan$/}
+const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\da?$/,from:/^plan$/}
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){

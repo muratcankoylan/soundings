@@ -567,7 +567,7 @@ async function main(){
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
     el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.shots.length;el('tvfilm').hidden=!outside.film()
-    el('beyond').hidden=[...el('beyond').children].every(b=>b.hidden)
+    tidy()
     pictures()
     annex.pause();wish.pause();pause.showModal()
   }
@@ -668,6 +668,12 @@ async function main(){
     catch{el('reason').textContent='Your browser did not allow copying. '+link}
   }
   el('send').onclick=()=>hand(outside.link(),'The link is copied. Whoever opens it finds your footprints behind the big photograph.')
+  // Buttons that no longer apply are gone. Returns the one that takes their place.
+  function tidy(){
+    const left=[...el('beyond').children].find(b=>!b.hidden)
+    el('beyond').hidden=!left
+    return left??el('start-guide')
+  }
   // The visitor's own pictures of the Moon. Each is also a link into itself.
   function pictures(){
     const shots=outside.shots
@@ -690,11 +696,11 @@ async function main(){
   el('fresh').onclick=e=>{
     const n=outside.shots.length
     if(!e.target.value)return void(e.target.value='sure',e.target.textContent=n>1?`Throw these ${n} pictures away`:'Throw this picture away')
-    outside.fresh();pictures();el('film').hidden=true;el('film').parentElement.querySelector('button:not([hidden])')?.focus()
+    outside.fresh();pictures();el('film').hidden=true;tidy().focus()
   }
   el('tvfilm').onclick=()=>{const film=outside.film();if(film)keep(film.file,film.name)}
   // The friend forgets the outing together with the footprints.
-  el('smooth').onclick=()=>{outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??'';el('send').hidden=el('smooth').hidden=true;el('tvfilm').hidden=!outside.film()}
+  el('smooth').onclick=()=>{outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??'';el('send').hidden=el('smooth').hidden=true;el('tvfilm').hidden=!outside.film();tidy().focus()}
   pause.onchange=settings
   el('ask').onsubmit=e=>{
     e.preventDefault()
