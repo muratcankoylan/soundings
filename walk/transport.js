@@ -6,7 +6,7 @@ import {adapter,station} from './firststep.js'
 import {held,later} from './sentence.js'
 import {shuttle,deskCodes} from './shuttle.js'
 import {pickup} from './pickup.js'
-import {witnesses} from './witness.js'
+import {looked,witnesses} from './witness.js'
 
 const pitch=Math.PI*2/52,drumZ=-9.6
 const top=1.884,radius=4.911,width=.466,height=.319
@@ -72,7 +72,7 @@ function strip(root){
 export function register(clock,{read,record,issue,describe}){
   const frame=adapter(T,clock.root),head=shuttle(read),paperLog=strip(clock.root)
   const slips=witnesses(clock,{read,describe(text){if(text||!stats.open)describe(text)}})
-  const foot=new T.Vector3(),point=new T.Vector3()
+  const foot=new T.Vector3(),point=new T.Vector3(),ahead=new T.Vector3()
   const stats={code:null,slot:null,open:false,focus:null,pending:false,reading:false,uses:0,failures:0,record:null}
   let ctx,bus,ticket=0,extension=0,dirty=true,notice='',firstID=null,elapsed=0
   const player=pickup(head,{output:()=>({context:ctx,bus}),issue,
@@ -165,7 +165,9 @@ export function register(clock,{read,record,issue,describe}){
   }
   function update(dt,camera){
     const eye=frame.point(camera.getWorldPosition(foot))
-    slips.update(dt,stats.open?stats.slot:-1,{r:Math.hypot(eye.x,eye.z+9.6),y:eye.y,
+    const x=eye.x,y=eye.y,z=eye.z+9.6
+    const to=frame.point(camera.localToWorld(ahead.set(0,0,-1)))
+    slips.update(dt,stats.open?stats.slot:-1,{r:Math.hypot(x,z),y,at:looked(x,z,to.x-x,to.z+9.6-z),
       tan:Math.tan(camera.fov*Math.PI/360),aspect:camera.aspect})
     if(!stats.open&&!extension)return
     if(stats.open&&camera.position.distanceTo(point)>2.1)close()

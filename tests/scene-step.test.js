@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {scene,around,floorAt,heading,path,speaks,remarks,dark,busy} from '../walk/scene-step.js'
 import {spread,trail} from '../walk/trail.js'
-import {printed,wrap,fit,stamp,scaled} from '../walk/witness.js'
+import {printed,wrap,fit,stamp,scaled,looked,aside} from '../walk/witness.js'
 import {plate,route} from '../walk/lines-step.js'
 import {converse} from '../walk/friend-talk.js'
 import {lines} from '../walk/friend-lines.js'
@@ -234,6 +234,15 @@ test('a slip keeps its whole heading in view, however close the visitor stands',
     assert.ok(high<=1.64+d*tan,'the top edge is in the frame')
     assert.ok(size*.545<=2*d*tan*aspect,'and both sides')
   }
+})
+
+test('a small slip slides to where the visitor looks and never leaves its own slot',()=>{
+  const pitch=Math.PI*2/52
+  assert.ok(Math.abs(looked(0,6,0,-1))<1e-9,'straight at the drum');assert.ok(looked(0,6,-.3,-1)<-.05)
+  assert.equal(looked(0,6,0,1),0,'looking away changes nothing')
+  assert.ok(Math.abs(aside(0,.05,1))<.003,'a full slip fills its slot')
+  const free=aside(0,-1,.4);assert.ok(free<-.03&&-free+.4*.545/4.93/2<pitch/2,'a small one stays between its neighbours')
+  assert.ok(Math.abs(aside(3.1,-3.1,.4))<.1,'and the seam at the back is no wall')
 })
 
 test('a remark about one dial is withdrawn at the next',async()=>{

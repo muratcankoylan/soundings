@@ -38,6 +38,18 @@ export function scaled({r,y,tan,aspect}){
   const d=Math.max(.1,r-radius)
   return {size:Math.min(1,.86*2*d*tan*aspect/width),high:Math.min(top,y+.84*d*tan)}
 }
+// On a narrow screen a small slip has room to spare above its dial. It slides
+// towards the place on the drum that the visitor looks at, inside its own slot.
+export function looked(x,z,dx,dz){
+  const a=dx*dx+dz*dz,b=x*dx+z*dz,c=x*x+z*z-radius*radius,k=b*b-a*c
+  if(k<0||b>0||!a)return Math.atan2(x,z)
+  const t=(-b-Math.sqrt(k))/a
+  return Math.atan2(x+dx*t,z+dz*t)
+}
+export function aside(a,at,size){
+  const slack=Math.max(0,(pitch-size*width/radius)/2-.003)
+  return Math.max(-slack,Math.min(slack,Math.atan2(Math.sin(at-a),Math.cos(at-a))))
+}
 export function stamp(t){
   const n=Math.floor(t+1e-6)
   return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':')
@@ -57,7 +69,7 @@ function sheet(root,i){
   root.add(mesh)
   const font=size=>size+'px Georgia, "Times New Roman", serif'
   const measure=(s,size)=>{c.font=font(size);return c.measureText(s).width}
-  let out=0,shown=null
+  let out=0,shown=null,shift=0
   function draw({head,text,all,quiet,foot}){
     const key=[head,text,foot].join('|')
     if(key===shown)return
@@ -84,7 +96,11 @@ function sheet(root,i){
     tex.needsUpdate=true
   }
   return {i,mesh,draw,
-    feed(dt,goal,now,{size,high}){
+    feed(dt,goal,now,{size,high,at}){
+      const to=at==null?0:aside(a,at,size)
+      shift=now||!mesh.visible?to:shift+(to-shift)*(1-Math.exp(-dt*5))
+      mesh.position.x=Math.sin(a+shift)*radius;mesh.position.z=drumZ+Math.cos(a+shift)*radius
+      mesh.rotation.y=a+shift
       out=now?goal:Math.max(0,Math.min(1,out+(goal>out?dt*3.2:-dt*4)))
       const t=out*out*(3-2*out)
       mesh.visible=t>.01
@@ -126,7 +142,7 @@ export function witnesses(clock,{read,describe=()=>{}}){
   }
   function say(text){if(text!==told){told=text;describe(text)}}
   function update(dt,covered=-1,view=null){
-    if(view)fits=scaled(view)
+    if(view)fits={...scaled(view),at:view.at}
     const {mode,reduced}=clock.stats
     if(mode&&!loading)void learn()
     // The paper draws back while one tape runs on, and goes with the visitor.
