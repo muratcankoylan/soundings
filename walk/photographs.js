@@ -2,6 +2,7 @@ import {readRecord} from './records.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
+import {emptyFrame} from './roll.js'
 const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
@@ -800,6 +801,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     if(disposed)return
     disposed=true
     release();lookup.abort();for(const i of [...near.keys()])putAway(i)
+    roll?.dispose()
     const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture])
     root.traverse(o=>{if(o.isMesh){data.add(o.geometry);data.add(o.material);if(o.isInstancedMesh)data.add(o)}})
     for(const d of data)d.dispose()
@@ -814,13 +816,14 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   // every word, so it is fetched once, on the first visit to this room.
   let air=null,table=null,reading=null
   const lookup=new AbortController()
+  function wallAt(s,z){
+    const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
+    return bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
+  }
   function words(){
     return reading??=bytes('./words.bin',WORDS,lookup.signal).then(raw=>{
       table=lexicon(raw)
-      air=flock({places,rows,book:table,reduced,edge:(s,z)=>{
-        const f=clamp((-z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
-        return bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
-      }})
+      air=flock({places,rows,book:table,reduced,edge:wallAt})
       stats.words=table.size
       return table
     }).catch(error=>{reading=null;stats.failures++;stats.lastError=String(error);return null})
@@ -868,6 +871,29 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     horizontal.normalize()
     slip.quaternion.setFromRotationMatrix(basis.makeBasis(horizontal,vertical,normal.crossVectors(horizontal,vertical)))
   }
+  // One frame of the roll at about the size it is seen. The full scan is only
+  // held while it is being reduced.
+  async function reduce(i,signal){
+    const r=rows[i],source=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,signal)
+    const scale=Math.min(1,900/Math.max(r.w,r.h)),w=Math.round(r.w*scale),h=Math.round(r.h*scale)
+    const {texture,ctx}=paper(T,w,h)
+    ctx.imageSmoothingQuality='high';ctx.drawImage(source.image,0,0,w,h)
+    source.dispose()
+    return texture
+  }
+  // Built the first time somebody asks for a name that no title here has.
+  let roll=null
+  function part(camera){
+    if(!air||observer.z>0)return null
+    roll??=emptyFrame({T,root,rows,side,atlas,frame,block,paper,load:reduce,V,X,lamp,bronze,brass,gun,
+      inside:(x,z,margin)=>clamp(x,wallAt(-1,z)+margin,wallAt(1,z)-margin)})
+    marked=-1;roles=null
+    withdraw()
+    air.part(observer.toArray())
+    aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    roll.come(observer,Math.atan2(-aim.x,-aim.z),reduced)
+    return roll
+  }
   async function develop(i){
     const r=rows[i],session=new AbortController(),item={session,mesh:null}
     near.set(i,item);developing++
@@ -898,6 +924,12 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     if(!air)return
     viewedBy=camera
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
+    if(roll){
+      roll.update(dt,observer,Math.atan2(-aim.x,-aim.z),camera,reduced)
+      air.gate(roll.gate)
+      // Walked past the last frame. The prints go home and the empty frame stays.
+      if(roll.done){roll.leave();air.rest()}
+    }
     const turning=before.distanceTo(aim)>.016*Math.max(1,dt*60)
     before.copy(aim)
     const moved=air.update(dt,observer.toArray(),aim.toArray(),turning,camera.aspect<1)
@@ -946,6 +978,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     marked=-1
     roles=answer.roles
     withdraw()
+    roll?.dismiss(reduced)
     aim.set(0,0,-1).transformDirection(camera.matrixWorld).transformDirection(mirror)
     air.ask(answer,observer.toArray(),aim.toArray(),camera.aspect<1)
     return true
@@ -972,9 +1005,19 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       return row?row.frame+'   ·   '+row.label:null
     },
     load:words,
-    rest(){air?.rest()},
+    rest(){air?.rest();roll?.dismiss(reduced)},
+    // The empty frame, its roll of film and the prints that stand aside for it.
+    part,get roll(){return roll},get parted(){return !!air?.parted},
+    // Which print the room put first, where any of them is now, and the
+    // visitor's own choice drawing its nearest lookalikes round it.
+    get first(){return air?.first??-1},
+    front(i){air?.front(i)},
+    gather:i=>air?.gather(i)??[],
+    get kept(){return air?.kept??-1},
+    chance:i=>air?.chance(i)??0,
+    at(i){return air&&i>=0?root.localToWorld(V(air.at[i*3],air.at[i*3+1],air.at[i*3+2])):null},
     tease(p){if(air&&!air.out)air.tease(p)},
-    answer:yes=>air?.answer(yes)??null,
+    answer:(yes,i)=>air?.answer(yes,i)??null,
     rustle:()=>air?.rustle()??{sound:0,nerves:0},
     get book(){return table},get out(){return !!air?.out},get moving(){return !!air&&!air.idle},
     get settled(){return !!air?.settled},get age(){return air?.age??0},get lone(){return air?.lone??-1},get count(){return air?.seated.length??0},

@@ -39,6 +39,7 @@ export function scene(kit){
     leave(){},                    // put everything back. Also runs on “Walk alone”
     idle({ahead,still}){},        // a line id for a quiet moment, or null
     hint(){},                     // a line for “I’m lost” or “I’m bored”
+    hear(text){},                 // a sentence no conversation understood, or null
     doubt(){return 0},            // 0 to 1, makes the lamp tremble
     snapshot(){}                  // for tests, appears in house.snapshot().friend.scene
   }
@@ -51,8 +52,8 @@ export function scene(kit){
 | --- | --- |
 | `friend.say(id,{hold,after,sure})` | One line. Returns false while a question is open |
 | `friend.unsay(...ids)` | Withdraws a line that has stopped being true |
-| `friend.ask({id,text,yes,no,words,unsure,silence,seconds,choices})` | A nod, a shake, Y, N, a button, a typed or a spoken answer. `words(text)` receives any other sentence and returns a line, or `false` to let the museum’s commands have it |
-| `friend.go({x,z}\|fn,{seconds,leave,done})`, `friend.come()` | Stand somewhere, come back |
+| `friend.ask({id,text,yes,no,words,unsure,silence,seconds,choices,how})` | A nod, a shake, Y, N, a button, a typed or a spoken answer. `words(text)` receives any other sentence and returns a line, or `false` to let the museum’s commands have it |
+| `friend.go({x,z}\|fn,{seconds,leave,done,through})`, `friend.come()` | Stand somewhere, come back. `through` keeps leading across a doorway |
 | `friend.lead([[x,z],…],{done})` | Walk ahead with the light. The visitor still does the walking |
 | `friend.hold({exhibits,radio})`, `friend.hold(null)` | Keep the room’s other sounds silent during a scene |
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
@@ -60,3 +61,9 @@ export function scene(kit){
 | `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()` |
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
+
+## The Photographs
+
+**You decide.** A word sends the prints to the visitor. The companion says which one the room put first and asks if it fits. A nod, a shake, Y, N, a button, a typed or spoken answer and walking up to another print all decide. The chosen print stays, its nearest lookalikes come round it, and it returns once later in the visit. “You kept” is only ever said about `friend.walk.kept`. An answer that was on the device before this visit is announced as someone’s.
+
+**The empty frame.** “Michael Collins”, “who is missing” or “the third man” parts the prints for a brass frame with nothing in it. No title names him, so nothing is shown in his place. [roll.js](../walk/roll.js) then turns AS11-44-6565 to 6643 by the metres the visitor walks. Stepping back rewinds, and a step to the side shows AS11-37-5443 to 5448, the view back from Eagle before landing. Frames 6601 to 6620 carry only “Lunar orbit” in the catalogue, so they tremble and their part of the ruler is dotted. A longer lens is listed up to 6599 and a wider one from 6600, so the plate says that the jump in size isn’t distance.

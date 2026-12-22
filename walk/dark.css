@@ -193,6 +193,9 @@ input{width:18px;height:18px;accent-color:#e4a466}
 /* The same sentence twice is one too many. The spoken one is by the lamp. */
 #guide-answer{transition:opacity .3s}
 #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{opacity:.5}
+/* The brass plate of the empty frame stays clear of the words beside it. */
+@media(min-width:1000px){.framed #friend{max-width:min(370px,29vw)}}
+@media(max-width:999px){.framed #friend{bottom:max(5vh,env(safe-area-inset-bottom))}.escorted.framed #friend{bottom:auto;top:max(76px,9vh)}}
 #walkhelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(3.2vh,env(safe-area-inset-bottom));margin:0;pointer-events:none;color:#f4ead8;font:15px/1.4 system-ui;text-align:center;width:max-content;max-width:92vw;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000;transition:opacity .8s}
 #walkhelp .touch{display:none}
 body:has(#companion:not([hidden])) #walkhelp{display:none}

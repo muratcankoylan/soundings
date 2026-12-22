@@ -71,6 +71,16 @@ export function memory(storage,key='soundings.words'){
 // swap Y and Z. Without Latin letters, go by where the key sits.
 export const pressed=(e,letter)=>/^[a-z]$/i.test(e.key)?e.key.toLowerCase()===letter:e.code==='Key'+letter.toUpperCase()
 
+// Who somebody is cannot be read from a picture. The room answers these words
+// from its titles or not at all, for men and women alike.
+const persons=/^(?:(?:wo)?m[ae]n|(?:gentle|crew)m[ae]n|girls?|boys?|lad(?:y|ies)|(?:fe)?males?|mothers?|fathers?|mum|dad|wi(?:fe|ves)|husbands?|daughters?|sons?|sisters?|brothers?)$/
+export function judges(query,rows){
+  const asked=query.parts.map(p=>p.word).find(w=>persons.test(w))??(query.parts.length?null:persons.exec(query.text)?.[0])
+  if(!asked)return null
+  const titled=new RegExp('\\b'+asked+'\\b','i')
+  return rows.some(r=>titled.test(r.label))?null:asked
+}
+
 const listens=/\b(?:hear|listen|play|sounds?|radio|recordings?|tapes?|said|say|says)\b/i
 
 export function asking({asked,camera,here,running,send,record,hint,voice=()=>false,storage}){
@@ -80,6 +90,9 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   const touch=matchMedia('(pointer: coarse)').matches
   const head=gesture(),told=memory(storage)
   let rows=null,current=null,note='',until=0,clock=0,typing=false,inRoom=0,offered=0,used=false,shown=''
+  // The companion can put the question in the room's place, and can take a name
+  // that no title has. `mine` is what was answered during this visit.
+  let handed=false,seek=null,answered=null,mine=new Set()
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function say(text,seconds=3.4){note=text;until=clock+seconds}
 
@@ -127,6 +140,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   let archive=false,steering=false,request=0
   async function take({text='',path=[]}){
     const token=++request
+    if(here()&&running()&&seek?.(text)){archive=false;used=true;return true}
     const reviewed=path?.length>0&&(archive||text.trim().split(/\s+/).length>3)
     archive=false
     if(!here()||listens.test(text)||reviewed)return false
@@ -135,6 +149,13 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     const query=book.find(text)
     if(!query)return false
     used=true
+    const person=judges(query,asked.rows)
+    if(person){
+      current=null;asked.rest()
+      say('I don’t judge who someone is from a picture. No title here says “'+person+'”.'+(/m[ae]n$|male/.test(person)?' Try “astronaut”.':''),7)
+      record('word',{known:false})
+      return true
+    }
     // Prints that came for the last word must not seem to answer this one.
     if(!query.parts.length){
       current=null;asked.rest()
@@ -153,18 +174,23 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     rows??=new Map(asked.frames.map((frame,i)=>[frame,i]))
     const answer=book.ask(query,told.recall(query.text,rows))
     if(!asked.call(answer,camera))return false
-    current=answer;note='';head.clear()
+    current=answer;note='';handed=false;head.clear()
+    // Somebody answered this before the visit began. Nobody knows who.
+    answer.before=new Set([...answer.told].filter(([i,[yes]])=>yes&&!mine.has(answer.text+'/'+asked.frames[i])).map(([i])=>i))
     record('word',{known:true,feeling:answer.feeling})
     return true
   }
-  function reply(yes){
-    const print=asked.held
+  // A visitor answers for the print they look at. The companion can also name one.
+  function reply(yes,index=-1){
+    const print=index>=0?{index,frame:asked.frames[index]}:asked.held
     if(!current||current.seats||!print||asked.age<1)return false
-    const result=asked.answer(yes)
+    const result=asked.answer(yes,index)
     if(!result)return false
+    mine.add(current.text+'/'+print.frame)
     told.save(current.text,print.frame,current.told.get(print.index))
     say((yes?'You said yes.':'You said no.')+(result.moved?' The ones like it are thinking again.':''))
     record('settled',{frame:print.frame,yes,moved:result.moved})
+    answered?.(yes,print.index)
     return true
   }
   addEventListener('keydown',e=>{
@@ -188,19 +214,20 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     link.href=url;link.download='soundings-answers.json';link.click()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  el('forget').onclick=()=>{told.forget();remember()}
+  el('forget').onclick=()=>{told.forget();mine.clear();remember()}
 
   function describe(){
     const print=asked.held,alone=asked.lone>=0
+    if(asked.kept>=0)return [asked.rows[asked.kept].label,'']
     if(clock<until)return [note,'']
     if(!asked.out||!current)return ['','']
     if(current.seats)return [asked.selectedLabel??'','']
-    if(alone)return ['Probably not here.',print&&asked.age>1?'Unless this is it?':'']
+    if(alone)return ['Probably not here.',print&&asked.age>1&&!handed?'Unless this is it?':'']
     if(!print||!asked.settled)return ['','']
     const answers=current.told.get(print.index)
     const visitors=!answers?'':answers[0]&&answers[1]?'Visitors disagree.':answers[0]?'A visitor said yes.':'A visitor said no.'
     const open=print.chance<SURE&&!(answers&&!(answers[0]&&answers[1]))
-    return [print.title+(visitors?'  ·  '+visitors:''),open?current.feeling?'Does it fit?':'Is this it?':'']
+    return [print.title+(visitors?'  ·  '+visitors:''),open&&!handed?current.feeling?'Does it fit?':'Is this it?':'']
   }
   function update(dt){
     clock+=dt
@@ -218,7 +245,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     settle.hidden=!question
     document.body.classList.toggle('asking',typing||!sign.hidden)
     const print=asked.held
-    const move=!steering&&!current?.seats&&head.update(clock,camera.rotation.x,camera.rotation.y)
+    const move=!steering&&!handed&&!current?.seats&&head.update(clock,camera.rotation.x,camera.rotation.y)
     // A print the models are sure of asks nothing. A visitor may still say no to it.
     if(move&&print&&(question||move==='no'&&asked.settled))reply(move==='yes')
     shown=line
@@ -226,18 +253,28 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   function dismiss(){
     ++request
     asked.rest()
-    current=null;note='';head.clear()
+    current=null;note='';handed=false;head.clear()
   }
   function present(heard,seats,roles){
     if(typing||!here()||!running())return false
     const answer={heard,seats,roles,settled:true}
     if(!asked.call(answer,camera))return false
     ++request
-    current=answer;used=true;note='';head.clear()
+    current=answer;used=true;note='';handed=false;head.clear()
     return true
   }
   remember()
-  return {open,take,update,present,dismiss,get out(){return asked.out},
+  return {open,take,update,present,dismiss,reply,say,get out(){return asked.out},
+    get current(){return current},
+    // While the companion asks, the room keeps the word and the title on show
+    // and leaves the nod to the companion.
+    hand(value){if(handed!==!!value){handed=!!value;head.clear()}},
+    // Another exhibit may answer a sentence before the word table does.
+    set seek(value){seek=value},
+    // Told about every answer, whoever asked the question.
+    set answered(value){answered=value},
+    // Somebody else explains how to ask, so the room need not print it as well.
+    greet(){used=true},
     get question(){return !settle.hidden},steer(value){
       if(steering!==value){head.clear();steering=value}
     },defer(){archive=true},pause(){++request;close();remember()},

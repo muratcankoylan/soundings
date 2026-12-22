@@ -463,7 +463,13 @@ async function main(){
           },
           question(job){
             el('friend-ask').hidden=!job
-            if(job)[...el('friend-ask').querySelectorAll('button')].forEach((b,i)=>{b.lastChild.textContent=job.choices[i]})
+            // The guide panel can carry the words. The buttons still belong here.
+            if(!job)el('friend').hidden=!el('friend-line').textContent
+            else{
+              el('friend').hidden=false
+              el('friend-ask').querySelector('.how').textContent=job.how??'Nod, or shake your head.'
+              ;[...el('friend-ask').querySelectorAll('button')].forEach((b,i)=>{b.lastChild.textContent=job.choices[i]})
+            }
           }})
         for(const button of el('friend-ask').querySelectorAll('button'))button.onclick=()=>{
           friend.answer(button.value==='yes','button');canvas.focus({preventScroll:true})

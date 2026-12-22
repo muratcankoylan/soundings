@@ -1,5 +1,5 @@
 import {counter} from './follow.js'
-import {missionIndex,heardOnAnyChannel,evidence} from './mission.js'
+import {missionIndex,heardOnAnyChannel,evidence,comparisons} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
 
@@ -105,7 +105,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       labels.set(v,unit)
     }
   }
-  let ctx,bus,current,selected,epoch=0,cooldown=0,request=0
+  let ctx,bus,current,selected,epoch=0,cooldown=0,request=0,called=0
   function light(){
     for(const [v,r] of labels)r.lamp.material.color.setHex(current?.v===v?0xffdd72:0x99451e)
     slide.lamp.material.color.setHex(current&&current.v===selected?0xffdd72:0x99451e)
@@ -192,6 +192,50 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       }
     }finally{if(request===ticket)request=0}
   }
+  // One reviewed line on purpose, whether or not it was heard before. The
+  // exhibit that asks for it decides when. Resolves when it has ended.
+  async function cue(id,p){
+    const v=comparisons.find(o=>o.id===id)??voices.find(o=>o.id===id)
+    if(!v||!ctx||ctx.state!=='running')return false
+    stop()
+    const ticket=++epoch
+    request=called=ticket
+    try{
+      const buffer=await fetchClip(v)
+      if(ticket!==epoch||ctx.state!=='running')return false
+      const node=ctx.createBufferSource(),level=ctx.createGain(),now=ctx.currentTime
+      node.buffer=buffer
+      level.gain.setValueAtTime(0,now)
+      level.gain.linearRampToValueAtTime(1,now+.011)
+      level.gain.setValueAtTime(1,now+buffer.duration-.018)
+      level.gain.linearRampToValueAtTime(0,now+buffer.duration)
+      node.connect(level);level.connect(bus.original);level.connect(bus.input)
+      bus.move(p);bus.active(true)
+      api.interrupt()
+      current={v,node,level,time:now}
+      stats.count++;stats.playing=v.id;seen.add(v.id)
+      describe('“'+v.printed+'” · '+v.role+' · PRINT '+met(v.met)+' ±1s · scan page '+v.page+' · '+v.channel+' '+tape(v)+'.')
+      light()
+      record('audition',{id:v.id,point:p})
+      return await new Promise(resolve=>{
+        node.onended=()=>{
+          node.disconnect();level.disconnect()
+          if(ticket!==epoch)return resolve(false)
+          api.complete(v.id)
+          current=null;stats.playing=null;bus.active(false)
+          cooldown=ctx.currentTime+3.1;describe('');light()
+          resolve(true)
+        }
+        node.start()
+      })
+    }catch{
+      if(ticket===epoch)stats.failed++
+      return false
+    }finally{
+      if(request===ticket)request=0
+      if(called===ticket)called=0
+    }
+  }
   function touch(hit){
     stop()
     slide.body.visible=false
@@ -220,7 +264,8 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!ctx)return
     if(deferred&&!vault.queued)touch(deferred)
     if(!vault.stats.active)slide.body.visible=false
-    if(current)return
+    // Walking past a print must not cancel a line that was asked for.
+    if(current||called)return
     const p=camera.position,now=ctx.currentTime
     if(quiet()||p.x<6.5||now<cooldown){cancel();return}
     const atPrint=mounted&&vault.lifting&&vault.stats.active?.[0]===mounted.id
@@ -235,7 +280,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!request&&now>=dwell.after)start(pick.v,pick.index)
   }
   const display=counter(T,1.99,.124)
-  const api={stats,stop,touch,update,
+  const api={stats,stop,touch,update,cue,
     get busy(){return !!(request||current)},
     indicate(r){
       if(!r){display(null);return}
