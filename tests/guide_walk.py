@@ -38,7 +38,7 @@ def run(page, url):
     assert page.locator('#trace-notice').is_hidden()
     ask('What recordings can we listen to?')
     page.locator('#guide-radio').wait_for(state='visible', timeout=5000)
-    assert page.locator('[data-tape]').count() == 4
+    assert page.locator('[data-tape]').count() == 6
     page.click('#room-music')
     wait('!s.music.enabled && s.music.level===0 && a.background && a.radioLevel>0')
     page.click('#room-sound')
