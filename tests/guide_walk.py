@@ -30,6 +30,15 @@ def run(page, url):
             print(page.evaluate('house.snapshot().guide'), page.evaluate('house.snapshot().music'), errors)
             raise
 
+    # Bring the three team prints and hold one of them by its place.
+    def hold(frame):
+        ask('Show me photographs of the team')
+        wait("c.ready && c.kind==='team' && !s.asked.out")
+        frames = page.evaluate('house.snapshot().guide.catalog.frames')
+        assert sorted(frames) == ['AS11-36-5396', 'S69-39600', 'S69-39817'], frames
+        ask(['left', 'middle', 'right'][frames.index(frame)])
+        wait("c.held==='"+frame+"'")
+
     # Ask from the opening pose, using the same commands the voice tools send.
     # Changing the view must leave the visitor's feet where they started.
     wait("g.active && s.location==='Shadow'")
@@ -91,18 +100,19 @@ def run(page, url):
     wait("s.location==='The Photographs' && s.music.room===s.location && s.music.playing && s.music.position>0")
     assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
         'AS11-36-5396', 'S69-39600', 'S69-39817']
+    # One subject is a word. The prints that might fit leave the wall for it.
     ask('Houston')
-    wait("s.asked.out && c.kind==='houston'")
+    wait("s.asked.out && s.asked.word==='houston' && s.asked.count>0 && !c.kind")
     start = page.evaluate('house.snapshot().pose')
     page.keyboard.down('w')
     wait('s.pose[0] > '+str(start[0]+.8))
     page.keyboard.up('w')
-    wait("c.ready && c.kind==='houston'")
+    assert page.evaluate("house.snapshot().asked.word") == 'houston'
     assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
     ask('Actually the crew')
-    wait("c.ready && c.kind==='crew'")
+    wait("s.asked.out && s.asked.word==='crew' && s.asked.count>0")
     assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
-    wait("c.held==='AS11-36-5396'")
+    hold('AS11-36-5396')
     ask('Show me similar photographs')
     ask('Photographs')
     wait("c.ready && c.kind==='related' && g.anchor==='AS11-36-5396'")
@@ -112,12 +122,7 @@ def run(page, url):
     assert sorted(page.evaluate('house.snapshot().guide.catalog.frames')) == [
         'AS11-36-5390', 'AS11-36-5396', 'AS11-37-5529']
     assert page.evaluate('house.snapshot().pose[0]') > start[0]+.75
-    ask('Houston')
-    wait("c.ready && c.kind==='houston'")
-    frames = page.evaluate('house.snapshot().guide.catalog.frames')
-    assert sorted(frames) == ['S69-39600', 'S69-39601', 'S69-39817']
-    ask(['left', 'middle', 'right'][frames.index('S69-39600')])
-    wait("c.held==='S69-39600'")
+    hold('S69-39600')
     ask('Where else is this?')
     wait("r.state==='arrived' && c.matched && c.mounted==='S69-39600'")
     wait("s.location==='The Descent' && s.music.room===s.location && s.music.playing && s.music.position>0")

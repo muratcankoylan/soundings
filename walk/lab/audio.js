@@ -80,15 +80,30 @@ export function audio(){
     events.push({key,id:c.id,when,offset,duration})
     if(events.length>200)events.shift()
     played++
+    return n
   }
-  async function cue(name,cuts){
-    if(held||!ctx||ctx.state!=='running'||name===key)return
+  // Returns the audio time at which the first cut starts, or null if any cut
+  // is missing. With `repeat` the same cuts come round again after a breath,
+  // so somebody who stands still can compare the next desk with it.
+  async function cue(name,cuts,{repeat=0}={}){
+    if(held||!ctx||ctx.state!=='running'||name===key)return null
     stop();key=name
     const q=ticket, ready=await Promise.all(cuts.map(x=>get(x.c)))
-    if(ticket!==q)return
+    if(ticket!==q)return null
+    const lines=cuts.map(({pan=0})=>bus(pan,1))
+    const length=Math.max(...cuts.map(({c,at=0,offset=0,duration=c.duration-offset})=>at+Math.min(duration,c.duration-offset)))
+    function lay(when){
+      let last=null
+      cuts.forEach(({c,at=0,offset=0,duration=c.duration-offset},i)=>{
+        last=emit(c,ready[i],lines[i],when+at,offset,Math.min(duration,c.duration-offset))??last
+      })
+      if(repeat&&last)last.addEventListener('ended',()=>{
+        if(ticket===q)lay(Math.max(ctx.currentTime+.02,when+length+repeat))
+      })
+      return last
+    }
     const when=ctx.currentTime+.055
-    cuts.forEach(({c,at=0,offset=0,duration=c.duration-offset,pan=0},i)=>
-      emit(c,ready[i],bus(pan,1),when+at,offset,Math.min(duration,c.duration-offset)))
+    return lay(when)&&ready.every(Boolean)?when:null
   }
   async function run(tracks,met,end,focus){
     if(held||!ctx||ctx.state!=='running'||key==='run')return
@@ -121,6 +136,6 @@ export function audio(){
   }
   return {cue,run,mix,stop,init,get,events,failures,get key(){return key},
     get current(){return events.findLast(v=>v.key===key&&ctx.currentTime>=v.when&&ctx.currentTime<v.when+v.duration)?.id},
-    get ready(){return ctx?.state==='running'},get count(){return played},
+    get ready(){return ctx?.state==='running'},get clock(){return ctx?.currentTime??0},get count(){return played},
     get time(){return liveStart?liveStart.met+Math.max(0,ctx.currentTime-liveStart.when):null}}
 }

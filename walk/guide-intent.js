@@ -203,6 +203,11 @@ export function intent(text,ctx={}){
   if(ctx.asking){
     if(/^(?:oh |well )?(?:yes|yeah|yep|sure|of course|please do|okay|ok|go ahead)(?: please| lets| it is| i do)?$/.test(s))return 'answer_yes'
     if(/^(?:oh |well )?(?:no|nope|nah|not now|not really|no thanks|no thank you)(?: it isnt| i dont)?$/.test(s))return 'answer_no'
+    // Houston has been asked for a reading. See call.js.
+    if(/^call\.(?:ask|second)$/.test(ctx.asking)){
+      if(/^(?:its |thats |were |we are )?(?:a )?(?:no ?go|abort)(?: houston| eagle)?$/.test(s))return 'answer_no'
+      if(/^(?:its |thats |were |we are )?(?:a )?go(?: go)*(?: on that alarm| for landing| houston| eagle)*$/.test(s))return 'answer_yes'
+    }
   }
   if(/\b(?:dont|do not|didnt|did not|never|not) (?:\w+ ){0,3}(?:stop|end|finish|leave)\b/.test(s))return ctx.paused?'resume_walk':null
   if(/^(?:please )?(?:end|finish|close) (?:the |our |this )?(?:visit|guide|voice session|tour)$/.test(s))return 'end_visit'

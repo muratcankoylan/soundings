@@ -15,9 +15,10 @@ const stops={
   wall5396:    westWall(4),
   step:        {at:[-9.9,3.6],       yaw:Math.PI/2, pitch:0},
   alarm:       {at:landing,          yaw:Math.PI,   pitch:.24},
-  tapes:       {at:[11.8,18.5],      yaw:Math.PI,   pitch:.18},
-  // In the photo study x = +1 local exposes the rings on the registered scans.
-  overlap:     {at:[-14,18.5],       yaw:Math.PI+.17,pitch:.15}
+  tapes:       {at:[16.6,18.5],      yaw:Math.PI,   pitch:.18},
+  // Stop in front of the first picture, before anything has come out from
+  // behind its edge. The visitor takes that step.
+  overlap:     {at:[-13,18.5],       yaw:Math.PI,   pitch:.15}
 }
 const gap=([x,z],[u,v])=>Math.hypot(x-u,z-v)
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))

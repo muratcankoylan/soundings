@@ -202,13 +202,13 @@ for(const side of [-1,1]){
     'From the first “1202” to Houston’s answer you can walk 23 seconds in just over four metres.')
 }
 place(alarm,'timeline','alarm','the 1202 timeline',0,3.13,24.12,
-  'The crew asked for a reading. Five seconds later, the printed reply gave them a go.',
+  'The crew asked for a reading. On the page, Houston’s answer comes five seconds later.',
   'Start at the first printed “1202” instead and the same reply is 23 seconds away.')
 place(tapes,'waveforms','tapes','The missing voice',13,2.85,24.25,
   'One of the recordings carries no machine caption. Its sound puts it close to the Earth call.',
   'The search used six frequency bands to line up the tapes. Six more tested the alignment.')
 place(photo,'panorama','overlap','Beyond the photograph',-13,2.85,24.15,
-  'At the edge of frame 5930 there’s a sliver of gold. The next frame reveals the lunar module.',
+  'At the right edge of frame 5930 there’s a scrap of gold. Step to the right to see what it belongs to.',
   'Forty-one matching points let the two views line up.')
 place(alarm,'fromLab','shadow','the passage back to Shadow',0,1.78,13.52,
   'The numbers along this passage follow the crew’s alarm call.',

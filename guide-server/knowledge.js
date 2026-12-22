@@ -38,9 +38,9 @@ const roomNotes=new Map([
   [step,'Each dial follows one channel during the same minute. Neighbours share sounds. The page above the red mission director dial repeats a timestamp, leaving the instant of Armstrong’s step uncertain. The exit faces Shadow.'],
   [descent,'Two rails hold the recordings of the Earth exchange. The photographs overhead stay fixed when the tape order changes. The transcript at the far end mentions Earth six seconds before “Program alarm.” Cross Shadow for the alarm timeline.'],
   [passage,'Each brass mark in the passage is a second on the printed transcript. Four long marks pick out the alarm number, its repeat, the request and the reply. Shadow and the timeline sit at opposite ends.'],
-  [alarm,'On printed page 312, Houston gives the go five seconds after the request but 23 seconds after the first printed 1202. This timeline lies between the tape and photograph studies. The brass time scale leads back to Shadow.'],
+  [alarm,'On printed page 312 the crew asks for a reading and Houston answers five seconds later, 23 seconds after the first printed 1202. Let the visitor answer first, go or no go, and never mark it. If they ask directly, the printed reply is “We’re GO on that alarm.” This timeline lies between the tape and photograph studies. The brass time scale leads back to Shadow.'],
   [tapes,'A tape without a machine caption ranks eighth by sound. Six frequency bands aligned it with the Earth call. Six others tested the match. Follow the timeline in the middle of the hall to the passage back to Shadow.'],
-  [overlap,'A sliver of gold at the edge of frame 5930 becomes the lunar module in 5931. The table lines up 41 matched points on the ground. The alarm timeline stands between this table and the tape study.']
+  [overlap,'There is a scrap of gold at the right edge of frame 5930. Let the visitor guess and step to the right before you name it. It belongs to the lunar module in 5931. The table lines up 41 matched points on the ground. The alarm timeline stands between this table and the tape study.']
 ])
 const studies=[alarm,tapes,overlap]
 

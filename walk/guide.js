@@ -15,9 +15,9 @@ const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
   descent:'Ninety-eight tapes hang on these rails. Thirty-four carry one sentence. For ten of those the machine wrote no words.',
   photographs:'The Photographs, 1,361 of them. The big Earth at the far end was taken on the way home.',
-  alarm:'On printed page 312, the crew asks for a reading at 102:38:48. Houston replies five seconds later. The first printed 1202 came 23 seconds before the reply.',
+  alarm:'On printed page 312, the crew asks for a reading at 102:38:48. The next line is Houston’s. What would you have said?',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
-  overlap:'Look for the lunar module at the edge of frame 5930. Its landing gear is easier to see in the next exposure.',
+  overlap:'There’s a scrap of gold at the right edge of frame 5930. Step to the right and see what it belongs to.',
   step:'One sentence runs around this drum, on tape after tape. The page over the red dial prints it.'
 }
 const shown={
