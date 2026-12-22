@@ -1,5 +1,5 @@
 import {edition,isIntent,isSearch,acceptsViewChange,routeKey,visitMilliseconds} from './guide-intent.js'
-import {reviewed} from './friend-voice.js'
+import {reviewed,voiced} from './friend-voice.js'
 
 // The last fifty seconds belong to the goodbye. See pilot.js.
 const closing=50
@@ -27,7 +27,7 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
   let closed=false,ready=false,joining=false,stream,link,peer,remote,resolveAnswer,rejectAnswer,latest=0
   let testing=false,line='',last=0,expires=0,pendingCancels=0
   let theirs='',theirsEnd=0,heardAt=-1e9,spokeAt=-1e9,settled=0,parted=false
-  let credit=3,creditAt=0,given=null,watch,told='',toldAt=-1e9,kept='',keptAt=-1e9
+  let credit=3,creditAt=0,given=null,givenAt=0,uttered='',refused=false,handed=null,watch,told='',toldAt=-1e9,kept='',keptAt=-1e9
   const timeout=setTimeout(()=>close('timeout'),30000)
   const send=value=>{if(link?.readyState===1)link.send(JSON.stringify(value))}
   const remaining=()=>Math.max(0,Math.ceil((expires-performance.now())/1000))
@@ -52,12 +52,29 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     else release()
     caption('');caption('','you');ended(reason)
   }
-  // The voice may let a line go. Then the page writes it, so nothing is lost.
+  // The voice may let a line go, or answer the visitor instead. Then the page
+  // writes it once the voice has paused, so nothing is lost.
   function expect(id){
+    given=handed=id;givenAt=performance.now();uttered='';refused=false
+    wait(2800)
+  }
+  function wait(ms){
     clearTimeout(watch)
-    given=id
-    watch=setTimeout(()=>{given=null;if(!closed)unsaid(id)},2800)
+    watch=setTimeout(missed,ms)
     watch.unref?.()
+  }
+  function missed(){
+    const id=given
+    clearTimeout(watch);given=handed=null
+    if(id&&!closed)unsaid(id)
+  }
+  // The service had something else to finish. Its answer may have come first
+  // and passed for a line in the voice's own words.
+  function letGo(id){
+    if(!ready||!id||id!==handed)return
+    given=id;refused=true
+    if(performance.now()-spokeAt<900)wait(1500)
+    else missed()
   }
   // One reviewed line, by id, for this second only. Anything that already has
   // the floor wins, and a line that has to wait is written instead.
@@ -121,7 +138,12 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         line+=e.delta
         // Roll at a word boundary so the caption stays below the prints.
         if(line.length>96)line=line.slice(Math.max(line.length-96,line.indexOf(' ',line.length-80)+1))
-        last=e.end_ms;spokeAt=performance.now();clearTimeout(watch);given=null
+        last=e.end_ms;spokeAt=performance.now()
+        if(given){
+          uttered=(uttered+(/[.!?]$/.test(uttered)&&/^[A-Z]/.test(e.delta)?' ':'')+e.delta).slice(-320)
+          if(!refused&&voiced(given,uttered,heardAt>givenAt)){clearTimeout(watch);given=null}
+          else wait(refused?1500:Math.max(1500,givenAt+2800-spokeAt))
+        }
         caption(line.trim())
       })
       // Show what was understood, so a mishearing is visible. This text comes
@@ -169,6 +191,7 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         // typed takeover invalidate even absolute requests already in transit.
         if(m.type==='cancelled'){if(pendingCancels)pendingCancels--;return}
         if(m.type==='goodbye'){if(ready){parted=true;farewell()};return}
+        if(m.type==='unsaid')return letGo(m.id)
         if(pendingCancels)return
         if(ready&&m.type==='words'&&Number.isSafeInteger(m.seq)&&m.seq>latest)return words(m)
         if(!ready||m.type!=='action'||!isIntent(m.action)||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
@@ -184,6 +207,8 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     link.onerror=link.onclose=()=>{if(!closed)close('connection',false);else if(peer)release()}
   }catch{queueMicrotask(()=>close('connection'))}
   return {close,moment,get ready(){return ready},
+    // It still has a line to say, or to give back.
+    get owes(){return ready&&given!=null},
     get remaining(){return remaining()},
     get testing(){return testing&&ready},
     diagnostic(state){if(testing&&ready)send({type:'diagnostic',...state})},

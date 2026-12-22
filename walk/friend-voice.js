@@ -1,6 +1,7 @@
 import {isLine,lines} from './friend-lines.js'
 import {landmarks} from './guide-map.js'
 import {rooms} from './guide-intent.js'
+import {tidy} from './friend-talk.js'
 
 // What may pass between this page and the voice service on the companion's
 // behalf. Both sides hold the same sentences and the same places, so an id is
@@ -16,6 +17,17 @@ export function reviewed(id){
   const [,place,n]=typeof id==='string'&&fact.exec(id)||[]
   const text=place&&Object.hasOwn(landmarks,place)?landmarks[place].facts[n]:null
   return text?{text,source:'guide-map.js'}:null
+}
+// Whether what the voice said was the line it was given. A sourced line is said
+// word for word, so half of its longer words will do for a transcript. Small
+// talk may be reworded. Then only an answer to the visitor is something else.
+export function voiced(id,text,answering=false){
+  const line=reviewed(id)
+  if(!line)return true
+  if(line.source==='host'&&!answering)return true
+  const all=new Set(tidy(line.text).split(' ')),long=[...all].filter(word=>word.length>3)
+  const words=long.length?long:[...all],said=new Set(tidy(text).split(' '))
+  return words.filter(word=>said.has(word)).length>=words.length/2
 }
 // Rooms may ask something that has no reviewed id. Say only that a question is open.
 export const question=id=>isLine(id)?id:'question'

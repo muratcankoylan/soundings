@@ -255,7 +255,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     // A spoken line lasts until it has been said.
     const aloud=line?.given!=null&&live()==='speaking'
     if(aloud)line.begun=true
-    if(line&&clock>line.until&&asking?.id!==line.id&&!aloud)drop()
+    // While the voice still owes it, it can come back to be written.
+    const owed=line?.given!=null&&live()==='owing'
+    if(line&&clock>line.until&&asking?.id!==line.id&&!aloud&&!owed)drop()
     if(!line)doubt=Math.max(0,doubt-dt*.8)
     if(asking){
       const move=head.update(clock,me.pitch,me.yaw)

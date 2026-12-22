@@ -295,5 +295,6 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   return {end,update,say,visible:vision.visible,live:()=>!!live?.ready,
     // Reviewed companion lines travel by id. A false answer means write it.
     // The companion never talks over the room's own recording.
-    speak:id=>!!live?.ready&&!friend?.playing&&live.moment(id)}
+    speak:id=>!!live?.ready&&!friend?.playing&&live.moment(id),
+    get owes(){return !!live?.owes}}
 }

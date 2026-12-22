@@ -100,6 +100,50 @@ test('a line the voice does not say is written instead',async t=>{
   assert.equal(c.of('moment').length,1)
 })
 
+test('other words from the voice do not stand for the line it was given',async t=>{
+  // A sourced line is said word for word, so its words can be recognised.
+  const c=await call(t)
+  c.pass(6000);c.live.moment('shadow.battle')
+  c.pass(300);c.voice('Yes, those are the ')
+  c.pass(300);c.voice('original receivers.')
+  assert.deepEqual(c.unsaid,[])
+  c.pass(2700)
+  assert.deepEqual(c.unsaid,['shadow.battle'],'written once the answer is over')
+  c.pass(6000);c.live.moment('shadow.battle')
+  c.pass(300);c.voice('Mm.');c.pass(900);c.voice(lines['shadow.battle'].text);c.pass(9000)
+  assert.deepEqual(c.unsaid,['shadow.battle'],'a small sound first is not a missed line')
+})
+
+test('small talk may be reworded, but an answer to the visitor is not small talk',async t=>{
+  const c=await call(t)
+  c.pass(6000);c.live.moment('host.still')
+  c.pass(300);c.voice('Quiet in here.');c.pass(9000)
+  assert.deepEqual(c.unsaid,[])
+  c.live.moment('host.still')
+  c.pass(200);c.visitor('What is that?')
+  c.pass(400);c.voice('A tape deck.');c.pass(3000)
+  assert.deepEqual(c.unsaid,['host.still'])
+})
+
+test('a line the service lets go is written at once, or when the voice has finished',async t=>{
+  const c=await call(t)
+  c.pass(6000);c.live.moment('shadow.yours')
+  c.receive({type:'unsaid',id:'shadow.next'})
+  assert.deepEqual(c.unsaid,[],'another line')
+  c.receive({type:'unsaid',id:'shadow.yours'})
+  assert.deepEqual(c.unsaid,['shadow.yours'])
+  c.pass(9000)
+  assert.deepEqual(c.unsaid,['shadow.yours'],'once')
+  // The answer it gave way to can arrive first and take the line's place.
+  c.live.moment('host.still')
+  c.pass(50);c.voice('It is a tape ')
+  c.receive({type:'unsaid',id:'host.still'})
+  assert.equal(c.unsaid.length,1,'nobody reads and listens at once')
+  c.pass(400);c.voice('deck.');assert.equal(c.unsaid.length,1)
+  c.pass(1600)
+  assert.deepEqual(c.unsaid,['shadow.yours','host.still'])
+})
+
 test('a moment is refused at once when someone else has the floor, and never sent later',async t=>{
   const c=await call(t)
   c.pass(5100)
@@ -121,7 +165,7 @@ test('a moment is refused at once when someone else has the floor, and never sen
   assert.equal(c.of('moment').length,0)
   // Three may follow each other in a scene. The rest are written.
   const said=[]
-  for(let i=0;i<5;i++){said.push(c.live.moment('shadow.yours'));c.pass(100);c.voice('There.');c.pass(800)}
+  for(let i=0;i<5;i++){said.push(c.live.moment('shadow.yours'));c.pass(100);c.voice(lines['shadow.yours'].text);c.pass(800)}
   assert.deepEqual(said,[true,true,true,false,false])
 })
 
@@ -222,6 +266,20 @@ test('a line the voice takes is not written, and comes back if it was never said
   plain.step();plain.friend.say('host.still');plain.step()
   assert.deepEqual(plain.shown,[lines['host.still'].text])
   assert.equal(plain.friend.voicing,false)
+})
+
+test('a line waits while the voice says something else, and is then written with time to read it',()=>{
+  let state='owing'
+  const shown=[],friend=createFriend({walker:{pose:()=>({x:0,z:0,yaw:0,pitch:0}),passable:()=>true},where:()=>'The First Step',running:()=>true,
+    live:()=>state,speak:()=>true,show:text=>shown.push(text)})
+  const step=(seconds=.1)=>{for(let i=0;i<seconds*10;i++)friend.update(.1,{x:0,z:0,yaw:0,pitch:0})}
+  step();friend.say('host.still');step()
+  state='speaking';step(9);state='owing';step(1.5)
+  assert.equal(friend.write('host.still'),true)
+  step(3);assert.equal(shown.at(-1),lines['host.still'].text)
+  // Once it has been said, nothing is owed and the line is over.
+  friend.say('host.hello');step();state='speaking';step(9);state='listening';step()
+  assert.equal(friend.write('host.hello'),false)
 })
 
 test('a spoken line takes the written one with it, and a scene hears when the voice is done',()=>{

@@ -479,7 +479,7 @@ async function main(){
         friend=createFriend({walker,body:companion,record,running:()=>running,
           where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
           enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
-          moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':'listening':false,
+          moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':escort.owes?'owing':'listening':false,
           speak:id=>!!escort?.speak(id),
           // The recording that is playing, or the one that just ended.
           hearing:()=>lately&&(caption||ctx.currentTime-lately.at<25)?{text:lately.text,now:!!caption}:null,

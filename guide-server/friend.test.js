@@ -125,6 +125,8 @@ test('a moment gives way to the visitor, the voice, a recording and its own limi
   await v.tick(6100)
   moment();moment()
   assert.equal(v.spoken.length,4)
+  // The page hears which lines were let go, so it can write them.
+  assert.deepEqual(v.browser.of('unsaid'),Array(7).fill({type:'unsaid',id:'host.still'}))
   v.end()
   assert.equal(v.usage[0].routing.moment,4)
   assert.equal(v.usage[0].routing.moment_dropped,7)

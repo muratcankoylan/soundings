@@ -35,7 +35,7 @@ Added 22 December 2026. The design below describes a guide you call for. The mus
 | Browser to Live | Microphone audio, after consent. |
 | Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. |
 | Live to guide server | Transcript fragments and session events. |
-| Guide server to browser | Named actions. The visitor’s own words while a question is open. A goodbye signal. |
+| Guide server to browser | Named actions. The visitor’s own words while a question is open. The id of a line it let go. A goodbye signal. |
 | Guide server to Decisions and Astra | The current words, bounded context, the open question and the names of places seen together. |
 | Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, earlier visits. |
 

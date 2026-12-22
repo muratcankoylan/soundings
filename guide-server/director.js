@@ -274,7 +274,8 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
       now-lastInput<700||now-lastOutput<900||credit<1||moments>=40
     trace(taken?'moment_dropped':'moment')
     log?.('friend.moment',{id,said:!taken})
-    if(taken)return
+    // The page writes it instead.
+    if(taken){send({type:'unsaid',id});return}
     credit--;moments++;voiced.add(id)
     lastSpoken=line.text
     append(phrase(line,{asks:context.asking===id}),null,true)

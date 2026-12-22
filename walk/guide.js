@@ -589,7 +589,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
       if(floor.active){tour.after(dt);ui.update()}
       else catalog.update(dt)
     },
-    speak:ui.speak,
+    speak:ui.speak,get owes(){return ui.owes},
     // The companion can offer a walk that the guide then leads.
     visit(dest){if(floor.active)tour.execute('go_'+dest)},
     snapshot:()=>({...tour.snapshot(),live:ui.live()})}

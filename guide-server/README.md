@@ -109,7 +109,7 @@ A valid code yields a connection ticket before the browser requests the micropho
 
 The [browser](../walk/guide-live.js) imports the [OpenAI WebRTC client](https://github.com/openai/openai-node/blob/main/docs/webrtc.md) only after the service checks the code. The microphone goes to OpenAI. The server negotiates the call and receives session events over a [sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls?api=live). The browser sends the service the room, landmarks in four directions, the current destination, up to three visible frame IDs, a selected or carried print, the current and previous focused photographs, the comparison source, the top image and title matches, the next exposure, the number of matched points, the tracked print, remaining distance, label state and action results. The service also reads transcript fragments from the call. Coordinates stay in the browser. There is no webcam or screen capture.
 
-Six more things travel for the companion. All of them are ids from lists that both sides hold, except the one marked as text.
+Seven more things travel for the companion. All of them are ids from lists that both sides hold, except the one marked as text.
 
 | Direction | Message | What it carries |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ Six more things travel for the companion. All of them are ids from lists that bo
 | Browser to service | `walk` | At most 24 ids of places you stood at and lines you were given, plus the rooms, the requested recordings, the place you stayed longest and one you have not faced. No path, no coordinates, no saved prints, nothing you said or typed. Nobody who walks alone sends it. It goes with the offer and at most every 15 seconds when it changes. |
 | Browser to service | `did` | Which named action a typed request became. The typed words stay in the page. A typed search is not reported at all, because its name would contain the word. |
 | Browser to service | settings in the view | Whether auto-walk, reduced motion and the room radio are on, and which radio excerpt was requested last. Reduced motion is an accessibility setting. The voice needs it to describe an arrow instead of a walk. |
+| Service to browser | `unsaid` | The id of a line that the voice had to let go. The page writes that line. |
 | Service to browser | `words`, as text | What you said, up to 320 characters, only while a question from the companion is open. It goes back to your own page, which decides whether it is an answer. The page returns `heard` or `unheard` and the companion’s reply. |
 
 The page also shows your words as they were understood. That text comes straight from the call. It is not stored or sent on. The service sends one message without content, `goodbye`, when the voice is about to stop.
