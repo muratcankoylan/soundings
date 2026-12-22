@@ -25,6 +25,7 @@ function visit({aspect=1.78}={}){
     say(id){const key=typeof id==='string'?id:id.id;said.push(key);walk.said.add(key);friend.speaking=true;return true},
     ask(job){asks.push({...job,open:true});return true},
     answer(yes){const job=asks.at(-1);job.open=false;const next=(yes?job.yes:job.no)();if(typeof next==='string')friend.say(next)},
+    dismiss(){friend.speaking=false;if(asks.at(-1))asks.at(-1).open=false},
     unsay(...ids){if(ids.includes(said.at(-1))){friend.speaking=false;friend.dropped=said.at(-1)}},hold(v){claim=v??{}},get claim(){return claim},go(spot){stand=spot},come(){stand=null},lead(points){stand=points},get stand(){return stand}}
   const kit={T,camera:{aspect},scene:floor,friend,wings:{clock},visits:{reset(){visits++}},escort:null,record(){},reduced:()=>true}
   const act=scene(kit)
@@ -101,8 +102,13 @@ test('whoever asks for the walk does not first have to sit out an older line',as
   assert.equal(v.said.at(-1),'step.crowd')
   v.friend.walk.said.add('step.walk');v.me.yaw=0
   await v.run(.1)
-  assert.equal(v.friend.dropped,'step.crowd')
+  assert.equal(v.friend.speaking,false)
   assert.equal(v.act.snapshot().phase,'carry')
+  // Whatever it was, a remark about an exhibit as well.
+  const w=visit()
+  w.friend.say('fact.deck.0');w.friend.walk.said.add('step.walk');w.me.yaw=0
+  await w.run(3)
+  assert.equal(w.act.snapshot().phase,'walk')
 })
 
 test('walking off in the middle puts everything back',async()=>{

@@ -98,8 +98,8 @@ export function scene(kit){
   function begin(){
     if(phase==='carry'||phase==='walk')return
     ++ticket
-    // “Go right up to a dial” is not what they are doing now.
-    friend.unsay('step.crowd','step.side','step.dark','step.further',...Object.values(remarks))
+    // Whatever it was saying or asking belongs to something else.
+    friend.dismiss()
     sweep();floor=trail(world)
     friend.hold({exhibits:true,radio:true});visits.reset()
     friend.go(lead,{seconds:120})
