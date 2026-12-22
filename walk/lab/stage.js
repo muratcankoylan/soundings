@@ -122,7 +122,7 @@ export async function architecture(scene,hashes){
     bank(g,strip,marks)
     const edge=screen(g,11,.52,0,.013,7.38,2048,98,(c,w,h)=>{
       c.fillStyle='#17201e';c.fillRect(0,0,w,h)
-      label(c,name==='time'?'←    01    MISSING VOICE       /       HOLD TIME       /       03    PHOTOGRAPH    →':name==='voice'?'PRINT         /         CLOCK         /         SOUND         /         SHARED      →':'TITLES      /      PIXELS      /      5930      /      5931     →',w/2,h/2,34,amber,'center',1930)
+      label(c,name==='time'?'←    The missing voice              Walk forward and the tapes start              Beyond the photograph    →':name==='voice'?'captions                    clocks                    sound                    one voice, maybe':'found by title                    found by picture                    5930                    the next picture    →',w/2,h/2,34,amber,'center',1930)
     })
     edge.mesh.rotation.x=-Math.PI/2
     if(name==='time'){

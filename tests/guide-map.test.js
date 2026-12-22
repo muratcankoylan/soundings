@@ -35,10 +35,10 @@ test('the passage and the three studies share the world frame across the half-tu
   const landing={x:0,z:18.5,yaw:Math.PI,pitch:.24}
   assert.deepEqual(survey({...landing,room:'Twenty-three seconds'}),
     {left:'waveforms',right:'panorama',ahead:'timeline',behind:'fromLab'})
-  const voice=survey({...landing,x:11.8,room:'The missing voice'})
+  const voice=survey({...landing,x:16.6,room:'The missing voice'})
   assert.equal(voice.ahead,'waveforms')
   assert.equal(voice.behind,'returnPages')
-  const photo=survey({...landing,x:-14,yaw:Math.PI+.17,room:'Beyond the photograph'})
+  const photo=survey({...landing,x:-13,room:'Beyond the photograph'})
   assert.equal(photo.ahead,'panorama')
   assert.equal(photo.behind,'returnPrints')
 })

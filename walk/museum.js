@@ -48,8 +48,8 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const index=JSON.parse(new TextDecoder().decode(catalog))
   const trail=pathRecord(seed==='example'?example:seed,index.atlas.previous)
   const kit=await architecture(foyer,index.hashes)
-  passage(scene,kit,wings.vault.drawContact)
-  returnWall(foyer,kit,media)
+  const marks=passage(scene,kit,wings.vault.drawContact).userData.marks
+  const pages=returnWall(foyer,kit,media)
   scene.add(foyer)
   let guiding=false
   const instruments={
@@ -58,6 +58,47 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     photo:await panorama(kit.groups.photo,kit,index,baseline)}
   const carried=thread(index,kit.groups.voice,wings)
   for(const inst of Object.values(instruments))inst.update(0,8,0,false)
+  // A scene can borrow the hall, its passage and the comparison deck. The wall
+  // then shows what the scene asks for, and the visitor's steps run no tape.
+  // The answer stays sealed only for somebody who walks with the companion,
+  // and only until it has sounded once or somebody has asked for it.
+  const clips=new Map([...index.time.channels.flatMap(c=>c.clips),...index.voice.rows].map(c=>[c.id,c]))
+  const desks=index.time.focus.map(code=>index.time.channels.find(c=>c.code===code))
+  const accompanied=()=>!baseline&&!el('alone').checked
+  let borrowed='',sealed=accompanied(),armed=false
+  const stage={
+    marks,
+    get free(){return armed&&!guiding&&!route&&!trail.playing&&!trail.recording},
+    get clock(){return audio.clock},get heard(){return instruments.time.status.t},
+    get met(){return audio.time==null?null:audio.time-index.time.start},
+    open(study='time'){
+      if(borrowed)stage.close()
+      borrowed=study;audio.stop();instruments[study].reset();instruments[study].stage({})
+    },
+    close(){
+      if(!borrowed)return
+      const inst=instruments[borrowed]
+      audio.stop();inst.stage(null)
+      // Once the story has been told, the tapes wait at the end of the wall.
+      inst.reset(borrowed==='time'&&!sealed?26:0)
+      borrowed=''
+      inst.update(0,8,0,false)
+    },
+    show(state){if(borrowed)instruments[borrowed].stage(state)},
+    // Put a study in its place at once, before it is next drawn.
+    settle(){if(borrowed)instruments[borrowed].update(0,8,0,false)},
+    // How far the next frame has come out from behind the edge.
+    get reveal(){return instruments.photo.status.f??0},
+    cue:(name,list,options)=>audio.ready?audio.cue(name,list.map(v=>({...v,c:clips.get(v.id)})),options):null,
+    load:ids=>ids.map(id=>audio.get(clips.get(id))),
+    run(from,to,focus){if(audio.ready)void audio.run(desks,index.time.start+from,index.time.start+to,focus)},
+    mix:x=>audio.mix(-x),stop:audio.stop,
+    get playing(){return audio.current??null},clip:id=>clips.get(id),
+    seal(value){sealed=value&&accompanied()},get sealed(){return sealed},
+    page:pages.mark,
+    // A print brought from The Photographs has the table to itself.
+    get carrying(){return carried.carried!=null}
+  }
   // The old walk fragments and plate sightlines use exhibit-local metres.
   // A pose carries no renderer, world, or separate movement controller.
   const camera={position:new T.Vector3(),rotation:new T.Euler(0,0,0,'YXZ'),zoom:1,
@@ -191,10 +232,10 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     if(audio.failures.size)line='One or more cuts unavailable. Missing sound is left blank.'
     if(trail.playing)hint=audio.ready?'RETRACING    /    R   take over':'Press Shift or touch the room to start this walk.'
     else if(trail.recording)hint='RECORDING    /    R   finish     •     '+hint
-    else if(!to)hint+=innerWidth>740?'     ·     /  ask    I  source    R  trace':''
+    else if(!to)hint+=innerWidth>740?'          I  where this comes from':''
     if(touch&&!to&&!trail.playing){
       hint='Slide left thumb to move   ·   Drag right to turn   ·   Hold upper left to pause'
-      if(s.mode==='reset')line='Move forward to play. Come closer to hold a second.'
+      if(s.mode==='reset')line='Move forward and the tapes start.'
     }
     if(el('detail').textContent!==line)el('detail').textContent=line
     if(el('trail').textContent!==hint)el('trail').textContent=hint
@@ -219,13 +260,22 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     }
     const {x,z}=camera.position
     const here=inGallery(view.position)?floorAt(x):inPassage(view.position)?'passage':''
+    armed=audio.clock>0
+    // Without the companion, or once the wall itself has reached the reply,
+    // there is nothing left to keep from anybody.
+    if(sealed&&(!accompanied()||trail.playing||instruments.time.status.t>=23))sealed=false
+    marks.seal(sealed);instruments.time.seal(sealed);marks.update(dt)
     if(loc!==here){
       if(!loc&&here){interrupt();if(!route)tipEnds=0}
       if(here!=='voice')carried.mark(null)
       if(trail.recording&&!instruments[here])finish()
-      audio.stop()
-      if(instruments[loc])instruments[loc].reset()
-      if(instruments[here])instruments[here].reset(play?.t??0)
+      // A scene carries its sound across the threshold of the hall.
+      const kept=borrowed==='time'&&[loc,here].every(name=>name==='passage'||name==='time')
+      if(!kept){
+        audio.stop()
+        if(instruments[loc])instruments[loc].reset()
+        if(instruments[here])instruments[here].reset(play?.t??0)
+      }
       loc=here;held=null;age=0;arrived=false
     }
     if(!here){
@@ -241,14 +291,15 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     local=null
     const returning=Math.cos(view.rotation.y)>.6
     if(here==='passage'){
-      note(clock()<tipEnds?tip:returning?'Shadow   ·   The First Step, The Descent and The Photographs':
-        carried.alarm?'Follow the 1202 report from The Descent to Houston’s reply.':
-        'Missing voice   ←      1202 alarm   ↑      Photograph   →')
+      if(borrowed==='time')instruments.time.update(-view.position.x,origin-view.position.z,dt,false,undefined,2*Math.tan(view.fov*Math.PI/360)*view.aspect/view.zoom)
+      note(borrowed?'':clock()<tipEnds?tip:returning?'Shadow   ·   The First Step, The Descent and The Photographs':
+        carried.alarm?'You heard this alarm in The Descent. The marks on the floor go on from there.':
+        'Every mark on the floor is one second.')
       return
     }
     const muted=(guiding&&here==='time')||!!(play?.muted??route?.muted)
     const inst=instruments[here],target=route?.stops[leg]
-    if(muted!==quiet){audio.stop();inst.reset(inst.status.t);quiet=muted}
+    if(muted!==quiet&&!borrowed){audio.stop();inst.reset(inst.status.t);quiet=muted}
     if(target&&!play){
       if(!proximity(target))arrived=false
       else if(!arrived&&age>.22){
@@ -259,19 +310,19 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     }
     let picked=play?.picked
     const offset=x-fields[here]
-    if(here==='photo'&&carried.carried!=null&&!play&&Math.abs(offset)<5.35&&z>=3.62&&z<7.65){
+    if(here==='photo'&&!borrowed&&carried.carried!=null&&!play&&Math.abs(offset)<5.35&&z>=3.62&&z<7.65){
       picked=carried.take()
       message('From The Photographs   ·   '+index.atlas.cells[picked][0]+'   ·   Walk sideways to change the match.',4)
     }
     const span=2*Math.tan(view.fov*Math.PI/360)*view.aspect/view.zoom
     const look={x:camera.rotation.x,y:camera.rotation.y,eye:view.position.y}
-    held=inst.update(offset,z,dt,true,play?.t,span,muted,look,picked)
-    carried.mark(held,muted)
+    held=inst.update(offset,z,dt,!borrowed,play?.t,span,muted,look,picked)
+    carried.mark(borrowed?null:held,muted)
     if(trail.recording&&trail.record(dt,camera,held.t,muted,held.picked))finish()
     guide.hidden=el('unmarked').checked&&!trail.recording&&!route
     guide.classList.remove('way')
     direction(held,dt)
-    if(returning&&!trail.playing&&!trail.recording&&!target){
+    if(borrowed||returning&&!trail.playing&&!trail.recording&&!target){
       guide.hidden=true
     }
   }
@@ -279,7 +330,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     inspect(ray,centre,probe=false){
       if(loc==='time')return instruments.time.inspect(ray)
       if(loc==='photo')return instruments.photo.inspect(ray)
-      if(loc==='voice'&&(probe||centre&&held?.inspect)){
+      if(loc==='voice'&&!borrowed&&(probe||centre&&held?.inspect)){
         // A scan can label any visible trace. Spoken answers stay with the
         // centre trace isolated by the listening instrument, even on a turn.
         const hit=instruments.voice.inspect(ray)
@@ -296,9 +347,11 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},
     // The guide can hold the comparison deck without requesting silence.
     get silenceMusic(){
-      return !!(loc&&loc!=='passage'&&(audio.current||route?.muted||(trail.playing&&quiet)))
+      return !!(loc&&(borrowed||audio.current||loc!=='passage'&&(route?.muted||(trail.playing&&quiet))))
     },
-    snapshot:()=>({loc,...held,audio:audio.key,scheduled:audio.count,events:audio.events,
+    // For the companion's scenes. See call.js.
+    stage,
+    snapshot:()=>({loc,...held,sealed,borrowed,marks:marks.levels().map(v=>+v.toFixed(2)),audio:audio.key,scheduled:audio.count,events:audio.events,
       failed:[...audio.failures],ready:audio.ready,route,leg,visited,baseline,carried:carried.carried,pinned:carried.tape,alarm:carried.alarm,
       replay:trail.playing,recording:trail.recording})}
 }

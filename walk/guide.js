@@ -15,9 +15,9 @@ const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
   descent:'There are 98 recordings on these rails. At the tape directory, try switching from captions to sound. A recording with no caption comes eighth.',
   photographs:'Look for the first two prints in bay one. That speck of gold in the first fills much more of the next picture.',
-  alarm:'On printed page 312, the crew asks for a reading at 102:38:48. Houston replies five seconds later. The first printed 1202 came 23 seconds before the reply.',
+  alarm:'On printed page 312, the crew asks for a reading at 102:38:48. The next line is Houston’s. What would you have said?',
   tapes:'One of the tapes about Earth has a blank caption. You’d miss it if you searched for the word “Earth”.',
-  overlap:'Look for the lunar module at the edge of frame 5930. Its landing gear is easier to see in the next exposure.',
+  overlap:'There’s a scrap of gold at the right edge of frame 5930. Step to the right and see what it belongs to.',
   step:'Houston saw the ladder through a television camera. The photographs beside the doorway are separate exposures.'
 }
 const shown={

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {clamp,smooth,box,amber,mint,paper,label,screen,studyHeader,ink} from './stage.js'
+import {board as stand} from './board.js'
 
 const ways=['text','clock','sound','collapsed']
-const names=['CAPTIONS','CLOCK','SOUND','ONE FAMILY']
+const names=['By caption','By clock','By sound','One voice, maybe']
 export const modeAt=x=>clamp(Math.floor((x+4.8)/2.4),0,3)
 export function seat(r,k,source){
   const n=r.rank[ways[k]]-1
@@ -63,27 +64,27 @@ export function missing(g,kit,v,audio,baseline){
     }`})
   const bank=new T.InstancedMesh(geo,mat,98);bank.frustumCulled=false;g.add(bank)
   const block=new T.Object3D()
-  screen(g,10.9,.3,0,4.44,.26,2400,68,(c,w,h)=>{
+  const call=screen(g,10.9,.3,0,4.44,.26,2400,68,(c,w,h)=>{
     c.fillStyle='#182523';c.fillRect(0,0,w,h)
-    label(c,'HR1.15    /    “'+v.text+'”     /    PRINT   102:38:20',w/2,34,39,paper,'center',2280)
+    label(c,'98 recordings from around 102:38:20. On the page: “'+v.text+'”',w/2,34,42,paper,'center',2280,'Georgia')
   })
   for(let i=0;i<4;i++){
     const x=(i-1.5)*2.4
     box(g,2.36,.53,.34,x,.82,.375,kit.brass)
     screen(g,2.31,.47,x,.82,.55,700,140,c=>{
       c.fillStyle='#162221';c.fillRect(0,0,700,140)
-      label(c,names[i],350,49,52,amber,'center')
-      label(c,['48–80   /   TIE','7TH   /   BY TIME','8TH   /   MATCH','34   →   1   ?'][i],350,105,29,mint,'center')
+      label(c,names[i],350,49,58,amber,'center',660,'Georgia')
+      label(c,['not found','7th closest','8th closest','34 tapes'][i],350,106,34,mint,'center')
     })
   }
   const stack=screen(g,2.97,.39,3.48,2.05,.37,990,130,c=>{
     c.fillStyle='#182523';c.fillRect(0,0,990,130)
-    label(c,'“Earth right out our front window.”',495,38,46,paper,'center',930,'Georgia')
-    label(c,'34 POSSIBLE RELAYS   /   10 UNCAPTIONED',495,94,36,mint,'center',937)
+    label(c,'34 tapes, maybe one call',495,40,54,paper,'center',930,'Georgia')
+    label(c,'10 of them have no caption',495,96,36,mint,'center',937)
   })
   const info=screen(g,4.5,.49,0,1.334,.592,1450,158,()=>{})
-  const notes=['Find the Earth call in print. No caption here.','Clock distance ranks it seventh. Who spoke is unknown.',
-    'Hear the reference, then the cut without a caption.','One possible family. The other 64 cuts remain unclassified.']
+  const notes=['Search the captions and the gold one never comes up.','Its clock puts it seventh. That can’t tell you who spoke.',
+    'The captioned tape sounds first, then the gold one.','These may all be one call. The other 64 stay unsorted.']
   const header=studyHeader(g,1960,120)
   const reticle=box(g,1.58,.018,.035,0,.542,.576,ink(amber))
   const positions=rows.map(()=>new T.Vector3())
@@ -93,7 +94,8 @@ export function missing(g,kit,v,audio,baseline){
     box(lens,.80,.011,.011,0,.183*side,0,yellow)
     box(lens,.011,.377,.011,.394*side,0,0,yellow)
   }
-  let last=-1,lastRank=-1,age=0,played=false,watch=null,still=0
+  const board=stand(g)
+  let last=-1,lastRank=-1,age=0,played=false,watch=null,still=0,staged=null
   function examine(x,z,dt,look,muted){
     const close=z<3.62&&look
     let hit=null
@@ -114,17 +116,17 @@ export function missing(g,kit,v,audio,baseline){
     if(!close)return false
     if(!hit){
       if(played){audio.stop();played=false}
-      status.line='Look directly at a trace to isolate it. Step back to return to the comparison.'
+      status.line='Look straight at one tape to hear it alone.'
       return true
     }
     lens.visible=true
     still+=dt
     if(!muted&&audio.ready&&still>.46)audio.cue('isolate '+hit.id,[{c:hit}])
     status.ids=[hit.id]
-    const caption=hit.captioned?'caption present':'no caption'
-    const score=hit.sound==null?'too short to test':hit.match?'candidate match':'below joint cutoff'
+    const caption=hit.captioned?'it has a caption':'no caption'
+    const score=hit.sound==null?'too short to test':hit.match?'sounds like the Earth call':'doesn’t sound like it'
     status.line=hit.channel+'   ·   '+caption+(muted?'':'   ·   '+score)
-    status.hint='Drag to follow another tape   /   S  back to comparison'
+    status.hint='Look at another tape     ↓  back to all of them'
     status.evidence=hit.channel+'   '+hit.duration.toFixed(3)+' s   '+caption+
       '\nTape start '+hit.start.toFixed(3)+' s MET   ±2.5 s. Clock rank '+hit.rank.clock+'.'+
       (muted?'':('\n'+score+(hit.sound==null?'':'. Held-out score '+hit.sound.toFixed(3)+'. '+hit.votes+' of 34 reference templates selected it.')+
@@ -165,26 +167,26 @@ export function missing(g,kit,v,audio,baseline){
     if(last!==m){
       info.paint((c,w,h)=>{
         c.fillStyle='#0e181a';c.fillRect(0,0,w,h)
-        label(c,'HR2.28    /    '+names[m]+'    /    '+['48–80   NO CAPTION','07   TIME ONLY','08   SCORE 0.836','01   HYPOTHESIS'][m],37,48,46,amber,'left',1374)
-        label(c,notes[m],37,111,37,paper,'left',1370)
+        label(c,'HR2.28, the gold one   ·   '+['no caption','7th by its clock','8th by its sound','in the stack, maybe'][m],37,46,42,amber,'left',1374)
+        label(c,notes[m],37,110,52,paper,'left',1370,'Georgia')
       })
       header.paint((c,w,h)=>{
         c.fillStyle='#111b1a';c.fillRect(0,0,w,h)
-        label(c,muted?'AUDIO REMOVED     /     CAPTION STATUS AND RECORDER TIMES':m===3?'34 POSSIBLE RELAYS   /   ONE TEMPLATE   /   64 OTHER CUTS':'MINT   SIGNAL MATCH     /     GOLD   HR2.28     /     TXT   CAPTION EXISTS',w/2,60,39,mint,'center',1880)
+        label(c,muted?'No sound here, only captions and clocks':m===3?'34 tapes that may carry one call':'Mint sounds like the Earth call. Gold has no caption.',w/2,60,54,mint,'center',1880,'Georgia')
       })
       if(active)audio.stop()
       age=0;played=false;last=m
     }
     status.mode=s;status.rank=target.rank[s];status.transition=k;status.position=focus.position.toArray()
     status.ids=m===0?[origin.id,'record-line-313-369500-13']:[origin.id,target.id]
-    status.line=names[m]+'   ·   '+notes[m]
-    status.hint='A  ←  CAPTIONS     /     CLOCK     /     SOUND     /     ONE FAMILY  →  D'
-    status.evidence='“'+v.text+'”   Printed page '+v.printed+'   /   PDF '+v.page+
+    status.line=notes[m]
+    status.hint='←  captions      clocks      sound      one voice, maybe  →'
+    status.evidence='“'+v.text+'”   Printed page '+v.printed+'   /   scan page '+v.page+
       '\nReference HR1.15 at +1.120 s. HR2.28 at +1.152 s. Compare 1.568 s from each.\nHR2.28 was retrieved by '+target.votes+' of 34 reference templates. Ten matches lack captions. The cutoff also accepted 15 of 480 displaced controls.\nOne family is a test of dependence. It cannot tell us who heard the call.'
     if(muted)status.evidence='Printed page '+v.printed+'   /   “'+v.text+'”\nHR2.28 has no machine caption. Clock distance ranks it seventh. Audio is excluded.'
     if(active){
       if(examine(x,z,dt,look,muted))return status
-      if(muted||m===0||z>7.65){if(played)audio.stop();played=false;age=0;status.line=z>7.65?'Which recording has no words to search? Walk forward with W.':muted?'Audio removed for this investigation. X restores it.':'Captions alone leave 33 cuts tied. Step right to add the tape clocks.'}
+      if(muted||m===0||z>7.65){if(played)audio.stop();played=false;age=0;status.line=z>7.65?'One of these tapes has no words to search. Walk forward.':muted?'No sound for this one. X brings it back.':'The captions can’t find the gold one. Step right and try the clocks.'}
       else if(audio.ready&&!played&&(age+=dt)>.38){
         const extract=(r,at,pan)=>({c:r,at,offset:r.offset,duration:v.span,pan})
         const cuts=m===1?[{c:target}]:m===2?[extract(origin,0,-.32),extract(target,1.95,.32)]:[extract(origin,0,0)]
@@ -192,12 +194,15 @@ export function missing(g,kit,v,audio,baseline){
         played=true
       }
       const current=audio.current
-      if(current===origin.id)status.line=m===2?'Left   ·   HR1.15   ·   reference excerpt':'One possible family   ·   HR1.15 plays once for 34 candidates'
-      else if(current===target.id)status.line=m===2?'Right   ·   HR2.28   ·   same excerpt? No machine caption.':'HR2.28   ·   uncaptioned cut, retrieved by its clock'
-      else if(m===2&&played)status.line='Step right to group 34 candidates. Ten of them have no caption.'
-      if(!muted&&z<=7.65)status.hint+='     /     W   isolate a trace'
+      if(current===origin.id)status.line=m===2?'On your left, HR1.15. This one has a caption.':'One tape plays for all 34.'
+      else if(current===target.id)status.line=m===2?'On your right, HR2.28. The same words? The machine left it blank.':'HR2.28. No caption, and its clock found it.'
+      else if(m===2&&played)status.line='Step right and 34 of them close into one stack.'
+      if(!muted&&z<=7.65)status.hint+='     ↑  hear one alone'
       status.listening=current??null
     }
+    for(const part of [bank,call.mesh,info.mesh,header.mesh])part.visible=!staged
+    if(staged)focus.visible=stack.mesh.visible=lens.visible=false
+    board.update(staged,dt,x,z,span)
     return status
   }
   function inspect(ray){
@@ -206,5 +211,5 @@ export function missing(g,kit,v,audio,baseline){
     const row=hit?.object===bank&&rows[hit.instanceId]
     return row?{kind:'tape',row,distance:hit.distance}:null
   }
-  return {reset,status,update,inspect}
+  return {reset,status,update,inspect,stage(state){staged=state}}
 }
