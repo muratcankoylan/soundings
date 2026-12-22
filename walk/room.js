@@ -4,8 +4,10 @@ import {practical} from './practical.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {finish} from './finish.js'
+import {merge} from './merge.js'
 import {projector} from './projector.js'
 import {furnish} from './objects.js'
+import {LAMP} from './develop.js'
 import {worktops,light as readingLight} from './reading.js'
 
 // Fit the visible metalwork around the fixed emitters and exhibit mounts.
@@ -59,23 +61,6 @@ export function fitShadow(parts){
   return fitted
 }
 
-function merge(items){
-  const count=items.reduce((n,g)=>n+g.attributes.position.count,0)
-  const result=new T.BufferGeometry()
-  for(const name of ['position','normal','uv']){
-    const stride=name==='uv'?2:3
-    const buffer=new Float32Array(count*stride)
-    let offset=0
-    for(const geo of items){
-      const a=geo.attributes[name].array
-      buffer.set(a,offset);offset+=a.length
-    }
-    result.setAttribute(name,new T.BufferAttribute(buffer,stride))
-  }
-  for(const g of items)g.dispose()
-  return result
-}
-
 function envelope(scene,layout,media){
   const walls=new Map(),blockers=[]
   const metal=media.surfaces.metal,wood=media.surfaces.wood
@@ -108,6 +93,7 @@ function envelope(scene,layout,media){
   }
   for(const [key,list] of walls){
     const mat=key==='emitter'?new T.MeshBasicMaterial(palette[key]):new T.MeshStandardMaterial(palette[key])
+    if(key==='emitter')mat.color.multiplyScalar(LAMP)
     if(mat.normalMap)mat.normalScale.set(.51,.51)
     const mesh=new T.Mesh(merge(list),mat)
     mesh.name=key;scene.add(mesh)

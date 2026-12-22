@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {portrait,poses,sheet,hung,azimuth,REACH} from '../walk/moon/poses.js'
+
+const lens=pose=>{
+  // A camera with the photograph's own angles: x right and y down in pixels.
+  const place=new T.Vector3(...pose.position),turn=new T.Quaternion(...pose.quaternion).invert()
+  return p=>{const v=p.clone().sub(place).applyQuaternion(turn);return [pose.centre[0]+pose.focal*v.x/-v.z,pose.centre[1]-pose.focal*v.y/-v.z]}
+}
+test('from the place of the lens a hung photograph covers exactly what it shows',()=>{
+  for(const pose of [portrait,...poses]){
+    const see=lens(pose),s=sheet(pose),q=new T.Quaternion(...pose.quaternion),m=new T.Vector3(...s.middle)
+    for(const [u,v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5],[.2,.7]]){
+      const [px,py]=see(new T.Vector3((u-.5)*s.width,(.5-v)*s.height,0).applyQuaternion(q).add(m))
+      assert.ok(Math.hypot(px-u*pose.width,py-v*pose.height)<.01,pose.id+' '+[u,v,px,py])
+    }
+    assert.ok(Math.abs(new T.Vector3(0,0,-1).applyQuaternion(q).dot(m.sub(new T.Vector3(...pose.position)))-REACH)<1e-4)
+  }
+})
+test('every pose is a real camera on this ground',()=>{
+  assert.equal(new Set(poses.map(p=>p.id)).size,poses.length)
+  for(const p of [portrait,...poses]){
+    assert.match(p.id,/^as11-40-5[89]\d\d$/)
+    assert.ok(Math.abs(Math.hypot(...p.quaternion)-1)<1e-4,p.id+' turn')
+    assert.ok(Math.hypot(p.position[0],p.position[2])<90&&p.position[1]>.7&&p.position[1]<2.3,p.id+' '+p.position)
+    const a=azimuth(p),f=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(...p.quaternion))
+    assert.ok(Math.abs(((Math.atan2(f.x,-f.z)*180/Math.PI-a)%360+540)%360-180)<1e-6,p.id+' bearing')
+  }
+  assert.ok(hung(portrait,4.69).distance>4.5)
+})

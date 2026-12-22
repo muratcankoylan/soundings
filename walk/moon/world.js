@@ -1,0 +1,116 @@
+// Tranquility Base, put together. Nothing here is loaded until a visitor comes
+// close to the photograph that opens onto it.
+import {groundFrom} from './ground.js'
+import {pieces,collect} from './make.js'
+import {createSun} from './sun.js'
+import {createRegolith} from './regolith.js'
+import {createFilm} from './film.js'
+import {createSky} from './sky.js'
+import {createSuit} from './suit.js'
+import {createMatter} from './matter.js'
+import {createPrints} from './prints.js'
+import {createStones} from './stones.js'
+import {createField} from './field.js'
+import {createRocks} from './rocks.js'
+import {blocker} from './solid.js'
+import {parse,time} from './frame.js'
+import {parts as standard} from './parts.js'
+
+// 'site' comes from make.js. 'next' is awaited between the pieces of work, so
+// that the room in which the visitor still stands keeps moving.
+export async function createOutside({T,renderer,shared,site,quality='high',parts:list=standard,skip=[],only=[],next=async()=>{},reduced=()=>false,issue=console.warn,at=time(110,43)}={}){
+  const wanted=name=>only.length?only.includes(name):!skip.includes(name)
+  site??=collect([...pieces()])
+  const ground=groundFrom(site.ground)
+  // What stands still throws a shadow that is kept. What moves is drawn into its
+  // own map every frame. Both also belong to the one scene the eye sees.
+  const scene=new T.Scene();scene.background=null
+  const standing=new T.Group(),moving=new T.Group(),bare=new T.Group()
+  standing.name='standing';moving.name='moving';bare.name='bare'
+  const sun=createSun({T,renderer,quality})
+  const sky=createSky({T,sun,map:site.earth});sky.set(at)
+  const film=createFilm({T,renderer,quality,shared})
+  await next()
+  const regolith=createRegolith({T,maps:site.maps,sun,quality})
+  const matter=createMatter({T,renderer,sun,soil:regolith.uniforms.soil.value,quality})
+  regolith.uniforms.earth.value=sky.earth
+  scene.add(regolith.mesh,sky.mesh,matter.lamp,matter.lamp.target,standing,moving,bare)
+  await next()
+  const prints=createPrints({T,renderer,regolith,quality})
+  const stones=createStones({height:ground.height,clear:(x,z,d)=>Math.hypot(x,z)<2.4+d})
+  const field=wanted('field')?createField({T,renderer,ground,regolith,stones,prints,sun,quality}):null
+  const rocks=wanted('rocks')?createRocks({T,ground,stones,regolith,sun,quality}):null
+  if(rocks)scene.add(rocks.group)
+  const parts=[]
+  const kit={T,renderer,quality,ground,prints,stones,field,rocks,sun,sky,film,regolith,matter:matter.matter,patch:matter.patch,
+    standing,moving,bare,scene,issue,reduced,parts,
+    // Another part by name, once it stands. Null when it was left out.
+    part:name=>parts.find(p=>p.name===name)??null}
+  const suit=createSuit({T,material:matter.matter({color:0xd9d6cf,roughness:.9}),quality,height:ground.height})
+  if(wanted('suit'))moving.add(suit.body)
+  suit.body.traverse(o=>o.layers.set(1)) // a shadow, seen only by the Sun
+  let clock=at
+  for(const [name,create] of list)if(wanted(name)){
+    // A part that fails is left out, and the Moon stays open.
+    try{const p=await create(kit);if(p)parts.push(Object.assign(p,{name}))}
+    catch(error){issue(`${name}: ${error.stack||error}`)}
+    await next()
+  }
+  const size=new T.Vector2(),turn=new T.Euler(),view={},drawn=new T.Vector3()
+  const world={
+    ...kit,parts,suit,settle:false,stats:film.stats,
+    get clock(){return clock},
+    // Moves the mission clock. Light, Earth and everything that came and went follow.
+    time(t){
+      const before=clock
+      clock=typeof t==='string'?parse(t):t
+      sky.set(clock)
+      for(const p of parts)p.time?.(clock,before)
+      prints.time(clock)
+      // The Sun moves half a degree in an hour. Its shadows are drawn again after
+      // each fiftieth of a degree, and not before.
+      if(sun.direction.distanceTo(drawn)>3.5e-4){drawn.copy(sun.direction);sun.touch();rocks?.touch()}
+    },
+    // Where the boots may go: see solid.js.
+    block:blocker(()=>parts.flatMap(p=>p.solid??[]),ground.height),
+    // 'here' is where the boots stand. Without it nobody is outside yet. 'seen'
+    // means that the camera looks at the visitor and is not their own eye.
+    update(dt,{camera,here=null,seen=false}){
+      view.camera=camera;view.clock=clock;view.here=here;view.seen=seen
+      suit.body.visible=!!here
+      if(here){
+        suit.body.position.set(here.x,here.y,here.z);suit.body.rotation.y=here.yaw??turn.setFromQuaternion(camera.quaternion,'YXZ').y
+        suit.pose(here,dt)
+      }
+      for(const p of parts)try{p.update?.(dt,view)}catch(error){issue(`${p.name}: ${error.stack||error}`);p.update=null}
+    },
+    // The finished picture on 'to', or on the screen. box and hole: see film.js.
+    // Another film, with a canvas of its own size, can be used instead.
+    render(camera,to=null,{settle=world.settle,seconds=1/60,box=null,hole=false,film:other=film}={}){
+      camera.updateMatrixWorld();standing.updateMatrixWorld();moving.updateMatrixWorld()
+      if(to)other.resize(to.width,to.height)
+      else{renderer.getDrawingBufferSize(size);other.resize(size.x,size.y)}
+      matter.follow();matter.surround()
+      sun.cast(standing)
+      const {x,y,z}=view.here??camera.position
+      sun.follow(view.here?moving:null,x,y,z)
+      prints.update(x,z);field?.update(x,z);rocks?.update(x,z)
+      regolith.update(camera)
+      other.shoot(scene,camera,to,{settle,seconds,box,hole})
+    },
+    // Builds every shader for the target it will be used with, then draws once
+    // out of sight. Without this the first look outside would stop the room.
+    async prime(camera,to){
+      // The mirrored surroundings belong to the shaders, so they are made first.
+      matter.follow();matter.surround()
+      renderer.setRenderTarget(film.target)
+      const ready=renderer.compileAsync(scene,camera)
+      renderer.setRenderTarget(null)
+      await ready;await next()
+      world.render(camera,to,{settle:true})
+    },
+    dispose(){for(const p of parts)p.dispose?.();suit.dispose();prints.dispose();field?.dispose();rocks?.dispose();regolith.dispose();matter.dispose();sky.dispose();film.dispose();sun.dispose()}
+  }
+  world.time(at)
+  return world
+}

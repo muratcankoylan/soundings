@@ -1,0 +1,121 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {body} from '../walk/body.js'
+import {createGait,EYE} from '../walk/moon/gait.js'
+import {GRAVITY} from '../walk/moon/frame.js'
+import {blocker,GIRTH} from '../walk/moon/solid.js'
+
+function visitor(make=body,constrain=(p,q)=>{p.x=Math.max(-3,Math.min(3,p.x))}){
+  const camera=new T.PerspectiveCamera(60,1.6,.05,100)
+  camera.position.set(0,1.64,0)
+  const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget(),steps=[]
+  win.matchMedia=()=>({matches:false,addEventListener(){}})
+  win.navigator={getGamepads:()=>[]}
+  Object.assign(doc,{defaultView:win,hasFocus:()=>true})
+  Object.assign(canvas,{ownerDocument:doc,style:{},focus(){},setPointerCapture(){},hasPointerCapture:()=>false,
+    getBoundingClientRect:()=>({left:0,top:0,width:800})})
+  const walker=make(T,camera,canvas,{constrain,reduced:false,onStep:(p,v,side)=>steps.push([p.x,p.z,v,side])})
+  const key=(type,code)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
+  // A finger may leave the picture before it is lifted, so the window hears that.
+  const pointer=(type,data)=>(type==='pointerup'?win:canvas).dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:1,button:0,isPrimary:true,clientX:600,clientY:300,...data}))
+  return {walker,camera,steps,down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
+    run(seconds,dt=1/60){for(let t=0;t<seconds-1e-9;t+=dt)walker.update(dt)}}
+}
+// The same half minute with the keys of the museum.
+function outing(v){
+  v.down('KeyW');v.run(2);v.down('ShiftLeft');v.run(1.5);v.up('ShiftLeft');v.down('ArrowLeft');v.run(.9);v.up('ArrowLeft')
+  v.down('KeyD');v.run(3);v.up('KeyD');v.down('Space');v.run(1);v.up('Space');v.down('KeyC');v.run(1.3);v.up('KeyC')
+  v.up('KeyW');v.down('KeyS');v.run(2.2);v.up('KeyS');v.run(1);v.down('PageUp');v.run(.4);v.up('PageUp');v.run(.5)
+  return [...v.camera.position.toArray(),v.camera.rotation.x,v.camera.rotation.y,v.camera.rotation.z,v.camera.zoom,v.steps.length,...v.steps.at(-1)]
+}
+
+test('in the museum every key does what it did before there was a Moon',()=>{
+  // Written down from the version that knew only the museum's floor.
+  const before=[.6010006889375984,1.64,-11.991311339851801,.62,1.6649999999999991,0,1,21,.01839717525039887,-11.936265019655877,1.6799999352091686,-1]
+  outing(visitor()).forEach((x,i)=>assert.ok(Math.abs(x-before[i])<1e-9,i+': '+x+' '+before[i]))
+})
+
+function moon(v,options={}){
+  const height=options.height??(()=>0),events=[]
+  const gait=createGait({height,block:options.block,step:e=>events.push(['step',e]),land:e=>events.push(['land',e])})
+  const taps=[]
+  return {gait,events,taps,ground:{keys:new Set(['KeyE']),key:c=>taps.push(c),tap:k=>taps.push(k),place:gait.place,update:gait.update}}
+}
+
+test('a visitor who walks through a doorway goes on walking, and comes back to the same place',()=>{
+  const v=visitor(),m=moon(v),turn=-4.1
+  v.down('KeyW');v.run(1.5)
+  const before={...v.walker.pose()},speed=1.68
+  const eye=new T.PerspectiveCamera(60,1.6,.05,9000)
+  v.walker.cross({camera:eye,ground:m.ground,x:30,y:2,z:-7,turn})
+  const there=v.walker.pose()
+  assert.equal(v.walker.camera,eye);assert.equal(there.outside,true)
+  assert.ok(Math.abs(there.yaw-before.yaw-turn)<1e-12);assert.ok(Math.abs(eye.position.y-2-EYE)<1e-12)
+  // The speed turned with them.
+  assert.ok(Math.abs(Math.hypot(m.gait.state.vx,m.gait.state.vz)-speed)<.01)
+  assert.ok(m.gait.state.vx*-Math.sin(there.yaw)+m.gait.state.vz*-Math.cos(there.yaw)>speed-.01)
+  const {x,z}=m.gait.state;v.run(1)
+  assert.ok(Math.hypot(m.gait.state.x-x,m.gait.state.z-z)>1,'the held key still walks')
+  assert.deepEqual([v.camera.position.x,v.camera.position.z],[before.x,before.z],'the museum camera stays where it was')
+  v.up('KeyW');v.run(3)
+  v.walker.cross({x:before.x,y:1.7,z:before.z,turn:-turn})
+  const back=v.walker.pose()
+  assert.equal(back.outside,false);assert.equal(v.walker.camera,v.camera)
+  assert.ok(Math.abs(back.yaw-before.yaw)<1e-12);assert.ok(Math.abs(back.x-before.x)<1e-12&&Math.abs(back.z-before.z)<1e-12)
+  assert.ok(Math.abs(back.y-1.7)<1e-12);v.run(1);assert.ok(Math.abs(v.walker.pose().y-1.64)<.002,'the eye settles to its height indoors')
+})
+
+test('keys, taps and jumps outside reach the ground they are meant for',()=>{
+  const v=visitor(),m=moon(v)
+  v.down('KeyE');assert.deepEqual(m.taps,[],'inside, E is nobody’s key')
+  v.up('KeyE')
+  v.walker.cross({camera:new T.PerspectiveCamera(),ground:m.ground,x:0,y:0,z:0})
+  v.down('KeyE');v.up('KeyE');assert.deepEqual(m.taps,['KeyE'])
+  v.pointer('pointerdown',{pointerType:'mouse'});v.pointer('pointerup',{pointerType:'mouse'})
+  assert.equal(m.taps.at(-1),'mouse')
+  // A finger that comes and goes jumps.
+  v.pointer('pointerdown',{pointerType:'touch'});v.pointer('pointerup',{pointerType:'touch'});v.run(.2)
+  assert.equal(m.gait.state.leap,true)
+  v.run(3);assert.equal(m.gait.state.leap,false)
+  v.down('Space');v.run(.1);assert.equal(v.walker.inspecting,false,'outside, the space bar does not look closer')
+  v.up('Space');v.run(4);v.down('KeyF');v.run(.4);assert.equal(v.walker.inspecting,true);assert.ok(v.walker.camera.zoom>2)
+})
+
+test('a leap follows the gravity of the Moon',()=>{
+  for(const hold of [.02,.2,.6]){
+    const g=createGait({height:()=>0});let air=0,top=0
+    for(let i=0;i<900;i++){
+      const s=g.update(1/120,{yaw:0,across:0,forward:0,jump:i/120<hold})
+      if(s.leap){air+=1/120;top=Math.max(top,s.lift)}
+    }
+    // Up and down again: t = 2v/g and h = v²/2g.
+    const v=GRAVITY*air/2;assert.ok(Math.abs(v*v/(2*GRAVITY)-top)<.03,[hold,air,top].join(' '))
+    assert.ok(top>.5&&top<2.1);assert.equal(g.state.lift,0)
+  }
+})
+
+test('a pace is a short flight, and it takes a while to stop',()=>{
+  const steps=[],g=createGait({height:()=>0,step:e=>steps.push(e)}),go={yaw:0,across:0,forward:1}
+  for(let i=0;i<120*10;i++)g.update(1/120,go)
+  const [a,b]=steps.slice(-2),pace=Math.hypot(a.x-b.x,a.z-b.z)
+  assert.ok(Math.abs(g.state.speed-1.18)<.05);assert.ok(pace>.6&&pace<1,String(pace));assert.notEqual(a.side,b.side)
+  const z=g.state.z;for(let i=0;i<360;i++)g.update(1/120,{yaw:0,across:0,forward:0})
+  const slide=Math.abs(g.state.z-z);assert.ok(slide>.3&&slide<1,'stopped after '+slide)
+  // The same with frames of any length.
+  const rough=createGait({height:()=>0});for(let i=0;i<150;i++)rough.update(1/15,go)
+  assert.ok(Math.abs(rough.state.z-z)<.25,[rough.state.z,z].join(' '))
+})
+
+test('boots go round what stands there, and over what is low',()=>{
+  const list=[{x:0,z:-3,r:.3},{from:[-2,-6],to:[2,-6],r:.05,top:.4}],height=()=>0
+  const g=createGait({height,block:blocker(()=>list,height)}),go={yaw:0,across:0,forward:1}
+  g.place(.1,0);let near=9
+  for(let i=0;i<120*7;i++){const s=g.update(1/120,go);near=Math.min(near,Math.hypot(s.x,s.z+3))}
+  assert.ok(near>=.3+GIRTH-1e-6,'kept '+near);assert.ok(g.state.z<-3.4,'slid past, at '+g.state.z)
+  for(let i=0;i<120*6;i++)g.update(1/120,go)
+  assert.ok(Math.abs(g.state.z+6-.05-GIRTH)<.01,'stands before the rail')
+  for(let i=0;i<54;i++)g.update(1/120,{...go,jump:true})
+  for(let i=0;i<120*5;i++)g.update(1/120,go)
+  assert.ok(g.state.z<-6.5,'leapt over it')
+})

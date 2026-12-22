@@ -2,6 +2,7 @@ import {loadFilm,duration,phase,release} from './repeat.js'
 // Unloaded transfers are never shown as playing. Only change the label
 // beneath the projection in the same turn that swaps every film sampler.
 import {reels,projection} from './reels.js'
+import {facing} from './develop.js'
 
 export function fitFrame(width,height){
   const ratio=(640/298)/(width/height)
@@ -243,7 +244,7 @@ export function filmBench(T,registry,room,renderer,media,{read,record,thread}){
         job.previous=screen.onAfterRender
         job.draw=function(...args){
           job.previous.apply(this,args)
-          if(!renderer.getRenderTarget?.()&&screen.material.uniforms.film.value===media.video)
+          if(facing(renderer)&&screen.material.uniforms.film.value===media.video)
             job.presented=true
         }
         screen.onAfterRender=job.draw

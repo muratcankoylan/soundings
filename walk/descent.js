@@ -1,6 +1,8 @@
 import {readRecord} from './records.js'
 import {print} from './media.js'
 import {review} from './review.js'
+import {spent} from './spent.js'
+import {LAMP} from './develop.js'
 import {chorus,label as credit,reel,lineAt,alarmAt,shelve,phrase} from './chorus.js'
 // Installed on the two steel comparator cabinets. Share one front texture
 // between both ends of the passage. Only confirmed playback advances it.
@@ -227,10 +229,10 @@ function material(T,metal,uniforms){
       attribute vec3 pigment;
       attribute float coating;
       varying vec3 stain,N,P;
-      varying float finish;
+      varying float coat;
       uniform mat4 inverseHall;
       void main(){
-        stain=pigment;finish=coating;
+        stain=pigment;coat=coating;
         mat4 local=modelMatrix;
         #ifdef USE_INSTANCING
           local*=instanceMatrix;
@@ -246,13 +248,15 @@ function material(T,metal,uniforms){
       uniform float alarm,voice,pilotZ,shift,adaptation;
       uniform vec3 receiver;
       varying vec3 stain,N,P;
-      varying float finish;
+      varying float coat;
       float hash(vec3 p){
         p=fract(p*.1031);
         p+=dot(p,p.zyx+31.32);
         return fract((p.x+p.y)*p.z);
       }
       void main(){
+        // Across a face the number arrives as .9999 here and there.
+        float finish=floor(coat+.5);
         vec3 n=normalize(N);
         vec3 v=normalize((inverseHall*vec4(cameraPosition,1.)).xyz-P);
         vec3 w=abs(n);
@@ -401,7 +405,7 @@ function material(T,metal,uniforms){
             c+=vec3(.09,.81,.63)*tint*reach*glow*drive;
           }
         }
-        if(finish==1.)c=stain*(1.2+.17*skylight);
+        if(finish==1.)c=stain*(${LAMP.toFixed(1)}/max(stain.r,max(stain.g,stain.b)));
         if(finish==3.){
           float pupil=length(P.xy-vec2(0.,1.198));
           c=stain*(.34+.86*alarm)*(.44+.56*abs(n.z));
@@ -415,7 +419,7 @@ function material(T,metal,uniforms){
   })
 }
 
-function ribs(T,parent,mat,archive,images){
+function ribs(T,parent,mat,copies,archive,images){
   const mounts=new Map()
   function mount(i,mesh){
     const {id,frame,hash}=archive.plates[i]
@@ -568,7 +572,7 @@ function ribs(T,parent,mat,archive,images){
     turn(brass,.011,.005)
   }
   hall.finish(parent,mat,'Vault and steel aisle')
-  truss.finish(parent,mat,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
+  truss.finish(parent,copies,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
   return mounts
 }
 
@@ -641,7 +645,7 @@ function cassettes(T,parent,mat,archive,rows,uniforms){
   for(let j=0;j<9;j++)B(black,-.102+j*.025,.28,.017,.014,.028,.005)
   socket.finish(parent,mat,'Cassette sleeves and retainers',positions)
   const panel=new T.PlaneGeometry(.315,.478).translate(0,-.01,.0102)
-  const atlas=texture(T,canvas)
+  const atlas=spent(texture(T,canvas),true)
   const printed=new T.ShaderMaterial({
     uniforms:{...uniforms,atlas:{value:atlas}},
     vertexShader:`
@@ -975,9 +979,11 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   for(const key of ['shift','voice','alarm','progress','engaged','focus','failure'])
     state[key]={value:['engaged','focus','failure'].includes(key)?-1:0}
   state.adaptation=adaptation
-  const mat=material(T,metal,state)
-  const mounts=ribs(T,root,mat,archive,images)
-  const bank=cassettes(T,root,mat,archive,rows,state)
+  // What stands in rows is drawn as copies, and that is a program of its own. If
+  // one material served both, three.js would look it up again at every change.
+  const mat=material(T,metal,state),copies=material(T,metal,state)
+  const mounts=ribs(T,root,mat,copies,archive,images)
+  const bank=cassettes(T,root,copies,archive,rows,state)
   const indicator=nameplate(T,rows)
   const desk=readingRoom(T,root,mat,paper,indicator)
   const stats={mode:'sound',passes:0,count:rows.length,matches:archive.hitCount,find:archive.find,rank:8,

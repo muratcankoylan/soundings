@@ -111,8 +111,6 @@ export function passage(scene,kit,print){
   // scale. A shallow sill covers the two underlying floor seams.
   const floor=plane(group,3.12,span,0,.005,mid,kit.oak)
   floor.rotation.x=-Math.PI/2
-  const uv=floor.geometry.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3.12/41,uv.getY(i)*span/14)
   iron.push([3.32,.17,span,0,4.035,mid])
   for(const z of [entry+.055,exit-.055]){
     brass.push([3.12,.013,.108,0,.004,z])
@@ -157,14 +155,11 @@ export function passage(scene,kit,print){
     iron.push([3.107,.129,.195,0,3.85,z])
     brass.push([3.086,.028,.14,0,3.774,z])
     ;(i===reply?answer:light).push([2.91,.019,.063,0,3.752,z])
-    const pool=fade(group,3.5,2.74,0,.016,z,0xffc271,.27)
+    // The other three are always lit, and hall.js knows where they hang.
+    if(i!==reply)continue
+    const pool=fade(group,3.5,2.74,0,.016,z,0xffc271,.09)
     pool.rotation.x=-Math.PI/2
-    if(i===reply)glows.push(pool)
-    for(const sign of [-1,1]){
-      const glow=fade(group,3.6,.65,0,3.736,z+sign*.09,0xffbf67,.19)
-      if(sign<0)glow.rotation.y=Math.PI
-      if(i===reply)glows.push(glow)
-    }
+    glows.push(pool)
   }
   for(const key of Object.keys(doors))inscription(group,key,iron,brass)
   for(const {x,y,z,yaw,width,height,stop} of [doors.doorStep,doors.doorPhotos]){
@@ -209,7 +204,7 @@ export function passage(scene,kit,print){
   bank(group,kit.strip,light)
   bank(group,ink('#aa9162'),dim)
   // The mark of the reply has its own lamp, so it can wait in the dark.
-  const lamp=ink('#ffffff'),on=new T.Color(0xffda97),off=new T.Color(0x2b2519)
+  const lamp=ink('#ffffff'),on=kit.strip.color.clone(),off=new T.Color(0x2b2519)
   lamp.color.copy(on)
   bank(group,lamp,answer)
   const levels=glows.map(g=>g.material.opacity),floorLights=rungs(group)

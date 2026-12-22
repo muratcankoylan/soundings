@@ -1,6 +1,7 @@
 import {readRecord} from './records.js'
 const arcs=[-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,-25]
 import {press,loadPage} from './register.js'
+import {spent} from './spent.js'
 import {choir,held,lane,span} from './sentence.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -96,7 +97,7 @@ function engrave(T,channels){
     c.restore()
   })
   const t=new T.CanvasTexture(plate);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
-  return t
+  return spent(t)
 }
 
 function names(T,channels){
@@ -112,7 +113,7 @@ function names(T,channels){
     c.restore()
   }
   const t=new T.CanvasTexture(plate);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
-  return t
+  return spent(t)
 }
 
 const vertex=`
@@ -310,7 +311,9 @@ const fragment=`
       if(flatMode>.5)C=base*.75;
     }else{
       float k=(.49+.84*spot)*(.49+.51*lit);
-      C*=h>7.?1.67:1.76*k;
+      // A window is as bright as paper. A lamp is brighter, a small red one less.
+      C*=h>7.?1.67:1.76*k*(C.g<.3?1.6:2.6);
+      C*=min(1.,1.8/max(C.r,max(C.g,C.b)));
     }
     float dist=distance(cameraPosition,P);
     vec3 haze=vec3(.125,.19,.25);

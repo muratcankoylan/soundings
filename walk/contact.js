@@ -2,6 +2,7 @@ import {counter} from './follow.js'
 import {missionIndex,heardOnAnyChannel,evidence,comparisons} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
+import {spent} from './spent.js'
 
 const met=seconds=>[Math.floor(seconds/3600),Math.floor(seconds%3600/60),Math.floor(seconds%60)]
   .map(n=>String(n).padStart(2,'0')).join(':')
@@ -70,6 +71,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     for(let j=0;j<uv.count;j++)uv.setY(j,1-(i+1-uv.getY(j))/voices.length)
     return surface
   })
+  spent(mat.map)
   function receiver(parent,v,y,offset){
     const body=new T.Mesh(box,trim)
     body.position.set(0,y,offset);parent.add(body)

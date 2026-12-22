@@ -89,7 +89,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   const settle=el('settle'),which=el('which'),invite=el('invite'),kept=el('kept'),tally=el('tally')
   const touch=matchMedia('(pointer: coarse)').matches
   const head=gesture(),told=memory(storage)
-  let rows=null,current=null,note='',until=0,clock=0,typing=false,inRoom=0,offered=0,used=false,shown=''
+  let rows=null,current=null,note='',until=0,clock=0,typing=false,other=null,inRoom=0,offered=0,used=false,shown=''
   // The companion can put the question in the room's place, and can take a name
   // that no title has. `mine` is what was answered during this visit.
   let handed=false,seek=null,answered=null,mine=new Set()
@@ -99,18 +99,22 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   function close(){
     if(!typing)return
     typing=false;form.hidden=true;input.value=''
-    asked.tease(null)
+    if(other)other=null;else asked.tease(null)
     el('room').focus({preventScroll:true})
   }
   // Returns false outside this room, so the same key still opens Pause elsewhere.
-  function open(){
-    if(!here()||!running())return false
+  // On the Moon the same field is lent out: 'take' gets the text, or null.
+  const usual=input.placeholder
+  function open({take=null,hint=usual}={}){
+    if(!take&&!here()||!running())return false
+    other=take;input.placeholder=take?hint:usual
     typing=true;note='';form.hidden=false;sign.hidden=true
     input.value='';input.focus()
     void asked.load()
     return true
   }
   input.oninput=()=>{
+    if(other)return
     const book=asked.book,query=book?.find(input.value)
     if(!query?.parts.length||query.parts.some(p=>p.rows&&!p.rows.length)){asked.tease(null);return}
     const answer=book.ask(query)
@@ -129,15 +133,29 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   },0)
   form.onsubmit=e=>{
     e.preventDefault()
-    const text=input.value.trim()
+    const text=input.value.trim(),lent=other
     close()
-    if(text)send(text);else asked.rest()
+    if(lent)lent(text)
+    else if(text)send(text);else asked.rest()
   }
   invite.onclick=()=>open()
 
   // A request to hear something still belongs to the recordings. So does a question
   // typed in Pause when the archive has a reviewed answer for it.
   let archive=false,steering=false,request=0
+  // The same words, weighed for somebody who is not in this room.
+  async function weigh(text){
+    const book=await asked.load(),query=book?.find(text)
+    if(!query)return null
+    const person=judges(query,asked.rows)
+    if(person)return {heard:query.heard,sorry:'I don’t judge who someone is from a picture. No title says “'+person+'”.'}
+    if(!query.parts.length)return {heard:query.heard,sorry:query.claim?'Looking alike can’t settle “'+query.heard+'”.':'The photographs don’t know “'+query.heard+'”.'}
+    if(query.parts.some(p=>p.rows&&!p.rows.length))return {heard:query.heard,sorry:'No title here mentions “'+query.heard+'”.'}
+    rows??=new Map(asked.frames.map((frame,i)=>[frame,i]))
+    const answer=book.ask(query,told.recall(query.text,rows)),row=id=>rows.get(id.toUpperCase())??-1
+    while(answer.consult());
+    return {heard:query.heard,feeling:answer.feeling,row,chance:id=>answer.p[row(id)]??0,all:answer.p.reduce((n,p)=>n+(p>=.5),0)}
+  }
   async function take({text='',path=[]}){
     const token=++request
     if(here()&&running()&&seek?.(text)){archive=false;used=true;return true}
@@ -264,7 +282,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     return true
   }
   remember()
-  return {open,take,update,present,dismiss,reply,say,get out(){return asked.out},
+  return {open,take,weigh,update,present,dismiss,reply,say,get out(){return asked.out},
     get current(){return current},
     // While the companion asks, the room keeps the word and the title on show
     // and leaves the nod to the companion.

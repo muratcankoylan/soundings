@@ -4,7 +4,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 const limit = Math.PI / 2 - .016
 const steeringRate = Math.PI / 4
 const keys = new Set(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyL','KeyC','Space',
-  'ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
+  'KeyF','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
 
 function stick(x, y, dead) {
   const length = Math.hypot(x, y)
@@ -31,8 +31,11 @@ export function body(T, camera, canvas, options = {}) {
   let yaw, pitch, rotationY, rotationX, lens=0, inspecting=false
   let steering=null,fresh=false
   let speaking=false, padVoice=false, padZoom=false, padMenu=false, armPad=true
-  let elapsed=0, stride=0, travel=0, low=0, side=-1, right=false
+  let elapsed=0, stride=0, travel=0, pressing=0, low=0, side=-1, right=false
   let lookX=0, lookY=0, touchX=0, touchY=0, pace=false
+  // The eye that is being moved, and the ground under it when that is not the
+  // museum's floor. 'world' then moves the feet. Hands and eyes stay here.
+  let view=camera, world=null, tapped=0, leapt=false, padJump=false, padTap=false, drop=0
   const down = key => Number(held.has(key))
   const locked = () => doc.pointerLockElement===canvas
   const active = () => enabled && !destroyed && !doc.hidden
@@ -48,10 +51,10 @@ export function body(T, camera, canvas, options = {}) {
   }
   function applyZoom(value) {
     // Ease log magnification so perceived scale changes symmetrically.
-    const next=baseZoom*magnify**(value*value*(3-2*value))
-    if (next===camera.zoom) return
-    camera.zoom=next
-    camera.updateProjectionMatrix()
+    const next=baseZoom*(world?.magnify??magnify)**(value*value*(3-2*value))
+    if (next===view.zoom) return
+    view.zoom=next
+    view.updateProjectionMatrix()
   }
   // A route may suggest a direction. The walker still owns speed, clearance,
   // turning and stride. Stop only the momentum that belonged to the route.
@@ -93,9 +96,10 @@ export function body(T, camera, canvas, options = {}) {
     grips.clear()
     right=padVoice=padZoom=padMenu=false
     armPad=true
-    touchX=touchY=lookX=lookY=stride=low=0
-    camera.position.y=eye
-    camera.rotation.z=0
+    touchX=touchY=lookX=lookY=stride=low=tapped=drop=0;leapt=false
+    padJump=padTap=false
+    if(!world)camera.position.y=eye
+    view.rotation.z=0
     pace=inspecting=false
     velocity.set(0,0,0)
     yaw=rotationY
@@ -126,20 +130,23 @@ export function body(T, camera, canvas, options = {}) {
   function turn(dx,dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
     if(dx||dy)takeOver()
-    const gain=sensitivity*baseZoom/camera.zoom
+    const gain=sensitivity*baseZoom/view.zoom
     yaw-=dx*gain
     pitch=clamp(pitch-dy*gain,-limit,limit)
   }
   listen(win,'keydown',e=>{
-    if (!active() || !keys.has(e.code) || e.ctrlKey || e.metaKey || e.altKey ||
+    if (!active() || !keys.has(e.code)&&!world?.keys?.has(e.code) || e.ctrlKey || e.metaKey || e.altKey ||
         e.defaultPrevented || e.target?.isContentEditable ||
         e.target?.closest?.('input,textarea,select,button,a,[role=dialog],dialog')) return
     e.preventDefault()
     if (e.repeat || held.has(e.code)) return
     if(e.code!=='KeyV')takeOver()
     held.add(e.code)
+    // A press shorter than one picture still counts.
+    if (e.code==='Space') leapt=!!world
     if (e.code==='KeyV') address(true)
     if (e.code==='KeyL') lock()
+    if (world?.keys?.has(e.code)) world.key(e.code)
     if (e.code==='Escape') {
       clear()
       unlock()
@@ -147,7 +154,9 @@ export function body(T, camera, canvas, options = {}) {
     }
   })
   listen(win,'keyup',e=>{
-    if (held.delete(e.code) && e.code==='KeyV') address(padVoice)
+    if (!held.delete(e.code)) return
+    if (e.code==='KeyV') address(padVoice)
+    if (world?.keys?.has(e.code)) world.up?.(e.code)
   })
   listen(win,'blur',clear)
   listen(doc,'visibilitychange',clear)
@@ -162,7 +171,7 @@ export function body(T, camera, canvas, options = {}) {
     const touch=e.pointerType==='touch'
     if (e.button===2) {takeOver();right=true;return}
     if (e.button!==0) return
-    if (locked()) return
+    if (locked()) {world?.tap?.('mouse');return}
     const r=canvas.getBoundingClientRect()
     // A corner hold is single-contact only. A second thumb, even one
     // rejected below because its side is occupied, permanently disarms it.
@@ -207,6 +216,11 @@ export function body(T, camera, canvas, options = {}) {
         return
       }
     }
+    // Outside, a finger that comes and goes without moving is a jump.
+    if (world && e.timeStamp-g.start<260) {
+      if (g.touch) tapped=.09
+      else world.tap?.('mouse')
+    }
   }
   listen(win,'pointerup',e=>{
     if(e.button===2) right=false
@@ -225,15 +239,18 @@ export function body(T, camera, canvas, options = {}) {
       catch {poll=null} // embedding policy may deny gamepad access
     }
     const pressed = i=>!!pad?.buttons[i]?.pressed
-    const voice=pressed(5), menu=pressed(9), inspect=pressed(6)
+    const voice=pressed(5), menu=pressed(9), inspect=pressed(6), jump=pressed(0), use=pressed(2)
     if (armPad) {
-      if (pad && !voice && !menu && !inspect) armPad=false
+      if (pad && !voice && !menu && !inspect && !(world && (jump || use))) armPad=false
       else pad=null
     }
     lookX=lookY=0
     pace=!!pad && pressed(10)
     padZoom=!!pad && inspect
     padVoice=!!pad && voice
+    padJump=!!pad && jump
+    if (world && pad && use && !padTap) world.tap?.('pad')
+    padTap=!!pad && use
     address(padVoice || held.has('KeyV'))
     if (!pad) {
       padMenu=false
@@ -280,7 +297,7 @@ export function body(T, camera, canvas, options = {}) {
     elapsed+=dt
     const [padX,padY]=gamepad()
     if(!active())return
-    inspecting=right || held.has('Space') || padZoom
+    inspecting=right || held.has('KeyF') || padZoom || !world && held.has('Space')
     for(const grip of grips.values()) {
       if(grip.touch&&!grip.corner&&!grip.drag&&elapsed-grip.age>.36)grip.inspect=true
       if(grip.inspect)inspecting=true
@@ -294,7 +311,7 @@ export function body(T, camera, canvas, options = {}) {
     // Reverse the same path immediately on release, including short taps.
     lens=reduced?target:clamp(lens+(inspecting?dt:-dt)/.32,0,1)
     applyZoom(lens)
-    const amount=dt*baseZoom/camera.zoom
+    const amount=dt*baseZoom/view.zoom
     yaw+=(down('ArrowLeft')-down('ArrowRight')-lookX)*amount*1.85
     pitch=clamp(pitch+(down('PageUp')-down('PageDown')-lookY)*amount*1.55,-limit,limit)
     if(steering) {
@@ -308,13 +325,23 @@ export function body(T, camera, canvas, options = {}) {
     const lag=reduced||steering?0:Math.exp(-dt/.013)
     rotationX=pitch+(rotationX-pitch)*lag
     rotationY=yaw+(rotationY-yaw)*lag
-    camera.rotation.set(rotationX,rotationY,0,'YXZ')
+    view.rotation.set(rotationX,rotationY,0,'YXZ')
     const across=down('KeyD')-down('KeyA')+padX+touchX
     const forward=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-padY-touchY
     const hurry=pace || held.has('ShiftLeft') || held.has('ShiftRight')
     const crouch=down('KeyC')
     low=reduced?crouch:clamp(low+(crouch?dt:-dt)/.46,0,1)
     const bend=low*low*(3-2*low)
+    if(world) {
+      const s=world.update(dt,{yaw:rotationY,pitch:rotationX,across,forward,hurry,crouch:!!crouch,slow:inspecting,
+        jump:held.has('Space')||leapt||padJump||tapped>0,reduced})
+      leapt=false
+      tapped=Math.max(0,tapped-dt)
+      velocity.set(s.vx,0,s.vz)
+      view.position.set(s.x,s.y+s.eye,s.z)
+      view.rotation.z=s.roll
+      return
+    }
     const rate=speed*(inspecting ? .29 : crouch ? .54 : hurry ? 1.72 : 1)/Math.max(1,Math.hypot(across,forward))
     const c=Math.cos(rotationY), s=Math.sin(rotationY)
     let dx=(across*c-forward*s)*rate, dz=(-across*s-forward*c)*rate
@@ -324,16 +351,42 @@ export function body(T, camera, canvas, options = {}) {
       dz=-Math.cos(steering.heading)*pace
     }
     travel=0
-    camera.position.y=eye
+    if(drop)drop=Math.abs(drop)<.002?0:drop*Math.exp(-dt/.12)
+    camera.position.y=eye+drop
     if(dx || dz || velocity.lengthSq()>1e-9) {
       const n=Math.ceil(dt*90)
       for(let i=0;i<n;i++)move(dx,dz,dt/n)
     }
+    // For how long the visitor has been walking against something.
+    pressing=(dx||dz)&&!steering&&travel<.25*Math.hypot(dx,dz)*dt?pressing+dt:0
     // One heel phase for height and alternating weight. Leave navigation untouched.
     const phase=Math.PI*stride/.73
     const gain=reduced||inspecting||!dt?0:Math.min(1.2,travel/dt/speed)*(1-lens)*(1-.5*bend)
-    camera.position.y=eye-Math.min(.46,eye*.3)*bend-.006*gain*Math.cos(2*phase)
+    camera.position.y=eye+drop-Math.min(.46,eye*.3)*bend-.006*gain*Math.cos(2*phase)
     if(gain)camera.rotation.z=.0027*gain*side*Math.cos(phase)
+  }
+  // Step from one place into another with whatever is held still held. 'turn' is
+  // the angle between the two, and the way back is the same call without a ground.
+  // 'tilt' lifts or lowers the eyes on the way, in radians.
+  function cross({camera:next=camera,ground=null,x,y,z,turn=0,tilt=null}) {
+    takeOver()
+    next.zoom=view.zoom
+    next.updateProjectionMatrix()
+    const c=Math.cos(turn), s=Math.sin(turn), vx=velocity.x*c+velocity.z*s, vz=velocity.z*c-velocity.x*s
+    velocity.set(vx,0,vz)
+    yaw+=turn
+    rotationY+=turn
+    if(tilt!==null)pitch=rotationX=clamp(tilt,-limit,limit)
+    view=next
+    world=ground
+    view.rotation.set(rotationX,rotationY,0,'YXZ')
+    if(world) {
+      const s=world.place(x,z,{y,vx,vz})
+      view.position.set(x,s.y+s.eye,z)
+    } else {
+      drop=y-eye
+      view.position.set(x,y,z)
+    }
   }
   function setEnabled(value) {
     enabled=!!value
@@ -348,7 +401,8 @@ export function body(T, camera, canvas, options = {}) {
     cleanup.forEach(remove=>remove())
     canvas.style.touchAction=oldTouch
   }
-  return {update,reset,setEnabled,setReduced,dispose,assist,passable,
-    pose:()=>({x:camera.position.x,z:camera.position.z,yaw:rotationY,pitch:rotationX,reduced}),
+  return {update,reset,setEnabled,setReduced,dispose,assist,passable,cross,
+    pose:()=>({x:view.position.x,y:view.position.y,z:view.position.z,yaw:rotationY,pitch:rotationX,reduced,outside:!!world}),
+    get camera(){return view},get pressing(){return world?0:pressing},
     get inspecting(){return inspecting}}
 }

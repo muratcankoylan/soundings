@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PerspectiveCamera,Quaternion,Vector3,Group,Mesh,PlaneGeometry,MeshBasicMaterial} from 'three'
-import {wait,opening} from '../walk/opening.js'
+import {PerspectiveCamera,Quaternion,Vector3,Group,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture} from 'three'
+import {wait,opening,comeback} from '../walk/opening.js'
 import {seen,gates,roomAt} from '../walk/view.js'
 import {pace} from '../walk/pace.js'
 
@@ -48,12 +48,15 @@ test('a picture of the wrong size is refused, and one for a passing moment is no
 
 test('while the museum opens a mount has its size at once and its picture follows the visitor',async t=>{
   pictures(t)
-  const {print,later,openMedia,opened,updateMedia,furnished,mediaStats}=await shelf('order')
+  const {print,later,openMedia,firstView,opened,updateMedia,furnished,mediaStats}=await shelf('order')
   openMedia({initTexture(){}})
   const order=[]
   const read=name=>async()=>{order.push(name);return new ArrayBuffer(8)}
-  const first=await print('portrait',read('portrait'),{width:1224,height:1280,first:true})
-  assert.ok(first.hang().version>0)
+  // The first view is built round empty mounts as well. Only its first drawing waits.
+  const portrait=(await print('portrait',read('portrait'),{width:1224,height:1280,first:true})).hang()
+  assert.deepEqual([portrait.image.width,portrait.version],[1224,0])
+  await firstView()
+  assert.ok(portrait.version>0)
   const hang=async(name,room)=>(await print(name,read(name),{width:3,height:2,room})).hang()
   const [step,vault,end,wall]=await Promise.all([hang('step','The First Step'),hang('vault','The Photographs'),
     hang('end','The Descent'),hang('wall','Shadow')])
@@ -71,6 +74,95 @@ test('while the museum opens a mount has its size at once and its picture follow
   for(const map of [step,vault,end,wall])assert.ok(map.version>0)
   assert.equal(card.material.color.getHex(),0x804020)
   assert.deepEqual(mediaStats(),{fetched:5,hung:5,failed:0,waiting:0,opening:false})
+})
+
+test('a first picture that never comes keeps the museum closed',async t=>{
+  pictures(t)
+  const {print,openMedia,firstView}=await shelf('closed')
+  openMedia({initTexture(){}})
+  await print('portrait',async()=>{throw Error('offline')},{width:3,height:2,first:true})
+  await assert.rejects(firstView(),/offline/)
+})
+
+// A browser that decodes off the main thread and obeys the options, and a card
+// that finds pixels again by the way they were sent, as three.js does.
+function modernBrowser(t,{avif=true}={}){
+  const sent=[],known=new Map(),seen=new WeakMap()
+  const canvas=()=>({width:0,height:0,getContext:()=>({fillRect(){},drawImage(){},getImageData:(x,y)=>({data:[y<8?0:255]})}),
+    toBlob(done){done(new Blob(['card'],{type:'image/jpeg'}))}})
+  globalThis.document={createElement:canvas}
+  globalThis.createImageBitmap=async blob=>{
+    if(blob.type==='image/avif'&&!avif)throw Error('Unknown format')
+    return {close(){}}
+  }
+  t.after(()=>{delete globalThis.document;delete globalThis.createImageBitmap})
+  globalThis.Image=class{
+    constructor(width,height){Object.assign(this,{width,height})}
+    set src(url){this.naturalWidth=this.width||2;this.naturalHeight=this.height||2;this.complete=true}
+  }
+  return {sent,card:{initTexture(map){
+    if(seen.get(map)===map.version)return
+    seen.set(map,map.version)
+    const key=[map.wrapS,map.flipY,map.colorSpace].join(),held=known.get(map.source)??known.set(map.source,new Map()).get(map.source)
+    if(held.get(key)===map.source.version)return
+    held.set(key,map.source.version);sent.push([map.image instanceof Image?'element':'bitmap',map.flipY])
+    map.onUpdate?.(map)
+  }}}
+}
+test('a picture that went up as a bitmap is lent to a second wall and not sent again',async t=>{
+  pictures(t)
+  const {sent,card}=modernBrowser(t),{print,openMedia,firstView}=await shelf('bitmap')
+  openMedia(card)
+  const ask=()=>print('earth',async()=>new ArrayBuffer(8),{width:40,height:30,first:true})
+  const one=(await ask()).hang(),lens=one.clone()
+  lens.needsUpdate=true
+  await firstView()
+  assert.deepEqual(sent,[['bitmap',false]])
+  assert.ok(lens.version>0&&lens.flipY&&lens.source===one.source)
+  const two=(await ask()).hang(),late=one.clone()
+  late.needsUpdate=true
+  card.initTexture(late)
+  assert.equal(sent.length,1)
+  // The element stays with the picture, for labels and for a card that comes back.
+  assert.ok(one.image instanceof Image&&one.flipY&&two.flipY&&two.version>0)
+  // In a pattern nobody has asked for yet the element goes up, the right way round.
+  const floor=(await ask()).hang({tiles:2})
+  card.initTexture(floor)
+  assert.deepEqual(sent.at(-1),['element',true])
+})
+
+test('a browser takes the AVIF if it can read it, and otherwise the JPEG',async t=>{
+  t.mock.method(console,'warn',()=>{})
+  for(const [name,able,bad] of [['small',true,false],['old',false,false],['broken',true,true]]){
+    pictures(t)
+    const {card}=modernBrowser(t,{avif:able}),{print,openMedia,firstView,mediaStats}=await shelf(name)
+    openMedia(card)
+    const asked=[],read=kind=>async()=>{
+      asked.push(kind)
+      if(bad&&kind==='avif')throw Error('Checksum mismatch')
+      return new ArrayBuffer(8)
+    }
+    const map=(await print('wood',read('jpeg'),{width:1024,height:1024,first:true,avif:read('avif')})).hang({tiles:1})
+    await firstView()
+    assert.deepEqual(asked,bad?['avif','jpeg']:able?['avif']:['jpeg'],name)
+    assert.ok(map.version>0)
+    assert.deepEqual(mediaStats(),{fetched:1,hung:1,failed:0,waiting:0,opening:true})
+  }
+})
+
+test('a sheet of lettering gives its canvas back when the card has it, and in Safari at once',async t=>{
+  const {openMedia}=await import('../walk/media.js'),{spent}=await import('../walk/spent.js')
+  const sent=[],sheet=()=>new CanvasTexture({width:4096,height:2048}),size=map=>[map.image.width,map.image.height]
+  openMedia({initTexture(map){sent.push(map);map.onUpdate?.(map)}})
+  const front=spent(sheet(),true),far=spent(sheet())
+  assert.deepEqual([sent.length,size(front),size(far)],[1,[0,0],[4096,2048]])
+  far.onUpdate(far)
+  assert.deepEqual([size(far),far.onUpdate],[[0,0],null])
+  const own=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  Object.defineProperty(globalThis,'navigator',{value:{vendor:'Apple Computer, Inc.'},configurable:true})
+  t.after(()=>Object.defineProperty(globalThis,'navigator',own))
+  const safari=await import('../walk/spent.js?safari')
+  assert.deepEqual(size(safari.spent(sheet())),[0,0])
 })
 
 test('the nearest room has the line to itself, and the line changes with the visitor',async t=>{
@@ -182,6 +274,40 @@ test('the waiting time is honest, rounded and never shown to a fast line',()=>{
   assert.equal(parts.opening.textContent,words)
 })
 
+test('the bar moves twenty times a second at most and knows which scans are coming',()=>{
+  const run=(url,bytes)=>{
+    let steps=0,at=0,now=0
+    const bar={set value(v){steps++;at=v},get value(){return at}}
+    const page=opening(id=>id==='arriving'?bar:{textContent:''},()=>now)
+    for(;now<2;now+=.001)page.take(bytes/2000,url)
+    return {steps,at}
+  }
+  const old=run('./wood/diff_1k.jpg',5_000_000),lean=run('./wood/diff_1k.avif',5_000_000)
+  assert.ok(old.steps>30&&old.steps<=41,String(old.steps))
+  // The same bytes are more of the way when there are fewer to come.
+  assert.ok(lean.at>old.at*1.3&&lean.at<.98)
+})
+
+test('a graphics card that comes back opens the museum again, but not for ever',()=>{
+  const run=(time,store)=>{
+    const heard={},parts={opening:{},recovery:{hidden:true},status:{hidden:true}}
+    let reloads=0
+    comeback({addEventListener:(name,f)=>{heard[name]=f}},id=>parts[id],{store:()=>store,reload:()=>{reloads++},now:()=>time})
+    heard.webglcontextlost()
+    assert.deepEqual([parts.status.hidden,parts.recovery.hidden],[false,false])
+    assert.match(parts.opening.textContent,/dropped out/)
+    heard.webglcontextrestored()
+    return [reloads,/Retry/.test(parts.opening.textContent)]
+  }
+  const kept=new Map(),store={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,String(v))}
+  assert.deepEqual(run(1e12,store),[1,false])
+  assert.deepEqual(run(1e12+30_000,store),[0,true])
+  assert.deepEqual(run(1e12+3_600_000,store),[1,false])
+  // Without a memory of the last time nobody can tell a loop.
+  assert.deepEqual(run(1e12,null),[0,true])
+  assert.deepEqual(run(1e12,{getItem:()=>null,setItem(){throw Error('Full')}}),[0,true])
+})
+
 test('only rooms with a doorway in the picture are drawn',()=>{
   const camera=new PerspectiveCamera(60,1.6,.035,105)
   const look=(x,z,yaw,zoom=1)=>{
@@ -226,6 +352,17 @@ test('a slow graphics card gets fewer pixels, and gets them back if that does no
   assert.equal(held.scale,1)
   const quick=pace()
   assert.equal(run(quick,()=>16.7,60),0)
+  // What can be left out goes before any pixel does, on every screen.
+  const spare=pace({spare:true}),seen=[]
+  assert.equal(spare.lean,false)
+  for(let t=0;t<40;t+=.034)if(spare.frame(34,1))seen.push([spare.lean,spare.scale])
+  assert.deepEqual(seen,[[true,1]])
+  // Whoever has measured beforehand starts lower, and never higher.
+  const known=pace({slow:21})
+  known.begin(.8);known.begin(1)
+  assert.equal(known.scale,.8)
+  run(known,scale=>8+24*scale*scale,60)
+  assert.ok(known.scale<.8,String(known.scale))
   // A hidden tab and a pause while loading are not evidence.
   const hidden=pace()
   assert.equal(run(hidden,()=>1000,60),0)

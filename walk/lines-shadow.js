@@ -25,6 +25,10 @@ export default {
     'visor.no':{text:'Hard to tell, isn’t it? The catalogue says it’s the photographer, reflected.',source:'plates.json AS11-40-5903'},
     'visor.lead':{text:'There’s one more picture you should see. This way.',source:'host'},
     'visor.shadow':{text:'Three frame numbers later. The photographer again, and still no face.',source:'plates.json AS11-40-5906, “The photographer’s shadow on the Moon”'},
+    'shadow.door':{text:'That big photograph goes further back than the wall. Walk into it. I’ll wait here.',source:'host'},
+    'shadow.guest':{text:'Somebody left you a trail of footprints. It starts behind that big photograph.',source:'the address of this page, #walk'},
+    'shadow.dust':{text:'You’re back. And you brought some of it in on your boots.',source:'host'},
+    'shadow.air':{text:'Turn round. The photograph is showing your walk, the way a television in 1969 would have.',source:'moon/broadcast.js'},
     'shadow.back':{text:'Here we are again. Our footprints are still on the floor.',source:'host'},
     'shadow.which':{text:'Walk between the projector and its screen, and the film falls on you. The rounder shadow next to yours is mine.',source:'light.js'}
   },

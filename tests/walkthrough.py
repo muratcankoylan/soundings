@@ -59,7 +59,7 @@ def opening(browser, base):
     page = browser.new_page(viewport={'width':390, 'height':844})
     page.add_init_script("""const get = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function(kind, options) {
-        if (kind === 'webgl2' && (options?.antialias || !sessionStorage.getItem('retry')))
+        if (kind === 'webgl2' && (options?.powerPreference === 'high-performance' || !sessionStorage.getItem('retry')))
           return null
         return get.call(this, kind, options)
       }""")

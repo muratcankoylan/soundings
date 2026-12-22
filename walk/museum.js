@@ -47,7 +47,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const catalog=await checked('./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde')
   const index=JSON.parse(new TextDecoder().decode(catalog))
   const trail=pathRecord(seed==='example'?example:seed,index.atlas.previous)
-  const kit=await architecture(foyer,index.hashes)
+  const kit=await architecture(foyer,index.hashes,media.surfaces)
   const marks=passage(scene,kit,wings.vault.drawContact).userData.marks
   const pages=returnWall(foyer,kit,media)
   foyer.name='Investigations'

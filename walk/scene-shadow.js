@@ -47,7 +47,7 @@ export function scene(kit){
   }})
   const lookup=w=>head.seek(w.code,w.met).catch(()=>null)
 
-  let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
+  let trips=0,told=false,phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
   const el=id=>document.getElementById(id),portrait=visor(kit,()=>{if(phase==='waiting')finish()})
   function to(next){phase=next;time=0}
   async function witness(i){
@@ -103,6 +103,12 @@ export function scene(kit){
       }
       if(phase==='idle'||phase==='waiting'){
         if(friend.walk.metres>1)portrait.update(dt,me)
+        // One of the photographs is also a door. See outside.js.
+        if(trips!==kit.outside.trips){trips=kit.outside.trips;told=false;friend.say('shadow.dust',{after:1.6,hold:6})}
+        else if(kit.outside.airing&&!told&&!friend.speaking&&!friend.asking){told=true;friend.say('shadow.air',{hold:9})}
+        else if(kit.outside.guest&&kit.outside.ready&&!trips&&!friend.speaking&&!friend.asking&&!portrait.busy&&!friend.walk.said.has('shadow.guest'))friend.say('shadow.guest',{hold:7})
+        else if(kit.outside.ready&&!trips&&!portrait.busy&&!friend.speaking&&!friend.asking&&me.still>.8&&
+          !friend.walk.said.has('shadow.door')&&Math.hypot(me.x-4.38,me.z+6.36)<4.6)friend.say('shadow.door',{hold:7})
         if(!lit||me.still<.18||kit.escort?.moving||friend.asking||seen.size>3&&time<20)return
         side=me.x>lamp.x+.1?-1:1
         friend.hold({exhibits:true,radio:true})

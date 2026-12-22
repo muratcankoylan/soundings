@@ -79,13 +79,13 @@ import('./walk.js').catch(error => {
 
 
 def module(name, source, parts):
-    parent = '../../' if name.startswith('lab/') else '../'
+    up = '../' * name.count('/')
+    parent, local = up + '../', up or './'
     source = source.replace("from 'three'", f"from '{parent}vendor/three.module.js'")
     source = source.replace("from 'three/addons/geometries/", f"from '{parent}vendor/")
     if name == 'address.js':
         return (SITE/'browser-address.js').read_text(encoding='utf-8')
     if 'fetch(' in source:
-        local = '../' if name.startswith('lab/') else './'
         source = f"import {{archiveFetch as fetch}} from '{local}archive.js'\n" + source
     # A photograph has both a catalogue ID and a display index. Resolve the
     # index for the wall texture and the source link to the same file.
@@ -157,6 +157,23 @@ def word_table(data):
     return table
 
 
+def lean_scans(data, replacements):
+    """The scanned surfaces again as AVIF, in less than half the bytes. Older browsers take the JPEG."""
+    before = sha256(data['room.json']).hexdigest()
+    room = json.loads(data['room.json'])
+    for name, sha in CHECKSUMS.items():
+        if not name.endswith('.avif'):
+            continue
+        body, key = (ROOT/'museum'/name).read_bytes(), name.removeprefix('room/')
+        if key in data or key.replace('.avif', '.jpg') not in room['files'] or sha256(body).hexdigest() != sha:
+            raise ValueError('Check the scan ' + name)
+        data[key] = body
+        room['files'][key] = sha
+    data['room.json'] = json.dumps(room, separators=(',', ':'), sort_keys=True, ensure_ascii=False).encode()
+    pinned = next(old for old, new in replacements.items() if new == before)
+    replacements[pinned] = sha256(data['room.json']).hexdigest()
+
+
 def install(result, vendor, plan):
     data = records()
     parts = json.loads(data.pop('calibration.json'))
@@ -168,6 +185,7 @@ def install(result, vendor, plan):
         if sha256(data['media/'+row['src']]).hexdigest() != row['sha']:
             raise ValueError('Changed photograph ' + row['id'])
     replacements = apply(data, parts, plan)
+    lean_scans(data, replacements)
     hashes = json.loads((ROOT/'tests/walk-hashes.json').read_bytes())
     for key, expected in hashes.items():
         body = (ROOT/'walk'/key).read_bytes()

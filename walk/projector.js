@@ -712,7 +712,7 @@ export function projector(T,videoTexture,options={}){
         float d=length(max(q,0.));
         float seat=length(abs(point.xz)-vec2(.213,.286));
         float shadow=.57*exp(-d*15.)+.3*exp(-seat*19.);
-        gl_FragColor=vec4(.001,.001,.001,shadow);
+        gl_FragColor=vec4(.001,.001,.001,1.-pow(1.-min(shadow,1.),2.2));
       `,{transparent:true,depthWrite:false})
   foot.rotation.x=-PI/2;foot.position.y=.003
   const power=lampPower()

@@ -13,6 +13,7 @@ h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing
 #arriving:indeterminate::-moz-progress-bar{background:none}
 #meanwhile{display:block;font:16px/1.5 system-ui,sans-serif;color:#c3b496}
 #status:has(#recovery:not([hidden])) :is(#arriving,#meanwhile){display:none}
+#status:has(#recovery:not([hidden])){z-index:6}
 #recovery{display:flex;justify-content:center;gap:24px;margin-top:12px;pointer-events:auto}
 #recovery a{color:inherit;display:inline-block;padding:12px 0;font:16px/1.4 system-ui,sans-serif;text-underline-offset:4px}
 dialog{width:min(88vw,510px);max-height:86dvh;overflow:auto;padding:26px;background:#191715;color:#f9efe3;border:1px solid #72644f}
@@ -225,3 +226,29 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
   .asking.escorted #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:470px){#guide-radio small{display:none}#guide-ask{gap:2px}#guide-ask input{flex:1}}
+/* On the other side of the photograph none of the room's own signs are left. */
+.outside :is(#guide-open,#invite,#named,#friend,#guide-pin,#walkhelp){display:none}
+.opening :is(#friend,#walkhelp){opacity:0!important;transition:opacity .4s}
+#shutter{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
+#shutter.closed{opacity:1;transition-duration:.08s}
+/* Outside there is a clock, one act at a time, and the plate of the raised camera. */
+#hours,#act{position:fixed;z-index:4;color:#fff4df;background:#0b1212ed;border:1px solid #d6bd8966}
+#hours{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;align-items:center;font:17px Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+#cuff{padding:0 12px 0 8px;font-size:15px!important}
+#hours button{min-width:44px;min-height:44px;font:inherit;color:#edc487;background:none;border:0;cursor:pointer}
+#act{left:50%;bottom:max(7vh,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:18px Georgia,serif;white-space:nowrap;cursor:pointer}
+#act kbd{font:12px Menlo,monospace;margin-right:10px;color:#edc487}
+:is(#hours button,#act):hover{color:#fff}
+:is(#hours button,#act):focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#finder{position:fixed;left:50%;top:50%;width:var(--side,0);height:var(--side,0);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 200vmax #000000a8;outline:1px solid #ffffff38}
+#finder::after{content:attr(data-left) ' left';position:absolute;right:10px;bottom:8px;font:13px Menlo,Consolas,monospace;color:#ffe9c2;text-shadow:0 1px 3px #000}
+#finder.taken::before{content:'';position:absolute;inset:0;background:#000;animation:shutter .32s both}
+@keyframes shutter{0%,38%{opacity:1}100%{opacity:0}}
+@media(any-pointer:coarse){#act kbd{display:none}#hours kbd{font-size:20px}}
+/* The sky out there is black and empty, so words stand in it without a box.
+   Over the ground the same black is a soft patch behind them. */
+.outside #dispatch{top:max(22px,env(safe-area-inset-top));bottom:auto;left:max(28px,env(safe-area-inset-left));max-width:min(430px,calc(96vw - 262px));padding:2px 4px;border:0;background:#0000008f;box-shadow:0 0 20px 14px #0000008f}
+.outside #dispatch #line{font-size:17px;line-height:1.4}
+.outside :is(#hours,#act){background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
+.outside #act{min-height:44px;font-size:17px;background:linear-gradient(90deg,#edc48755 calc(var(--wind,0)*100%),transparent 0) #0000008f}
+@media(max-width:700px){.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 66px);left:max(20px,env(safe-area-inset-left));max-width:88vw}.outside #dispatch #line{font-size:16px}}

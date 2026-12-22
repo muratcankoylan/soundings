@@ -1,0 +1,24 @@
+// The hours of the mission that have something to show, and what the archive
+// kept of the radio while the crew stood on the Moon.
+import {time} from './frame.js'
+
+const at=(id,h,m,s,title,line)=>({id,t:time(h,m,s),title,line})
+export const hours=[
+  at('landed',102,50,0,'Eagle has just landed','Nobody has opened the hatch. The only footprints here are yours.'),
+  at('step',109,23,31,'The first step','Neil Armstrong stands at the foot of the ladder. Listen.'),
+  at('camera',109,57,24,'The camera is carried out','The television camera leaves the lander, as far as its cable goes.'),
+  at('flag',110,10,1,'The flag','It is up. Houston is watching on television.'),
+  at('ways',110,13,11,'Ways to walk','Buzz Aldrin tries out how to walk here, in front of the camera. Try it with him.'),
+  at('washington',110,16,6,'A call from Washington','Both of them stand still in front of the camera.'),
+  at('door',110,43,0,'The photograph you came through','This is the minute of the picture on the museum’s wall. No tape of it was kept.'),
+  at('instruments',110,55,38,'The instruments','A seismometer and a mirror for lasers are ready to be carried out to the south.'),
+  at('wish',111,24,32,'One jump, please','The walk is over in a minute. In Houston somebody has a wish.'),
+  at('inside',111,37,28,'Back inside','The stones go up, and the hatch is about to close. The footprints stay.'),
+  at('before',124,20,0,'Before liftoff','The Sun has climbed to twenty-two degrees. The shadows are half as long as on arrival.')
+]
+// The minutes of radio that are left, as starts and ends in mission seconds.
+export const kept=[[102,10,100],[109,6,20],[109,55,10],[110,10,10],[110,50,10],[111,18,10],[111,31,10],[112,17,10],[113,11,10],[114,27,10],[121,41,10],[122,24,10],[122,57,10],[123,14,10]]
+  .map(([h,m,minutes])=>[time(h,m),time(h,m+minutes)])
+// Where the crew can be heard in the hours that voices.js does not list, clearest
+// first.
+export const desks=['HR2.25','HR1.14','HR1.15']

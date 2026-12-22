@@ -1,0 +1,174 @@
+// Tranquility Base, put together from the real modules without a graphics card.
+// The doorway, the gait, the relief, the stones and every part are the ones that
+// a visitor meets. Only the renderer is a stand-in that draws nothing.
+import {existsSync,readdirSync,readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {fileURLToPath,pathToFileURL} from 'node:url'
+import {browser,museum} from './robot-museum.mjs'
+import {EYE} from './robot-flood.mjs'
+import {LIMITS,paces} from './robot-body.mjs'
+
+function silent(T){
+  const o={coordinateSystem:T.WebGLCoordinateSystem,capabilities:{isWebGL2:true,maxTextureSize:8192,maxTextures:16,maxSamples:4,getMaxAnisotropy:()=>8},
+    extensions:{has:()=>true,get:()=>({})},info:{render:{},memory:{},programs:[]},shadowMap:{},properties:{get:()=>({})},autoClear:true,
+    getContext:()=>new Proxy({},{get:()=>()=>0}),getPixelRatio:()=>1,getClearAlpha:()=>1,getScissorTest:()=>false,compileAsync:async()=>{},
+    getRenderTarget:()=>null,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,getClearColor:c=>c,getViewport:v=>v,getScissor:v=>v,
+    getDrawingBufferSize:v=>v.set(1280,720),getSize:v=>v.set(1280,720),domElement:{clientWidth:1280,clientHeight:720,focus(){}}}
+  return new Proxy(o,{get:(o,k)=>k in o?o[k]:k==='then'?undefined:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
+}
+// While the lander has no list of its own, this short one stands in for it. The
+// four pads are 0.94 m wide and stand 4.25 m from the middle, on the headings of
+// the landed Eagle. The struts come down to them, and the descent stage hangs
+// 1.2 m over the soil, too low to walk under. (NASA, LM Handbook LMA790-3-LM.)
+const standins=[257,347,77,167].flatMap(deg=>{
+  const x=Math.sin(deg*Math.PI/180),z=-Math.cos(deg*Math.PI/180)
+  return [{x:x*4.25,z:z*4.25,r:.47,top:.25},{from:[x*4.1,z*4.1],to:[x*3,z*3],r:.1}]
+}).concat({x:0,z:0,r:2.1})
+
+// The installed Moon when the site has one, otherwise the one in walk/, or the
+// one in another copy of that folder.
+export async function moon(site='_site',{issue=()=>{},walk=''}={}){
+  const built=!walk&&existsSync(resolve(site,'museum','moon','index.js')),home=built?resolve(site,'museum'):walk?resolve(walk):fileURLToPath(new URL('../walk',import.meta.url))
+  const from=file=>import(pathToFileURL(resolve(home,file)))
+  browser()
+  globalThis.window??=globalThis
+  globalThis.requestAnimationFrame??=run=>setImmediate(run)
+  if(!Object.getOwnPropertyDescriptor(globalThis,'localStorage')?.value)Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:()=>null,setItem(){},removeItem(){}}})
+  const vendor=resolve(site,'vendor','three.module.js'),T=existsSync(vendor)?await import(pathToFileURL(vendor)):await import('three')
+  const [{openMoon},{createGait},{apply,invert},{body},{parts},{hours},{LIFTOFF},{GIRTH}]=await Promise.all(['moon/index.js','moon/gait.js','moon/gate.js','body.js','moon/parts.js','moon/hours.js','moon/frame.js','moon/solid.js'].map(from))
+  // A part that is finished but not on the list yet is walked round as well.
+  const early=[]
+  for(const file of readdirSync(resolve(home,'moon'))){
+    const name=file.slice(0,-3)
+    if(!file.endsWith('.js')||parts.some(([n])=>n===name)||!/export (?:async )?function create\(/.test(readFileSync(resolve(home,'moon',file),'utf8')))continue
+    try{parts.push([name,(await from('moon/'+file)).create]);early.push(name)}catch(error){issue(`${file} does not load: ${error.message}`)}
+  }
+  const camera=new T.PerspectiveCamera(60,1.6,.035,105),scene=new T.Scene(),wall=new T.Group()
+  const print=new T.Mesh(new T.PlaneGeometry(4.69,4.904),new T.MeshBasicMaterial())
+  wall.add(print);scene.add(wall)
+  let feet=null,calm=9,lively=false,hour=0
+  // What walk.js hands over. Whatever is asked for beyond that gets an answer
+  // that does no harm.
+  const kit={T,renderer:silent(T),camera,scene,quality:'low',device:{},issue,wings:{show(){}},room:{objects:{portrait:{mesh:print,withdraw(){}}}},
+    picture:{target:null,info:{},lean:false,render(){},prime:async()=>{}},
+    walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
+    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',
+    el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){}}
+  const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})
+  const outside=await openMoon(new Proxy(kit,{get:(o,k)=>k in o||typeof k==='symbol'?o[k]:nothing}))
+  const {world,gait,door}=outside,height=world.ground.height,s=gait.state
+  if(!world.part('lander')?.solid?.length)world.parts.push({name:'stand-ins',solid:standins})
+  const beyond=apply(door.outside,[6,0,1]),[px,,pz]=apply(invert(door.local),[0,0,0]),[sx,,sz]=apply(door.outside,[0,0,-1.2]),local=invert(door.outside)
+  // On level ground without a stone, to measure how fast the keys go.
+  const empty=()=>({T,body,window:2,patience:2,step(){},room:()=>'open ground',arrive(body,{x,z}){
+    body.cross({camera:new T.PerspectiveCamera(),ground:createGait({height:()=>0}),x,y:0,z})
+  }})
+  const pace=paces({empty,closer:'KeyF'})
+  const list=key=>world.parts.flatMap(p=>(p[key]??[]).map(o=>({...o,part:p.name}))),solids=()=>list('solid')
+  const where=o=>[o.x??(o.from[0]+o.to[0])/2,o.z??(o.from[1]+o.to[1])/2]
+  // How far boots at (x,z) are from an obstacle. Less than nothing is inside.
+  const gap=(o,x,z)=>{
+    const a=o.from??[o.x,o.z],b=o.to??a,ux=b[0]-a[0],uz=b[1]-a[1],l=ux*ux+uz*uz,k=l?Math.max(0,Math.min(1,((x-a[0])*ux+(z-a[1])*uz)/l)):0
+    return Math.hypot(x-a[0]-ux*k,z-a[1]-uz*k)-o.r-GIRTH
+  }
+  const spots=()=>list('spots').filter(o=>Number.isFinite(o.x+o.z)&&world.clock>=(o.from??0)&&world.clock<(o.until??Infinity))
+  // The mission clock brings things and takes them away. Whoever stays past the
+  // last of the hours also sees the ground without the upper half of the lander.
+  const now=world.clock,clocks=[...hours.map(h=>h.t),LIFTOFF+60],goals=[]
+  for(const t of clocks){world.time(t);goals.push(...[...solids(),...spots()].map(o=>[...where(o),o.r??0]))}
+  world.time(hour=now)
+  // The flood covers the ground round the lander, and a lane to whatever stands
+  // or can be looked at farther out at any hour, with room to walk round it.
+  const far=9,lanes=[...new Map(goals.filter(o=>Math.hypot(o[0],o[1])+o[2]+2.6>far&&Math.hypot(o[0],o[1])<60).map(o=>[o.map(v=>v.toFixed(1)).join(),o])).values()]
+  const within=(x,z)=>x*x+z*z<far*far||lanes.some(([u,v,r])=>{
+    if(Math.hypot(x-u,z-v)<r+2.6)return true
+    const k=Math.max(0,Math.min(1,(x*u+z*v)/(u*u+v*v)))
+    return Math.hypot(x-u*k,z-v*k)<1
+  })
+  const groups=[world.standing,world.moving,world.bare]
+  // From outside the frame of the way back is there to be seen.
+  for(const g of groups)g.traverse(o=>{if(o.name==='The way back')o.visible=true})
+  return {name:'moon',T,body,camera,outside,world,gait,door,pace,built,early,solids,where,empty,far,turn:door.yaw,window:2,patience:2,apart:.3,most:pace.hurry/120,alone:true,closer:'KeyF',leaps:true,
+    print:[px,pz],entrances:[[sx,sz]],level:height,within,room:()=>'Tranquility Base',
+    // Thin rods that mark where a camera stood. Nothing on the Moon, and nobody
+    // is held up by them.
+    signs:/^Pins where a camera stood/,cut:/^The way back/,
+    parts:world.parts.map(p=>p.name),spots,clocks,time:t=>world.time(hour=t),get clock(){return world.clock},
+    targets:()=>solids().map(o=>{const [x,z]=where(o);return {x,z}}),
+    scene:{updateMatrixWorld(force){for(const g of groups)g.updateMatrixWorld(force)},traverseVisible(run){for(const g of groups)g.traverseVisible(run)}},
+    rings:()=>world.ground.craters.filter(c=>c.d>2.5&&Math.hypot(c.x,c.z)<60).map(c=>({x:c.x,z:c.z,r:c.d/2})),
+    names:()=>[{name:'Eagle',x:0,z:.3},{name:'the way back',x:sx-2.2,z:sz+.6}],
+    lines:[{from:apply(door.outside,[-2.35,0,.04]).filter((v,i)=>i!==1),to:apply(door.outside,[2.35,0,.04]).filter((v,i)=>i!==1),r:.03}],
+    // One small move of the real gait from a stand, in a single tick, so that
+    // whatever stops the boots stops the flood too.
+    step(next,last){
+      const dx=next.x-last.x,dz=next.z-last.z
+      if(!(Math.hypot(dx,dz)>1e-12))return
+      gait.place(last.x,last.z,{vx:dx*121,vz:dz*121})
+      gait.update(1/121,{yaw:Math.atan2(-dx,-dz),across:0,forward:1,hurry:true})
+      next.x=s.x;next.z=s.z
+    },
+    // Where the real gait gets to from a stand, in a second and a half.
+    stride(x,z,yaw){
+      gait.place(x,z)
+      for(let i=0;i<90;i++)gait.update(1/60,{yaw,across:0,forward:1})
+      return [s.x,s.z]
+    },
+    gap,
+    // Is somebody at (x,z) inside an obstacle, by more than a hair?
+    inside(){const list=solids();return (x,z)=>list.some(o=>gap(o,x,z)<-.015)},
+    // Whoever has leapt onto something low is allowed to be there.
+    niche:(x,z)=>solids().some(o=>o.top!==undefined&&gap(o,x,z)<0),
+    // There is one gait. Whoever asks it a question puts the visitor back.
+    keep(){const {x,y,z,vx,vz}=s;return ()=>gait.place(x,z,{y,vx,vz})},
+    // Whose feet are they? The doorway carries this body from side to side.
+    wear(body){feet=body},
+    // Out through the photograph like everybody else, and then set down at (x,z).
+    arrive(body,{x,z}){
+      if(outside.active)outside.home()
+      feet=body;calm=9
+      camera.position.set(px,EYE,pz-.01)
+      outside.step(0)
+      // Round the frame, not through it, or they would be back at once.
+      for(const [u,v] of [[beyond[0],beyond[2]],[x,z]]){gait.place(u,v);outside.step(0)}
+      outside.eye.position.set(x,s.y+s.eye,z)
+      // Whoever steps out finds the hour that they left. The robot has its own.
+      if(world.clock!==hour)world.time(hour)
+    },
+    after(dt){outside.step(dt);if(lively)outside.live(dt);calm=s.leap?0:calm+dt},
+    set lively(on){lively=on},
+    busy:()=>calm<.7,
+    home:()=>!outside.active,
+    boots(p){
+      const under=height(s.x,s.z),off=s.y-under,eye=p.y-s.y
+      // Boots that stay on the ground follow it with a delay of 0.05 s. At a run
+      // up the steepest slope that makes 6 cm, and nobody sees it.
+      if(off<-LIMITS.boots*2.4)return ['sunk',`boots ${(-off*100).toFixed(0)} cm under the ground${s.air?' in flight':''}`]
+      if(off>LIMITS.boots*2.4&&!s.air)return ['floating',`boots ${(off*100).toFixed(0)} cm over the ground without a jump`]
+      return eye>.9&&eye<1.75?null:['eye',`the eye is ${eye.toFixed(2)} m above the boots`]
+    },
+    // The way back is a hole in a frame, although a mesh is drawn there.
+    doorway(x,y,z){const p=apply(local,[x,y,z]);return Math.abs(p[2])<.35&&Math.abs(p[0])<2.36}
+  }
+}
+
+// The museum with the Moon behind its photograph, wired up as walk.js does it.
+// The rooms keep their own floor, and the photograph has its say before them.
+export async function both(site='_site',options){
+  const beyond=await moon(site,options),inner=await museum(site),{outside,camera,door,print}=beyond,rule=inner.step
+  return {...inner,name:'both',beyond,outside,camera,door,print,body:beyond.body,alone:true,empty:()=>({...inner,body:beyond.body,step(){}}),
+    step(next,last){if(!outside.constrain(next,last))rule(next,last)},
+    // The hole that opens in the wall behind the photograph. A flood that began
+    // with the photograph closed does not know it.
+    niche:(x,z)=>outside.open>0&&Math.abs(x-print[0])<2&&z<-5.6&&z>print[1]-.06,
+    // Everybody starts with the photograph closed.
+    arrive(body,{x,z}){
+      if(outside.active)outside.home()
+      camera.position.set(0,EYE,3.6)
+      for(let i=0;i<40&&outside.open>0;i++)outside.step(.1)
+      camera.position.set(x,EYE,z)
+      beyond.wear(body)
+    },
+    after:beyond.after,
+    home:()=>outside.active}
+}

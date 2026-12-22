@@ -3,6 +3,8 @@ import {print} from '../media.js'
 import * as T from 'three'
 import {amber,mint,paper,exposure} from '../room-print.js'
 import {galleryNames} from '../guide-doors.js'
+import {LAMP} from '../develop.js'
+import {hall} from './hall.js'
 export const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 export const smooth=u=>{u=clamp(u);return u*u*(3-2*u)}
 export {amber,mint,paper}
@@ -55,14 +57,13 @@ export function fade(g,w,h,x,y,z,tint,amount=.4){
   return plane(g,w,h,x,y,z,new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,color:tint,
     opacity:amount,depthWrite:false,blending:T.AdditiveBlending}))
 }
-export async function architecture(scene,hashes){
-  const [wood,metal,rock]=await Promise.all(['dark_wooden_planks','metal_plate_02','sandstone_blocks_04'].map(s=>texture('/'+s+'/diff_1k.jpg',hashes,2)))
-  wood.repeat.set(9,3)
-  const oak=new T.MeshStandardMaterial({map:wood,roughness:.64,color:0xcbb497})
-  const brass=new T.MeshStandardMaterial({map:metal,roughness:.5,color:0xd7a678,metalness:.28})
-  const black=new T.MeshStandardMaterial({color:0x334046,map:metal})
-  const stone=new T.MeshStandardMaterial({map:rock,color:0x667176})
+// 'scans' are the pictures of wood, metal and stone that Shadow has loaded.
+export async function architecture(scene,hashes,scans=null){
+  const [wood,metal,stony]=scans?[scans.wood.diff,scans.metal.diff,scans.stone.diff]:
+    await Promise.all(['dark_wooden_planks','metal_plate_02','sandstone_blocks_04'].map(s=>texture('/'+s+'/diff_1k.jpg',hashes,2)))
+  const {oak,brass,black,stone}=hall({wood,metal,stone:stony},scans)
   const strip=ink(0xffda97),lamp=ink(0xfff1ca)
+  strip.color.multiplyScalar(1.4);lamp.color.multiplyScalar(LAMP)
   plane(scene,41,14,0,0,5,oak).rotation.x=-Math.PI/2
   box(scene,41,.1,14,0,6.53,5,black)
   const fins=[]
@@ -88,14 +89,11 @@ export async function architecture(scene,hashes){
       for(let i=0;i<9;i++)housing.push([.037,6.45,.36+i*.01,s*(5.96+i*.061),3.22,.1])
       housing.push([.046,4.99,.17,s*5.79,2.98,.18])
       box(g,.019,4.95,.019,s*5.744,2.98,.26,strip)
-      fade(g,1,6,s*5.744,3,.3,0xffad55,.29)
     }
     for(const y of [.46,5.5])housing.push([11.72,.07,.3,0,y,.22])
     housing.push([11.18,.60,.04,0,4.945,.222],[9.54,.58,.116,0,5.54,.397])
     box(g,11.72,.44,.4,0,.22,.12,black)
     box(g,11.2,.027,.028,0,.15,.35,strip)
-    const pool=fade(g,16,7,0,.01,1.1,0xffbb75,.45);pool.rotation.x=-Math.PI/2
-    const glow=fade(g,13,5,0,.012,3.5,0x5cadba,.19);glow.rotation.x=-Math.PI/2
     screen(g,11.15,.58,0,4.945,.246,2400,132,c=>{
       c.fillStyle='#101b1b';c.fillRect(0,0,2400,132)
       c.save();c.translate(-480,0);c.scale(.40,.42)
@@ -110,10 +108,8 @@ export async function architecture(scene,hashes){
       for(const s of [-1,1])housing.push([.028,.50,.028,x+s*.86,6.243,.65])
       box(g,2.2,.15,.42,x,5.93,.65,brass)
       box(g,2.11,.042,.22,x,5.846,.7,lamp)
-      fade(g,3.1,.98,x,5.79,.88,0xffc270,.62)
     }
     bank(g,brass,housing)
-    const light=new T.PointLight(0xffcc91,24,11);light.position.set(0,4.35,2.9);g.add(light)
     const marks=[]
     for(let i=-25;i<=25;i++)marks.push([.012,.005,i%5===0?.2:.081,i*.219,.012,6.95])
     bank(g,strip,marks)

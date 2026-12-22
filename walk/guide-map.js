@@ -274,6 +274,8 @@ export function facingSign(key,{x,y=1.64,z,yaw,pitch=0}){
   return Math.abs(across)<=sign.width/2&&Math.abs(up)<=sign.height/2
 }
 
+// This is asked for every frame, so what it needs on the way is kept.
+const scores={left:0,right:0,ahead:0,behind:0},eye={x:0,y:0,z:0,yaw:0,pitch:0}
 // Compass sectors relative to the visitor, not a claim of pixel visibility.
 // In Three's Y-up frame positive yaw turns towards -X. Pitch only changes
 // what we're looking at, so looking down leaves both side bearings stable.
@@ -282,11 +284,12 @@ export function survey({x,y=1.64,z,yaw,pitch=0,room}={}){
   const candidates=areas.get(hall.includes(room)?alarm:room)
   if(!candidates||![x,y,z,yaw,pitch].every(Number.isFinite))return result
   const s=Math.sin(yaw),c=Math.cos(yaw)
-  const scores={}
+  scores.left=scores.right=scores.ahead=scores.behind=Infinity
+  eye.x=x;eye.y=y;eye.z=z;eye.yaw=yaw;eye.pitch=pitch
   for(const key of candidates){
     const p=landmarks[key],dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
     if(d<.08||!clear(x,z,p))continue
-    if(facingSign(key,{x,y,z,yaw,pitch})){
+    if(facingSign(key,eye)){
       scores.ahead=-Infinity
       result.ahead=key
       continue
@@ -303,7 +306,7 @@ export function survey({x,y=1.64,z,yaw,pitch=0,room}={}){
     if(side!=='ahead'&&key.startsWith('return'))score+=.26
     if(side!=='ahead'&&hall.includes(room)&&d>18)score+=.3
     if(key==='alarmMonitor'&&d>7)score+=.2
-    if(score<(scores[side]??Infinity)){
+    if(score<scores[side]){
       scores[side]=score
       result[side]=key
     }

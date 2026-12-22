@@ -1,0 +1,231 @@
+// The ground close to the visitor, put together afresh as they walk: soil, then
+// stones, then every boot that has stood here. Two square windows of height
+// follow the eye. The fine one holds everything. The wide one leaves out the
+// small relief of the soil, which regolith.js adds more sharply than it could. The graphics card then finds what
+// lies in shadow: a point is dark when the height of the shadow over it, carried
+// west from each obstacle and sinking with the Sun's angle, is above the ground.
+// Doubling the distance at every pass makes that exact in eight.
+import {SPAN,CELLS} from './ground.js'
+
+export const layCode=`
+vec2 moonHash(float n){return fract(sin(vec2(n,n+17.31))*vec2(43758.5453,22578.1459));}
+float moonWash(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
+  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+`
+// Smooth height from the coarse grid, without its corners.
+const baseCode=`
+uniform sampler2D moonNear;
+float moonBase(vec2 p){
+  vec2 g=(p/${SPAN.toFixed(1)}+.5)*${CELLS.toFixed(1)}-.5,i=floor(g),f=g-i,o=1.-f;
+  vec2 w0=o*o*o/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,g0=w0+w1,g1=1.-g0;
+  vec2 a=(i-.5+w1/g0)/${CELLS.toFixed(1)},b=(i+1.5+w3/g1)/${CELLS.toFixed(1)};
+  return mix(mix(textureLod(moonNear,b,0.).r,textureLod(moonNear,vec2(a.x,b.y),0.).r,g0.x),mix(textureLod(moonNear,vec2(b.x,a.y),0.).r,textureLod(moonNear,a,0.).r,g0.x),g0.y);
+}
+`
+export function createField({T,renderer,ground,regolith,stones,prints,sun,quality='high'}){
+  const plan={high:[[7.68,1536],[30.72,1024]],medium:[[8.192,1024],[30.72,768]],low:[[7.68,640],[30.72,512]]}[quality]
+  const u=regolith.uniforms,tileA=u.shapeA,tileB=u.shapeB
+  const target=(size,format,type,mips,linear=true)=>new T.WebGLRenderTarget(size,size,{format,type,depthBuffer:false,generateMipmaps:mips,
+    magFilter:linear?T.LinearFilter:T.NearestFilter,minFilter:mips?T.LinearMipmapLinearFilter:linear?T.LinearFilter:T.NearestFilter,anisotropy:mips?quality==='low'?2:8:1})
+  const windows=plan.map(([span,size],i)=>({
+    span,size,fine:i===0,x:undefined,z:0,datum:0,at:new T.Vector4(),
+    height:target(size,T.RGBAFormat,T.HalfFloatType,false),
+    light:target(size,T.RGBAFormat,T.HalfFloatType,true),more:target(size,T.RGBAFormat,T.UnsignedByteType,true)
+  }))
+  const reach=[0,1].map(()=>target(Math.max(...plan.map(p=>p[1])),T.RGFormat,T.HalfFloatType,false))
+  const stage=new T.Scene(),view=new T.Camera(),plane=new T.PlaneGeometry(2,2)
+  const frame={middle:{value:new T.Vector2()},span:{value:1},datum:{value:0},texel:{value:1},whole:{value:1}}
+  const flatVertex='varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}'
+  const pass=(uniforms,fragmentShader,more={})=>new T.ShaderMaterial({uniforms:{...frame,...uniforms},vertexShader:flatVertex,fragmentShader,depthTest:false,depthWrite:false,...more})
+  const tileCode=`
+    uniform vec2 spans;uniform sampler2D shapeA,shapeB;
+    vec4 lay(sampler2D map,vec2 uv,float pick,float lod){
+      float k=pick*8.,i=floor(k),f=smoothstep(.25,.75,fract(k));
+      return mix(textureLod(map,uv+moonHash(i),lod),textureLod(map,uv+moonHash(i+1.),lod),f);
+    }
+    // The small relief at p, and nothing finer than 'wide' metres.
+    vec4 small(vec2 p,float wide){
+      vec4 a=lay(shapeA,p/spans.x,moonWash(p/21.+3.7),max(0.,log2(wide*1024./spans.x)));
+      vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(wide*1024./spans.y)));
+      return vec4(a.x+b.x,0.,0.,a.w+b.w*.6);
+    }`
+  const soil=pass({moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans},`
+    uniform vec2 middle;uniform float span,datum,texel,whole;varying vec2 at;
+    ${layCode}${baseCode}${tileCode}
+    void main(){
+      vec2 p=middle+(at-.5)*span;
+      if(whole<.5){gl_FragColor=vec4(moonBase(p)-datum,0.,0.,-90.);return;}
+      vec4 a=lay(shapeA,p/spans.x,moonWash(p/21.+3.7),max(0.,log2(texel*1024./spans.x)));
+      vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(texel*1024./spans.y)));
+      gl_FragColor=vec4(moonBase(p)-datum+a.x+b.x,0.,a.w+b.w*.6,-90.);
+    }`)
+  // Stones and soles share one list of instances: place, turn, and four numbers.
+  // Stones only throw shadows here. Their height has a channel of its own.
+  const most=6000,quad=new T.InstancedBufferGeometry()
+  quad.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0],3));quad.setIndex([0,1,2,0,2,3])
+  const place=new T.InstancedBufferAttribute(new Float32Array(most*4),4),look=new T.InstancedBufferAttribute(new Float32Array(most*4),4)
+  place.setUsage(T.DynamicDrawUsage);look.setUsage(T.DynamicDrawUsage)
+  quad.setAttribute('place',place);quad.setAttribute('look',look)
+  const turnVertex=big=>`attribute vec4 place,look;uniform vec2 middle;uniform float span;varying vec2 at,ground;varying vec4 how;varying float up;
+    void main(){
+      float big=${big};at=position.xy*big;how=look;up=place.z;
+      float c=cos(place.w),s=sin(place.w);
+      vec2 p=place.xy+vec2(at.x*c+at.y*s,-at.x*s+at.y*c);ground=p;
+      gl_Position=vec4((p-middle)/span*2.,0.,1.);
+    }`
+  const lumps=new T.ShaderMaterial({
+    uniforms:{...frame},depthTest:false,depthWrite:false,side:T.DoubleSide,
+    blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+    vertexShader:turnVertex('look.x*.62'),
+    fragmentShader:`varying vec2 at,ground;varying vec4 how;varying float up;
+      void main(){
+        // how: width, its share across, height, brightness.
+        vec2 q=abs(at/(how.x*.5*vec2(1.,how.y)));
+        float r=pow(q.x,2.6)+pow(q.y,2.6);
+        if(r>=1.)discard;
+        gl_FragColor=vec4(-90.,0.,0.,up+how.z*pow(1.-r,.42));
+      }`
+  })
+  const soles=new T.ShaderMaterial({
+    uniforms:{...frame,moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans},depthTest:false,depthWrite:false,transparent:true,side:T.DoubleSide,
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+    vertexShader:'uniform float whole;varying float level;'+layCode+tileCode+turnVertex('.30').replace('ground=p;','ground=p;level=small(place.xy,.25).x*whole;'),
+    fragmentShader:`uniform float datum,texel;varying vec2 at,ground;varying vec4 how;varying float up,level;
+      ${baseCode}${prints.code}
+      void main(){
+        vec3 h=how.w>0.?pit(at,how.x,how.w,how.z,texel):sole(vec2(at.x,-at.y),how.x,how.y,how.z,texel);
+        gl_FragColor=vec4(moonBase(ground)-datum+level+h.x,h.y,0.,h.z);
+      }`
+  })
+  const start=pass({image:{value:null},part:{value:1}},`uniform sampler2D image;varying vec2 at;void main(){vec4 h=texture2D(image,at);gl_FragColor=vec4(max(h.r,h.a),0.,0.,1.);}`)
+  // One texel of the shared pair of maps covers one texel of the window.
+  const carry=pass({image:{value:null},shift:{value:new T.Vector2()},fall:{value:0},far:{value:0},part:{value:1}},`
+    uniform sampler2D image;uniform vec2 shift;uniform float fall,far,part;varying vec2 at;
+    void main(){
+      vec2 here=texture2D(image,at*part).rg,q=at+shift;
+      if(q.x<1.&&q.y>0.&&q.y<1.){
+        vec2 there=texture2D(image,q*part).rg;there.x-=fall;there.y+=far;
+        if(there.x>here.x)here=there;
+      }
+      gl_FragColor=vec4(here,0.,1.);
+    }`)
+  const code=`uniform sampler2D height,shadow;uniform float texel,size,part,tangent;varying vec2 at;
+    float up(vec2 o){return texture2D(height,at+o/size).r;}
+    // How much of the Sun's disc is hidden, and how steeply the obstacle stands.
+    vec2 dark(){
+      float hidden=0.,rise=0.;
+      for(int i=-1;i<2;i++){
+        vec2 q=at+vec2(0.,float(i)*.75/size),s=texture2D(shadow,q*part).rg;float over=s.x-texture2D(height,q).r;
+        hidden+=(i==0?.5:.25)*smoothstep(0.,s.y*.0097+.0009,over-.0003);
+        rise=max(rise,s.y>0.?tangent+over/s.y:0.);
+      }
+      return vec2(hidden,rise);
+    }`
+  const finish=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0}},`${code}
+    void main(){
+      vec4 h=texture2D(height,at);
+      vec2 slope=vec2(up(vec2(1.,0.))-up(vec2(-1.,0.)),up(vec2(0.,1.))-up(vec2(0.,-1.)))/(2.*texel);
+      gl_FragColor=vec4(slope,1.-dark().x,h.b);
+    }`)
+  const rest=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0}},`${code}
+    void main(){
+      vec4 h=texture2D(height,at);
+      gl_FragColor=vec4(min(dark().y*.5,1.),h.g,0.,1.);
+    }`)
+  const sheet=new T.Mesh(plane,soil),many=new T.Mesh(quad,lumps)
+  sheet.frustumCulled=many.frustumCulled=false
+  function run(mesh,to,rect){
+    stage.children.length=0;stage.children.push(mesh)
+    to.scissorTest=!!rect
+    if(rect)to.scissor.set(...rect)
+    renderer.setRenderTarget(to);renderer.render(stage,view)
+  }
+  const full=(material,to,rect)=>{sheet.material=material;run(sheet,to,rect)}
+  function instances(material,to,list,write,rect){
+    many.material=material
+    for(let from=0;from<list.length;from+=most){
+      const n=Math.min(most,list.length-from)
+      for(let i=0;i<n;i++)write(list[from+i],i*4)
+      place.needsUpdate=look.needsUpdate=true;quad.instanceCount=n
+      run(many,to,rect)
+    }
+  }
+  const low=new T.Vector2()
+  function compose(w,rect){
+    const target=renderer.getRenderTarget(),auto=renderer.autoClear,texel=w.span/w.size,part=w.size/reach[0].width
+    renderer.autoClear=false
+    frame.middle.value.set(w.x,w.z);frame.span.value=w.span;frame.datum.value=w.datum;frame.texel.value=texel;frame.whole.value=w.fine?1:0
+    full(soil,w.height,rect)
+    const half=w.span/2+.4
+    const list=stones.within(w.x,w.z,()=>half*1.42,texel*1.2).filter(s=>Math.abs(s.x-w.x)<half&&Math.abs(s.z-w.z)<half)
+    instances(lumps,w.height,list,(s,o)=>{
+      place.array[o]=s.x;place.array[o+1]=s.z;place.array[o+2]=ground.height(s.x,s.z)-w.datum-s.d*s.tall*s.sunk;place.array[o+3]=s.yaw
+      look.array[o]=s.d;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=s.tone
+    },rect)
+    instances(soles,w.height,prints.within(w.x,w.z,half),(p,o)=>{
+      place.array[o]=p.x;place.array[o+1]=p.z;place.array[o+2]=0;place.array[o+3]=p.yaw
+      look.array[o]=p.deep??.5;look.array[o+1]=p.side??1;look.array[o+2]=Math.abs(Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1;look.array[o+3]=p.wide??0
+    },rect)
+    // The lower edge of the Sun decides where a shadow begins.
+    const tangent=Math.tan(Math.asin(sun.direction.y)-.0046)
+    low.set(sun.direction.x,sun.direction.z).normalize()
+    // Every obstacle that can reach the patch lies within the last pass to its east.
+    const passes=w.fine?8:7,area=rect&&[rect[0],Math.max(0,rect[1]-4),Math.min(w.size-rect[0],rect[2]+2**passes),Math.min(w.size-Math.max(0,rect[1]-4),rect[3]+8)]
+    const span=to=>{to.viewport.set(0,0,w.size,w.size)}
+    reach.forEach(span)
+    start.uniforms.image.value=w.height.texture
+    full(start,reach[0],area)
+    let a=0
+    for(let i=0;i<passes;i++){
+      const k=2**i
+      carry.uniforms.image.value=reach[a].texture;carry.uniforms.part.value=part
+      carry.uniforms.shift.value.set(low.x*k/w.size,low.y*k/w.size);carry.uniforms.fall.value=k*texel*tangent;carry.uniforms.far.value=k*texel
+      full(carry,reach[1-a],area);a=1-a
+    }
+    for(const [material,to] of [[finish,w.light],[rest,w.more]]){
+      const v=material.uniforms
+      v.height.value=w.height.texture;v.shadow.value=reach[a].texture;v.size.value=w.size;v.part.value=part;v.tangent.value=tangent
+      full(material,to,rect)
+    }
+    renderer.setRenderTarget(target);renderer.autoClear=auto
+  }
+  const lit=new T.Vector3(),changed=[]
+  let turn=0
+  const [near,mid]=windows
+  Object.assign(u,{nearLight:{value:near.light.texture},nearMore:{value:near.more.texture},nearHeight:{value:near.height.texture},nearAt:{value:near.at},nearDatum:{value:0},
+    midLight:{value:mid.light.texture},midMore:{value:mid.more.texture},midHeight:{value:mid.height.texture},midAt:{value:mid.at},midDatum:{value:0}})
+  regolith.attach()
+  return {
+    windows,
+    // Everything that was drawn is out of date: a new Sun, another hour, a clean slate.
+    // With a place, only what lies round it: a stone was taken from there, or lies there now.
+    touch(x,z){if(x===undefined)for(const w of windows)w.x=undefined;else changed.push({x,z})},
+    update(x,z){
+      const moved=lit.distanceToSquared(sun.direction)>2.5e-7
+      if(moved){lit.copy(sun.direction);for(const w of windows)w.old=true}
+      const fresh=prints.take()
+      if(!fresh)for(const w of windows)w.old=true
+      const redo=[...fresh??[],...changed.splice(0)]
+      windows.forEach((w,i)=>{
+        const lost=w.x===undefined||Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>w.span*(w.fine?.13:.14)
+        if(lost){
+          // Snap to whole texels, so that the ground does not crawl.
+          const step=w.span/w.size*32
+          w.x=Math.round(x/step)*step;w.z=Math.round(z/step)*step;w.datum=ground.height(w.x,w.z)
+          w.at.set(w.x,w.z,w.span,1);u[i?'midDatum':'nearDatum'].value=w.datum
+        }
+        // While the Sun is being moved the wide window takes turns.
+        if(lost||w.old&&(w.fine||++turn%2===0)){compose(w);w.old=false}
+        else for(const p of redo){
+          const t=w.span/w.size,px=(p.x-w.x+w.span/2)/t,pz=(p.z-w.z+w.span/2)/t,r=.32/t,west=1.1/t
+          const a=Math.floor(Math.max(0,px-west)),b=Math.floor(Math.max(0,pz-r-4)),c=Math.ceil(Math.min(w.size,px+r)),d=Math.ceil(Math.min(w.size,pz+r+4))
+          if(c>a&&d>b)compose(w,[a,b,c-a,d-b])
+        }
+      })
+    },
+    dispose(){for(const w of windows){w.height.dispose();w.light.dispose();w.more.dispose()}for(const t of reach)t.dispose();plane.dispose();quad.dispose();for(const m of [soil,lumps,soles,start,carry,finish,rest])m.dispose()}
+  }
+}

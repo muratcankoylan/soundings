@@ -6,6 +6,7 @@ import {reader} from './reading.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {photograph} from './finish.js'
+import {still} from './merge.js'
 const tau=2*Math.PI
 
 function inscription(parent,content,width,height,at,ink='#f1dcad',substrate='#1b1916'){
@@ -70,8 +71,9 @@ export function furnish(scene,media,actions){
   cube(cabinet,rubber,0,-.222,-.035,.914,.064,.255,.011)
   // The transport sits on two insulated feet, with a field-printed
   // alignment note on the table lip clear of the tilted transport.
+  const footing=[]
   for(const sign of [-1,1]){
-    cube(panel,rubber,2.36+sign*.371,.945,1.469,.108,.046,.234,.007)
+    footing.push(cube(panel,rubber,2.36+sign*.371,.945,1.469,.108,.046,.234,.007))
     cube(cabinet,brass,sign*.488,-.013,.093,.016,.374,.022)
   }
   const stock=reelStock(T,media.surfaces.metal,grounds)
@@ -167,7 +169,7 @@ export function furnish(scene,media,actions){
   active('tape',reverse)
   leaf.name='Listening note'
   let flip=0
-  cube(panel,brass,2.36,.897,1.93,1.13,.008,.012)
+  footing.push(cube(panel,brass,2.36,.897,1.93,1.13,.008,.012))
   // Slide two contact sheets onto the lit centre. Keep the entire original
   // frames visible and fixed to the plate as they travel.
   const prints=[]
@@ -214,6 +216,8 @@ export function furnish(scene,media,actions){
   }
   inscription(panel,['AIR-TO-GROUND TRANSCRIPT   /   SCANS 317 + 318   /   PRINT 315 + 316'],1.97,.073,[-4.37,.873,-3.155])
   const large=active('portrait',flat(panel,media.portrait,4.38,2.858,-6.36,4.69,4.904))
+  // The magnifier leaves when this photograph opens: 0 in use, 1 gone.
+  let away=0
   inscription(panel,['AS11–40–5903   /   LATER ON THE SURFACE'],3.82,.118,[4.38,.336,-6.303])
   const credit=inscription(panel,media.filmCredit,2.72,.205,[-3.003,.72,-6.29])
   const slate=inscription(panel,[],5.34,.174,[-4.35,3.59,-6.275])
@@ -256,7 +260,7 @@ export function furnish(scene,media,actions){
   band(glass,metal,0,0,.035,.511,.008)
   const cables=[]
 
-  const strike=interval(panel,actions.recordings,{cube,brass,metal,enamel,black})
+  const strike=interval(panel,actions.recordings,{cube,brass,metal,enamel,black}),rail=panel.children.at(-1)
   const hub=glass.position.x
   for(const sign of [-1,1]){
     const wire=cube(panel,metal,0,0,0,.012,1,.012,.001)
@@ -308,7 +312,9 @@ export function furnish(scene,media,actions){
     const ease=live.reduced?1:1-Math.exp(-dt*8)
     const reading=stand.step(camera.position,target,dt,live.reduced)
     movement.compare+=(target.compare-movement.compare)*ease
-    movement.portrait=reading.lens
+    movement.portrait=reading.lens*(1-away)
+    glass.visible=away<.98
+    for(const c of cables)c.wire.visible=glass.visible
     marker.visible=reading.tab!==0||target.paper0+target.paper1>0
     marker.position.x=-4.37+.501*reading.tab
     const end=live.revealed?1:0
@@ -365,7 +371,14 @@ export function furnish(scene,media,actions){
     if(id==='tape')actions.play(0,'tape')
     return true
   }
-  return {pick,focus,use,withdraw,update,choices,target,identify,look}
+  // The transport never leaves the table, so its footing is part of it.
+  for(const part of footing)cabinet.attach(part)
+  still(cabinet,[...spools,cabinet.getObjectByName('Source peak')])
+  still(note,[leaf]);still(glass)
+  for(const page of papers)still(page)
+  // The two cursors on the interval slide, and are the only parts with parts.
+  still(rail,rail.children.filter(o=>o.children.length))
+  return {pick,focus,use,withdraw,update,choices,target,identify,look,portrait:{mesh:large,withdraw(k){away=k}}}
 }
 
 // The archive remains untouched. The scale is time inside one decoded excerpt.

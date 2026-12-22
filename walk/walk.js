@@ -1,10 +1,10 @@
 import {readRecord,readAhead,onArrival} from './records.js'
-import {opening as arrivals} from './opening.js'
-import {print,later,shadow,openMedia,beginMedia,opened,updateMedia,furnished,mediaStats} from './media.js'
+import {opening as arrivals,comeback} from './opening.js'
+import {print,later,shadow,openMedia,beginMedia,firstView,modern,opened,updateMedia,furnished,mediaStats} from './media.js'
 import {createFriend} from './friend.js'
 import {presence} from './friend-presence.js'
 import {scenes} from './friend-scenes.js'
-import {openGraphics} from './graphics.js'
+import {openGraphics,device} from './graphics.js'
 import {museum,boundary} from './museum.js'
 import {proximity,shadowAt} from './proximity.js'
 import {loadFilm} from './repeat.js'
@@ -18,12 +18,15 @@ import {contacts} from './contact.js'
 import * as T from 'three'
 import {atlas} from './finish.js'
 import {darkroom} from './room.js'
-import {join} from './crossing.js'
+import {join,halls} from './crossing.js'
 import {address} from './address.js'
 import {relay} from './relay.js'
 import {asking} from './asking.js'
 import {body} from './body.js'
 import {pace} from './pace.js'
+import {developer} from './develop.js'
+import {wayOut} from './outside.js'
+import {stepIn} from './stepin.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
 
@@ -46,34 +49,46 @@ async function emulsion(bytes,sha){
   texture.minFilter=T.LinearMipmapLinearFilter
   return texture
 }
+// The empty mounts are there at once, and every room is built round them. On the
+// line the film and the baked light go first, because Shadow is made of them.
 async function load(description){
   const local=file=>read('./'+file,description.files[file])
   const original=file=>read('/media/'+file,description.media[file])
-  const photo=async(file,options)=>(await print(description.media[file],()=>original(file),options)).hang()
+  const film=description.film.src
+  const core=[original(film),local('light-DIRECT.bin'),local('light-INDIRECT.bin')]
+  // The pictures follow when two of the three are in. The last one alone would
+  // leave the line half empty.
+  const free=new Promise(go=>{
+    let left=2
+    for(const one of core)one.then(()=>{if(!--left)go()},go)
+  })
+  const after=ask=>async()=>{await free;return ask()}
+  const photo=async(file,width,height=1280,options)=>
+    (await print(description.media[file],after(()=>original(file)),{width,height,...options})).hang()
   const surfaces={}
   const scans=Object.entries({wood:'dark_wooden_planks',metal:'metal_plate_02',stone:'sandstone_blocks_04'})
   async function surface([name,asset]){
     const skin=surfaces[name]={}
     await Promise.all(['diff','arm','nor_gl'].map(async map=>{
-      const file=asset+'/'+map+'_1k.jpg'
-      skin[map]=(await print(description.files[file],()=>local(file),{first:true})).hang({tiles:1,linear:map!=='diff'})
+      const file=asset+'/'+map+'_1k',jpeg=file+'.jpg',avif=file+'.avif'
+      skin[map]=(await print(description.files[jpeg],after(()=>local(jpeg)),{first:true,width:1024,height:1024,
+        avif:description.files[avif]&&after(()=>local(avif))})).hang({tiles:1,linear:map!=='diff'})
     }))
   }
   // These hang on the wall behind the visitor's first step, and the two cuts
   // play from the desk. Both follow as soon as the room is open.
   const register=await Promise.all([['page-314',1025],['page-316',1026],['as11-40-5867',1224],['as11-40-5878',1224],['as11-40-5943',1224]]
-    .map(([key,width])=>photo('record-'+key+'.jpg',{width,height:1280})))
+    .map(([key,width])=>photo('record-'+key+'.jpg',width)))
   const tapes=later(shadow,()=>Promise.all(description.recordings.map(t=>read('/loops/media/'+t.id,t.sha))))
   tapes.catch(()=>{})
   const first={first:true}
   // The Earth at the far end of The Descent is in the first view, through the door.
-  const [video,portrait,companion,a,b,earth,direct,bounce]=await Promise.all([
-    emulsion(original(description.film.src),description.media[description.film.src]),
-    photo('record-as11-40-5903.jpg',first),photo('record-as11-40-5906.jpg',first),
-    photo('record-page-317.jpg',first),photo('record-page-318.jpg',first),photo('record-as11-44-6549.jpg',first),
-    local('light-DIRECT.bin'),local('light-INDIRECT.bin'),
-    ...scans.map(surface)])
-  return {video,filmCredit:description.film.plate,portrait,shadow:companion,register,earth,pages:[a,b],surfaces,direct:atlas(direct),bounce:atlas(bounce),tapes}
+  const [portrait,companion,a,b,earth]=await Promise.all([
+    photo('record-as11-40-5903.jpg',1224,1280,first),photo('record-as11-40-5906.jpg',1224,1280,first),
+    photo('record-page-317.jpg',1025,1280,first),photo('record-page-318.jpg',1026,1280,first),
+    photo('record-as11-44-6549.jpg',1280,1252,first),...scans.map(surface)])
+  return {filmCredit:description.film.plate,portrait,shadow:companion,register,earth,pages:[a,b],surfaces,tapes,
+    core:Promise.all([emulsion(core[0],description.media[film]),core[1],core[2]])}
 }
 
 // Every room asks for one of these before it can be built. Start them now, so
@@ -85,14 +100,20 @@ const plans=[
   ['./firststep.json','b60769f5db468a705910d7e409187cc07b8142541cd63bd438aa61c1b9bd95f2'],
   ['./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde']]
 
+// Building a room is one long job. Between two of them the pictures that have
+// come in are handed on, and a tap is answered.
+const breathe=()=>new Promise(resolve=>setTimeout(resolve))
+
 let stage='room manifest'
 async function main(){
   onArrival(arriving.take)
+  void modern()
   for(const [url,sha] of plans)readAhead(url,sha)
   const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
   openMedia(renderer)
+  comeback(canvas,el)
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
@@ -104,8 +125,11 @@ async function main(){
     camera.position.set(-.6,1.64,5.10)
     camera.lookAt(-4.6,1.78,-3.2)
   }
-  const speed=pace()
-  let least=1
+  // The Moon has a pace of its own, on top of what the rooms have settled for.
+  // Its picture has the grain of a film, so it may go below the screen's pixels.
+  const speed=pace({spare:true}),afar=pace({slow:21}),grain=.7
+  const plain=device(renderer).drawn,picture=developer(renderer,{lean:plain})
+  let least=1,stale=false,outside=null
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
     if(w<1||h<1)return
@@ -119,14 +143,21 @@ async function main(){
     camera.updateProjectionMatrix()
     const density=Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)))
     least=Math.min(1,1/density)
-    renderer.setPixelRatio(density*Math.max(least,speed.scale))
+    renderer.setPixelRatio(density*(outside?.active?Math.max(least*grain,speed.scale*afar.scale):Math.max(least,speed.scale)))
     renderer.setSize(w,h,false)
   }
   resize()
   window.addEventListener('resize',resize)
   stage='Shadow'
   const films=read('./films.json','1269bd615f48fd8dc1c22c7fdc93f0f5897e8ad44d113c8aaef8d9cb56815a00')
-  const loading=Promise.all([load(description),films])
+  const media=await load(description)
+  const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
+  const behind=halls(media.surfaces,{reduced:state.reduced,notify,credits:description.panel.credits})
+  const stations=relay(scene,{read,media,levels:description.levels,record,issue:interrupted,describe(text){caption=text;captions()}})
+  const core=Promise.all([films,media.core])
+  const complete=Promise.all([core,firstView()]).then(()=>{onArrival(null);arriving.ready();beginMedia(camera)})
+  // Each of them is waited for further down, and may fail before that.
+  for(const job of [behind,stations,complete])job.catch(()=>{})
   // A movement gesture while the assets are arriving can also grant audio.
   let standby,score,musicLevel
   function context(){
@@ -142,12 +173,11 @@ async function main(){
   for(const name of ['keydown','pointerdown','pointerup','touchend']){
     window.addEventListener(name,wake,{capture:true,passive:true})
   }
-  const [media,book]=await loading
-  onArrival(null);arriving.ready();beginMedia(camera)
+  const [book,[video,direct,bounce]]=await core
+  Object.assign(media,{video,direct:atlas(direct),bounce:atlas(bounce)})
   const registry=JSON.parse(new TextDecoder().decode(book))
   let film=media.video.image
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
-  const state={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,playing:false}
   el('motion').checked=state.reduced
   let audio,ctx,channel,tape,stock,escort,friend,held=false,running=false,started=false,drawn=0
   let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
@@ -262,7 +292,7 @@ async function main(){
     captions()
   }
   stage='listening stations'
-  const listening=await relay(scene,{read,media,levels:description.levels,record,issue:interrupted,describe(text){caption=text;captions()}})
+  const listening=await stations
   function stopTape(){
     ++selection
     if(!current)return
@@ -279,6 +309,7 @@ async function main(){
     },
     local:()=>listener,play:listening.start,record
   })
+  await breathe()
   const room=darkroom(scene,description.layout,media,{state:()=>state,play,listening,recordings:description.recordings})
   const bench=filmBench(T,registry,room,renderer,media,{read,record,
     thread(video){film=video;projector()}})
@@ -302,14 +333,16 @@ async function main(){
     }
     return {context:ctx,destination:audio.ring}
   }
+  await breathe()
   stage='galleries'
-  const wings=await join(scene,room,camera,renderer,media,{reduced:state.reduced,notify,credits:description.panel.credits})
+  const wings=await join(scene,room,camera,renderer,media,{picture,halls:behind})
   const links=contacts(wings.vault,description.panel.voices,{read,record,issue:interrupted,memory,
     narration:()=>!!(escort?.active||continuation.stats.pending||continuation.stats.playing||questions.busy||nearby.busy||spoken),
     describe(text){caption=text;captions()}})
   const transport=register(wings.clock,{read,issue:interrupted,record,describe(text){caption=text;captions()}})
+  await breathe()
   stage='Investigations'
-  const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>wish.open(),
+  const annex=await museum(scene,camera,wings,media,{rest,enter,running:()=>running,speak:()=>outside.active?outside.ask():wish.open(),
     reset:()=>walker.reset(),
     interrupt(){
       questions.stop();stopTape();listening.stop();links.stop()
@@ -318,14 +351,54 @@ async function main(){
       if(!continuation.stats.playing)caption=''
       captions()
     }})
-  await wings.prime()
+  const shaders=wings.prime()
+  void wings.letter(complete,shaders)
   let location=wings.name()
-  const walker=body(T,camera,canvas,{
-    reduced:state.reduced,constrain:boundary(wings.constrain),
-    onStep(p,v,side){audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())},
-    onAddress:value=>{if(!value||(!annex.active&&!escort?.active))questions.held(value)},
+  // One photograph in Shadow is also a door. See outside.js.
+  const beyond={T,camera,scene,renderer,picture,wings,room,record,read,el,
+    running:()=>running,reduced:()=>state.reduced,
+    inside:()=>!annex.active&&wings.name()==='Shadow',
+    // Nobody is listening to anything, and every picture has arrived.
+    calm:()=>arrived&&beyond.inside()&&!sounding(),
+    allowed:()=>running&&beyond.inside()&&!friend?.asking&&!escort?.moving&&!annex.replay&&!el('dry').checked,
+    issue:message=>record('unavailable',message),
+    // One frame of the Moon took this many milliseconds.
+    heavy(ms){afar.begin(Math.max(grain,Math.min(1,Math.sqrt(13/ms))));record('outside/frame',Math.round(ms))},
+    // The archive's own pictures and tapes, for whoever is outside.
+    title:id=>wings.vault.asked.rows.find(r=>r.id==='record-photo-'+id)??{},
+    photo:(id,signal)=>{
+      const {src,sha,w,h}=beyond.title(id)
+      return print(sha,()=>read('/media/'+src,sha,signal),{width:w,height:h,signal}).then(p=>p.hang())
+    },
+    // One word, weighed by all of them. 'draw' paints one from the contact sheet.
+    ask:(take,hint)=>wish.open({take,hint}),
+    seek:text=>wish.weigh(text).then(r=>r&&({...r,draw:(pen,id,x,y,size)=>wings.vault.drawContact(pen,r.row?.(id)??0,x,y,size)})),
+    sound:()=>ctx&&{ctx},plain:()=>el('dry').checked||el('quiet').checked,
+    storage:(()=>{try{return window.localStorage}catch{return null}})(),
+    opening(){visits.reset();repeat=null},
+    out(){
+      escort?.end();hush();continuation.stop();wish.pause();friend?.suspend(true)
+      audio?.world(0);stale=afar.scale<1
+      document.body.classList.add('outside')
+    },
+    back(){
+      friend?.suspend(false);audio?.world(1);stale=afar.scale<1
+      document.body.classList.remove('outside')
+    }
+  }
+  let arrived=false
+  outside=wayOut(beyond)
+  const walker=beyond.walker=body(T,camera,canvas,{
+    reduced:state.reduced,constrain:outside.constrain(boundary(wings.constrain)),
+    onStep(p,v,side){
+      audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())
+      outside.trod(p,side,camera.rotation.y)
+    },
+    onAddress:value=>{if(!value||(!annex.active&&!escort?.active&&!outside.active))questions.held(value)},
     onPause:rest
   })
+  const inward=stepIn({T,vault:wings.vault,outside,camera,record,issue:interrupted,
+    shutter:k=>el('shutter').classList.toggle('closed',!!k)})
   const nearby=pointAnswer({read,record,
     describe(text){caption=text;captions()},
     view:mountView(T,wings,camera,listening,[{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"tape","p":[2.36,1.25,1.62],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369846.592,"id":"radio-1-15-369600-3916800","mount":"paper0","p":[-4.871,1.24,-3.57],"sha":"3cd69d3bdbeefd06d1be7a17ba610ffb75c91240748c3c5e40c5a0f8e50363ba","start":369844.8,"uncertainty":2.5},{"channel":"HR1.15 CAPCOM R","end":369922.976,"id":"radio-1-15-369600-5138432","mount":"paper1","p":[-3.869,1.24,-3.57],"sha":"411012d0a8b1d3059b683dbd7d95806a893439788521e4a53eff7d5f06424ecb","start":369921.152,"uncertainty":2.5}],description.panel.voices.voices)})
@@ -450,13 +523,27 @@ async function main(){
   links.complete=listening.complete=id=>{memory.note(id);memory.save()}
   links.interrupt=continuation.stop
   walker.setEnabled(false)
+  // Everything that an exhibit has started comes to an end.
+  function hush(){
+    visits.reset();repeat=null
+    questions.stop();nearby.stop();stopTape()
+    listening.stop();links.stop();wings.bank.stop();wings.clock.stop()
+    transport.close();bench.withdraw()
+    if(!continuation.stats.playing)caption=''
+    spoken='';captions()
+  }
   function rest(){
     if(!running)return
+    outside.rest()
     score?.pause()
     escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
     ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
     el('walked').textContent=friend?.recap()??''
+    const trip=outside.snapshot()
+    el('errands').textContent=outside.done;el('errands').hidden=!outside.done
+    el('home').hidden=!outside.active;el('send').hidden=el('smooth').hidden=!trip.prints;el('film').hidden=!trip.scenes?.pictures;el('tvfilm').hidden=!outside.film()
+    el('beyond').hidden=[...el('beyond').children].every(b=>b.hidden)
     annex.pause();wish.pause();pause.showModal()
   }
   function enter(){
@@ -476,6 +563,7 @@ async function main(){
         tape=audio.source({id:'CAPCOM',point:[2.36,1.25,1.62],level:1})
         channel=audio.source({id:'Descent',point:[0,1.2,-11],level:1})
         const companion=presence(scene)
+        picture.lamp=companion.light
         friend=createFriend({walker,body:companion,record,running:()=>running,
           where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
           enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
@@ -506,21 +594,14 @@ async function main(){
         }
         const kit={T,camera,scene,walker,friend,wings,annex,wish,audio,ctx,read,media,description,record,room,bench,
           visits,listening,links,transport,continuation,registry,memory,companion,el,
-          get escort(){return escort},running:()=>running,reduced:()=>state.reduced,sounding,
+          get escort(){return escort},outside,running:()=>running,reduced:()=>state.reduced,sounding,
           caption(text){caption=text;captions()}}
         for(const make of scenes)friend.add(make(kit))
-        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running&&!outside.active,friend,sounding,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
           describe(text){spoken=text;if(text)friend.forget();captions()},
-          interrupt(){
-            visits.reset();repeat=null
-            questions.stop();nearby.stop();stopTape()
-            listening.stop();links.stop();wings.bank.stop();wings.clock.stop()
-            transport.close();bench.withdraw()
-            if(!continuation.stats.playing)caption=''
-            spoken='';captions()
-          }})
+          interrupt:hush})
         stock=media.tapes.then(tapes=>Promise.all(tapes.map(bytes=>ctx.decodeAudioData(bytes))))
         stock.then(([first])=>{
           // The idle deck shows the waveform of its real cut, with no playhead.
@@ -528,6 +609,7 @@ async function main(){
         }).catch(error=>interrupted(/^Could not load/.test(error.message)?'The tapes did not arrive. Check your connection.':'This browser cannot decode the tape.'))
       }catch{interrupted('Audio unavailable. You can continue walking.')}
       // The pictures come first on a slow line, then the music.
+      furnished().then(()=>{arrived=true})
       if(ctx)Promise.race([furnished(),new Promise(resolve=>setTimeout(resolve,8000))])
         .then(()=>import('./music.js')).then(module=>{
         musicLevel=module.musicLevel
@@ -552,6 +634,19 @@ async function main(){
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)enter()
   })
   pause.oncancel=e=>{e.preventDefault();enter()}
+  el('home').onclick=()=>{outside.home();enter()}
+  el('send').onclick=()=>{
+    const link=outside.link();if(!link)return
+    navigator.clipboard.writeText(link).then(()=>{el('reason').textContent='The link is copied. Whoever opens it finds your footprints behind the big photograph.'},
+      ()=>{el('reason').textContent='Your browser did not allow copying. '+link})
+  }
+  const keep=(file,name)=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+  }
+  el('film').onclick=async()=>{const sheet=await outside.sheet();if(sheet)keep(sheet,'soundings-moon-pictures.jpg')}
+  el('tvfilm').onclick=()=>{const film=outside.film();if(film)keep(film.file,film.name)}
+  el('smooth').onclick=()=>{outside.forget();el('send').hidden=el('smooth').hidden=true}
   pause.onchange=settings
   el('ask').onsubmit=e=>{
     e.preventDefault()
@@ -562,19 +657,37 @@ async function main(){
     if(!handled){wish.defer();questions.type(text)}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
+  // A frame on the other side. The museum stands still, but its film runs on.
+  function moonlit(dt){
+    if(location!==outside.name){location=outside.name;record('threshold',location)}
+    outside.live(dt)
+    if(running)score?.update('Shadow',0)
+    outside.draw(dt)
+    drawn++
+  }
   function paint(now){
     const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
-    if(running&&speed.frame(now-previous,least))resize()
+    if(running&&(outside.active?afar.frame(now-previous,least*grain):speed.frame(now-previous,least)))stale=true
+    // New buffers cost a frame that would be seen while the photograph opens.
+    if(stale&&(outside.active||!outside.open)){stale=false;picture.lean=speed.lean||plain;resize()}
     previous=now
     updateMedia(dt,camera)
     if(running||!started){
       if(!annex.replay){
         if(escort?.active)escort.before(dt)
         walker.update(dt)
+        outside.step(dt)
       }
+      if(outside.active){
+        moonlit(dt)
+        requestAnimationFrame(paint)
+        return
+      }
+      outside.live(dt)
       annex.update(dt)
       audio?.update(camera)
       wings.update(dt,now*.001)
+      inward.update(dt,running?walker.pressing:0)
       transport.update(dt,camera)
       printer.update()
       listening.update(state.reduced)
@@ -587,7 +700,7 @@ async function main(){
       // marks its own lines on the timeline while it plays.
       if(!!escort?.moving!==held){held=!!escort?.moving;if(held)visits.reset()}
       if(escort)annex.guide(escort.recording)
-      if(running&&!guided)visits.update(dt,here)
+      if(running&&!guided&&!outside.open)visits.update(dt,here)
       if(running&&!guided&&repeat&&visits.active===repeat&&walker.inspecting){
         const exact=repeat
         repeat=null
@@ -605,29 +718,34 @@ async function main(){
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
       if(running&&friend)friend.update(dt,walker.pose())
-      renderer.render(scene,camera)
+      if(!outside.draw(dt))picture.render(scene,camera,{still:state.reduced||el('still').checked})
       if(running)escort?.after(dt)
       if(running&&score){
         const bank=wings.bank.stats,clock=wings.clock.stats
         const foreground=current||activeChannel||questions.busy||nearby.busy||listening.busy||
           links.busy||transport.stats.open||bank.pending||bank.playing||clock.pending||clock.playing||annex.silenceMusic||
           !!friend?.claim.radio // two people are listening
-        score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats))
+        score.update(musicRoom(),musicLevel(foreground,escort,continuation.stats)*(1-outside.open))
       }
       drawn++
       if(!first){
         first=performance.now()-mark
         opened(scene,()=>interrupted('A picture did not arrive. Check your connection.'))
-        if(!document.hidden)enter()
+        // The picture first. The sound is set up behind it.
+        entry.hidden=true
+        setTimeout(()=>{if(!document.hidden)enter()})
       }
     }
     requestAnimationFrame(paint)
   }
   const snapshot=()=>({running,first,received,drawn,media:mediaStats(),music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
-    location,guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
+    location,moon:outside.snapshot(),guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
     contactPrinter:printer.state,projection:bench.stats,proximity:visits.active?.id??null,pending:visits.pending,sound:ctx?.state,film:film.currentTime,metres:room.rig.metres,paused:film.paused,
     adaptation:room.control.adaptation.value,nextTape:description.recordings[nextTape].id,audio:audio?.snapshot(),targets:{...room.objects.target},
-    render:{...renderer.info.render},memory:{...renderer.info.memory}})
+    render:{...picture.info,lean:picture.lean},memory:{...renderer.info.memory,programs:renderer.info.programs.length}})
+  // Nothing is drawn before all that the first view shows is on the graphics card.
+  stage='pictures'
+  await Promise.all([shaders,complete])
   window.house=Object.freeze({snapshot})
   requestAnimationFrame(paint)
 }

@@ -1,9 +1,11 @@
 import {readRecord} from './records.js'
 import {print} from './media.js'
+import {spent} from './spent.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
 import {emptyFrame} from './roll.js'
+import {facing,LAMP} from './develop.js'
 const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
@@ -20,6 +22,20 @@ async function jpeg(T,name,hash,w,h,signal,small){
   const picture=await print(hash,()=>bytes(name,hash,signal),{width:w,height:h,signal,small,room:'The Photographs'})
   return picture.hang()
 }
+// The two prints on the easel arrive while somebody watches the lift. Unpacked off
+// the main thread they do not hold it up. They stay as they lie in the file, with
+// the first row first.
+async function unpacked(T,{src,sha,w,h},signal){
+  const name='/media/'+src,blob=new Blob([await bytes(name,sha,signal)],{type:'image/jpeg'})
+  const image=await globalThis.createImageBitmap?.(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>null)
+  if(!image)return jpeg(T,name,sha,w,h,signal)
+  if(image.width!==w||image.height!==h)throw Error('Image bounds '+sha)
+  const map=new T.Texture(image)
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  map.flipY=false;map.needsUpdate=true
+  return map
+}
+function drop(map){map.dispose();map.image.close?.()}
 
 const vertex=`
 varying vec3 p,n,ink,v;
@@ -115,7 +131,7 @@ void main(){
     c+=vec3(.05,.032,.01)*bounce*max(0.,.8-N.y);
     c*=.95+.11*noise(uv*vec2(27.,64.));
     c*=.56+.44*smoothstep(.0,.28,p.y);
-    if(max(ink.r,max(ink.g,ink.b))>1.)c=ink;
+    if(max(ink.r,max(ink.g,ink.b))>1.)c=ink*${(LAMP*.8).toFixed(2)};
     gl_FragColor=vec4(mix(c,vec3(.031,.047,.055),farFog),1.);
   #endif
   #include <colorspace_fragment>
@@ -356,15 +372,16 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   block(V(0,(ceiling+3.2)/2,-.16),X,3.2,ceiling-3.2,.153,0x4a4542)
   block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)
   // Line the shell continuously behind the folded cases, including the
-  // space before the first bay and the return behind the last one.
+  // space before the first bay and the return behind the last one. It begins two
+  // centimetres in, so as not to lie in one plane with the wall of Shadow.
   for(const s of [-1,1]){
-    block(V(5.51*s,4.1,-23.8),X,.28,8.2,47.6,0x202a31)
-    block(V(5.36*s,(ceiling+8.2)/2,-23.8),X,.12,ceiling-8.2,47.6,0x1d2528)
+    block(V(5.51*s,4.1,-23.81),X,.28,8.2,47.58,0x202a31)
+    block(V(5.36*s,(ceiling+8.2)/2,-23.81),X,.12,ceiling-8.2,47.58,0x1d2528)
     block(V(s*5.07,7.56,-23.88),X,.094,4.11,47.30,0x304953)
     block(V(s*5.02,7.56,-23.88),X,.073,.046,47.30,tube)
     block(V(s*5.34,5.29,-23.88),X,.14,.085,47.30,0x66645e)
   }
-  block(V(0,11.55,-23.85),X,11.7,.27,47.7,0x191b22)
+  block(V(0,11.55,-23.86),X,11.7,.27,47.68,0x191b22)
   // Raking ribs follow a changing aperture above the casework.
   for(let j=0;j<=BAYS;j++){
     const z=depth(j),radius=4.45+.67*Math.cos(j*.81)
@@ -505,7 +522,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   root.add(end.mesh(enlargement))
   const deck=new T.Mesh(new T.PlaneGeometry(11,47.6),drawing(true))
   deck.rotation.x=-pi/2;deck.position.z=-23.8
-  root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(paint.texture),solids,glass,deck)
+  root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(spent(paint.texture)),solids,glass,deck)
   // The original sheet never leaves its slide. Two facsimiles rise from
   // an attached, sliding hood. The open instrument stays fixed in the room.
   const easel=new T.Group(),follower=new T.Group()
@@ -572,11 +589,14 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     enlarge(pages[1],1,rows[index],right)
   }
   function adopt(m,map,crop=[0,0,side,side]){
-    if(m.material.map!==atlas)m.material.map.dispose()
+    if(m.material.map!==atlas)drop(m.material.map)
     m.material.map=map
     const uv=m.geometry.attributes.uv
     const [x,y,w,h]=crop
-    for(let i=0;i<4;i++)uv.setXY(i,(x+(i%2)*w)/side,1-(y+Math.floor(i/2)*h)/side)
+    for(let i=0;i<4;i++){
+      const down=(y+Math.floor(i/2)*h)/side
+      uv.setXY(i,(x+(i%2)*w)/side,map.flipY?1-down:down)
+    }
     uv.needsUpdate=true
   }
   function label(i,r){
@@ -601,8 +621,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     m.scale.set(.878*Math.min(1,a),.878/Math.max(1,a),1)
     label(i,r);adopt(m,atlas,r.crop)
     try {
-      const tex=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,session.signal)
-      if(session.signal.aborted){tex.dispose();return}
+      const tex=await unpacked(T,r,session.signal)
+      if(session.signal.aborted){drop(tex);return}
       adopt(m,tex)
       if(++stats.detail===2)stats.paired++
     }catch(err){
@@ -904,7 +924,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       one.quad(V(),V(1),V(0,1),[0,0,w,h],w,h)
       item.mesh=one.mesh(texture);item.mesh.frustumCulled=false
       item.mesh.onAfterRender=(renderer,scene,camera)=>{
-        if(camera===viewedBy&&!renderer.getRenderTarget())item.drawn=true
+        if(camera===viewedBy&&facing(renderer))item.drawn=true
       }
       for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
       root.add(item.mesh)

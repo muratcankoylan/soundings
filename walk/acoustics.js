@@ -285,11 +285,15 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
   // Stop delayed copies of the outgoing recording too. Keep the projector,
   // paper and footsteps on a separate path.
   echo.connect(damp);damp.connect(exhibits);exhibits.connect(stage)
-  ambient.connect(stage);stage.connect(destination);dry.connect(destination)
+  // Everything this museum can be heard through passes one door. There is no air
+  // on the other side of the photograph that opens.
+  const door=gain(ctx,1)
+  door.connect(destination)
+  ambient.connect(stage);stage.connect(door);dry.connect(door)
   // The First Step places its own recorders. It leaves here, so a spoken guide
   // can lower it like every other exhibit.
   const ring=gain(ctx,1)
-  ring.connect(destination)
+  ring.connect(door)
   const shaft=channel(ctx,dry,ambient,ambient,set)
   // Synthetic exhibit sound. This branch feeds only the machinery
   // bus, never the historical source, questions, or original-only mix.
@@ -438,7 +442,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(leaves)for(const {source,level} of leaves){source.stop();source.disconnect();level.disconnect()}
     pinch.dispose()
     shaft.dispose()
-    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits,ring])n.disconnect()
+    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits,ring,door])n.disconnect()
     voices.length=0;steps.clear();contacts.clear()
   }
   return {source,ring,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
@@ -454,5 +458,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
       set(dry.gain,clean&&!guided?1:0,.006)
       roomTone()
     },
+    // 1 is the museum as it is, 0 is a vacuum.
+    world(level){if(!dead)set(door.gain,clamp(level,0,1),.09)},
     environment(flag){env=!!flag;roomTone()}}
 }

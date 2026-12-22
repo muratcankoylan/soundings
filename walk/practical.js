@@ -424,10 +424,10 @@ export function practical(T,scene,layout,merge,rig,projection,scan){
   const batches=fittings(layout,T,stock)
   sleeves(T,scene,layout,merge)
   diffusion(T,scene,layout)
+  // The bearings are of the same iron, bronze and steel as the beams they carry.
   for(const [material,parts] of batches){
-    const mesh=new T.Mesh(merge(parts),material)
-    mesh.name='Bearing hardware'
-    scene.add(mesh)
+    const beams=scene.children.find(o=>o.material===material)
+    beams.geometry=merge([beams.geometry,...parts])
   }
   const skins=new Map(Object.values(stock).map(m=>[m,surface(T,m,light)]))
   for(const mesh of scene.children){

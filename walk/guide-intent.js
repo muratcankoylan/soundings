@@ -1,12 +1,17 @@
 // Shared with the voice service. Commands are a closed vocabulary.
 // A request can name an exhibit, never a coordinate, a URL or a media source.
-export const edition='apollo-guide-9'
+export const edition='apollo-guide-10'
 export const guideVoices=['gleam','delta']
 export const visitMilliseconds=5*60*1000
 export const rooms=Object.freeze({
   photographs:'The Photographs', descent:'The Descent', shadow:'Shadow', step:'The First Step',
   tapes:'The missing voice', alarm:'Twenty-three seconds', overlap:'Beyond the photograph'
 })
+// Behind the big photograph in Shadow lies a place that is not one of our
+// rooms. The companion stays here and talks by radio: see guide-outside.js.
+export const outside='Tranquility Base'
+// The room in which a walk to this stop ends.
+export const roomFor=stop=>stop==='outside'?rooms.shadow:rooms[stop]??rooms.descent
 // Check the published lexicon and the leading result for each new subject.
 export const subjects=['earthrise','earth','moon','surface','craters','lunar module','horizon',
   'shadow','flag','sun','window','loneliness','home','ocean','reflection','footprint',
@@ -27,7 +32,7 @@ export const actions=Object.freeze([
   'image_peer','title_peer','links','origin','resume_walk','show_related',
   ...observations,...listening,...controls,'there','turn_there','follow_story','next_stop',
   ...sides.flatMap(s=>['turn_'+s,'visit_'+s]),
-  ...Object.keys(rooms).map(r=>'go_'+r),...series.map(s=>'show_'+s),
+  ...Object.keys(rooms).map(r=>'go_'+r),'go_outside',...series.map(s=>'show_'+s),
   'team','detail','left','middle','right','carry','match','why','another','back','stop','stay',
   ...sights.map(s=>'see_'+s),...replies,'seek_collins',
   'request','linked','reply','earth','echo','again','play','hold','release','refuse','clarify','help'
@@ -45,6 +50,8 @@ export const isIntent=value=>typeof value==='string'&&(actions.includes(value)||
 // A relative choice such as "similar to this" is tied to the view. Resuming
 // a walk is tied to one particular pause, even as different prints pass by.
 export function routeKey(action,view){
+  // Out there an order depends on nothing but that somebody is out there.
+  if(view?.room===outside)return 'outside'
   if(action==='resume_walk'&&view?.paused&&Number.isSafeInteger(view.pauseId))return 'pause-'+view.pauseId
   if((action==='another'||action==='back')&&view?.room)return 'room-'+view.room
   // A yes belongs to one question, whatever else has come into view.
@@ -59,7 +66,7 @@ export const acceptsViewChange=action=>isIntent(action)&&(action==='stop'||obser
   action.startsWith('go_')||action.startsWith('locate_')||action.startsWith('bring_')||
   action.startsWith('see_')||action==='seek_collins'||
   action==='team'||absoluteSearches.includes(action)||isSearch(action))
-const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
+export const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
 
 // Speech may arrive as "59 30", four individual digits or two pairs.
 // A catalogue number alone is not permission to start a walk.
@@ -250,8 +257,10 @@ export function intent(text,ctx={}){
     if(/^i (?:really |still |just )?(?:dont|do not|cant|cannot|never|have never|am not) (?!want|wish)/.test(s))return null
     const rest=s.replace(new RegExp(denial.source,'g'),' ').replace(/\s+/g,' ').trim()
     const named=rest?intent(rest,{...ctx,asking:null}):null
-    return named&&named!=='clarify'?'refuse':null
+    return named==='go_outside'?'stay':named&&named!=='clarify'?'refuse':null
   }
+  // In another room “this photograph” is one of the prints.
+  if(outward.test(s)&&(ctx.room===rooms.shadow||!/\bth(?:is|at)\b/.test(s)))return 'go_outside'
   const sight=exhibitRequest(s)
   if(sight)return sight
   if(/\b(?:my|our|your) (?:own )?shadows?\b|\bis that me\b/.test(s))return 'own_shadow'
@@ -356,6 +365,20 @@ function exhibitRequest(s){
   for(const [name,id] of named)if(new RegExp('^(?:'+name.source+')$').test(m[1]))return 'see_'+id
   return null
 }
+
+// “Show me the Moon” asks for prints. “Take me to the Moon” asks for the way.
+const asks='(?:(?:please|can|could|would|may|you|we|i|lets|let|us|me|want|wanna|like|love|id|to|now|and|so|how|do|does|is|it|possible|what|happens|if|when|that|try|there|a|any|way) )*'
+const print='(?:(?:the|that|this|your) )?(?:(?:big|large|huge|aldrin|visor) )*(?:photo(?:graph)?|picture|portrait|image)'
+const place='(?:the (?:moon|lunar surface|landing site|moons surface|surface(?: of the moon)?|sea of tranquil+ity)|tranquil+ity(?: base)?)'
+const outward=new RegExp('^'+asks+'(?:'+[
+  '(?:take|bring|fly|send|lead|walk|guide|get|beam|put) (?:me|us) (?:up |back )?(?:to|on|onto|out to|out onto) '+place,
+  '(?:take|bring|send|lead|let|get|walk|guide) (?:me|us) (?:go )?(?:outside|outdoors|out there)',
+  '(?:go|get|walk|step|head|fly|travel|come|run|jump|be|stand|walking|going) (?:up |back |around |straight )?(?:to|on|onto|out to|out on|out onto|over|across) '+place,
+  '(?:go|get|walk|step|head|come|run|be|going) (?:back )?(?:outside|outdoors|out there)',
+  '(?:go|get|walk|step|climb|jump|come) (?:right |straight )?(?:into|through|in|inside) '+print,
+  '(?:open|opens|unlock|enter) (?:up )?'+print+'(?: opens?)?',print+' opens?',
+  '(?:visit|enter|reach) '+place,'(?:do )?(?:a |the )?moon ?walk','(?:back )?to the moon','(?:back )?outside'
+].join('|')+')(?: (?:please|now|again|too|myself|today|up|for (?:me|us)|for a (?:walk|while|bit)|together|with (?:you|me)|on foot|from here|as well))*$')
 
 function hasGallerySubject(ctx){
   return ctx.room===rooms.photographs&&!['image','title','overlap','next'].includes(ctx.kind)&&

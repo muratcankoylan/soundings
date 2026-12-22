@@ -1,0 +1,135 @@
+// The radio at the minute that it is outside. The archive holds ten minutes here
+// and ten minutes there. In between the helmet stays silent, because nothing was
+// kept. No voice is ever played at a time that is not its own.
+import {stretches as moonwalk} from './voices.js'
+
+const AHEAD=1.2 // seconds in which a cut may still be joined at its own start
+// The table of voices.js, spread out: when each stretch begins on the one clock.
+export function unfold(table=moonwalk){
+  return table.map(([title,code,segment,shift,seconds,first,words])=>{
+    const start=segment+first[0]/16000
+    return {title,code,at:start+shift,start,seconds,words,cuts:first.map(n=>({id:`radio-${code.slice(2).replace('.','-')}-${segment}-${n}`,at:(n-first[0])/16000}))}
+  })
+}
+
+// 'head' finds a cut by desk and mission time (shuttle.js), 'player' sounds it
+// (pickup.js) and 'reel' sounds a whole stretch (reel.js). In the hours of the
+// moonwalk the stretches are known one by one. In every other hour the 'desks'
+// are asked in turn, and the first with a voice is heard.
+export function createRadio({head,player,reel=null,desks,kept,table=[],record=()=>{},issue=()=>{}}){
+  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null
+  const covered=t=>kept.some(([a,b])=>t>=a&&t<b)
+  const plan=reel?table:[],first=plan[0]?.at??Infinity,last=plan.length?plan[plan.length-1].at+plan[plan.length-1].seconds:-Infinity
+  // The next stretch of speech on this desk that starts at 't' or later.
+  async function find(code,t){
+    let r=await head.seek(code,t)
+    for(let i=0;r&&i<60;i++){
+      if(r.start>t+45)return null
+      if(r.playable&&r.status==='speech'&&r.start>=t-AHEAD)return r
+      r=await head.step(1)
+    }
+    return null
+  }
+  async function look(t){
+    const mine=++job;busy=true
+    try{
+      let best=null
+      for(const code of desks){
+        const r=await find(code,t).catch(error=>{if(error.name==='AbortError')throw error;return null})
+        if(mine!==job)return
+        // A desk further down the list needs a clear lead to be chosen.
+        if(r&&(!best||r.start<best.start-3))best=r
+        if(best&&best.start<t+2)break
+      }
+      next=best;if(!best)rest=8
+    }catch{if(mine===job)rest=4}
+    finally{if(mine===job)busy=false}
+  }
+  async function sound(r){
+    const mine=++job;busy=true;next=null
+    try{
+      const same=await head.seek(r.code,r.start+.001)
+      if(mine!==job)return
+      if(same.id!==r.id)throw Error('The tape moved')
+      heard={id:r.id,desk:r.desk,code:r.code,at:r.start,seconds:r.clipSeconds,caption:r.caption,playing:true}
+      record('outside/radio',r.id)
+      const ok=await player.play()
+      if(mine!==job)return
+      if(!ok){heard=null;rest=3}
+    }catch(error){if(mine===job){heard=null;rest=6;if(error.name!=='AbortError')issue('The radio could not be tuned.')}}
+    finally{if(mine===job)busy=false}
+  }
+  // A whole stretch, from its cut number 'from'.
+  async function run(s,from=0){
+    const mine=++job;busy=true;next=null
+    try{
+      const ok=await reel.play(s,from)
+      if(mine!==job)return false
+      if(ok){
+        heard={id:s.cuts[from].id,stretch:s,title:s.title,desk:s.code,code:s.code,at:s.at+s.cuts[from].at,seconds:s.seconds-s.cuts[from].at,caption:null,playing:true}
+        record('outside/radio',s.cuts[from].id)
+      }else rest=2
+      return ok
+    }catch(error){if(mine===job){heard=null;rest=5;if(error.name!=='AbortError')issue('The radio could not be tuned.')}return false}
+    finally{if(mine===job)busy=false}
+  }
+  function stop(){++job;busy=false;next=null;heard=null;free=0;ready=null;player.halt();reel?.halt();head.stop()}
+  const sounding=()=>!!(player.stats.playing||player.stats.pending||reel?.playing)
+  // What the plan has for this second: a stretch to wait for, or one to join.
+  function due(clock){
+    const s=plan.find(s=>s.at+s.seconds>clock+.8);if(!s)return null
+    if(clock<s.at+AHEAD)return {s,from:0,at:s.at}
+    const from=s.cuts.findIndex(c=>s.at+c.at>=clock-.3)
+    if(from<0)return {s:null,from:0,at:s.at+s.seconds}
+    return {s,from,at:s.at+s.cuts[from].at}
+  }
+  return {
+    covered,stop,
+    get heard(){return heard},get next(){return next},
+    // The second of the mission that is on the tape just now, or null.
+    get clock(){return heard?.stretch&&reel.playing?heard.stretch.at+reel.seconds:null},
+    // The words of this second: {who, page, text}, or null between two sentences.
+    get words(){
+      if(!heard?.stretch||!heard.playing)return null
+      const t=reel.seconds+.15,w=heard.stretch.words.findLast(w=>w[0]<=t)
+      return w?{who:w[1],page:w[2],text:w[3]}:null
+    },
+    enable(flag){if(flag===on)return;on=flag;if(!on)stop();else rest=0},
+    // The clock may have been moved by hand: then everything is looked up anew.
+    moved(){if(on){stop();rest=.4}},
+    // One chosen moment, whatever the clock says.
+    async play({code,met}){
+      stop()
+      const s=plan.find(s=>s.code===code&&Math.abs(s.start-met)<.6)
+      if(s)return run(s)
+      const mine=job,r=await head.seek(code,met).catch(()=>null)
+      if(mine===job&&r?.playable){await sound(r);return true}
+      return false
+    },
+    update(dt,clock){
+      const now=sounding()
+      if(heard?.playing&&!now&&!busy){heard={...heard,playing:false};free=6}
+      if(heard&&!heard.playing&&(free-=dt)<=0)heard=null
+      if(!on||busy||now)return
+      if((rest-=dt)>0)return
+      if(clock>first-40&&clock<last){
+        const d=due(clock);if(!d?.s)return
+        // Everything lies ready before its second comes. What is late is joined
+        // at its next cut.
+        if(d.at-clock<20&&ready?.s!==d.s){
+          const mine=ready={s:d.s,ok:false}
+          reel.load(d.s).then(()=>{mine.ok=true},()=>{if(ready===mine){ready=null;rest=5}})
+        }
+        if(clock>=d.at-.04&&ready?.s===d.s&&ready.ok)run(d.s,d.from)
+        return
+      }
+      if(next){
+        if(clock>next.start+AHEAD*2)next=null
+        else if(clock>=next.start)sound(next)
+        return
+      }
+      if(covered(clock))look(clock)
+      else rest=1
+    }
+  }
+}

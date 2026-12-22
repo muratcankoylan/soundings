@@ -1,5 +1,6 @@
 import {counter} from './follow.js'
 import * as T from 'three'
+import {spent} from './spent.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Every bay is also independently playable. The story graph supplies
@@ -154,6 +155,7 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
     r.index=i
   }
   stations.forEach(draw)
+  spent(atlas,true)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xy,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(ix)

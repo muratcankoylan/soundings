@@ -1,5 +1,6 @@
 // Counterweighted reading stand. Metres, radians, seconds.
 // Entry and release use the same floor position as the visitor.
+import {LAMP} from './develop.js'
 const DESK=-4.37
 const REST=-.98
 const FLAT=-1.22
@@ -126,7 +127,7 @@ export function light(T,Box,merge,scene,point){
     current=drop
     const k=drop/DROP
     hood.position.set(DESK,1.838-drop,-4.077)
-    lamp.material.color.setHex(0xffecd7).multiplyScalar(1-.71*k)
+    lamp.material.color.setHex(0xffecd7).multiplyScalar(LAMP*(1-.71*k))
     point.position.y=1.66-drop
     point.intensity=1.27*(1-.77*k)
   }

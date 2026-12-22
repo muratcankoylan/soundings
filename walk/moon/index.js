@@ -1,0 +1,277 @@
+// Tranquility Base for a visitor of the museum. It is made while they walk
+// about. Then the photograph opens, they step through it, and they come back.
+import {createOutside} from './world.js'
+import {createGait,EYE} from './gait.js'
+import {doorway,opening,apply,invert} from './gate.js'
+import {createPane} from './pane.js'
+import {createDust} from './carpet.js'
+import {packTrail,unpackTrail,kinds} from './prints.js'
+import {pieces,collect} from './make.js'
+import {createScenes} from './scenes.js'
+import {createBroadcast} from './broadcast.js'
+import {createFilm} from './film.js'
+import {portrait,azimuth,hung} from './poses.js'
+import {clamp,smooth} from './frame.js'
+
+// The print in the museum's metres. Its kerb stops the eye at STOP, and only the
+// middle of the opening lets a visitor through.
+const PRINT={x:4.38,y:2.858,z:-6.36,width:4.69,height:4.904},STOP=-5.715,HALF=1.95
+// The museum's own camera waits at the kerb while its visitor is outside.
+const PARK=-5.70
+const STORE='soundings.prints'
+
+export function choose({card='',drawn=false,coarse=false,memory=8}={}){
+  if(coarse||memory<=4||drawn)return 'low'
+  return /nvidia|geforce|radeon (?:rx|pro)|apple m\d|\barc\b/i.test(card)?'high':'medium'
+}
+// A worker does the sums. Without one they are done here, a piece in a frame.
+function sums(next){
+  return new Promise((done,fail)=>{
+    const here=async()=>{const list=[];for(const p of pieces()){list.push(p);await next()}done(collect(list))}
+    let worker
+    try{worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})}catch{return void here().catch(fail)}
+    const list=[]
+    worker.onmessage=({data})=>{
+      if(data)return void list.push(data)
+      worker.terminate();done(collect(list))
+    }
+    worker.onerror=event=>{event.preventDefault?.();worker.terminate();here().catch(fail)}
+    worker.postMessage(0)
+  })
+}
+
+export async function openMoon(kit){
+  const {T,renderer,picture,camera,scene,walker,wings,room,record,issue}=kit
+  const next=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
+  const quality=kit.quality??choose(kit.device)
+  const site=await sums(next)
+  const world=await createOutside({T,renderer,shared:picture.target,site,quality,next,reduced:kit.reduced,issue})
+  await next()
+
+  const [px,,pz]=portrait.position,sheet={width:PRINT.width,height:PRINT.height,y:PRINT.y}
+  const stand={x:px,y:world.ground.height(px,pz),z:pz,yaw:-azimuth(portrait)*Math.PI/180}
+  const door=doorway({room:{x:PRINT.x,z:PRINT.z,yaw:0},sheet,photo:{...portrait,...hung(portrait,PRINT.width)},moon:stand})
+  const inward=invert(door.outside),near=(x,z)=>apply(inward,[x,stand.y,z])
+  const way=opening(),print=room.objects.portrait
+  const pane=createPane({T,renderer,print:print.mesh,sheet,door,matter:world.matter,parent:world.bare,finished:picture.finished})
+  const trail=createDust({T,parent:scene})
+  const broadcast=createBroadcast({T,renderer,world,sheet,over:print.mesh,reduced:kit.reduced,film:()=>createFilm({T,renderer,quality:quality==='low'?'low':'high'}),
+    keeps:quality!=='low',address:location.host+location.pathname.replace(/\/$/,'')})
+  // eye is outside, lens is what it would see without the doorway's own
+  // mathematics, and glance looks back into the museum.
+  const eye=new T.PerspectiveCamera(60,1,.06,9000),lens=new T.PerspectiveCamera(60,1,.06,9000),glance=new T.PerspectiveCamera()
+  const out={world:new Float64Array(16),projection:new Float64Array(16)},scale=new T.Vector3(),size=new T.Vector2()
+  let active=false,blend=0,warm=1,since=9,saved=0,steps=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
+  const here={},beside=[0,0,0]
+
+  try{world.prints.load(window.localStorage.getItem(STORE)??'')}catch{}
+  if(kit.guest)world.prints.guest(unpackTrail(kit.guest))
+  function keep(){
+    saved=steps
+    try{window.localStorage.setItem(STORE,world.prints.save())}catch{}
+  }
+
+  // The posts of the frame stand in the way like everything else. From behind,
+  // the whole of it is a board.
+  world.parts.push({name:'way back',solid:[-1,1].map(s=>{
+    const [x,,z]=apply(door.outside,[s*(PRINT.width/2+.045),0,.01])
+    return {x,z,r:.07}
+  })})
+  function block(x,z,last){
+    const free=world.block(x,z,last),a=near(last[0],last[1])
+    if(a[2]<=0)return free
+    const b=near(...free),keep=Math.min(a[2],.32)
+    if(b[2]>=keep||Math.abs(b[0])>PRINT.width/2)return free
+    b[2]=keep
+    const [wx,,wz]=apply(door.outside,b)
+    return [wx,wz]
+  }
+  const gait=createGait({height:world.ground.height,block,
+    step(e){
+      ++steps
+      world.prints.add({x:e.x,z:e.z,yaw:e.yaw,side:e.side,deep:clamp(.34+e.impact*.42,0,1),kind:kinds[e.kind]??0})
+      const boot={...e,y:world.ground.height(e.x,e.z),leap:e.kind==='leap'}
+      world.part('dust')?.kick?.(boot);broadcast.boot(boot)
+      world.part('seismometer')?.feel?.(e.x,e.z,e.impact)
+      scenes.step({x:e.x,z:e.z,impact:e.impact,leap:e.kind==='leap'})
+    },
+    land(e){if(e.leap){record('outside/leap',Math.round(e.seconds*10)/10);scenes.landed(e.seconds)}}
+  })
+  const ground={
+    get keys(){return scenes.keys},get magnify(){return scenes.magnify},
+    key:code=>scenes.key(code),up:code=>scenes.up(code),tap:kind=>scenes.tap(kind),
+    place:(x,z,o)=>gait.place(x,z,o),
+    update(dt,input){
+      // With the camera up, the key that jumps releases the shutter.
+      if(input.slow){if(input.jump&&!pressed)scenes.shutter();pressed=input.jump;input={...input,jump:false}}else pressed=false
+      const s=gait.update(dt,input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
+    }
+  }
+  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,height:()=>renderer.domElement.clientHeight}})
+
+  // Through the photograph on the wall, or straight to the place where another
+  // one was taken. The way back is always the same.
+  function goOut(place=null){
+    const {x,y,z}=camera.position,[mx,my,mz]=place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
+    kit.out()
+    broadcast.clear();world.time(scenes.clock)
+    since=0;fit()
+    const down=place&&new T.Vector3(0,0,-1).applyQuaternion(place.q).y
+    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:place?place.yaw-walker.pose().yaw:door.yaw,tilt:place&&Math.asin(clamp(down,-1,1))})
+    camera.position.set(place?PRINT.x:x,EYE,PARK);camera.rotation.z=0
+    if(place)camera.rotation.set(0,0,0)
+    active=true
+    beside.splice(0,3,...near(mx,mz))
+    Object.assign(here,gait.state,{yaw:walker.pose().yaw})
+    print.withdraw(1)
+    scenes.enter(place)
+    record('outside/step',place?.pose.id??portrait.id)
+  }
+  function comeIn(x,z,turn){
+    const s=gait.state
+    walker.cross({x,y:s.y+s.eye-stand.y,z,turn})
+    active=false;since=0;way.value=1;blend=1;++trips
+    scenes.leave()
+    trail.begin()
+    keep();waiting=true
+    kit.back()
+    record('outside/back',portrait.id)
+  }
+  // The museum's camera, carried through the doorway as far as it stands open.
+  function look(){
+    lens.fov=camera.fov;lens.aspect=camera.aspect;lens.zoom=camera.zoom;lens.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    door.view(camera.matrixWorld.elements,lens.projectionMatrix.elements,way.value,out)
+    eye.matrixWorld.fromArray(out.world);eye.matrixWorld.decompose(eye.position,eye.quaternion,scale)
+    eye.projectionMatrix.fromArray(out.projection);eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
+  }
+  function fit(){
+    if(eye.aspect===camera.aspect&&eye.fov===camera.fov&&eye.near===.06&&since>0)return
+    eye.fov=camera.fov;eye.aspect=camera.aspect;eye.updateProjectionMatrix()
+  }
+  function museum(box){
+    wings.show(glance,'Shadow')
+    picture.render(scene,glance,{box,still:kit.reduced()})
+  }
+
+  look();renderer.getDrawingBufferSize(size);pane.resize(size.x,size.y)
+  pane.frame.visible=true
+  const compile=o=>picture.prime(o,camera,scene)
+  for(const o of [pane.glass,pane.recess,trail.mesh])await compile(o)
+  await broadcast.prime(compile)
+  await world.prime(eye,pane.target)
+  // One picture out of sight tells more about this computer than the name of its
+  // card does. Where the processor draws, the answer is known.
+  if(kit.device?.drawn)kit.heavy?.(99)
+  else if(kit.heavy){
+    await next()
+    const one=new Uint8Array(4),wait=()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one)
+    world.render(eye,pane.target);wait()
+    const from=performance.now()
+    world.render(eye,pane.target);wait()
+    kit.heavy(performance.now()-from)
+  }
+  pane.frame.visible=false
+
+  return {
+    world,gait,door,eye,scenes,ground,place:scenes.place,
+    story:()=>({trips,prints:world.prints.count,...scenes.story()}),
+    get active(){return active},get open(){return way.value},get trips(){return trips},
+    // The photograph is showing the visitor's own walk.
+    get airing(){return broadcast.playing},
+    // After the visitor's own step. Opens and closes the photograph, and
+    // carries a visitor who has passed through it to the other side.
+    step(dt){
+      since+=dt
+      if(active){
+        fit()
+        const now=near(gait.state.x,gait.state.z)
+        if(beside[2]<=0&&now[2]>0&&Math.abs(now[0])<PRINT.width/2){
+          const [x,,z]=apply(door.leave,[gait.state.x,stand.y,gait.state.z])
+          comeIn(clamp(x,PRINT.x-HALF,PRINT.x+HALF),Math.max(z,PRINT.z+.001),-door.yaw)
+        }else beside.splice(0,3,...now)
+        return
+      }
+      const {x,z}=camera.position,deep=z<STOP-.004
+      const aside=Math.max(0,Math.abs(x-PRINT.x)-1.3)
+      // Nobody is shut in the wall: once somebody stands in it, it stays open.
+      const was=way.value
+      way.update(dt,Math.hypot(z-PRINT.z,aside*1.4),deep||kit.allowed(),kit.reduced())
+      const goal=smooth(0,.18,way.value)
+      blend+=clamp(goal-blend,-dt/.3,dt/.3)
+      if(!was&&way.value){kit.opening();record('outside/open',portrait.id)}
+      if(was||way.value)print.withdraw(smooth(0,.25,way.value))
+      if(deep&&z<=PRINT.z)goOut()
+    },
+    // What goes on outside while somebody is there, or looks in.
+    live(dt){
+      if(active){world.update(dt,{camera:eye,here});broadcast.note(here,world.clock,dt)}
+      else if(way.value>0)world.update(dt,{camera:eye,here:null})
+      scenes.update(dt,{here,open:way.value,active})
+      if(active&&steps>saved+40&&!here.air)keep()
+    },
+    // True when it has drawn the whole picture.
+    draw(dt){
+      renderer.getDrawingBufferSize(size)
+      if(warm){
+        // Once, under a frame of the museum that is about to be drawn over it.
+        --warm;look();pane.outside(1);world.render(eye,null,{hole:true,settle:true});pane.inside(0,9)
+        renderer.setRenderTarget(null)
+      }
+      if(active){
+        scenes.hold(eye);eye.updateMatrixWorld()
+        const away=beside[2],box=away<=0&&away>-60?door.box(pane.museum(eye,glance,camera).matrixWorld.elements,eye.projectionMatrix.elements,size.x,size.y):null
+        pane.outside(away)
+        if(box)museum(box)
+        const picture=scenes.views.behind(renderer,eye,!!box)
+        world.render(eye,null,{seconds:dt,hole:!!box||picture})
+        return true
+      }
+      const shut=way.value<=0&&blend<=0
+      // Home again, with the photograph closed behind them: it shows their walk.
+      if(shut&&waiting){waiting=false;if(aired=broadcast.ready())record('outside/broadcast',broadcast.cut.turned?'turned':'as it stood')}
+      // The broadcast has its own hour. Who looks out again sees theirs.
+      if(!shut&&aired){aired=false;broadcast.stop();world.time(scenes.clock)}
+      broadcast.update(dt,shut&&kit.inside())
+      if(shut){pane.inside(0,9);return false}
+      look()
+      const box=door.box(camera.matrixWorld.elements,lens.projectionMatrix.elements,size.x,size.y)
+      if(box){pane.resize(size.x,size.y);world.render(eye,pane.target,{seconds:dt,box})}
+      pane.inside(blend,camera.position.z-PRINT.z)
+      return false
+    },
+    // Whoever stands in front of the open print may pass its kerb.
+    constrain(next,last){
+      const deep=last.z<STOP-.004
+      if(!deep&&(way.value<.98||blend<1||next.z>=STOP||Math.abs(last.x-PRINT.x)>HALF))return false
+      next.z=Math.max(next.z,PRINT.z-.05)
+      next.x=clamp(next.x,PRINT.x-HALF,PRINT.x+HALF)
+      return true
+    },
+    trod:(p,side,yaw)=>trail.step(p,side,yaw),
+    ask:()=>scenes.ask(),
+    // The frames that have a place out there, and the way in through one of them.
+    places:new Set(scenes.views.places.map(p=>p.pose.id)),
+    async into(id){
+      const place=!active&&await scenes.views.bring(id)
+      if(!place||active||!kit.running())return false
+      goOut(place);return true
+    },
+    // From anywhere outside straight back to the kerb, facing the room.
+    home(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw)},
+    rest(){if(steps>saved)keep()},
+    // The visitor's own trail, short enough for a link.
+    trail:()=>packTrail(world.prints.list),
+    // The visitor's pictures on one sheet, or null.
+    sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
+    // The visitor's television film, when it has run once.
+    film:()=>broadcast.kept,
+    // What has been done out there, in a sentence.
+    done:()=>scenes.list.done?scenes.list.sentence():'',
+    forget(){scenes.list.clear();world.prints.clear();steps=saved=0;try{window.localStorage.removeItem(STORE)}catch{}},
+    snapshot:()=>({open:way.value,blend,active,quality,
+      pose:active?eye.position.toArray():null,yaw:active?here.yaw:null,air:!!gait.state.air,clock:world.clock,
+      stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot()}),
+    dispose(){scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
+  }
+}

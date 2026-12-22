@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,smooth,box,amber,mint,paper,label,screen,studyHeader,ink} from './stage.js'
 import {board as stand} from './board.js'
+import {spent} from '../spent.js'
 
 const ways=['text','clock','sound','collapsed']
 const names=['By caption','By clock','By sound','One voice, maybe']
@@ -37,20 +38,25 @@ export function missing(g,kit,v,audio,baseline){
     c.restore()
   })
   const tex=new T.CanvasTexture(at);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
-  // Render a genuinely different plate when recording evidence is removed.
-  const textAtlas=document.createElement('canvas')
-  textAtlas.width=at.width;textAtlas.height=at.height
-  const t=textAtlas.getContext('2d')
-  rows.forEach((r,i)=>{
-    t.save();t.translate(i%7*410,Math.floor(i/7)*194)
-    t.fillStyle=r===target?'#facc7f':'#152724';t.fillRect(0,0,410,194)
-    const col=r===target?'#17221f':paper
-    label(t,r.channel.split(' ')[0],22,46,43,col)
-    label(t,r.captioned?'HAS CAPTION':'NO CAPTION',22,112,35,col)
-    label(t,(r.start-369500).toFixed(3)+' s from print',22,161,25,col)
-    t.restore()
-  })
-  const print=new T.CanvasTexture(textAtlas);print.colorSpace=T.SRGBColorSpace;print.anisotropy=4
+  spent(tex)
+  // Render a genuinely different plate when recording evidence is removed. It is
+  // as large as the first one, so it is drawn when somebody mutes the voices.
+  let print=null
+  function silent(){
+    const textAtlas=document.createElement('canvas');textAtlas.width=7*410;textAtlas.height=14*194
+    const t=textAtlas.getContext('2d')
+    rows.forEach((r,i)=>{
+      t.save();t.translate(i%7*410,Math.floor(i/7)*194)
+      t.fillStyle=r===target?'#facc7f':'#152724';t.fillRect(0,0,410,194)
+      const col=r===target?'#17221f':paper
+      label(t,r.channel.split(' ')[0],22,46,43,col)
+      label(t,r.captioned?'HAS CAPTION':'NO CAPTION',22,112,35,col)
+      label(t,(r.start-369500).toFixed(3)+' s from print',22,161,25,col)
+      t.restore()
+    })
+    print=new T.CanvasTexture(textAtlas);print.colorSpace=T.SRGBColorSpace;print.anisotropy=4
+    return spent(print)
+  }
   const geo=new T.PlaneGeometry(.754,.353)
   geo.setAttribute('slot',new T.InstancedBufferAttribute(Float32Array.from(rows,(_,i)=>i),1))
   const mat=new T.ShaderMaterial({uniforms:{plates:{value:tex}},
@@ -137,7 +143,7 @@ export function missing(g,kit,v,audio,baseline){
   function reset(){watch=null;still=0;lens.visible=false;last=-1;lastRank=-1;age=0;played=false}
   function update(x,z,dt,active,replay,span=1.4,muted=false,look){
     const m=muted?Math.min(1,modeAt(x)):modeAt(x)
-    mat.uniforms.plates.value=muted?print:tex
+    mat.uniforms.plates.value=muted?print??silent():tex
     const k=baseline?m:smooth((x+2.84)/.88)+(muted?0:smooth((x+.44)/.88)+smooth((x-1.96)/.88))
     stack.mesh.visible=k>2.93&&!muted
     const i=Math.floor(k),u=k-i

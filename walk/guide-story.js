@@ -197,7 +197,7 @@ export function story({room,pose,read}){
     const key=contextStory(room(),kind,cue)
     if(action.startsWith('way_'))return way(action.slice(4))
     if(action==='notice')return notice()
-    if(action==='layout')return 'Shadow is the crossroads. Its four doors lead to The Descent, The Photographs, The First Step and Investigations. The last room connects the alarm timeline, the missing voice and the overlapping photographs.'
+    if(action==='layout')return 'Shadow is the crossroads. Its four doors lead to The Descent, The Photographs, The First Step and Investigations. The last room connects the alarm timeline, the missing voice and the overlapping photographs. The big photograph beside the screen opens too. Walk into it, and you stand where it was taken.'
     if(action==='survey'){
       const look=here()
       const listing=['ahead','left','right','behind'].filter(k=>look[k]).map(k=>prefix[k]+' — '+landmarks[look[k]].name)
