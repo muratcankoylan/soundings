@@ -10,7 +10,9 @@ import {starList} from '../walk/moon/stars.js'
 import {createSun} from '../walk/moon/sun.js'
 import {createSky} from '../walk/moon/sky.js'
 import {createRegolith} from '../walk/moon/regolith.js'
-import {CELLS,WIDECELLS,FARCELLS,SPAN} from '../walk/moon/ground.js'
+import {CELLS,WIDECELLS,FARCELLS,SPAN,groundFrom} from '../walk/moon/ground.js'
+import {pieces,collect} from '../walk/moon/make.js'
+import {SKYLINE,RADIUS,toward} from '../walk/moon/frame.js'
 
 const DEG=Math.PI/180
 const way=(azimuth,elevation)=>[Math.cos(elevation*DEG)*Math.sin(azimuth*DEG),Math.sin(elevation*DEG),-Math.cos(elevation*DEG)*Math.cos(azimuth*DEG)]
@@ -129,17 +131,34 @@ test('the Sun rose there while Eagle was still on its way, and sets as calculate
   // The upper edge of the Sun at a level horizon: 19 July 1969 at 22:46:31 UTC, a good
   // twenty-one hours before the landing, and 3 August at 17:54:27. For the hundredth
   // of a degree that the short series may be off, the Sun needs a minute or two there.
-  const mission=tonight(110*3600)
+  const level={east:0,west:0},mission=tonight(110*3600,level)
   assert.equal(mission.day,true);assert.equal(mission.last.kind,'sunrise');assert.equal(mission.next.kind,'sunset')
   assert.ok(Math.abs(mission.last.seconds-292470.9)<150,`sunrise ${mission.last.seconds}`);assert.ok(Math.abs(mission.next.seconds-1570947.2)<150,`sunset ${mission.next.seconds}`)
-  const now=tonight(clockOf(Date.UTC(2026,11,22,20,15)))
+  const now=tonight(clockOf(Date.UTC(2026,11,22,20,15)),level)
   assert.ok(now.day);assert.ok(Math.abs(now.last.seconds-1811815799)<150);assert.ok(Math.abs(now.next.seconds-1813100541.9)<150)
   // Full moon came a day and a half later.
   assert.ok(Math.abs(now.moon-.9757)<.002);assert.ok(Math.abs(now.earth-.0247)<.002)
-  const dark=tonight(clockOf(Date.UTC(2027,0,8,8)))
+  const dark=tonight(clockOf(Date.UTC(2027,0,8,8)),level)
   assert.equal(dark.day,false);assert.equal(dark.last.kind,'sunset');assert.equal(dark.next.kind,'sunrise');assert.ok(dark.sun<-50);assert.ok(dark.earth>.98);assert.ok(dark.moon<.01)
   // The same sunset, whenever somebody asks for it.
   assert.ok(Math.abs(dark.last.seconds-now.next.seconds)<1);assert.ok(dark.next.seconds-dark.last.seconds>13*86400&&dark.next.seconds-dark.last.seconds<16*86400)
+})
+
+test('for a visitor the Sun goes behind the ridge in the west and comes over the plain in the east',()=>{
+  const site=collect([...pieces()]),{height}=groundFrom(site.ground),eye=height(0,0)+1.64
+  const rim=azimuth=>{
+    const [x,z]=toward(azimuth);let most=-90
+    for(let d=2;d<9000;d*=1.004)most=Math.max(most,Math.atan((height(x*d,z*d)-d*d/2/RADIUS-eye)/d)/DEG)
+    return most
+  }
+  // The Sun never goes down or comes up farther than two degrees from west or east.
+  for(const a of [268,269,270,271,272]){
+    assert.ok(Math.abs(rim(a)-SKYLINE.west)<.15,`west ${a}: ${rim(a)}`);assert.ok(Math.abs(rim(a-180)-SKYLINE.east)<.15,`east ${a-180}: ${rim(a-180)}`)
+  }
+  const almanac=tonight(clockOf(Date.UTC(2026,11,23)),{east:0,west:0}),{next}=tonight(clockOf(Date.UTC(2026,11,23))),dawn=tonight(next.seconds+3600).next
+  assert.equal(next.kind,'sunset');assert.equal(dawn.kind,'sunrise')
+  assert.ok(Math.abs((almanac.next.seconds-next.seconds)/3600-4)<.4,`${(almanac.next.seconds-next.seconds)/3600} hours`)
+  assert.equal(dateOf(next.seconds).toISOString().slice(0,13),'2026-12-29T08');assert.equal(dateOf(dawn.seconds).toISOString().slice(0,13),'2027-01-13T05')
 })
 
 // Pole star, Sirius, the three of Orion's belt, then Mercury, Venus, Mars, Jupiter and
@@ -173,7 +192,7 @@ test('while the crew was there the light is the Sun, white, and no star is drawn
   for(let t=FIRST;t<=LAST;t+=1800){
     const now=s.set(t)
     assert.ok(along(sun.direction,now.sun)<1e-6);assert.deepEqual(sun.light.toArray(),[1,1,1])
-    assert.equal(s.dusk,0);assert.equal(s.dim,1);assert.equal(s.stars.visible,false);assert.equal(s.uniforms.halo.value,0)
+    assert.equal(s.dusk,0);assert.equal(s.dim,1);assert.equal(s.stars.visible,false);assert.equal(s.uniforms.halo.value,0);assert.deepEqual(s.fill.toArray(),[0,0,0])
   }
 })
 test('at night the Earth is the light, pale blue and four times as wide',()=>{
@@ -208,6 +227,22 @@ test('from the last sunlight to the first there is no jump and no broken number'
   // At noon the light still has a side from which it comes.
   for(let t=clockOf(Date.UTC(2026,11,21));t<clockOf(Date.UTC(2026,11,24));t+=3600){s.set(t);assert.ok(Math.hypot(sun.direction.x,sun.direction.z)>1e-3)}
 })
+test('in the shade of the evening one sees by the light of the Earth, and it is never dark',()=>{
+  const {sun,sky:s}=stage(),{next}=tonight(clockOf(Date.UTC(2026,11,22))),dawn=tonight(next.seconds+3600).next.seconds
+  for(const [middle,step] of [[next.seconds,60],[dawn,-60]]){
+    let before=0,high=0
+    // From the full light of the Sun into the night, and out of the next one backward.
+    for(let t=middle-12*3600*Math.sign(step);(middle+3600*Math.sign(step)-t)*step>0;t+=step){
+      s.set(t);const {fill}=s,all=fill.g+(sun.direction.x**2+sun.direction.z**2<.9?sun.light.g:0)
+      assert.ok(fill.toArray().every(v=>Number.isFinite(v)&&v>=0))
+      // It comes slowly and stays: the Sun still throws the shadows while it grows.
+      assert.ok(Math.abs(all-before)<.012,`a jump of ${all-before} at ${t-middle}`);assert.ok(all>=before-.002,`darker by ${before-all} at ${t-middle}`)
+      if(sun.light.g<1)assert.ok(all>.015,`dark at ${t-middle}: ${all}`)
+      before=all;high=Math.max(high,fill.g)
+    }
+    assert.ok(high>.1&&high<.3);assert.equal(s.fill.g,0,'at night there is only the one light')
+  }
+})
 test('when the Earth covers the Sun the ground is dim and red',()=>{
   // The Moon was wholly in the Earth's shadow, as it will be on 26 June 2029 at 3:22 UTC.
   for(const ms of [Date.UTC(1971,1,10,7,45),Date.UTC(2026,2,3,11,34),Date.UTC(2028,11,31,16,52),Date.UTC(2029,5,26,3,22)]){
@@ -225,8 +260,9 @@ test('in the evening the hills stand in the way on the other side',()=>{
   const at=(t,i,k)=>f(t.image.data[i+k]),rise=i=>at(textures.near,(500*CELLS+i)*4,1),step=SPAN/CELLS,small=(i,k)=>at(textures.maps[0].shade,(3*16+i)*2,k)
   const all=[textures.near,textures.wide,textures.far,...textures.maps.map(m=>m.shade)],now=()=>all.map(t=>t.image.data),morning=now(),as=morning.map(d=>d.slice())
   assert.equal(face(false),false);assert.equal(face(true),true);assert.equal(face(true),false)
-  // For the last sunlight from the west the shadow lies east of the wall.
-  assert.ok(Math.abs(rise(wall+8)-1/(8*step))<.01);assert.equal(rise(wall-8),0);assert.equal(at(textures.near,(500*CELLS+wall)*4,0),1)
+  // For the last sunlight from the west the shadow lies east of the wall. The near grid is
+  // drawn through a soft lens, which leaves two thirds of a wall one sample wide.
+  assert.ok(Math.abs(rise(wall+8)-2/3/(8*step))<.01);assert.equal(rise(wall-8),0);assert.equal(at(textures.near,(500*CELLS+wall)*4,0),1)
   assert.ok(Math.abs(small(7,0)-.5)<.01&&Math.abs(small(7,1)-.25)<.01,`${small(7,0)}`);assert.ok(small(3,0)<.1)
   // 1969 comes back to the last bit, and neither side is worked out a second time.
   const evening=now(),sent=all.map(t=>t.version)

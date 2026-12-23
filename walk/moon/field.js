@@ -6,6 +6,7 @@
 // away from the Sun from each obstacle and sinking with its angle, is above the ground.
 // Doubling the distance at every pass makes that exact in eight.
 import {SPAN,CELLS} from './ground.js'
+import {sweptCode,grainCode,markCode,pieces,room} from './scour.js'
 
 export const layCode=`
 vec2 moonHash(float n){return fract(sin(vec2(n,n+17.31))*vec2(43758.5453,22578.1459));}
@@ -46,22 +47,40 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       float k=pick*8.,i=floor(k),f=smoothstep(.25,.75,fract(k));
       return mix(textureLod(map,uv+moonHash(i),lod),textureLod(map,uv+moonHash(i+1.),lod),f);
     }
-    // The small relief at p, and nothing finer than 'wide' metres.
+    ${sweptCode}${grainCode}
+    // The small relief at p, and nothing finer than 'wide' metres. Where the jet has
+    // swept, the larger forms are left, worn down, the firmest clods, and the grain that it cut.
     vec4 small(vec2 p,float wide){
-      vec4 a=lay(shapeA,p/spans.x,moonWash(p/21.+3.7),max(0.,log2(wide*1024./spans.x)));
+      float pick=moonWash(p/21.+3.7);
+      vec4 a=lay(shapeA,p/spans.x,pick,max(0.,log2(wide*1024./spans.x)));
       vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(wide*1024./spans.y)));
-      return vec4(a.x+b.x,0.,0.,a.w+b.w*.6);
-    }`
-  const soil=pass({moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans},`
+      vec2 s=swept(p,wide);
+      if(s.x>0.){
+        float low=lay(shapeA,p/spans.x,pick,log2(.16*1024./spans.x)).x,clod=a.x-low,far=firm(p);
+        a.x=mix(a.x,.6*low/(1.+abs(low)/.015)+.08*clod+far*max(clod-.004,0.),s.x);a.w*=1.-.4*s.x;
+        b.x+=s.x*(.1*b.x+(.7+.3*far)*(grain(p,wide)+min(350.*wide,4.)*max(b.x-.0012,0.)));
+      }
+      return vec4(a.x+b.x+s.y,s.x,0.,a.w+b.w*.6);
+    }
+    // The marks of the landing, drawn beforehand: what was dug, and what was heaped up.
+    uniform sampler2D dug;uniform float part,marked;
+    float mark(vec2 uv){vec2 c=marked>0.?textureLod(dug,uv*part,0.).rg:vec2(0.);return c.x-c.y*exp(c.x*140.);}`
+  const drawn={dug:{value:null},part:{value:1},marked:{value:0}}
+  const soil=pass({moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},`
     uniform vec2 middle;uniform float span,datum,texel,whole;varying vec2 at;
     ${layCode}${baseCode}${tileCode}
     void main(){
-      vec2 p=middle+(at-.5)*span;
-      if(whole<.5){gl_FragColor=vec4(moonBase(p)-datum,0.,0.,-90.);return;}
-      vec4 a=lay(shapeA,p/spans.x,moonWash(p/21.+3.7),max(0.,log2(texel*1024./spans.x)));
-      vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(texel*1024./spans.y)));
-      gl_FragColor=vec4(moonBase(p)-datum+a.x+b.x,0.,a.w+b.w*.6,-90.);
+      vec2 p=middle+(at-.5)*span;float m=mark(at),turned=.6*smoothstep(.003,.02,abs(m));vec4 s;
+      if(whole<.5)s=vec4(swept(p,texel).yx,0.,0.);else s=small(p,texel);
+      // The second number says how much the soil was turned over or, below nought, swept away.
+      gl_FragColor=vec4(moonBase(p)-datum+m+s.x,turned-s.y*max(1.-3.*turned,0.),s.w,-90.);
     }`)
+  const marks=new T.ShaderMaterial({
+    uniforms:{...frame},depthTest:false,depthWrite:false,side:T.DoubleSide,
+    blending:T.CustomBlending,blendEquation:T.MinEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+    vertexShader:markCode.vertex,fragmentShader:layCode+markCode.fragment
+  })
+  const blank=pass({},'void main(){gl_FragColor=vec4(0.);}')
   // Stones and soles share one list of instances: place, turn, and four numbers.
   // Stones only throw shadows here. Their height has a channel of its own.
   const most=6000,quad=new T.InstancedBufferGeometry()
@@ -90,14 +109,17 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       }`
   })
   const soles=new T.ShaderMaterial({
-    uniforms:{...frame,moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans},depthTest:false,depthWrite:false,transparent:true,side:T.DoubleSide,
+    uniforms:{...frame,moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},depthTest:false,depthWrite:false,transparent:true,side:T.DoubleSide,
     blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
-    vertexShader:'uniform float whole;varying float level;'+layCode+tileCode+turnVertex('.30').replace('ground=p;','ground=p;level=small(place.xy,.25).x*whole;'),
-    fragmentShader:`uniform float datum,texel;varying vec2 at,ground;varying vec4 how;varying float up,level;
-      ${baseCode}${prints.code}
+    vertexShader:'uniform float whole;varying float level;'+layCode+tileCode+turnVertex('max(.30,look.w*2.7)').replace('ground=p;',`ground=p;level=small(place.xy,.25).x*whole;
+      vec2 uv=(place.xy-middle)/span+.5,o=vec2(.07,0.)/span;level+=.25*(mark(uv+o)+mark(uv-o)+mark(uv+o.yx)+mark(uv-o.yx));`),
+    fragmentShader:`uniform vec2 middle;uniform float datum,texel,whole,span;varying vec2 at,ground;varying vec4 how;varying float up,level;
+      ${layCode}${baseCode}${tileCode}${prints.code}
       void main(){
         vec3 h=how.w>0.?pit(at,how.x,how.w,how.z,texel):sole(vec2(at.x,-at.y),how.x,how.y,how.z,texel);
-        gl_FragColor=vec4(moonBase(ground)-datum+level+h.x,h.y,0.,h.z);
+        // A small crater is a part of the land. It keeps the small relief of its soil.
+        float soil=how.w>0.&&how.x<0.?small(ground,texel).x*whole+mark((ground-middle)/span+.5):level;
+        gl_FragColor=vec4(moonBase(ground)-datum+soil+h.x,h.y,0.,h.z);
       }`
   })
   const start=pass({image:{value:null},part:{value:1}},`uniform sampler2D image;varying vec2 at;void main(){vec4 h=texture2D(image,at);gl_FragColor=vec4(max(h.r,h.a),0.,0.,1.);}`)
@@ -114,12 +136,13 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     }`)
   const code=`uniform sampler2D height,shadow;uniform float texel,size,part,tangent,wide;varying vec2 at;
     float up(vec2 o){return texture2D(height,at+o/size).r;}
-    // How much of the Sun's disc is hidden, and how steeply the obstacle stands.
+    // How much of the Sun's disc is hidden, and how steeply the obstacle stands. What stands
+    // right over a point does not count, or a stone has a black ring on its sunny side.
     vec2 dark(){
       float hidden=0.,rise=0.;
       for(int i=-1;i<2;i++){
         vec2 q=at+vec2(0.,float(i)*.75/size),s=texture2D(shadow,q*part).rg;float over=s.x-texture2D(height,q).r;
-        hidden+=(i==0?.5:.25)*smoothstep(0.,s.y*wide+.0009,over-.0003);
+        hidden+=(i==0?.5:.25)*min(s.y/texel,1.)*smoothstep(0.,s.y*wide+.0009,over-.0003);
         rise=max(rise,s.y>0.?tangent+over/s.y:0.);
       }
       return vec2(hidden,rise);
@@ -133,7 +156,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
   const rest=pass({height:{value:null},shadow:{value:null},size:{value:1},part:{value:1},tangent:{value:0},wide:{value:0}},`${code}
     void main(){
       vec4 h=texture2D(height,at);
-      gl_FragColor=vec4(min(dark().y*.5,1.),h.g,0.,1.);
+      gl_FragColor=vec4(min(dark().y*.5,1.),max(h.g,0.),max(-h.g,0.),1.);
     }`)
   const sheet=new T.Mesh(plane,soil),many=new T.Mesh(quad,lumps)
   sheet.frustumCulled=many.frustumCulled=false
@@ -158,6 +181,19 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     const target=renderer.getRenderTarget(),auto=renderer.autoClear,texel=w.span/w.size,part=w.size/reach[0].width
     renderer.autoClear=false
     frame.middle.value.set(w.x,w.z);frame.span.value=w.span;frame.datum.value=w.datum;frame.texel.value=texel;frame.whole.value=w.fine?1:0
+    // The marks go to the maps that find the shadows later, which are still free. A boot
+    // or a pit stands on the ground round its middle, which may lie outside the patch.
+    const near=[w.x,w.z].every((v,i)=>v+w.span/2>room[i][0]&&v-w.span/2<room[i][1])
+    drawn.marked.value=near?1:0;drawn.part.value=part;drawn.dug.value=reach[0].texture
+    if(near){
+      const more=Math.ceil(1.2/texel),wider=rect&&[Math.max(0,rect[0]-more),Math.max(0,rect[1]-more),rect[2]+2*more,rect[3]+2*more]
+      reach[0].viewport.set(0,0,w.size,w.size)
+      full(blank,reach[0],wider)
+      instances(marks,reach[0],pieces,(s,o)=>{
+        place.array[o]=s.a[0];place.array[o+1]=s.a[1];place.array[o+2]=s.b[0];place.array[o+3]=s.b[1]
+        look.array[o]=s.wide;look.array[o+1]=s.deep;look.array[o+2]=s.kind;look.array[o+3]=0
+      },wider)
+    }
     full(soil,w.height,rect)
     const half=w.span/2+.4
     // The drawn stones are cut smaller than the patch that stays dark under them. With a
@@ -234,6 +270,6 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
         }
       })
     },
-    dispose(){for(const w of windows){w.height.dispose();w.light.dispose();w.more.dispose()}for(const t of reach)t.dispose();plane.dispose();quad.dispose();for(const m of [soil,lumps,soles,start,carry,finish,rest])m.dispose()}
+    dispose(){for(const w of windows){w.height.dispose();w.light.dispose();w.more.dispose()}for(const t of reach)t.dispose();plane.dispose();quad.dispose();for(const m of [soil,marks,blank,lumps,soles,start,carry,finish,rest])m.dispose()}
   }
 }

@@ -11,6 +11,7 @@ import {pack} from '../walk/moon/postcard.js'
 import {packTrail} from '../walk/moon/prints.js'
 import {unfold} from '../walk/moon/radio.js'
 import {clockOf} from '../walk/moon/today.js'
+import {twilight} from '../walk/moon/hours.js'
 import {LANDING,HATCH} from '../walk/moon/frame.js'
 import {flight,CONTACT} from '../walk/moon/landing.js'
 
@@ -65,7 +66,8 @@ test('while the clock turns no voice of another minute is heard',async()=>{
 test('a sound that stands still does not hold the time, and a tape that does not come is said to be missing',async()=>{
   await turn('step');await run(8);assert.ok(reel.playing);tape.tapes='still';await run(2);const was=scenes.clock;await run(8);assert.ok(scenes.clock-was>7.5,scenes.clock-was)
   // Told once at every hour, and long enough to be read.
-  tape.tapes='lost';for(const id of ['flag','step']){let seen=0;await turn(id);await run(40,()=>{seen+=/tape of this minute has not arrived/.test(line())?.05:0});assert.ok(seen>8&&seen<10,id+' '+seen)}
+  // Away from Eagle: whoever looks under it reads about the engine instead.
+  tape.tapes='lost';for(const id of ['flag','step']){let seen=0;await turn(id);v.look(.7,-.2);await run(40,()=>{seen+=/tape of this minute has not arrived/.test(line())?.05:0});assert.ok(seen>8&&seen<10,id+' '+seen)}
   tape.tapes='run'
 })
 test('whoever asks for captions reads every voice, even beside other words and with the notes hidden',async()=>{
@@ -156,6 +158,19 @@ test('a word finds its photographs whatever letters it is written with, and what
 })
 test('our own time goes on while the museum pauses',async()=>{
   await out();await turn('now',6);const real=Date.now;Date.now=()=>real()+36e5;await run(.1);assert.ok(Math.abs(scenes.clock-clockOf(Date.now()))<2);Date.now=real;await turn('flag',6)
+})
+test('after this very minute comes the next sunset or sunrise, and it takes about a minute',async()=>{
+  await out();await turn('now',6);read.length=0;const soon=twilight();scenes.key('BracketRight');await run(5,()=>scenes.snapshot().goal===null)
+  assert.match(text(),soon.goes?/^The next sunset: .* the Sun goes down here\. .*The Sun is in the west, /:/^The next sunrise: .* the Sun comes up here, .*The Sun comes in the east, /)
+  assert.ok(text().includes(soon.when));assert.equal(scenes.place.look().hour,'twilight')
+  assert.ok(Math.abs(scenes.clock-soon.from)<9);let took=0,before=scenes.clock,said=0
+  await run(100,()=>{took+=.05;const step=scenes.clock-before;before=scenes.clock;assert.ok(step>=0&&step<700*.06,'the time runs evenly');if(!said&&read.some(w=>/^The (?:last|first) of the Sun$/.test(w.title)))said=scenes.clock;return scenes.clock>=soon.until-1})
+  assert.ok(took>50&&took<80,took+' seconds');assert.ok(said>=soon.at&&said<soon.at+30);assert.match(text(),/Come back on .* and see it happen\.$/)
+  // Then the clock counts seconds again, and one hour back is where this began.
+  await run(2);assert.ok(scenes.clock<soon.until+4);scenes.key('BracketRight');await run(1);assert.ok(scenes.clock<soon.until+6,'nothing comes after it')
+  const begins=()=>scenes.snapshot().goal===null
+  scenes.key('BracketLeft');await run(6,begins);assert.ok(Math.abs(scenes.clock-soon.from)<900);await run(1);scenes.key('BracketLeft');await run(6,begins);assert.ok(Math.abs(scenes.clock-clockOf(Date.now()))<9)
+  assert.ok(!scenes.story().today.done.includes('liftoff'));await turn('flag',6)
 })
 test('without motion no edge sweeps across the view by itself',async()=>{
   await out();await turn('inside');still=true;const place=views.places.find(p=>!p.pose.own&&!p.stand.ring&&p.pose.t<scenes.clock),edges=new Set(),fades=new Set()

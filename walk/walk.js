@@ -29,11 +29,13 @@ import {wayOut,carried} from './outside.js'
 import {stepIn} from './stepin.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
+import {meanwhile} from './day.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
 const mark=performance.now(),arriving=arrivals(el)
 if(carried(location.hash).photo)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The view you chose is waiting inside, on an easel.':'Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
+else el('meanwhile').append(' '+meanwhile())
 let received=0
 
 async function read(url,expected,signal){

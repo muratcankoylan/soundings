@@ -1190,10 +1190,10 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   if(regolith){
     soil.onBeforeCompile=(shader,r)=>{
       plain.call(soil,shader,r)
-      const {shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent}=regolith.uniforms
-      Object.assign(shader.uniforms,{shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent})
+      const {shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight}=regolith.uniforms
+      Object.assign(shader.uniforms,{shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight})
       shader.fragmentShader=shader.fragmentShader.replace('void main() {',`${soilCode}
-        uniform sampler2D shapeA,shadeA,shapeB,shadeB;uniform vec2 spans;uniform vec3 sunLight;uniform float moonSunTangent;
+        uniform sampler2D shapeA,shadeA,shapeB,shadeB;uniform vec2 spans;uniform vec3 sunLight,earth,earthLight;uniform float moonSunTangent;
         float clears(vec2 h,float rise){return smoothstep(-1.15,1.15,(moonSunTangent-h.x-rise)/(sqrt(max(h.y-h.x*h.x,0.))+.0047));}
         void main() {`).replace('#include <opaque_fragment>',`
         vec3 level=inverseTransformDirection(normalize(vNormal),viewMatrix),toEye=normalize(cameraPosition-moonAt);
@@ -1206,7 +1206,12 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
         float a0=max(dot(level,moonSun),.02),a1=max(dot(level,toEye),.03),b0=max(dot(face,moonSun),0.),b1=max(dot(face,toEye),a1*.35);
         float glow=moonSoil(a0,a1,acos(clamp(dot(moonSun,toEye),-1.,1.)))*min(pow(b0/(b0+b1)*(a0+a1)/a0,.9),2.6);
         float bounce=.0016+.003*max(0.,-dot(face.xz,sunWay))+.0012*(1.-face.y);
-        outgoingLight=diffuseColor.rgb*(1.+a.w+b.w*.6)*sunLight*(glow*reached+bounce*6.*(1.-.8*reached));
+        vec3 light=sunLight*(glow*reached+bounce*6.*(1.-.8*reached));
+        if(earthLight.g>0.){
+          a0=max(dot(level,earth),.02);b0=max(dot(face,earth),0.);
+          light+=earthLight*moonSoil(a0,a1,acos(clamp(dot(earth,toEye),-1.,1.)))*min(pow(b0/(b0+b1)*(a0+a1)/a0,.9),2.6);
+        }
+        outgoingLight=diffuseColor.rgb*(1.+a.w+b.w*.6)*light;
         #include <opaque_fragment>`)
     }
     soil.customProgramCacheKey=()=>'pushed soil|moon'

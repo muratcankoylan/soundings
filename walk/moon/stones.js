@@ -1,8 +1,35 @@
-// Loose stones. Their places follow from the square metre they lie in, so they
+// Loose stones. Those that the crew's photographs show lie where they lay. The
+// others are made up: their places follow from the square metre they lie in, so they
 // are the same on every visit and nobody has to store them. Small ones are
 // common: twice the size, a quarter of the number. Those under six centimetres
 // are part of the soil (tiles.js); a few of them lie on top of it here.
 import {dice} from './frame.js'
+import {stones} from './land.js'
+import {heaped,sight,watched,west,whole,words} from './ground.js'
+import {blown} from './scour.js'
+
+// Twelve letters each: x, z, longest side and height above the ground in cm, the way
+// the long side runs, and the shape: the share across, pale or not, and which of the
+// four lumps below comes closest to it in the photographs.
+export const surveyed=words(stones,12).map((v,i)=>{
+  const d=(v[6]*64+v[7])/100,high=(v[8]*64+v[9])/100,roll=dice(i+7),tone=(v[11]&8?1.16:.88)+.16*roll(),sunk=.15+.1*roll()
+  return {x:whole(v[0],v[1],v[2])/100,z:whole(v[3],v[4],v[5])/100,d,yaw:v[10]*Math.PI/32,wide:.4+.08*(v[11]&7),tall:high/d/(1-sunk),sunk,tone,shape:v[11]>>4,id:`photographed,${i}`}
+})
+// The blocks of the heap on the floor of Little West. Only the largest could be measured
+// from its rim. The others are made up.
+const heap=()=>{
+  const roll=dice(59),out=[]
+  for(let i=0;i<380;i++){
+    const {x,z}=heaped(roll),d=(.2**-2-roll()*(.2**-2-.9**-2))**-.5
+    const s={x,z,d,yaw:roll()*Math.PI*2,wide:.6+.35*roll(),tall:.5+.35*roll(),sunk:.12+.2*roll(),tone:.95+.25*roll(),shape:roll()*4|0,id:`block,${i}`}
+    if([...surveyed,...out].every(o=>Math.hypot(o.x-s.x,o.z-s.z)>(o.d+d)*.5))out.push(s)
+  }
+  return out
+}
+// Every stone of this size would be in the photographs, so none may be made up. The
+// surveyors found those from 13 cm on within ten metres of a camera, and those of
+// half a metre within 25.
+export const shown=(x,z)=>Math.max(.13,.02*watched(x,z))
 
 const layers=[ // side of a cell, smallest and largest stone, how far they are drawn, all in metres
   {cell:1,least:.024,most:.06,see:7,few:.22},
@@ -17,25 +44,34 @@ const layers=[ // side of a cell, smallest and largest stone, how far they are d
 export const count=(d,rate=1)=>rate*(d<.03?3.82*(d/.03)**-2.11:3.82*(d/.03)**-2.45)
 
 const key=(i,j,l)=>(Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(l+1,83492791))>>>0
-// 'rich' says how many times more large stones than usual lie near a place.
+// 'rich' says how many times more stones than usual lie near a place. 'clear' keeps
+// a place free of stones that are made up.
 export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1}={}){
   const cells=new Map()
+  // No stone stands inside another.
+  const apart=(list,x,z,d)=>list.every(s=>(s.x-x)**2+(s.z-z)**2>((s.d+d)*.5)**2)
   function cell(l,i,j){
     const id=`${l},${i},${j}`
     let list=cells.get(id)
     if(list)return list
-    const {cell:side,least,most,few=1}=layers[l],roll=dice(key(i,j,l))
-    const mean=(count(least,rate)-count(most,rate))*side*side*few*(l<3?1:rich((i+.5)*side,(j+.5)*side,least))
+    const {cell:side,least,most,few=1}=layers[l],roll=dice(key(i,j,l)),x0=i*side,z0=j*side
+    const mean=(count(least,rate)-count(most,rate))*side*side*few*rich(x0+side/2,z0+side/2,least)
     // A Poisson draw keeps empty patches empty.
     let n=0;const limit=Math.exp(-mean)
     if(mean<30)for(let p=roll();p>limit;p*=roll())n++
     else n=Math.round(mean+Math.sqrt(mean)*(roll()+roll()+roll()-1.5)*2)
+    const touches=s=>s.x>x0-s.d&&s.x<x0+side+s.d&&s.z>z0-s.d&&s.z<z0+side+s.d,near=placed.filter(touches)
+    for(let m=l+1;n&&m<layers.length;m++){
+      const w=layers[m].cell
+      for(let b=Math.floor(z0/w);b*w<z0+side;b++)for(let a=Math.floor(x0/w);a*w<x0+side;a++)near.push(...cell(m,a,b).filter(touches))
+    }
     list=[]
     const q=least<.03?2.11:2.45,a=least**-q,b=most**-q
     for(let k=0;k<n;k++){
-      const d=(a-roll()*(a-b))**(-1/q),x=(i+roll())*side,z=(j+roll())*side
+      // Whole inside its own cell, so that it cannot meet one of the next.
+      const d=(a-roll()*(a-b))**(-1/q),x=x0+d/2+roll()*(side-d),z=z0+d/2+roll()*(side-d)
       const s={x,z,d,yaw:roll()*Math.PI*2,wide:.62+.36*roll(),tall:.40+.36*roll(),sunk:.16+.46*roll()**1.3,tone:.80+.36*roll(),shape:roll()*8|0,id:`${id},${k}`}
-      if(!clear(x,z,d))list.push(s)
+      if(apart(near,x,z,d)&&apart(list,x,z,d)&&!clear(x,z,d))list.push(s)
     }
     for(const p of placed)if(p.layer===l&&Math.floor(p.x/side)===i&&Math.floor(p.z/side)===j)list.push(p)
     if(cells.size>9000)cells.clear()
@@ -62,7 +98,23 @@ export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1
   }
 }
 
-// Eight broken lumps. Each is a ball cut by a few flat faces and roughened.
+// All of them, as they lie round Eagle.
+export function stonesOn(ground){
+  // What West crater threw out still lies around it: the field of boulders over which
+  // Eagle flew on. Near Eagle the photographs show half as many as is usual.
+  const rich=(x,z,least)=>{
+    if(least<.11)return 1
+    const r=Math.hypot(x-west.x,z-west.z)/west.d
+    return .55*(r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2)))
+  }
+  // None is made up that a photograph would show, on the ground or against the sky.
+  const clear=(x,z,d)=>Math.hypot(x,z)<2.4+d||d>shown(x,z)||d>.2&&ground.height(x,z)+d*.6>sight(x,z)||blown(x,z,d)
+  return createStones({height:ground.height,rich,clear,placed:[...surveyed,...heap()]})
+}
+
+// Four broken lumps in each fineness: a rounded one, two blocks and a low one with a broad
+// top. Each is a ball cut by flat faces and roughened. In the photographs no edge is sharp,
+// and a block looks out of the soil with sides that lean inward.
 export function stoneShape(seed,detail=1){
   const roll=dice(seed*7919+13),t=(1+Math.sqrt(5))/2
   let points=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(p=>{const l=Math.hypot(...p);return p.map(v=>v/l)})
@@ -73,14 +125,23 @@ export function stoneShape(seed,detail=1){
     for(const [a,b,c] of faces){const x=half(a,b),y=half(b,c),z=half(c,a);next.push([a,x,z],[b,y,x],[c,z,y],[x,y,z])}
     faces=next
   }
-  const cuts=Array.from({length:7},()=>{const u=roll()*2-1,a=roll()*Math.PI*2,s=Math.sqrt(1-u*u);return [s*Math.cos(a),u,s*Math.sin(a),.52+.34*roll()]})
-  const wave=Array.from({length:4},()=>[roll()*5-2.5,roll()*5-2.5,roll()*5-2.5,roll()*6.28])
+  const form=seed%10%4,any=(n,near,more)=>Array.from({length:n},()=>{const u=roll()*2-1,a=roll()*Math.PI*2,s=Math.sqrt(1-u*u);return [s*Math.cos(a),u,s*Math.sin(a),near+more*roll()]})
+  const face=(x,y,z,d)=>{const v=[x,y,z].map(w=>w+(roll()-.5)*.5),l=Math.hypot(...v);return [...v.map(w=>w/l),d+.16*roll()]}
+  const cuts=form===0?any(7,.62,.26):form===2?[[.25,.9,.2],[-.75,.65,.1],[.15,.55,-.85],[-.1,.5,.9],[.95,.35,0]].map(v=>face(...v,.36)).concat([[0,-1,0,.5]],any(3,.6,.2))
+    :[[1,.5,0],[-1,.6,0],[0,1,0],[0,-1,0],[0,.5,1],[0,.6,-1]].map(v=>face(...v,.44)).concat(any(6,.55,.16))
+  const wave=Array.from({length:9},(_,i)=>[...[0,0,0].map(()=>(roll()*10-5)*(i<4?1:2.2)),roll()*6.28,i<4?.035:.013])
   points=points.map(p=>{
-    let r=1
-    for(const [x,y,z,d] of cuts){const c=p[0]*x+p[1]*y+p[2]*z;if(c*r>d)r=d/c}
-    for(const [x,y,z,q] of wave)r+=.035*Math.sin(p[0]*x*2+p[1]*y*2+p[2]*z*2+q)
-    return p.map(v=>v*r*.5)
+    let near=1
+    for(const [x,y,z,d] of cuts)near+=Math.max(0,(p[0]*x+p[1]*y+p[2]*z)/d)**7
+    let r=near**(-1/7)
+    for(const [x,y,z,q,w] of wave)r+=w*Math.sin(p[0]*x+p[1]*y+p[2]*z+q)
+    return p.map(v=>v*r)
   })
+  // It fills a box of one metre, so that a stone is as large as its numbers say.
+  for(let a=0;a<3;a++){
+    const v=points.map(p=>p[a]),lo=Math.min(...v),hi=Math.max(...v)
+    for(const p of points)p[a]=(p[a]-lo)/(hi-lo)-.5
+  }
   const position=new Float32Array(faces.length*9),normal=new Float32Array(faces.length*9)
   const smooth=points.map(()=>[0,0,0])
   const flat=faces.map(f=>{
@@ -93,7 +154,7 @@ export function stoneShape(seed,detail=1){
   faces.forEach((f,k)=>f.forEach((i,j)=>{
     const s=smooth[i],l=Math.hypot(...s)||1
     // Between a facet and a pebble.
-    const n=flat[k].map((w,q)=>w*.62+s[q]/l*.38),m=Math.hypot(...n)
+    const crisp=form?.45:.25,n=flat[k].map((w,q)=>w*crisp+s[q]/l*(1-crisp)),m=Math.hypot(...n)
     for(let q=0;q<3;q++){position[(k*3+j)*3+q]=points[i][q];normal[(k*3+j)*3+q]=n[q]/m}
   }))
   return {position,normal}

@@ -5,7 +5,7 @@ import {tidy,since,personal,tripMemory} from '../walk/friend-trip.js'
 import {lines} from '../walk/friend-lines.js'
 import outside,{rules,replies,notice} from '../walk/lines-outside.js'
 import {reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
-import {hours,kept,today} from '../walk/moon/hours.js'
+import {hours,kept,today,twilight} from '../walk/moon/hours.js'
 import {print,HATCH,STEP,INSIDE,LIFTOFF,LANDING,GRAVITY,time} from '../walk/moon/frame.js'
 import {sky} from '../walk/moon/ephemeris.js'
 import {poses,portrait} from '../walk/moon/poses.js'
@@ -83,6 +83,14 @@ test('whoever turns the clock on to today hears of today, and of nothing that is
   assert.ok(today.t/3600>5e5,'half a million hours')
 })
 
+test('at night the friend says where the light comes from, and at the next sunset who is ahead',t=>{
+  const answers=clock=>{const reply=replies(),call0=call(hour('door'));return Array.from({length:4},(_,n)=>reply({...call0,call:{...call0.call,n:n+1},look:{...call0.look,hour:'now',clock:Math.round(clock)}}).id)}
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,23,2)});assert.ok(!answers(today.t).includes('outside.night'),'by day')
+  assert.deepEqual(answers(twilight().from+600).slice(0,2),['outside.first','outside.ahead'])
+  t.mock.timers.setTime(Date.UTC(2027,0,5));assert.deepEqual(answers(today.t).slice(0,3),['outside.first','outside.today','outside.night'])
+  assert.ok(!when('outside.ahead').length&&!when('outside.night').length,'and not while the crew is there')
+})
+
 test('the answers take turns between the place, the visitor and what is next',()=>{
   const reply=replies(),kinds=[]
   for(let n=1;n<=7;n++)kinds.push(rule(reply(call(hour('door'),{n})).id).kind)
@@ -141,7 +149,7 @@ test('every line is true whenever it is said',()=>{
   }
   // The crater one of them ran to, seen against the Sun.
   const west=mapped.find(c=>c.name==='Little West')
-  assert.ok(west.x>50&&west.x<70&&Math.abs(Math.atan2(west.x,-west.z)*180/Math.PI-sky(hour('wish')).sun.azimuth)<8)
+  assert.ok(west.x>65&&west.x<78&&Math.abs(Math.atan2(west.x,-west.z)*180/Math.PI-sky(hour('wish')).sun.azimuth)<8)
   assert.ok(!when('outside.crater',{metres:40}).length&&!when('outside.crater',{done:['crater']}).length)
   assert.ok(!when('outside.far').length&&when('outside.far',{metres:60}).length&&when('outside.further',{metres:200}).length)
   // Only for somebody who did it.

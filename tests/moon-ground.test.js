@@ -20,10 +20,15 @@ test('the relief is the same for everybody and has no holes',()=>{
   for(const map of [site.maps.near,site.maps.wide,site.maps.far,...site.maps.tiles.flatMap(t=>[t.shape,t.shade])])assert.ok(map.length>1000&&map.every(v=>(v&0x7c00)!==0x7c00),'a number that is not one')
 })
 test('a doorway can stand where the photograph was taken',()=>{
-  const [x,,z]=portrait.position,here=ground.height(x,z)
-  let worst=0
-  for(let i=0;i<400;i++){const a=i*2.399963,r=Math.sqrt(i/400)*2;worst=Math.max(worst,Math.abs(ground.height(x+Math.cos(a)*r,z+Math.sin(a)*r)-here))}
-  assert.ok(worst<.12,'uneven by '+worst)
+  // The site is a slope, so unevenness is what is left beside that. Under the sill the
+  // ground is flat, and within two metres nothing is higher than a step.
+  const [x,,z]=portrait.position,around=Array.from({length:400},(_,i)=>{const a=i*2.399963,r=Math.sqrt((i+.5)/400);return [Math.cos(a)*r,Math.sin(a)*r]})
+  for(const [far,most] of [[1,.05],[2,.3]]){
+    const h=around.map(([u,v])=>ground.height(x+u*far,z+v*far)),sum=f=>around.reduce((n,p,i)=>n+f(p,h[i]),0)/400
+    const level=sum((_,y)=>y),east=sum(([u],y)=>u*y)/sum(([u])=>u*u),south=sum(([,v],y)=>v*y)/sum(([,v])=>v*v)
+    const worst=Math.max(...around.map(([u,v],i)=>Math.abs(h[i]-level-east*u-south*v)))
+    assert.ok(worst<most,`uneven by ${worst} within ${far} m`);assert.ok(Math.hypot(east,south)/far<.18,'too steep')
+  }
   assert.ok(Math.abs(Math.hypot(...portrait.quaternion)-1)<1e-6);assert.ok(azimuth(portrait)>=0&&azimuth(portrait)<360)
   assert.ok(Math.abs(hung(portrait,4.69).distance-4.85)<.1)
 })

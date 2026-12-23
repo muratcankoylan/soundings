@@ -4,6 +4,10 @@
 export const GRAVITY=1.622
 export const RADIUS=1737400
 export const SITE={lat:.67416,lon:23.47314}
+// The skyline as a visitor sees it from the middle of the site, in degrees over the
+// level: see ground.js. In the east the plain falls away. In the west a ridge stands
+// close by, and the Sun is gone behind it four hours before an almanac would say so.
+export const SKYLINE={east:-.39,west:2.04}
 // Ground elapsed time in seconds. The clock started at liftoff in Florida.
 export const time=(h,m=0,s=0)=>h*3600+m*60+s
 export const parse=text=>typeof text==='number'?text:text.split(':').reduce((a,v)=>a*60+Number(v),0)

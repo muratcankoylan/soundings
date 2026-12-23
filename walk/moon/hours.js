@@ -29,6 +29,19 @@ export const today={id:'now',get t(){return clockOf(Date.now())},title:'This ver
     (!day?'It is night, and the Earth is the only lamp. The Sun comes up ':high>1?`The Sun stands ${high} degrees high and goes down `:'The Sun stands on the horizon and goes down ')+soon(next.seconds-t)+
     '. Nobody has stood here since the crew left, so you leave no footprints.'
 }}
+// The next time that the Sun goes there or comes back, as whoever opens the museum then
+// will see it. A shadow needs hours for its way and the last of the Sun one, so eight
+// hours pass in about a minute, and those round the event more slowly.
+export function twilight(now=today.t){
+  const {kind,seconds:at}=tonight(now).next,goes=kind==='sunset',hours=t=>(t-at)/3600*(goes?1:-1)
+  return {kind,at,goes,from:Math.max(now+60,at-(goes?8:.4)*3600),until:at+(goes?.4:8)*3600,pace:t=>hours(t)>-1.2&&hours(t)<.4?230:620,
+    when:dateOf(at).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
+}
+export const evening={id:'twilight',get t(){return twilight().from},get title(){return twilight().goes?'The next sunset':'The next sunrise'},get line(){
+  const {goes,when}=twilight()
+  return goes?`On ${when} by your clock the Sun goes down here. This is how it will look. Its last eight hours pass in a minute.`:
+    `On ${when} by your clock the Sun comes up here, after two weeks of night. This is how it will look. Eight hours pass in a minute.`
+}}
 // The day on Earth that belongs to a second of the mission.
 export const dated=t=>dateOf(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
 // The minutes of radio that are left, as starts and ends in mission seconds.

@@ -7,15 +7,15 @@
 import {outside,clean,isSearch,nearly} from './guide-intent.js'
 import {asides,family,tales} from './friend-talk.js'
 import {portrait,poses} from './moon/poses.js'
-export {outside}
+import {START,LANDING,LIFTOFF,lately,now,pastNoon,sunHeight,night,sinks,rises,dusk,daylight} from './day.js'
+export {outside,LANDING,LIFTOFF,lately,pastNoon,sunHeight,night,daylight}
 
 // Mission time in seconds. It began when the rocket left Florida.
 const at=(h,m,s=0)=>h*3600+m*60+s,two=n=>String(n).padStart(2,'0')
-export const LANDING=at(102,45,40),LIFTOFF=at(124,22,1),LIGHT=299792.458
 // The museum lets that clock run on. It can be turned to this very minute, and
-// then the Sun and whatever was left there are those of today.
-const START=Date.UTC(1969,6,16,13,32),YEAR=365.25*86400
-export const lately=t=>t>LIFTOFF+86400
+// then the Sun and whatever was left there are those of today: see day.js.
+export const LIGHT=299792.458
+const YEAR=365.25*86400
 export const print=t=>Math.floor(t/3600)+':'+two(Math.floor(t/60)%60)+':'+two(Math.floor(t)%60)
 
 // The hours that the clock can be turned to: see walk/moon/hours.js. 'say' goes
@@ -70,11 +70,17 @@ export const hours=Object.freeze({
     'Two minutes until Eagle leaves. No tape of that was kept here.',
     'Eagle left at 124:22:01. It had stood there for 21 hours and 36 minutes.',
     'walk/moon/frame.js, LANDING and LIFTOFF. walk/moon/hours.js, kept'),
-  now:{get t(){return (Date.now()-START)/1000},name:'today',
+  now:{get t(){return now()},name:'today',
     words:/\b(today|nowadays|these days|(?:the|to) present(?: day)?|this (?:very )?(?:minute|century)|(?:the year )?20[2-9]\d|(?:our|my|modern) (?:own )?times?)\b/,
     say:'The lower half of Eagle is still there, and so is the mirror. Lasers from the Earth still find it.',
     when:'The museum lets the mission clock run on. Today it stands at more than half a million hours, and the lower half of Eagle is still there.',
-    source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969. The lower half from orbit: https://lroc.im-ldi.com/images/484. The mirror: International Laser Ranging Service'}
+    source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969. The lower half from orbit: https://lroc.im-ldi.com/images/484. The mirror: International Laser Ranging Service'},
+  // After today comes the next time that the Sun goes there or comes back. The clock runs
+  // fast then: see twilight() in walk/moon/hours.js.
+  twilight:{get t(){return dusk().from},name:'the next sunset or sunrise',
+    words:/\b(?:(?:see|show|watch|make|turn|take|bring|go|jump|skip|move|wait|fast forward|travel|wind|set)\b(?:(?! (?:when|how|why)\b).)*\b(?:sun ?(?:set|rise)s?|dusk|dawn|nightfall|sun (?:go(?:es|ing)? down|com(?:es?|ing) up|set|rise)|(?:the|it|this|to|into) (?:night|dark|evening|morning))|(?:next|a|the) sun(?:set|rise))$/,
+    get say(){return 'Eight hours pass in about a minute. Look '+(dusk().goes?'west, and watch the shadows. Without air there is no red in the sky.':'east. The highest things are lit first.')},
+    get when(){return daylight(hours.now.t)},source:'walk/moon/hours.js, twilight. walk/moon/today.js, tonight. Without air: docs/tranquility.md'}
 })
 
 // Everything outside that a visitor can rest their eyes on, by the id that the
@@ -221,7 +227,7 @@ export const things=Object.freeze({
   eagle:thing('Eagle',/\b(?:eagle|lander|(?:top|upper|bottom|lower) (?:half|part|stage)|ascent stage|(?<!command )module|lm|lem|space ?(?:ship|craft))\b/,['bell'],
     'Two of them landed in it. The upper half flew away at 124:22, and the lower half is still there.','walk/moon/frame.js, LIFTOFF. AS11-40-5872'),
   crater:thing('the crater in the east',/\b(?:craters?|little west)\b/,['crater'],
-    'It’s thirty metres wide. One of them ran over to it near the end of the walk.','walk/moon/ground.js, Little West. AS11-40-5954','sixty metres east of Eagle, toward the Sun'),
+    'It’s about thirty-five metres wide. One of them ran over to it near the end of the walk.','walk/moon/land.js, Little West, measured in AS11-40-5954 to 5961','seventy metres east of Eagle, toward the Sun'),
   packet:thing('the small packet',/\b(?:packets?|packages?|olive branch|medals?|(?:silicon )?dis[ck]|(?:patch|keepsakes?)(?! of)|messages? (?:from|of) .*(?:countries|world|leaders|earth))\b/,['packet'],
     'In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five people who had died.','Lunar Surface Journal, EASEP Deployment and Closeout: walk/moon/left.js','at the foot of the ladder',
     {when:'It lies there from the last minutes of the walk on, at 111:37.'}),
@@ -251,24 +257,6 @@ export const people=['neil','buzz']
 // Questions that belong to the place and not to one thing. A text may need the
 // clock, the distance, or whether there are keys.
 const thousands=n=>String(Math.round(n/1000)*1000).replace(/\B(?=(\d{3})+$)/g,',')
-// Degrees that the place has turned past its noon, for any day: the mean way of the
-// Moon after Meeus, Astronomical Algorithms, and Cassini's laws. Less than nothing is
-// morning, when the Sun stands in the east.
-export function pastNoon(t){
-  const d=(START+t*1000-Date.UTC(2000,0,1,12))/864e5,m=(357.5291+.98560028*d)*Math.PI/180
-  return ((38.3165+23.473+13.17639648*d-280.4665-.98564736*d-1.915*Math.sin(m)-.02*Math.sin(2*m))%360+540)%360-180
-}
-// Degrees above the horizon. Over the whole stay it climbed steadily. For today this
-// is right to two degrees at noon, and to a quarter of one near the horizon.
-export const sunHeight=t=>lately(t)?90-Math.abs(pastNoon(t)):10.7+(t-LANDING)/(LIFTOFF-LANDING)*11
-const TURN=12.190749   // degrees from one noon to the next, in a day of the Earth
-const EDGE=.27  // half of the Sun’s width: its upper edge counts, as in an almanac
-export const night=t=>sunHeight(t)<-EDGE
-const soon=n=>n<1?'in less than a day':n<1.5?'in about a day':'in about '+Math.round(n)+' days'
-// How long until the Sun is at the horizon again.
-const sinks=t=>soon((90+EDGE-pastNoon(t))/TURN),rises=t=>soon(((270-EDGE-pastNoon(t))%360)/TURN)
-// What somebody at home hears about the day over there.
-export const daylight=t=>(night(t)?'It’s night where Eagle stands, and the Sun comes up '+rises(t):'It’s day where Eagle stands, and the Sun goes down '+sinks(t))+'. From one noon to the next it takes 29 and a half days.'
 // The rocket left at 13:32 in Greenwich on 16 July. Houston was five hours behind,
 // and in winter it is six.
 export function houston(t){
@@ -416,7 +404,7 @@ export const topics=Object.freeze({
   moon:topic(/\bhow (?:big|large|wide|small|thick) is (?:the|this|our) moon\b|\b(?:size|diameter|radius) of the moon\b/,
     'About 3,475 kilometres across. That’s why the horizon is so close.','RADIUS in walk/moon/frame.js'),
   holes:topic(/\bholes\b/,
-    'Those are craters. The large ones lie where they lay that day. The small ones are made up.','walk/moon/ground.js, mapped and scatter'),
+    'Those are craters. Around Eagle they lie where the photographs show them, small ones too. Far out they are made up.','walk/moon/land.js and scatter in ground.js'),
   glow:topic(/\b(?:halo|glow\w*|shine|shining|aura|light)\b.*\b(?:around|round|of) (?:my|the) (?:shadow|head)\b|\bshadow\b.*\b(?:halo|glow\w*|aura)\b|\bhalo\b/,
     'With the light behind you every clod hides its own shadow, so the ground is brighter there. Frame 5930 shows it too.','walk/moon/regolith.js, measured on AS11-40-5882, 5906, 5930 and 5941. walk/moon/crew.js'),
   launch:topic(/^when (?:did|was|were)\b.*\b(?:launch\w*|(?:rocket|saturn(?: v)?|mission|trip|flight|journey) (?:start|begin|leave|go)\w*|(?:leave|left) (?:the )?(?:earth|florida|home))\b|\b(?:rocket|saturn|florida|mission) (?:launch|start)\w*\b|\blaunch(?:ed)? (?:from|in) (?:the )?(?:earth|florida|cape)\b|^(?:the |rocket )?launch(?: date| time)?$|^how did (?:they|he|the (?:crew|astronauts?|men|lander)|eagle|neil|buzz|apollo(?: 11)?) (?:get|come|fly|travel|go|arrive) (?:(?:up|all the way) )?(?:here|there|to the moon)$/,
@@ -524,7 +512,7 @@ export const topics=Object.freeze({
   countdown:topic(/^(?!.*\bsongs?\b).*\blast words?\b|\bwhat did (?:they|he|neil|armstrong|buzz|aldrin|the (?:crew|astronauts?|men))\b.*\bsay\b.*\b(?:before (?:they|he|eagle|it) (?:left|took off|lifted off|flew)|at (?:lift ?off|the end))\b/,
     'Buzz Aldrin counted the seconds: “9, 8, 7, 6, 5, abort stage, engine arm ascent, proceed.” Then Eagle left.','A11 air-to-ground transcript, 124:21:54, printed page 459'),
   flat:topic(/^(?:and |but )?why\b(?!.*\bearth\b).*\bflat\b|^(?!is (?:that|this|it) an? \w+$).*\b(?:mountains?|hills?|valleys?|volcano\w*|cliffs?)\b|\bis (?:it|this|everything|the (?:ground|moon|place)) (?:(?:all|always|really|everywhere) )*flat\b/,
-    'Neil Armstrong said that they were on a very level place. I know of no mountain near it, only of craters.','A11 air-to-ground transcript, 109:25:45, printed page 377. walk/moon/ground.js, mapped'),
+    'Neil Armstrong said that they were on a very level place. Under Eagle it falls to the east by four degrees. I know of no mountain near it, only of craters.','A11 air-to-ground transcript, 109:25:45, printed page 377. The slope is measured in the photographs: walk/moon/land.js'),
   maker:topic(/^(?:and )?(?:who|which company) (?:built|made|designed|constructed) (?:the )?(?:eagle|lander|(?:lunar )?module|lm|lem|space ?(?:ship|craft)|engine)\b/,
     'A company called Grumman. Its handbook of 1969 tells what the parts are for.','Apollo News Reference, Lunar Module, Grumman 1969'),
   walked:topic(/^(?:and )?how (?:far|much|many (?:steps|metres|meters)) (?:did|have) (?:i|we) (?:walk\w*|go|gone|come|travel\w*|run|taken?|took|made?)\b|^where (?:have (?:i|we) (?:been|gone|walked)|did (?:i|we) (?:go|walk))\b/,
@@ -582,7 +570,7 @@ export const topics=Object.freeze({
   fuel:topic(/\b(?:fuel|propellant|gas(?:oline)?)\b/,
     'Five percent was left a minute before Eagle stood. Shall I turn the clock there?','walk/moon/ride.js, NOTES and LOW','hour_coming'),
   farthest:topic(/\bhow far\b.*\b(?:they|he|neil|buzz|armstrong|aldrin|the (?:crew|astronauts?|men))\b|\bf[au]rthest\b/,
-    'The farthest was the crater in the east, sixty metres away. What they set up stood within thirty metres of Eagle.','walk/moon/ground.js, Little West. AS11-40-5954. The places of the instruments: walk/moon'),
+    'The farthest was the rim of the crater in the east, sixty metres away. What they set up stood within thirty metres of Eagle.','The places of the cameras of AS11-40-5954 to 5961: walk/moon/poses.js. The places of the instruments: walk/moon'),
   limit:topic(/\b(?:run(?:ning|s)? (?:out|low)|how much (?:air|oxygen|time)|(?:air|oxygen|time|battery) (?:is |do i have |have i (?:got )?)?left|how (?:much )?(?:long(?:er)?|time)(?: more| longer)?(?: \w+){0,2} (?:i|we) (?:stay|have|got|keep|walk|be|remain|last|survive)|(?:i|we|^) ?stay (?:here |there |out here )?(?:for ?ever|longer|a while|all (?:day|night)|as long)|when (?:do|must|should|will) (?:i|we) (?:have to |need to )?(?:go|leave|come|return|be)|(?:will|am) i (?:going to )?(?:die|suffocate))\b|^how much longer$/,
     'Your air never runs out. Stay as long as you like.','host. Nothing in walk/moon counts it'),
   original:topic(/\b(?:real|original|actual|genuine|authentic) (?:voices?|sounds?|tapes?|recordings?|radio|audio)\b|\b(?:voices?|radio|tapes?|recordings?|sounds?|audio|breathing|breath|tones?|beeps?|noises?) (?:really )?(?:real|original|fake|genuine|authentic|from 1969)\b|\breally (?:what (?:they|he) said|(?:his|their|armstrongs|neils) voice)\b/,
@@ -591,7 +579,7 @@ export const topics=Object.freeze({
     ({touch,clock})=>(lately(clock)&&night(clock)?'It’s night there now. ':'')+'Press '+(touch?'“Seen” beside the clock':'P')+', and only the ground that a photograph shows well stays lit. The museum worked out the rest. Press it again, and all of it comes back.','walk/moon/witness.js. walk/index.html, #seen'),
   real:topic(/\b(?:real(?:istic)?|(?:really|actually)(?: (?:here|there|on|look\w*|like|the)\b|$)|(?:is|are) (?:it|this|that|these|we) (?:a |all )?live\b|live (?:pictures?|images?|stream|video|camera|feed)|happening (?:right )?now|is (?:it|this|that) happening|is (?:this|that) (?:what|how) (?:it|this|the moon|the place) (?:really |actually )?looks?|in real time|faked?|filmed|studio|made up|cgi|simulat\w*|accurate|exact|true|guess(?:es|ed|work)?|how do you know|who (?:built|made|created) (?:this|it|that|all (?:this|that)|the (?:moon|place|museum))|rebuilt|reconstruct\w*|vr)\b/,
     ({touch,clock})=>lately(clock)?'This is no live picture. Where Sun, Earth and stars stand is worked out for this minute. The rest is rebuilt from photographs and measurements, and how the fallen things lie is a guess.':
-      'What stands there and the large craters come from photographs and measurements. Small craters and most stones are made up. What throws no shadow is the museum’s. '+(touch?'The button “Seen”':'The key P')+' shows what the photographs cover.','docs/tranquility.md, Honesty. walk/moon/ground.js and witness.js. Today: sky.js, today.js, stars.js and left.js'),
+      'What stands there and the land, its craters and larger stones come from the photographs. Small stones and the land far out are made up. What throws no shadow is the museum’s. '+(touch?'The button “Seen”':'The key P')+' shows what the photographs cover.','docs/tranquility.md, Honesty. walk/moon/land.js, ground.js and witness.js. Today: sky.js, today.js, stars.js and left.js'),
   missing:topic(/\b(?:(?:magnificent )?desolation|beautiful view|(?:hear|play|listen to|recording of|tape of|sound of)\b.*\b(?:plaque|aldrin (?:on|com\w*|climb\w*|go\w*)|(?:down|on) the ladder|(?:flag (?:being )?(?:raised|raising|go\w*|planted))|core tubes?))\b/,
     'That isn’t on the tapes we have. The transcript prints those minutes, but the sound was not kept here.','walk/moon/hours.js, kept. Not kept: 109:26 to 109:55, 110:05 to 110:10 and 111:00 to 111:18'),
   second:topic(/\b(?:buzz|aldrin|second (?:man|person|astronaut|one))\b.*\b(?:follow\w*|(?:c[ao]me|coming|step\w*|climb\w*|go|goes|going|went|get|got|set|walk\w*)\b.*\b(?:out|down|off|foot|moon|ladder|surface|after|too))\b/,
@@ -774,7 +762,7 @@ export function beside({hour,clock},step){
   return step>0?order.find(h=>hours[h].t>t+5)??null:order.findLast(h=>hours[h].t<t-5)??null
 }
 // “110:43, the big photograph in Shadow”
-export const nameOf=h=>print(hours[h].t).slice(0,-3)+', '+hours[h].name
+export const nameOf=h=>h==='twilight'?'the next '+(dusk().goes?'sunset, '+sinks(hours.now.t):'sunrise, '+rises(hours.now.t)):print(hours[h].t).slice(0,-3)+', '+hours[h].name
 const minute=t=>print(t).slice(0,-3)
 // When something came and went, for things that no hour is named after.
 export function since(id){
@@ -876,7 +864,7 @@ const sentences=[
     'why am i (?:\\w+ )?in(?:side)? (?:a|the|this) (?:photo|photograph|picture)')],
   ['about_flag',whole('(?:(?:why|how) (?:does|did|can|could|is|was) )?(?:it|the cloth)(?: is| can)? (?:\\w+ )?(?:wav(?:e|es|ing)|flutter\\w*|flap\\w*|blow\\w*)(?: .*)?')],
   // Day and night belong to the hours, and those can be chosen.
-  ['hours',whole('(?:can (?:you|i|we) |please |could you )*(?:make (?:it|this)|turn (?:it )?(?:to|into)) (?:night|day|dark|daytime|morning|evening|noon|sunset|sunrise)','(?:can (?:you|i|we) |please |could you )*(?:stop|freeze|pause|speed up|slow down|fast forward) (?:the )?(?:time|clock)','(?:can (?:you|i|we) |please |could you )*(?:turn|switch) (?:the sun (?:off|on)|(?:off|on) the sun)','(?:can (?:you|i|we) |please |could you )*(?:travel|go) (?:in|through) time')],
+  ['hours',whole('(?:can (?:you|i|we) |please |could you )*(?:make (?:it|this)|turn (?:it )?(?:to|into)) (?:day|daytime|noon)','(?:can (?:you|i|we) |please |could you )*(?:stop|freeze|pause|speed up|slow down|fast forward) (?:the )?(?:time|clock)','(?:can (?:you|i|we) |please |could you )*(?:turn|switch) (?:the sun (?:off|on)|(?:off|on) the sun)','(?:can (?:you|i|we) |please |could you )*(?:travel|go) (?:in|through) time')],
   ['tell_clock',whole('why (?:did|does|has|is|was) the (?:mission )?(?:clock|time|hour)(?: \\w+){1,5}')],
   ['hours',whole('(?:what|which|how many|list|show me|the)(?: \\w+)? (?:hours|times|moments|stops|events|chapters)\\b.*','(?:what|which) .*(?:on|of) the clock','what (?:else )?can (?:i|we) (?:visit|turn to|choose)',
     '(?:turn|change|set|use|wind) the (?:mission )?(?:clock|time|hour)','another (?:hour|time|moment)','show me everything','(?:(?:take|bring) me to |show me |(?:skip|jump|go) to |what is |whats )?the (?:best|good|exciting|famous|important|interesting) (?:part|bit|moment|hour|time|scene)s?','(?:mission )?(?:clock|hours)')],

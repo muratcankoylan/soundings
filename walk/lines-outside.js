@@ -1,4 +1,5 @@
 import {tidy} from './friend-trip.js'
+import {night,now} from './day.js'
 
 // What the companion says while the visitor is on the Moon, and once they are
 // back. It stayed at home. So every line is about something that can be worked
@@ -31,6 +32,8 @@ const outside={
     'outside.leaving':{text:'Don’t look at me now. The upper half of Eagle is about to leave.',source:'Liftoff at 124:22:01 (walk/moon/frame.js)'},
     // The clock can be turned on to this very minute
     'outside.today':{text:'Your clock says today. So that’s the Earth of this very minute, and I’m on it.',source:'walk/moon/hours.js, today. The Earth over the landing site at that second, walk/moon/sky.js'},
+    'outside.ahead':{text:'You’re ahead of me now. What you see over there hasn’t happened yet.',source:'walk/moon/hours.js, twilight: the next sunset or sunrise, calculated'},
+    'outside.night':{text:'The Sun is down where you are. All the light you have out there comes from here.',source:'walk/day.js, night. walk/moon/sky.js: at night the Earth is the only lamp, and the museum shows it brighter than it is'},
     // Where they are, and when
     'outside.light':{text:'Look back into the frame you came through. The small green light in there is me.',source:'The museum through the open photograph, walk/moon/pane.js'},
     'outside.words':{text:'What Armstrong said at the ladder took as long to reach the Earth as your call did.',source:'Air-to-ground transcript, printed page 377. HR1.03, 109:24:24.6. '+light},
@@ -104,7 +107,7 @@ const outside={
     'after.unheard':{text:'No call came in. Look up at the Earth next time, and you can call me.',source:'host'},
     'after.prints':{text:'Yes. There’s no wind out there to take them. You can smooth them out yourself on the page where you pause.',
       source:'The visitor’s own footprints, walk/moon/prints.js, and “Smooth out my footprints” in index.html. The Moon has no air'},
-    'after.real':{text:'The ground is rebuilt from photographs and measurements, and the small stones are made up. The voices on the radio are real.',source:'docs/tranquility.md'},
+    'after.real':{text:'The land, its craters and the larger stones are rebuilt from the photographs. The small stones are made up. The voices on the radio are real.',source:'docs/tranquility.md'},
     'after.smooth':{text:'You can do that yourself, on the page where you pause.',source:'“Smooth out my footprints on the Moon” in index.html'},
     'moon.mine':{text:'Your pictures from the Moon dry by the door to The Photographs. The page where you pause saves them, and makes a link for a friend.',
       source:'walk/drying.js. “Save my pictures” and the list of pictures in index.html'},
@@ -148,7 +151,7 @@ const tens=n=>Math.round(n/10)*10,km=c=>(Math.round(c.km/1000)*1000).toLocaleStr
 // made by somebody who is looking at the Earth.
 // Long after the mission the Sun stands somewhere else, or not at all. Nobody leaves
 // a print there then or picks up a stone.
-const always=()=>true,then=c=>!(c.t>at(125)),today=c=>c.t>at(150)
+const always=()=>true,then=c=>!(c.t>at(125)),today=c=>Math.abs(c.t-now())<900
 export const rules=[
   ['outside.first','first',always,c=>c.way&&`I’m here. I heard you ${c.way.toFixed(1)} seconds after you called, and my answer took as long again. Nothing is faster than that.`],
   ['outside.hark','now',during(at(109,23,20),at(109,24,12))],
@@ -156,6 +159,8 @@ export const rules=[
   ['outside.wish','now',c=>c.t>=at(111,24,41)&&c.t<at(111,27,20)&&!c.did('wish')],
   ['outside.leaving','now',during(at(124,19,30),at(124,21,48))],
   ['outside.today','now',today],
+  ['outside.ahead','now',c=>c.t-now()>900],
+  ['outside.night','now',c=>today(c)&&night(c.t-7200)&&night(c.t+7200)],
   ['outside.light','place',c=>c.light],
   ['outside.words','place',during(at(109,24,40),at(109,57))],
   ['outside.left','place',c=>c.t>=at(124,22,8)],

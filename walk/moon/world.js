@@ -1,6 +1,6 @@
 // Tranquility Base, put together. Nothing here is loaded until a visitor comes
 // close to the photograph that opens onto it.
-import {groundFrom,west} from './ground.js'
+import {groundFrom,mapped,dishCode,SMALLEST} from './ground.js'
 import {pieces,collect} from './make.js'
 import {createSun} from './sun.js'
 import {createRegolith} from './regolith.js'
@@ -8,8 +8,8 @@ import {createFilm} from './film.js'
 import {createSky} from './sky.js'
 import {createSuit} from './suit.js'
 import {createMatter} from './matter.js'
-import {createPrints} from './prints.js'
-import {createStones} from './stones.js'
+import {createPrints,kinds} from './prints.js'
+import {stonesOn} from './stones.js'
 import {createField} from './field.js'
 import {createRocks} from './rocks.js'
 import {blocker} from './solid.js'
@@ -32,16 +32,16 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   const film=createFilm({T,renderer,quality,shared})
   await next()
   const regolith=createRegolith({T,maps:site.maps,sun,quality})
-  const matter=createMatter({T,renderer,sun,soil:regolith.uniforms.soil.value,quality})
-  regolith.uniforms.earth.value=sky.earth
-  scene.add(regolith.mesh,sky.mesh,sky.stars,matter.lamp,matter.lamp.target,standing,moving,bare)
+  const matter=createMatter({T,renderer,sun,soil:regolith.uniforms.soil.value,near:regolith.uniforms.moonNear,earth:sky.earth,fill:sky.fill,quality})
+  regolith.uniforms.earth.value=sky.earth;regolith.uniforms.earthLight.value=sky.fill
+  scene.add(regolith.mesh,sky.mesh,sky.stars,matter.lamp,matter.lamp.target,matter.pale,standing,moving,bare)
   await next()
   const prints=createPrints({T,renderer,regolith,quality})
-  // What West crater threw out still lies around it: the field of boulders over
-  // which Eagle flew on.
-  const rich=(x,z,least)=>{const r=Math.hypot(x-west.x,z-west.z)/west.d;return r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2))}
-  const stones=createStones({height:ground.height,rich,clear:(x,z,d)=>Math.hypot(x,z)<2.4+d})
-  const field=wanted('field')?createField({T,renderer,ground,regolith,stones,prints,sun,quality}):null
+  const stones=stonesOn(ground)
+  // Craters too small for the grid are pressed into the soil like the pits of stones.
+  const pits=mapped.filter(c=>c.d<SMALLEST).map(c=>({x:c.x,z:c.z,yaw:0,side:1,kind:kinds.pit,wide:c.d/2,deep:-Math.round(c.fresh*8)-c.depth}))
+  const pressed={...prints,code:dishCode(prints.code),within:(x,z,half)=>[...pits.filter(p=>Math.abs(p.x-x)<half&&Math.abs(p.z-z)<half),...prints.within(x,z,half)]}
+  const field=wanted('field')?createField({T,renderer,ground,regolith,stones,prints:pressed,sun,quality}):null
   await next()
   const rocks=wanted('rocks')?createRocks({T,ground,stones,regolith,sun,quality}):null
   if(rocks)scene.add(rocks.group)

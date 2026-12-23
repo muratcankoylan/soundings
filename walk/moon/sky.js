@@ -2,6 +2,7 @@
 // enough to be seen. When the Sun is down the Earth lights the ground in its
 // place, about ten thousand times more weakly, and the stars are out.
 import {sky as ephemeris} from './ephemeris.js'
+import {skyline} from './today.js'
 import {paintEarth} from './earth.js'
 import {createStars} from './stars.js'
 
@@ -72,6 +73,7 @@ export function createSky({T,sun,map=paintEarth()}){
   mesh.frustumCulled=false;mesh.renderOrder=9;mesh.name='sky'
   const stars=createStars({T,earth:uniforms.at,size:uniforms.size})
   let now,dusk=0,dim=1,cool=0
+  const other=new T.Color(),fill=new T.Color(0,0,0)
   const rad=Math.PI/180,toward=(v,{azimuth,elevation})=>v.set(Math.sin(azimuth*rad)*Math.cos(elevation*rad),Math.sin(elevation*rad),-Math.cos(azimuth*rad)*Math.cos(elevation*rad))
   return {
     mesh,stars:stars.points,uniforms,earth:at,
@@ -81,28 +83,38 @@ export function createSky({T,sun,map=paintEarth()}){
     // And how far it is held back. The ground gets less light the lower the Sun
     // stands, and Eagle does not. A night should look like one, and noon should dazzle.
     get dim(){return dim},
+    // What the weaker of the two lights gives while the stronger one throws the shadows.
+    fill,
     // Puts the Sun and the Earth where they stood at this moment of the mission, or
     // where they stand now, and lets the stronger of the two throw the shadows.
     set(seconds){
       now=ephemeris(seconds)
       const {sun:s,earth:e}=now,day=toward(uniforms.trueSun.value,s);toward(at,e)
-      // How much of the Sun's width stands over a level horizon, and past the edge of the Earth.
-      const risen=s.elevation/s.width+.5,past=(day.angleTo(at)/rad-e.width/2)/s.width+.5,seen=Math.min(risen,past)
+      // How much of the Sun's width stands over the skyline, and past the edge of the Earth.
+      const risen=(s.elevation-skyline(s))/s.width+.5,past=(day.angleTo(at)/rad-e.width/2)/s.width+.5,seen=Math.min(risen,past)
       const low=.45+.55*soft(share(s.elevation/9))+.5*soft(share((s.elevation-22)/45))
-      dusk=1-soft(share(seen*20));dim=low+(.6-low)*dusk;cool=dusk*(past<risen?.2:1)
+      // 'late' grows while the last of the Sun goes. The stars wait until it is gone.
+      const hidden=past<risen,late=1-soft(share(seen));dusk=1-soft(share(seen*20))
+      dim=low+(.6-low)*late;cool=late*(hidden?.2:1)
       // The Earth shines like a ball of chalk in its phase. The less there is of it, the
       // more the eye opens. Eclipsed, nothing is left but the red light that the air bends.
-      const a=Math.acos(share(e.lit)*2-1),open=Math.sqrt((Math.sin(a)+(Math.PI-a)*Math.cos(a))/Math.PI),hidden=risen>0
-      uniforms.halo.value=0;uniforms.corona.value=dusk*(past<risen?.1:1/Math.max(open,.2))
-      if(seen>0){sun.set(s.azimuth,s.elevation,s.width);sun.light.setScalar(soft(share(seen)))}
-      else{
-        // After the last of the Sun it takes some minutes until one sees by the other light.
+      const a=Math.acos(share(e.lit)*2-1),open=Math.sqrt((Math.sin(a)+(Math.PI-a)*Math.cos(a))/Math.PI)
+      if(hidden)other.setRGB(.10,.03,.011)
+      else other.setRGB(...PALE).multiplyScalar(NIGHT*open)
+      uniforms.halo.value=0;uniforms.corona.value=dusk*(hidden?.1:1/Math.max(open,.2))
+      if(seen>0){
+        sun.set(s.azimuth,s.elevation,s.width);sun.light.setScalar(soft(share(seen)))
+        // While the shadows grow over the whole ground, the eye begins to see in them.
+        fill.copy(other).multiplyScalar(hidden?soft(share(1-seen/.3)):.1*soft(share((9-seen)/8))+.9*soft(share(1-seen/1.2)))
+      }else{
+        // Some minutes after the last of the Sun, things throw shadows by the other light.
         const ready=share(-seen*8)
-        sun.set(e.azimuth,e.elevation,e.width)
-        if(hidden)sun.light.setRGB(.10,.03,.011).multiplyScalar(ready)
-        else sun.light.setRGB(...PALE).multiplyScalar(NIGHT*(uniforms.halo.value=open*ready))
+        sun.set(e.azimuth,e.elevation,e.width);sun.light.copy(other).multiplyScalar(ready)
+        fill.copy(other).multiplyScalar(1-ready);if(!hidden)uniforms.halo.value=open*ready
       }
-      uniforms.burn.value=share(seen*4);uniforms.bright.value=1-.76*dusk;uniforms.ring.value=hidden?share(1-past)*dusk*.7:0
+      // In the pictures level ground takes light from high up better than from low down.
+      sun.uniforms.moonShare.value=sun.light.g/(sun.light.g+1.6*fill.g+1e-9)
+      uniforms.burn.value=share(seen*4);uniforms.bright.value=1-.76*late;uniforms.ring.value=hidden?share(1-past)*dusk*.7:0
       stars.set(seconds,dusk)
       const right=new T.Vector3().crossVectors(at,up).normalize(),rise=new T.Vector3().crossVectors(right,at)
       // North on the disc, turned clockwise from straight up.

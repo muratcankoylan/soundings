@@ -67,7 +67,7 @@ function missing(id){
   const text=upper(things[id].name)+' '+(things[id].gone??'isn’t there at this hour')+'. '+since(id)
   return h?{text:text+' Shall I turn the clock to '+minute(hours[h].t)+'?',offer:'hour_'+h}:{text:text+' None of the hours on the clock shows it.'}
 }
-function turnTo(id,look,place,text=nameOf(id)+'. '+hours[id].say){
+function turnTo(id,look,place,text=upper(nameOf(id))+'. '+hours[id].say){
   const into=look.clock-hours[id].t
   if(look.hour===id&&(into>-3&&into<30||id==='now'&&lately(look.clock)))return {text:'You’re there already. '+hours[id].say}
   return {text,act:()=>place.turn(id)}
@@ -140,11 +140,11 @@ function answered(action,{place,look,touch=false,last='',misses=0,seen=0,asked=f
     case 'later':case 'earlier':{
       const step=action==='later'?1:-1,h=beside(look,step)
       if(!h)return say(step>0?'That’s the last hour on the clock.':'That’s the first hour on the clock.')
-      return say(nameOf(h)+'. '+hours[h].say,{act:()=>place.turn(h)})
+      return say(upper(nameOf(h))+'. '+hours[h].say,{act:()=>place.turn(h)})
     }
     // Back to the beginning of this hour, and its tape begins again.
     case 'again':
-      if(look.hour)return say('Once more. '+nameOf(look.hour)+'. '+hours[look.hour].say,{act:()=>place.turn(look.hour)})
+      if(look.hour)return say('Once more. '+upper(nameOf(look.hour))+'. '+hours[look.hour].say,{act:()=>place.turn(look.hour)})
       break
     case 'near':{
       if(look.match)return say('You see what the camera saw for '+look.match.toUpperCase()+taken(look.match)+', laid over the place itself.')
@@ -159,13 +159,13 @@ function answered(action,{place,look,touch=false,last='',misses=0,seen=0,asked=f
       const near=round(look,place).slice(0,3).map(o=>upper(o.name)+', '+metres(o.at.metres)+' '+side(o.at.turn)+'.')
       return say(near.join(' ')||'Ground and sky, as far as I know.')
     }
-    case 'now':return say(look.hour&&look.clock-hours[look.hour].t<600?hours[look.hour].say:'It’s '+minute(look.clock)+', and nothing on my list happens in this minute.')
+    case 'now':return say(look.hour==='twilight'||look.hour&&look.clock-hours[look.hour].t<600?hours[look.hour].say:'It’s '+minute(look.clock)+', and nothing on my list happens in this minute.')
     case 'next':{
       const h=beside(look,1)
       return h?say('Next on the clock is '+nameOf(h)+'. Shall I turn to it?',{offer:'later'}):say('That’s the last hour on the clock.')
     }
     case 'time':return say('The mission clock says '+minute(look.clock)+'. In Houston it’s '+houston(look.clock)+'.')
-    case 'hours':return say('There are thirteen. '+['coming','step','flag','washington','inside','before','now'].map(h=>hours[h].name).map((n,i)=>i?n:upper(n)).join(', ')+', and six more between them. Say one.')
+    case 'hours':return say('There are fourteen. '+['coming','step','flag','washington','inside','before','now','twilight'].map(h=>hours[h].name).map((n,i)=>i?n:upper(n)).join(', ')+', and six more between them. Say one.')
     case 'todo':{
       const open=/(?:Still open|To do outside): (.*)\.$/.exec(String(place.list?.()??''))?.[1].replace(/ \([^)]*\)/g,'').split(', ')??[]
       // Today no stone moves, the seismometer is silent, and so is the radio of that day.

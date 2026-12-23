@@ -60,7 +60,7 @@ test('where it is: metres and side, and the truth when it is not there',()=>{
   assert.equal(ask('where_flag').text,'The flag is 10 metres away, to your left.')
   place.clock=hours.wish.t
   assert.equal(ask('where_seismometer').text,'The seismometer is 28 metres away, behind you.')
-  assert.equal(ask('where_crater').text,'The crater in the east is sixty metres east of Eagle, toward the Sun.','no distance while nobody can measure it')
+  assert.equal(ask('where_crater').text,'The crater in the east is seventy metres east of Eagle, toward the Sun.','no distance while nobody can measure it')
   assert.match(ask('where_way').text,/^The photograph that leads home is beside Eagle\. Walk into it/)
   place.clock=hours.landed.t
   assert.deepEqual(ask('where_flag'),{text:'The flag isn’t there at this hour. It stood there from 110:09 on. Shall I turn the clock to 110:10?',offer:'hour_flag'})
@@ -101,7 +101,8 @@ test('hours turn once, a clock at its end says so, and the list is read as it st
   assert.match(ask('hour_step').text,/^109:23, the first step\. Find the ladder, and listen\.$/)
   assert.match(ask('hour_door').text,/^You’re there already\./);assert.equal(ask('hour_door').act,undefined)
   place.clock=hours.before.t;assert.match(ask('later').text,/^\d+:\d\d, today\. The lower half of Eagle is still there/);assert.match(ask('next').text,/^Next on the clock is \d+:\d\d, today\. Shall I turn to it\?$/)
-  place.clock=hours.now.t;assert.equal(ask('later').text,'That’s the last hour on the clock.');assert.equal(ask('next').offer,undefined)
+  place.clock=hours.now.t;const soon=ask('later');assert.match(soon.text,/^The next sun(?:set|rise), in (?:about|less than) [^.]*\. Eight hours pass in about a minute\. Look (?:west|east)/);assert.match(ask('next').text,/^Next on the clock is the next sun(?:set|rise), in .*\. Shall I turn to it\?$/)
+  soon.act();assert.equal(place.done.at(-1),'turn twilight');assert.equal(ask('later').text,'That’s the last hour on the clock.');assert.equal(ask('next').offer,undefined);assert.match(ask('now').text,/^Eight hours pass/)
   place.clock=hours.landed.t;assert.match(ask('earlier').text,/^102:42, the last minutes of the landing\. You’ll stand at Eagle’s left window/)
   assert.equal(ask('next').offer,'later')
   assert.equal(ask('done').text,'Ticked off so far: jump (3.1 s), see what a camera saw (2 of 14).')

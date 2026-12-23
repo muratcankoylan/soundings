@@ -14,7 +14,7 @@ import {createSeek,answers,side} from './seek.js'
 import {createLandfall} from './landfall.js'
 import {createWitness} from './witness.js'
 import {createList,createPage} from './checklist.js'
-import {hours,coming,today,dated,kept,desks} from './hours.js'
+import {hours,coming,today,evening,twilight,dated,kept,desks} from './hours.js'
 import {tape as landing} from './landing.js'
 import {poses,nearest} from './poses.js'
 import {print,smooth,clamp,HATCH,LIFTOFF,GONE} from './frame.js'
@@ -91,14 +91,14 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   // Beside the words that go with the deed. In Eagle nobody looks at their cuff.
   function tick(id,v){acts.add(id);if(list.mark(id,v))words.aside('Ticked off on your cuff.'+(ride()?.on?'':kit.device?.coarse?' “List” shows it.':' Q shows it.'),8)}
   const found=new Set(),seenHours=new Set(),forward=new T.Vector3(),toEarth=new T.Vector3()
-  let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0
+  let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,rush=null,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0
   // How often the clock was turned, whether it shows our own time, what the act key
   // would do now, how long the camera's motor still winds, where the tape stood in the
   // last picture and for how long it has stood there, and what was said already, about
   // the radio at this hour and about the room for pictures.
   let turns=0,live=false,offer=null,motor=0,spun=null,stuck=0,deaf=false,poor=false
   // The whole mission clock, with the ride at its beginning.
-  const all=[...kit.board?[coming]:[],...hours,today],ride=()=>kit.ride?.()??null
+  const all=[...kit.board?[coming]:[],...hours,today,evening],ride=()=>kit.ride?.()??null
   let helmet=null,radio=null,hinted='',spoken='',wish=0,last=null,hint=0,wind=null,word=0,back=null
   // What was done since this page was opened. The cuff also remembers earlier
   // visits, and nobody should hear of those as if they were today's.
@@ -127,7 +127,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   }
   const dim=k=>{world.film.uniforms.fadeTo.value.setRGB(0,0,0);world.film.uniforms.fade.value=k}
   // Whatever ends a turn of the clock before it is done.
-  function halt(){goal=null;if(leap){leap=0;dim(0)}}
+  function halt(){goal=rush=null;if(leap){leap=0;dim(0)}}
   function to(t){
     halt();++turns
     from=clock;goal=t;turned=0;radio?.moved();words.hush(2)
@@ -150,17 +150,21 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   function visit(t){if(t){back??=goal??clock;to(t)}}
   // The next or the last of the hours that have something to show.
   function turn(step){
-    const i=step>0?all.findIndex(h=>h.t>(goal??clock)+5):all.findLastIndex(h=>h.t<(goal??clock)-5)
+    // Where hours pass in a minute, the first seconds still count as the beginning.
+    const t=goal??(rush&&clock<rush.from+2400?rush.from:clock),i=step>0?all.findIndex(h=>h.t>t+5):all.findLastIndex(h=>h.t<t-5)
     const h=all[i]
     if(h)show(h)
   }
   function show(h){
     if(h===coming)return void kit.board?.()
-    seenHours.add(h.id)
-    if(h.t>LIFTOFF-600&&h!==today)tick('liftoff')
+    const own=h===today||h===evening
+    seenHours.add(own?today.id:h.id)
+    if(h.t>LIFTOFF-600&&!own)tick('liftoff')
     back=null;to(h.t);live=h===today;call=null;deaf=false
-    const line=[h.line,company(h.t)].filter(Boolean).join(' ')
-    words.say({title:h.title,source:print(h.t)+' mission time'+(h===today?' · '+dated(h.t):''),line},3,5+.06*line.length)
+    if(h===evening)rush=twilight()
+    const sun=rush?`The Sun ${rush.goes?'is':'comes'} in the ${rush.goes?'west':'east'}, ${side(toward({x:gait.state.x+(rush.goes?-1e3:1e3),z:gait.state.z}).turn)}.`:''
+    const line=[h.line,company(h.t),sun].filter(Boolean).join(' ')
+    words.say({title:h.title,source:print(h.t)+' mission time'+(own?' · '+dated(h.t):''),line},3,5+.06*line.length)
     record('outside/hour',print(h.t))
   }
   // Who is out here at that second, and which way to look for the prints to come.
@@ -191,7 +195,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   const place={
     // Seconds for one way to the Earth.
     get way(){return (world.sky.now?.earth.km??385000)/LIGHT},
-    look:()=>({hour:(goal??clock)>GONE?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
+    look:()=>({hour:(goal??clock)>=evening.t-5?evening.id:(goal??clock)>GONE?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
       metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
     where,
     // Turns the clock to one of the hours. False when there is none of that name, and
@@ -383,6 +387,13 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         turned=Math.min(1,turned+dt/(kit.reduced()?.01:1.9))
         set(from+(goal-from)*smooth(0,1,turned));if(turned>=1){goal=null;radio?.moved()}
       }else if(live&&back===null)set(today.t) // it goes on while the museum pauses
+      else if(rush){
+        const before=clock,{at:then,goes,when,until}=rush
+        set(Math.min(until,clock+dt*rush.pace(clock)))
+        if(before<then&&clock>=then)words.say(at(goes?`That was the last of the Sun, for two weeks. The light that is left comes from the Earth. Come back on ${when} and see it happen.`:
+          `That is the first of the Sun, after two weeks of night. Come back on ${when} and see it happen.`,goes?'The last of the Sun':'The first of the Sun'),3,11)
+        if(clock>=until)rush=null
+      }
       else{
         // While a tape runs, the clock is the tape's. A slow computer cannot
         // pull the two apart. Where the sound of the computer stands still, the time does

@@ -60,7 +60,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | File | Does | Needs a browser |
 | --- | --- | --- |
 | `frame.js` | Units, times, bearings, a seeded die | no |
-| `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater and its boulders, eight kilometres in steps of 16. `height(x,z)` for everybody | no |
+| `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 151 craters and 163 stones. Written by a program, see [the ground](#the-ground) | no |
+| `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater, eight kilometres in steps of 16. Measured where a photograph looked, carried on calmly beyond. `height(x,z)` for everybody | no |
 | `tiles.js` | Two tiles of soil | no |
 | `make.js`, `worker.js` | The sums that take a second | no |
 | `ephemeris.js`, `earth.js`, `sky.js` | Where the Sun and the Earth stood, and their look | sky |
@@ -68,7 +69,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `stars.js` | 962 stars and five planets, drawn only when the Sun is down | drawing them |
 | `sun.js` | Soft shadows of what stands and what moves | yes |
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
-| `stones.js`, `rocks.js` | Loose stones, their places and their looks | rocks |
+| `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, small ones and far ones made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 89 places with their seconds and what was done there | no |
 | `tracks.js` | The prints that follow from it, in the order in which they were made, and where somebody was at any second | no |
@@ -242,6 +243,20 @@ equal height, five to a metre. So a visitor sees where the archive ends and the
 reconstruction begins. It follows the clock, and photographs that the visitor takes in the
 dark light up in amber. They are pictures of our Moon, not of the real one. Television and
 the film from Eagle's window are not counted.
+
+## The ground
+
+The land is measured in the crew's own 118 photographs. Nothing is taken from a map or from orbit
+except West crater.
+
+| What | How well it is known |
+| --- | --- |
+| Heights within 40 metres | Points seen from two or more places, and the shadows of the low Sun. Half of the metres are right to 2 centimetres against the survey, whose own error is 5 to 20 |
+| The slope | It falls to the east by 4.3 degrees, with an error of 0.6. That is why Eagle leans |
+| The line between land and sky | From where the crew stood it runs within a tenth of a degree of the photographs on average, and up to four tenths off at a few places where the photographs contradict each other |
+| Craters | 151, from Little West with 36 metres to dishes of 12 centimetres. The scale of Little West is known to a tenth |
+| Stones | 163, counting both halves of a split one. Where a photograph shows a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture |
+| Made up | Stones that no photograph could show: under 13 centimetres close to a camera, under a fiftieth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The grain of the soil |
 
 ## The landing
 

@@ -81,7 +81,7 @@ Three weights combine the opinions. A logistic regression on 1,056 other pairs s
 | `paths` | 95 stops of Neil Armstrong and 89 of Buzz Aldrin: from when until when, where, and what he did | Half are good to 0.6 m, the weakest to 3 m |
 | `events` | 56 moments | Half are good to 3 seconds, the weakest to 20 |
 | `cameras` | 118 photographs: the place of the lens, its direction and how much it took in | Half are good to 0.14 m, the weakest to 0.8 m |
-| `things` | 30 things that stood or lay there, and for how long | Half are good to 0.25 m, one only to 6 m |
+| `things` | 30 things that stood or lay there, and for how long | Half are good to 0.25 m, one only to 1.6 m |
 | `ground` | 219 craters and stones | Half are good to 0.3 m. West Crater, 550 m away, is good to 60 m |
 | `radio`, `sun` | The minutes of which tapes are kept, and the place of the Sun | 2.5 seconds, and a hundredth of a degree |
 

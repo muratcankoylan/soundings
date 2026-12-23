@@ -62,7 +62,7 @@ export function dish(roll){
 //   soil     bumps: from, to, how their height falls with width, rms in metres
 //   crumbs   the same, but gathered in patches and round the newer craters
 //   clods    soft lumps of soil; stones: hard ones. Smallest and largest width.
-export function makeTile({size=1024,span=12.8,seed=11,craters=[.10,1.6],worn=[.025,.115,2.1,.7],broken=true,
+export function makeTile({size=1024,span=12.8,seed=11,craters=[.10,.4],worn=[.025,.115,2.1,.7],broken=true,
   soil=[3,.03,.7,.0052],crumbs=[[.16,.045,.2,.0015,-.8],[.07,.026,.1,.0011,-1]],patches=[6,.25,.6,.4,.7],
   clods=[.025,.09],stones=[.014,.062],rate=5000}={}){
   const cell=span/size,area=span*span,roll=dice(seed)

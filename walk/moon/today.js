@@ -2,7 +2,7 @@
 // short series after Jean Meeus, Astronomical Algorithms, and Cassini's laws for the
 // way in which the Moon turns. They stay within a twentieth of a degree of a full
 // calculation, see tests/moon-today.test.js.
-import {SITE} from './frame.js'
+import {SITE,SKYLINE} from './frame.js'
 
 const LAUNCH=Date.UTC(1969,6,16,13,32),AU=149597871,DEG=Math.PI/180
 const sin=a=>Math.sin(a*DEG),cos=a=>Math.cos(a*DEG),bearing=(y,x)=>Math.atan2(y,x)/DEG,asin=x=>Math.asin(x)/DEG
@@ -80,19 +80,19 @@ export function heavens(seconds){
   }
 }
 
-// The Sun rises when its upper edge comes over a level horizon, as in an almanac. The
-// hills round the site are not level, and light their tops earlier.
-const edge=seconds=>{const {sun}=sky(seconds);return sun.elevation+sun.width/2>0}
-function turning(seconds,step){
-  const day=edge(seconds);let from=seconds,to=seconds
-  do{from=to;to+=step}while(edge(to)===day)
+// It is day as long as the upper edge of the Sun can be seen over the skyline.
+export const skyline=({azimuth},rim=SKYLINE)=>azimuth<180?rim.east:rim.west
+const edge=(seconds,rim)=>{const {sun}=sky(seconds);return sun.elevation+sun.width/2>skyline(sun,rim)}
+function turning(seconds,step,rim){
+  const day=edge(seconds,rim);let from=seconds,to=seconds
+  do{from=to;to+=step}while(edge(to,rim)===day)
   // Found so closely that the answer does not change while the clock runs.
-  while(Math.abs(to-from)>.1){const m=(from+to)/2;if(edge(m)===day)from=m;else to=m}
+  while(Math.abs(to-from)>.1){const m=(from+to)/2;if(edge(m,rim)===day)from=m;else to=m}
   return {kind:day===step>0?'sunset':'sunrise',seconds:to}
 }
 // Day or night there, since when and for how long, how much of the Earth is lit for
 // somebody there, and how much of the Moon for somebody here.
-export function tonight(seconds){
+export function tonight(seconds,rim=SKYLINE){
   const {sun,earth}=sky(seconds),{moon,sun:s}=stand(seconds),out=minus(moon,s)
-  return {day:edge(seconds),sun:sun.elevation,next:turning(seconds,86400),last:turning(seconds,-86400),earth:earth.lit,moon:(1+dot(moon,out)/long(moon)/long(out))/2}
+  return {day:edge(seconds,rim),sun:sun.elevation,next:turning(seconds,86400,rim),last:turning(seconds,-86400,rim),earth:earth.lit,moon:(1+dot(moon,out)/long(moon)/long(out))/2}
 }

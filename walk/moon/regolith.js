@@ -3,7 +3,7 @@
 // textures. Every ring moves in steps of its own grid, so distant ground never
 // shivers as you walk. Light is worked out per pixel: the Sun either clears the ground to
 // the east or it does not, at every scale from a hill to a grain.
-import {horizon,SPAN,CELLS,WIDE,WIDECELLS,FAR,FARCELLS} from './ground.js'
+import {horizon,lens,SPAN,CELLS,WIDE,WIDECELLS,FAR,FARCELLS} from './ground.js'
 import {half} from './tiles.js'
 import {RADIUS} from './frame.js'
 import {shadowCode,WIDTH} from './sun.js'
@@ -20,6 +20,7 @@ float eagleShade(vec3 world){
 }
 `
 import {layCode} from './field.js'
+import {sweptCode,grainCode,haloCode} from './scour.js'
 import {witnessCode} from './witness.js'
 
 export const heightCode=`
@@ -86,7 +87,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     shapeA:{value:maps[0].shape},shadeA:{value:maps[0].shade},shapeB:{value:maps[1].shape},shadeB:{value:maps[1].shade},
     spans:{value:new T.Vector2(maps[0].span,maps[1].span)},
     eye:{value:new T.Vector3()},
-    earth:{value:new T.Vector3(-.5,.86,0)},earthLight:{value:new T.Color(.000004,.000005,.000006)},
+    earth:{value:new T.Vector3(-.5,.86,0)},earthLight:{value:new T.Color(0,0,0)},
     soil:{value:new T.Color(...SOIL)},sunLight:{value:new T.Color(1,.985,.955)},
     trails:{value:null},trailsAt:{value:new T.Vector4(0,0,0,0)},
     seenGround:{value:null},seenHow:{value:0}
@@ -107,9 +108,10 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       void main(){
         float step=place.z/BLOCK;
         vec2 p=place.xy+position.xz*place.z;
-        // Toward its outer edge a ring takes on the shape of the next one.
+        // Toward its outer edge a ring takes on the shape of the next one. That edge is at
+        // least three blocks from the eye, and the edge of the hole at most two and a half.
         vec2 off=abs(p-eye.xz)/(place.z*4.);
-        float melt=place.w*smoothstep(.70,.86,max(off.x,off.y));
+        float melt=place.w*smoothstep(.625,.75,max(off.x,off.y));
         p-=mod(floor(position.xz*BLOCK+.5),2.)*step*melt;
         float h=moonShape(p).x;
         #ifdef FIELD
@@ -117,7 +119,11 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         vec2 m=(p-midAt.xy)/midAt.z,n=(p-nearAt.xy)/nearAt.z;
         float mk=1.-smoothstep(.38,.46,max(abs(m.x),abs(m.y))),nk=1.-smoothstep(.36,.43,max(abs(n.x),abs(n.y)));
         if(mk>0.)h=mix(h,textureLod(midHeight,m+.5,0.).r+midDatum,mk);
-        if(nk>0.)h=mix(h,textureLod(nearHeight,n+.5,0.).r+nearDatum,nk);
+        if(nk>0.){
+          // The corners stand too far apart for a narrow trench. Each takes the mean of four points.
+          vec2 o=vec2(.5,-.5)*step*(1.+melt)/nearAt.z;n+=.5;
+          h=mix(h,.25*(textureLod(nearHeight,n+o.xx,0.).r+textureLod(nearHeight,n+o.xy,0.).r+textureLod(nearHeight,n+o.yx,0.).r+textureLod(nearHeight,n+o.yy,0.).r)+nearDatum,nk);
+        }
         #endif
         away=distance(p,eye.xz);
         h-=dot(p,p)/${(RADIUS*2).toFixed(1)};
@@ -136,6 +142,9 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       ${soilCode}
       ${layCode}
       ${witnessCode}
+      #ifndef FLIGHT
+      ${sweptCode}${grainCode}${haloCode}
+      #endif
       // The same tile laid down with changing offsets, so that no row of craters repeats.
       void lay(sampler2D shape,sampler2D shade,vec2 uv,vec2 dx,vec2 dy,float pick,out vec4 s,out vec2 h){
         #if defined(BREAK)||defined(FLIGHT)
@@ -169,7 +178,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         vec2 sunWay=normalize(moonSun.xz);
         float east=dot(big.zw,sunWay);
         // Slope both ways, light, brightness of the stuff; then how high the
-        // obstacle in the way of the Sun stands, disturbed soil, and stone.
+        // obstacle in the way of the Sun stands, disturbed soil, and swept soil.
         vec4 here=vec4(0.);vec3 more=vec3(0.);
         float mk=0.,nk=0.;
         #ifdef FIELD
@@ -186,9 +195,14 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           #ifdef FIELD
           if(mk>0.){
             here=mix(here,textureGrad(midLight,m+.5,dx/midAt.z,dy/midAt.z),mk);
-            more.y=mix(more.y,textureGrad(midMore,m+.5,dx/midAt.z,dy/midAt.z).g,mk);
+            more.yz=mix(more.yz,textureGrad(midMore,m+.5,dx/midAt.z,dy/midAt.z).gb,mk);
           }
           #endif
+          #ifndef FLIGHT
+          if(mk<1.&&dot(p,p)<169.)more.z=mix(swept(p,.1).x*(1.-more.y),more.z,mk);
+          #endif
+          // Where the jet has swept, little is left of the clods and small craters.
+          float left=1.-.7*more.z;
           vec4 a;vec2 ha;
           #ifdef FLIGHT
           float grown=max(log2(min(length(dx),length(dy))/.05),0.),k0=floor(grown),f0=smoothstep(.2,.8,grown-k0);
@@ -198,12 +212,16 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           lay(shapeA,shadeA,p/spans.x,dx/spans.x,dy/spans.x,moonWash(p/21.+3.7),a,ha);
           #endif
           float rise=dot(here.xy,sunWay);
-          here+=vec4(a.yz*(1.-.5*more.y),0.,a.w);here.z*=clears(ha,rise,0.);more.x=ha.x+rise;
+          ha*=vec2(left,left*left);
+          here+=vec4(a.yz*(1.-.5*more.y)*left,0.,a.w*(1.-.4*more.z));here.z*=clears(ha,rise,0.);more.x=ha.x+rise;
           #ifdef GRAIN
           vec4 b;vec2 hb;
           lay(shapeB,shadeB,p/spans.y,dx/spans.y,dy/spans.y,moonWash(p/3.3+9.1),b,hb);
           rise=dot(here.xy,sunWay);
           here+=vec4(b.yz*(1.-.5*more.y),0.,b.w*.6);here.z*=clears(hb,rise,0.);more.x=max(more.x,hb.x+rise);
+          #ifndef FLIGHT
+          if(more.z>0.)here.xy+=more.z*raySlope(p,dx,dy);
+          #endif
           #endif
         }
         #ifdef FIELD
@@ -228,9 +246,10 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         float flatEye=max(length(toEye.xz),1e-4),line=exp(-pow(acos(clamp(dot(toEye.xz/flatEye,sunWay),-1.,1.))/.34,2.));
         float hidden=max(line*smoothstep(-.03,.05,more.x-toEye.y/flatEye),exp(-g*g/.005));
         float lit=wide*mix(here.z,1.,hidden);
-        // Seen low, the slopes that face you fill more of the picture than those that
-        // turn away. Toward the Sun these are the dark ones.
-        vec2 way=toEye.xz/flatEye;float low=toEye.y/flatEye,foot=max(length(dx),length(dy));
+        // Seen low, the slopes that face you fill more of the picture than those that turn
+        // away. Toward the Sun these are the dark ones. Low against the slope of the ground,
+        // which may stand higher than the eye.
+        vec2 way=toEye.xz/flatEye;float low=max(toEye.y/flatEye-dot(big.zw,way),.01),foot=max(length(dx),length(dy));
         float lost=TILTS.x*smoothstep(.04,.3,foot)+TILTS.y*smoothstep(.008,.06,foot),lean=sqrt(lost);
         face=normalize(vec3(-here.x,1.,-here.y)+vec3(way.x,0.,way.y)*lean*min(lean/low,.6));
         lit=pow(lit,1.+.8*smoothstep(-.2,.8,-dot(way,sunWay))*(1.-smoothstep(.05,.5,low)));
@@ -245,9 +264,17 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         float glow=moonSoil(a0,a1,g)*min(pow(b0/(b0+b1)*(a0+a1)/a0,.9),2.6);
         float tone=1.+.10*(moonWash(p*.37)+moonWash(p*1.7)-1.)+here.w;
         tone*=1.-.09*more.y;
+        #ifndef FLIGHT
+        tone*=moonHalo(p); // from the landing on, so not in the ride
+        #endif
         // Light from lit ground reaches a little way into the shadows.
         float bounce=.0016+.0030*max(0.,-dot(face.xz,sunWay))+.0012*(1.-face.y);
-        vec3 c=soil*tone*(sunLight*glow*lit+sunLight*bounce*6.*(1.-.8*lit)+earthLight*max(dot(face,earth),0.));
+        vec3 c=soil*tone*sunLight*(glow*lit+bounce*6.*(1.-.8*lit));
+        // Round sunset and sunrise the Earth lights what the Sun does not: see sky.js.
+        if(earthLight.g>0.){
+          a0=max(dot(level,earth),.02);b0=max(dot(face,earth),0.);
+          c+=soil*tone*earthLight*moonSoil(a0,a1,acos(clamp(dot(earth,toEye),-1.,1.)))*min(pow(b0/(b0+b1)*(a0+a1)/a0,.9),2.6);
+        }
         gl_FragColor=witness(c,world);
       }`
   })
@@ -273,7 +300,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         const px=cx+i*side,pz=cz+j*side
         if(l&&px>=innerX-side*2-1e-6&&px<innerX+side*2-1e-6&&pz>=innerZ-side*2-1e-6&&pz<innerZ+side*2-1e-6)continue
         const drop=(Math.max(Math.abs(px),Math.abs(px+side))**2+Math.max(Math.abs(pz),Math.abs(pz+side))**2)/(RADIUS*2)
-        box.min.set(px,-34-drop,pz);box.max.set(px+side,14,pz+side)
+        box.min.set(px,-60-drop,pz);box.max.set(px+side,18,pz+side)
         if(!frustum.intersectsBox(box))continue
         array[count*4]=px;array[count*4+1]=pz;array[count*4+2]=side;array[count*4+3]=l<levels-1?1:0
         count++
@@ -299,7 +326,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     const each=(texture,heights,cell,wrap,write)=>{
       const n=texture.image.width,line=new Float32Array(n*n),there=(j,i)=>j*n+(west?n-1-i:i)
       for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)line[there(j,i)]=T.DataUtils.fromHalfFloat(heights[k*4])
-      const rise=horizon(line,n,cell,{wrap})
+      const rise=horizon(texture===near?lens(line,n):line,n,cell,{wrap})
       write(texture.image.data,half(rise),there,n,rise)
     }
     for(const [t,cell] of [[near,SPAN/CELLS],[wide,WIDE/WIDECELLS],[far,FAR/FARCELLS]])each(t,t.image.data,cell,false,(data,rise,there,n)=>{

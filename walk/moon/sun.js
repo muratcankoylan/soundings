@@ -70,7 +70,9 @@ export function createSun({T,renderer,quality='high'}){
     moonStill:{value:still.target.depthTexture},moonMoving:{value:moving.target.depthTexture},
     moonStillFrom:{value:still.from},moonMovingFrom:{value:moving.from},
     moonStillSize:{value:still.size},moonMovingSize:{value:moving.size},
-    moonSun:{value:direction},moonSunTangent:{value:.25},moonSunHalf:{value:WIDTH/2}
+    moonSun:{value:direction},moonSunTangent:{value:.25},moonSunHalf:{value:WIDTH/2},
+    // How much of all light a shadow takes away: less than 1 while the Earth lights it.
+    moonShare:{value:1}
   }
   const up=new T.Vector3(0,1,0),side=new T.Vector3(),rise=new T.Vector3(),middle=new T.Vector3()
   function aim(map,centre,half,tall,deep){

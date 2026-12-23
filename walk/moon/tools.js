@@ -24,8 +24,8 @@ export const PLACES={
     // Set down on a stone. He looks at the stone in the television picture, and takes
     // the camera up again at 111:10:50.
     {from:parse('111:00:00'),until:parse('111:10:50'),x:.3,z:19.66,error:.25,face:301,seen:'AS11-40-5946 to 5952'},
-    // The rim is where the site's own crater has it. Seen, but not measured.
-    {from:parse('111:11:55'),until:parse('111:13:12'),x:47.3,z:10.9,error:6,face:320,seen:'AS11-40-5954, 5957 and 5959'},
+    // Two photographs meet its foot 3 cm apart. How it is turned is seen, but not measured.
+    {from:parse('111:11:55'),until:parse('111:13:12'),x:58.29,z:8.37,error:.5,face:320,seen:'AS11-40-5954, 5957 and 5959'},
     // At the left end of the shelf in the television picture, "underneath the MESA" on
     // the radio. How it lay is not known, nor where it went when its film was out.
     {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.85,z:-2.05,error:.6,face:200,lying:true,seen:'the television picture, and the radio at 111:22:34'}

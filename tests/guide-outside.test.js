@@ -2,9 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as radio from '../walk/guide-outside.js'
-import {hours as grounded,coming,today} from '../walk/moon/hours.js'
+import * as day from '../walk/day.js'
+import {hours as grounded,coming,today,evening,twilight} from '../walk/moon/hours.js'
 import {poses,portrait} from '../walk/moon/poses.js'
-import {LANDING,LIFTOFF,RADIUS} from '../walk/moon/frame.js'
+import {LANDING,LIFTOFF,RADIUS,SKYLINE} from '../walk/moon/frame.js'
+import {skyline,tonight} from '../walk/moon/today.js'
 import {sky,FIRST,LAST} from '../walk/moon/ephemeris.js'
 import {NOTES,LAND} from '../walk/moon/ride.js'
 import {EYE} from '../walk/moon/gait.js'
@@ -25,11 +27,20 @@ const lines=[
   ...Object.entries(topics).flatMap(([id,t])=>[...facts,...busy].map(f=>['tell '+id,told(id,f),t.source]))
 ]
 
-test('the hours of the radio are the hours of the clock outside',()=>{
-  assert.deepEqual(Object.entries(hours).slice(0,-1).map(([id,h])=>[id,h.t]),[coming,...grounded].map(h=>[h.id,h.t]))
-  // The last one is now. The clock counted some leap seconds that a calendar leaves out.
-  assert.equal(Object.keys(hours).at(-1),today.id);assert(Math.abs(hours.now.t-today.t)<60)
+test('the hours of the radio are the hours of the clock outside',t=>{
+  assert.deepEqual(Object.entries(hours).slice(0,-2).map(([id,h])=>[id,h.t]),[coming,...grounded].map(h=>[h.id,h.t]))
+  // Then comes now. The clock counted some leap seconds that a calendar leaves out.
+  assert.deepEqual(Object.keys(hours).slice(-2),[today.id,evening.id]);assert(Math.abs(hours.now.t-today.t)<60)
   assert.deepEqual([radio.LANDING,radio.LIFTOFF],[LANDING,LIFTOFF])
+  // And the last one is the next sunset or sunrise, which the friend works out alone.
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2027,0,5)});let seen=0
+  for(let i=0;i<120;i++){
+    t.mock.timers.setTime(Date.UTC(2027,0,5)+i*7.3*864e5);const {goes,at}=twilight()
+    if(Math.abs(at-today.t)<7200)continue
+    seen+=goes;assert.ok(Math.abs(hours.twilight.t-evening.t)<5400,i+' '+(hours.twilight.t-evening.t));assert.match(nameOf('twilight'),goes?/^the next sunset, in /:/^the next sunrise, in /)
+    assert.match(hours.twilight.say,goes?/Look west/:/Look east/)
+  }
+  assert.ok(seen>50&&seen<70,'as many days as nights')
   // The places of the cameras come from the Moon itself, each with its second.
   assert.equal(frames.size,new Set([portrait,...poses].map(p=>p.id)).size)
   for(const [id,t] of frames)assert(/^as11-\d\d-\d{4}$/.test(id)&&t>LANDING&&t<LIFTOFF,id+' '+t)
@@ -61,7 +72,7 @@ test('every thing that the friend can name stands on the rebuilt Moon, and comes
   const unnamed=[...real.keys()].filter(id=>!spots[id]);if(unnamed.length)t.diagnostic('not in guide-outside.js: '+unnamed.join(', '))
   if(moved.length)t.diagnostic('measured better in walk/moon: '+moved.join(', '))
   // The words about a place agree with the place.
-  const words={nine:9,ten:10,thirteen:13,21:21,25:25,28:28,sixty:62},winds=['north','north-east','east','south-east','south','south-west','west','north-west']
+  const words={nine:9,ten:10,thirteen:13,21:21,25:25,28:28,seventy:72},winds=['north','north-east','east','south-east','south','south-west','west','north-west']
   for(const [id,thing] of Object.entries(things)){
     const said=/^(\w+) metres ([\w-]+) of Eagle/.exec(thing.lies);if(!said)continue
     const {x,z}=real.get(thing.of[0])??(id==='crater'?place.world.ground.craters.find(c=>c.name==='Little West'):{})
@@ -132,19 +143,23 @@ test('time and light are calculated, not remembered',()=>{
 })
 
 test('today the friend says where the Sun stands, and it stands there in the sky as well',()=>{
+  assert.deepEqual(day.SKYLINE,SKYLINE)
   const seen=new Set()
   for(let day=2;day<47900;day+=6.7){
     const t=LIFTOFF+day*86400,{azimuth,elevation:height}=sky(t).sun,morning=azimuth<180
     assert(Math.abs(radio.sunHeight(t)-height)<(Math.abs(height)<15?.3:2.4),t+': '+radio.sunHeight(t)+' and not '+height)
     if(Math.abs(height)<80)assert.equal(radio.pastNoon(t)<0,morning,'before or after noon at '+t)
-    if(Math.abs(height)<.3||Math.abs(height-75.5)<3)continue
+    // Day and night change where a visitor sees the Sun go.
+    const over=height-skyline(sky(t).sun)
+    if(Math.abs(over)<.6||Math.abs(height-75.5)<3)continue
+    assert.equal(radio.night(t),!tonight(t).day,'day or night at '+t)
     const [said,length,lamp,stars,ground,glow]=['sun','day','shadow','stars','bright','corona'].map(id=>told(id,{clock:t}))
-    if(height<0){for(const text of [said,length,lamp,stars,ground])assert.match(text,/^It’s night there now/);assert.match(glow,/Surveyor 7/);assert.match(said,/comes up in (?:about|less)/);seen.add('night')}
+    if(over<0){for(const text of [said,length,lamp,stars,ground])assert.match(text,/^It’s night there now/);assert.match(glow,/Surveyor 7/);assert.match(said,/comes up in (?:about|less)/);seen.add('night')}
     else{
       assert.match(said,height>75.5?/^It’s almost straight above you/:new RegExp('^It’s in the '+(morning?'east':'west')+', about \\d+ degrees high\\. It '+(morning?'climbs':'sinks')))
       assert.match(lamp,/^There’s one lamp, the Sun\./);assert.match(stars,/^They’re there\./);assert.match(ground,/because the Sun is/);assert.match(glow,/^There’s no air that could glow/)
       // It turns by 12.19 degrees in a day of the Earth.
-      const left=(morning?180-height:height)/12.19,days=/in less than a day\./.test(length)?.5:Number(/in about (\d+) days\./.exec(length)?.[1]??1)
+      const left=(morning?180-height:height)/12.19-SKYLINE.west/12.19,days=/in less than a day\./.test(length)?.5:Number(/in about (\d+) days\./.exec(length)?.[1]??1)
       assert(Math.abs(days-left)<.75,t+': '+length+' And not '+left);seen.add(morning?'morning':'afternoon')
     }
   }
@@ -160,6 +175,11 @@ test('the clock of Houston follows the calendar, in winter as well',t=>{
   assert.match(told('ago',{}),/^Eagle landed on 20 July 1969\. That’s 57 years ago now\.$/)
   t.mock.timers.setTime(Date.UTC(2027,6,21,12));assert.match(told('ago',{}),/ 58 years ago now/);assert.match(houston(hours.now.t),/^7:00 in the morning, 21 July 2027$/)
 })
+test('the door of the museum says whether it is day or night over there',t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,23,2)});assert.equal(day.meanwhile(),'At this minute it is day at Tranquility Base on the Moon. The Sun goes down there in about 6 days.')
+  t.mock.timers.setTime(Date.UTC(2027,0,3,2));assert.equal(day.meanwhile(),'At this minute it is night at Tranquility Base on the Moon. The Sun comes up there in about 10 days.')
+  t.mock.timers.setTime(Date.UTC(2027,0,13,1));assert.match(day.meanwhile(),/ night .* The Sun comes up there in less than a day\.$/)
+})
 test('the friend knows what stands there at which hour',()=>{
   assert(!present('flag',hours.landed.t));assert(present('flag',hours.door.t));assert(present('flag',LIFTOFF+60),'the place where it lies')
   assert(present('flag',hours.now.t)&&present('eagle',hours.now.t)&&!present('hatch',hours.now.t));assert.equal(hourOf('backpack'),'before');assert.equal(hourOf('deck'),'now')
@@ -172,7 +192,8 @@ test('the friend knows what stands there at which hour',()=>{
   assert.equal(beside({hour:'step',clock:hours.step.t+300},-1),'step');assert.equal(beside({hour:'before',clock:hours.before.t+60},1),'now')
   assert.equal(beside({clock:LIFTOFF},1),'now');
   // The clock there may be some leap seconds ahead, or behind after a sleep. It never gets stuck.
-  for(const gap of [-900,0,29,900])assert.deepEqual([1,-1].map(n=>beside({hour:'now',clock:hours.now.t+gap},n)),[null,'before'])
+  for(const gap of [-900,0,29,900])assert.deepEqual([1,-1].map(n=>beside({hour:'now',clock:hours.now.t+gap},n)),['twilight','before'])
+  assert.equal(beside({hour:'twilight',clock:hours.twilight.t+900},1),null);assert.equal(beside({hour:'twilight',clock:hours.twilight.t},-1),'now')
   assert.equal(beside({clock:hours.landed.t},-1),'coming');assert.equal(beside({clock:hours.coming.t},-1),null)
   assert(aboard({hour:null,clock:hours.coming.t})&&!aboard({hour:'landed',clock:hours.landed.t}),'before the first hour on the ground they sit in Eagle')
   assert(!aboard({hour:'landed',clock:hours.coming.t+200}),'the clock is on its way out already')
@@ -479,7 +500,9 @@ where_ring: where is the ring | where is the ring Armstrong threw
 find_ring: show me the ring he threw
 about_stick: what is the camera on the stick
 lead_way: take me back to the photo
-hours: make it night | stop time | turn the sun off
+hours: make it day | stop time | turn the sun off
+hour_twilight: make it night | show me the sunset | show me a sunrise | wait until the sun goes down | take me to the next sunset | can I watch the sun come up
+when_twilight: when is the next sunset
 tell_walked: where have I been
 tell_words: who was that | who said that
 tell_life: is anything alive here
