@@ -96,7 +96,13 @@ export function developer(renderer,{lean=false}={}){
       vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));
       // Fine reeds and slats jump from pixel to pixel. Their slope can not be
       // told here, and a guess would draw waves across them.
-      float sure=1.-smoothstep(1.5,5.,(abs(r.z-l.z)+abs(u.z-b.z))/(2.*lens.x*texel.x*d));
+      // Where one thing ends in front of another, its own side tells the slope. Every
+      // second step of a slanted outline would lose its shade without that.
+      vec2 bend=abs(vec2(r.z-l.z,u.z-b.z));
+      ivec2 own=ivec2(abs(r.z)<abs(l.z)?1:-1,abs(u.z)<abs(b.z)?1:-1);
+      if(bend.x>.04+.05*d)bend.x=abs(P.z-2.*place(p+ivec2(own.x,0)).z+place(p+ivec2(own.x*2,0)).z);
+      if(bend.y>.04+.05*d)bend.y=abs(P.z-2.*place(p+ivec2(0,own.y)).z+place(p+ivec2(0,own.y*2)).z);
+      float sure=1.-smoothstep(1.5,5.,(bend.x+bend.y)/(2.*lens.x*texel.x*d));
       vec2 q=mod(floor(gl_FragCoord.xy),4.),q2=mod(q,2.),q3=floor(q*.5);
       float turn=(mod(2.*q2.x+3.*q2.y,4.)*4.+mod(2.*q3.x+3.*q3.y,4.)+.5)/16.;
       const float R=.5;

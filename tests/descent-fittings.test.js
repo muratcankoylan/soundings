@@ -33,6 +33,20 @@ test('the lamps hang one behind the other, and all of it stays small',()=>{
   assert.ok(lamp(7).z+lamp(7).half<26.1)
   assert.ok(geometry.index.count/3<24000,String(geometry.index.count/3))
 })
+test('the strip along the deck does not share a place with the plate under it',()=>{
+  // Two faces in one plane flicker as soon as somebody walks.
+  const plate=+readFileSync(new URL('../walk/descent.js',import.meta.url),'utf8').match(/^const deckEdge=([\d.]+)$/m)[1]
+  const strip=Math.min(...spots.filter(p=>p.finish===0&&p.y>.036&&p.y<.049&&Math.abs(p.x)<1.4).map(p=>Math.abs(p.x)))
+  assert.ok(plate-strip>.001&&plate-strip<.004,`${strip} before ${plate}`)
+})
+test('no shader of the room takes a power below zero or the logarithm of zero',()=>{
+  // GLSL leaves both open, and a graphics card may answer with no number at all.
+  for(const name of ['descent.js','descent-wear.js']){
+    const code=readFileSync(new URL('../walk/'+name,import.meta.url),'utf8')
+    for(const [call,,base] of code.matchAll(/(?<![.\w])(pow|log2)\((.{0,24})/g))
+      assert.match(base,call.startsWith('pow')?/^max\(0\.,/:/^max\(1\.,/,name+': '+call)
+  }
+})
 test('the lit enamel tells the picture to leave it alone, in the number the picture knows',()=>{
   const text=name=>readFileSync(new URL('../walk/'+name,import.meta.url),'utf8')
   const [,mark]=text('develop.js').match(/^const FINISHED=(\d+)$/m)

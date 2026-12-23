@@ -89,8 +89,9 @@ export function fittings({box:B,round:C,rod:R,cut,tube,glow},{steel,brass,iron,s
   }
   function floor(s,{from,to,rows}){
     const step=(to-from)/rows
-    B(edge,s*1.381,.0425,-(from+to)/2,.052,.017,to-from,.004)
-    for(let i=0;i<=2*rows;i++)C(steel,s*1.381,.0512,-(from+.06+i*(to-from-.12)/(2*rows)),.0075,.003,'y',6)
+    // Two millimetres before the plate it lies on, so that no two faces share a place.
+    B(edge,s*1.379,.0425,-(from+to)/2,.052,.017,to-from,.004)
+    for(let i=0;i<=2*rows;i++)C(steel,s*1.379,.0512,-(from+.06+i*(to-from-.12)/(2*rows)),.0075,.003,'y',6)
     for(let i=0;i<rows;i++)pairs(plates).forEach(([a,b],j)=>
       B(deck[(i*2+j)%3],s*(a+b)/2,.0445,-(from+(i+.5)*step),b-a+.001,.013,step+.001))
   }

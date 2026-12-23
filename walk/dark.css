@@ -61,7 +61,8 @@ input{width:18px;height:18px;accent-color:#e4a466}
 /* What came of a walk outside. */
 #beyond:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
 #beyond :is(button,a),#fresh{font:inherit;color:#f6cb87;background:none;border:1px solid #72644f;border-radius:3px;min-height:44px;padding:8px 14px;cursor:pointer}
-#beyond :is(button,a):is(:hover,:focus-visible),#fresh:is(:hover,:focus-visible){color:#fff;border-color:#ffcf8e}
+#pause #beyond a{color:#f6cb87;text-decoration:none}
+#pause #beyond :is(button,a):is(:hover,:focus-visible),#fresh:is(:hover,:focus-visible){color:#fff;border-color:#ffcf8e}
 #shots div button{padding:0;border:0;background:none;line-height:0;cursor:pointer;outline:1px solid #72644f}
 #shots div button:is(:hover,:focus-visible){outline:2px solid #ffcf8e}
 #shots img{display:block;width:100%;aspect-ratio:1}

@@ -199,7 +199,7 @@ const fragment=`
     float localX=(line-col)*6.2831853/52.*r;
     float side=fract(.25*line+.5)-.5;
     float dial=length(vec2(localX,h-1.42));
-    float spot=.2+.8*pow(.5+.5*cos(a*4.),3.);
+    float spot=.2+.8*pow(max(0.,.5+.5*cos(a*4.)),3.);
     float lit=low(abs(a),0.,.205);
     float turn=low(line,currentSlot,.64);
     float focus=low(line,selected,.63);
@@ -247,7 +247,7 @@ const fragment=`
     vec3 B=normalize(N+(.55+.37*polish)*(U*bump.x+W*bump.y));
     vec3 H=reflect(-V,B);
     float rim=pow(1.-clamp(dot(V,B),0.,1.),3.);
-    vec3 L=normalize(vec3(-.72,.76,.45)+vec3(e.x,0.,e.y)*.6*sign(6.-r));
+    vec3 L=normalize(vec3(-.72,.76,.45)+vec3(e.x,0.,e.y)*.6*clamp(2.*(6.-r),-1.,1.));
     float nl=max(dot(B,L),0.);
     float light=.17+.83*max(.0,.45+.55*az);
     vec3 shine=(.025+.17*max(0.,H.y))*sky;
@@ -258,7 +258,7 @@ const fragment=`
     shine+=vec3(1.,.91,.68)*glint*5.2;
     float nearCenter=1.-smoothstep(4.99,5.22,r);
     float ambient=.22+.39*spot+.38*lit;
-    float castShadow=.34+.66*pow(.5+.5*cos(13.*a-.65*h),3.);
+    float castShadow=.34+.66*pow(max(0.,.5+.5*cos(13.*a-.65*h)),3.);
     vec3 localLamp=lamp*(max(turn*.7,voice*1.9)+focus*.72+lit*.38)*nearCenter;
     float lampGlow=low(h,1.83,.18)*low(localX,0.,.136);
     // The white light over the red dial. Everything else in the house is amber.
@@ -315,7 +315,7 @@ const fragment=`
       if(grade==2.){
         float contact=smoothstep(4.72,5.47,r)*(1.-.45*smoothstep(7.68,8.52,r));
         float field=low(r,6.58,1.18);
-        float slit=.13+.87*pow(.5+.5*cos(a*13.+.58*r),5.);
+        float slit=.13+.87*pow(max(0.,.5+.5*cos(a*13.+.58*r)),5.);
         float seam=groove(sin(a*13.),.011)+groove(sin((r-5.02)*2.553),.016);
         // The ledge of the drum keeps its lamp from the floor right under it.
         float nearLamp=.36*smoothstep(5.02,5.45,r)*pow(tube(vec2(0.,1.),vec2(4.79-r,.302)),2.);
@@ -374,12 +374,12 @@ const fragment=`
           if(h<.78)occlusion*=.3+.7*low(seam,.04,.122);
         }else if(r<5.18){
           float shade=.16+.84*smoothstep(4.574,4.864,r);
-          float project=.37+.63*pow(.5+.5*cos(line*6.283*3.-h*1.1),2.);
+          float project=.37+.63*pow(max(0.,.5+.5*cos(line*6.283*3.-h*1.1)),2.);
           occlusion*=shade*(.51+.49*project);
           direct+=lamp*(low(h,2.45,.257)+.58*low(h,3.7,.23))*(.2+spot);
           indirect+=lamp*.13*low(h,2.97,.64);
         }else{
-          float flute=.41+.59*pow(.5+.5*cos(line*6.283*6.+h*.6),2.);
+          float flute=.41+.59*pow(max(0.,.5+.5*cos(line*6.283*6.+h*.6)),2.);
           // The slats stand before the flutes and have none of their own.
           flute=mix(.43,.34+.45*flute,max(smoothstep(8.19,8.225,r),step(3.75,h)));
           float fade=.22+.78*smoothstep(.0,.9,h);
@@ -420,7 +420,7 @@ const fragment=`
         }
         if(h>1.13&&h<1.698&&r>4.774&&r<4.91){
           float screw=abs(atan(localX,h-1.42));
-          float knurl=pow(.5+.5*cos(48.*screw),2.);
+          float knurl=pow(max(0.,.5+.5*cos(48.*screw)),2.);
           float ring=low(dial,.047,.008)+low(dial,.062,.008);
           C+=lamp*gloss*ring*(.076+.21*knurl);
           C+=sky*gloss*low(dial,.25,.009)*(.14+.32*nl);
@@ -820,6 +820,10 @@ export function opens(open,inside,seat,stats){
   return open||!w||w.silent||here&&(stats.resting||stats.passes>0&&!inside)
 }
 
+// The cut under the head. The sentence begins up to .43 s before some tapes have
+// sound, and their tab must not say for that moment that there is no sample.
+export const cut=(clips,t,ahead=0)=>clips.find(c=>c.start<=t+ahead&&c.end>t)??null
+
 async function metal(T){
   const maps={},loader=new T.TextureLoader()
   await Promise.all(['diff','nor_gl','arm'].map(async key=>{
@@ -928,7 +932,7 @@ export async function firststep(T,{reduced=false,notify=()=>null,surfaces=null,s
     sound.update(position,axis);sound.report()
     const t=sound.at(),index=stats.mode==='tape'?24:stats.mode==='hold'?stats.index:-1
     folio.update(index<0||t===null?[]:[{index,code:channels[index].code,primary:true,
-      clip:channels[index].clips.find(c=>c.start<=t&&c.end>t)??null}],stats)
+      clip:cut(channels[index].clips,t,stats.mode==='hold'?.45:0)}],stats)
     // Still dials cost nothing. One more pass after the last change puts
     // every hand and lamp back.
     const bright=sound.glow(glow,stats.reduced),chosen=stats.mode==='hold'?stats.index:focused

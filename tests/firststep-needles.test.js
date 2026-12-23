@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
-import {level,lean,swing,scale,blade} from '../walk/firststep-needles.js'
+import {level,lean,swing,scale,blade,engraved} from '../walk/firststep-needles.js'
+import {cut} from '../walk/firststep.js'
 import {held} from '../walk/sentence.js'
 
 const degree=Math.PI/180
@@ -67,6 +68,27 @@ test('the scale ends before the numbers of the seconds and the hand points along
   const g=blade(T),p=g.attributes.position
   const wide=y=>{const x=[];for(let i=0;i<p.count;i++)if(Math.sign(p.getY(i))===y)x.push(p.getX(i));return Math.max(...x)-Math.min(...x)}
   assert.ok(wide(1)<.5*wide(-1),'the tip is the narrow end')
+})
+
+test('the engraved scale and the hand agree about every level',()=>{
+  // A pen that only remembers how far the face was turned for each mark.
+  const turns=[],named=[];let now=0,at=[0,0];const kept=[]
+  const pen={save(){kept.push([now,at])},restore(){[now,at]=kept.pop()},rotate(a){now+=a},translate(x,y){at=[at[0]+x,at[1]+y]},fillRect(){turns.push(now)}}
+  engraved(pen,text=>named.push([text,Math.atan2(at[0],-at[1])]))
+  assert.equal(turns.length,scale.top+1)
+  turns.forEach((a,loud)=>assert.ok(Math.abs(a-lean(loud))<1e-9,'mark '+loud))
+  const numbers=named.filter(([text])=>typeof text==='number')
+  assert.deepEqual(numbers.map(([n])=>n),[0,10,20])
+  for(const [n,a] of numbers)assert.ok(Math.abs(Math.sin((a-lean(n))/2))<1e-9,'the number '+n)
+})
+
+test('no tab says that there is no sample while its tape is about to speak',()=>{
+  // Three cuts of HR1.06 from firststep.json. The sentence is taken from 25.978 s on.
+  const clips=[['7943168',16.448,22.448],['8102400',26.4,28.608],['8137728',28.608,34.608]].map(([id,start,end])=>({id,start,end})),{from,to}=held(2)
+  for(let t=from;t<to;t+=.01)assert.equal(cut(clips,t,.45)?.id,t<28.608?'8102400':'8137728','at '+t)
+  assert.equal(cut(clips,from),null,'the whole tape still says so in its pauses')
+  assert.equal(cut(clips,20)?.id,'7943168')
+  assert.equal(cut([],from,.45),null)
 })
 
 test('no shader of the room takes a power of a number that can fall below zero',()=>{

@@ -334,7 +334,7 @@ function material(T,metal,uniforms){
         vec4 age=mix(vec4(.8,0.,0.,0.),worn(P,facet),still),use=causes(P,n,age.x)*still;
         // The same tile again, drawn out the way people go along a floor or a board.
         vec2 q=w.y>.6?vec2(P.x*1.9,P.z*.21):finish==6.?vec2(along*.21,P.y*6.3):vec2(along*.9,P.y*2.6);
-        vec4 drag=mix(vec4(.36,0.,.1,.1),textureLod(patinaMap,q,max(0.,log2(512.*max(fwidth(q.x),fwidth(q.y))))),still);
+        vec4 drag=mix(vec4(.36,0.,.1,.1),textureLod(patinaMap,q,log2(max(1.,512.*max(fwidth(q.x),fwidth(q.y))))),still);
         float rough=.36,spread=age.x*1.335;
         vec3 tint=stain*mix(1.,spread,.7);
         #ifdef SCANNED
@@ -369,7 +369,7 @@ function material(T,metal,uniforms){
           // A board: grain along its length, and at its foot what shoes have left,
           // dark where rubber rubbed off and pale where the varnish went.
           tint=stain*(.92+1.25*drag.r)*mix(1.,spread,.5);
-          float kicked=use.z*textureLod(patinaMap,vec2(along*.43,P.y*.9)+.31,max(0.,log2(220.*max(stride,pixel)))).g;
+          float kicked=use.z*textureLod(patinaMap,vec2(along*.43,P.y*.9)+.31,log2(max(1.,220.*max(stride,pixel)))).g;
           tint=mix(tint,vec3(.012,.011,.010),.55*use.z*smoothstep(.45,.75,age.x));
           tint=mix(tint,vec3(.13,.10,.068),smoothstep(.12,.62,kicked));
           rough=.66;
@@ -659,7 +659,7 @@ function ribs(T,parent,mat,copies,archive,images){
     }
   }
   B(iron,0,5.71,-.1,3.1,4.42,.171)
-  B(brass,0,3.53,-.207,2.92,.06,.158,.012)
+  B(brass,0,3.528,-.207,2.92,.06,.158,.012)
   B(0x10171c,0,3.91,-26.924,14.86,7.82,.141)
   const w=6.476,h=w*archive.plates[0].height/archive.plates[0].width
   const center=3.362

@@ -366,7 +366,8 @@ export function reader(T,parent,{x,y,build}){
       let turn=Math.atan2(eye.x-sign*x,eye.z-z)-square
       turn=Math.max(-.66,Math.min(.66,Math.atan2(Math.sin(turn),Math.cos(turn))))
       yaw+=(turn-yaw)*(still?1:1-Math.exp(-dt/.16))
-      group.position.set(sign*x,y,z)
+      // Turned towards the reader, its far end stays out of the shelf over the tapes.
+      group.position.set(sign*Math.min(x,2.1-k*wide/2*Math.sin(Math.abs(yaw))),y,z)
       group.rotation.y=square+yaw
       group.scale.set(k,k*Math.max(.001,rise),k)
       needle.visible=phase!=null&&phase<phrase.spoken

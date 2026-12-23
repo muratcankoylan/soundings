@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {root} from './installed-museum.mjs'
 import * as T from 'three'
 
-const {firststep}=await import(new URL('firststep.js',root))
+const {firststep,cut}=await import(new URL('firststep.js',root))
 const {descent}=await import(new URL('descent.js',root))
 const ray=new T.Raycaster()
 const clock=await firststep(T,{surfaces:{metal:{}}})
@@ -37,6 +37,9 @@ for(const [i,{marks,clips}] of channels.entries()){
   assert.ok(Math.abs(turn-235-3.75*loud)<1,`Dial ${i} shows ${turn} degrees for a level of ${loud}`)
   if(!clips.length)assert.equal(loud,0)
   speaking+=loud>0
+  // The tab below a dial names a cut for as long as the sentence runs there.
+  for(const w of [held(i),held(i,true)])if(w&&!w.silent)
+    for(let t=w.from;t<w.to;t+=.01)assert.ok(cut(clips,t,.45),`Dial ${i} says NO SAMPLE at ${t}`)
 }
 assert.equal(speaking,41)
 clock.dispose()
@@ -62,6 +65,11 @@ for(const side of [-1,1]){
   }
   const [line]=hits(floor,new T.Vector3(side*1.338,.2,-5),down)
   assert.ok(line.y>0&&line.y<.005,'Deck covers the aisle inlay')
+}
+// Where one piece lies on another, their faces stand apart. In one plane they flicker.
+for(const [what,from,dir] of [['lintel',[0,3.3,-.16],up],['edge of the deck',[1.2,.042,-2],new T.Vector3(1,0,0)]]){
+  const [a,b]=hits(floor,new T.Vector3(...from),dir)
+  assert.ok(a.distanceTo(b)>.001,`Two faces share one place at the ${what}`)
 }
 // The outer socket of the angled reading stand must sit entirely on the deck.
 const edgeX=-1.12-.39*Math.cos(.355)+.123
