@@ -274,13 +274,14 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     job.resolve(report('started'))
   }
   function play(job) {
+    const level = balance(job.buffer.getChannelData(0))
+    if (!level) throw Error('No signal in tape')
     const t = ctx.currentTime
     const node = ctx.createBufferSource(), output = ctx.createGain()
     const {duration} = job.cut
     const at = t+fade+.004
-    const level = balance(job.buffer.getChannelData(0))
-    if (!level) throw Error('No signal in tape')
     node.buffer = job.buffer
+    output.gain.value = 0
     output.gain.setValueAtTime(0,at)
     output.gain.linearRampToValueAtTime(level,at+.006)
     output.gain.setValueAtTime(level,at+duration-.006)

@@ -10,7 +10,7 @@ import {proximity,shadowAt} from './proximity.js'
 import {loadFilm} from './repeat.js'
 import {contactPrinter} from './strip.js'
 import {broadcast} from './radio.js'
-import {history} from './programme.js'
+import {history,placed,roll} from './programme.js'
 import {mountView,pointAnswer} from './point.js'
 import {filmBench} from './print.js'
 import {register} from './transport.js'
@@ -165,16 +165,30 @@ async function main(){
   // Each of them is waited for further down, and may fail before that.
   for(const job of [behind,stations,complete])job.catch(()=>{})
   // A movement gesture while the assets are arriving can also grant audio.
-  let standby,score,musicLevel
+  let standby,score,musicLevel,last,shut=0
   function context(){
-    try{return standby??=new AudioContext({latencyHint:'interactive'})}
-    catch{return null}
+    try{
+      if(!standby){
+        standby=new AudioContext({latencyHint:'interactive'})
+        // What every part of the museum calls the destination is one last gain. A pause
+        // would otherwise cut a word, a step or the music in the middle of a wave.
+        last=standby.createGain();last.connect(standby.destination)
+        Object.defineProperty(standby,'destination',{value:last})
+      }
+      return standby
+    }catch{return null}
   }
   function wake(){
     if(document.hidden||pause.open)return
     const bus=context()
+    if(shut){clearTimeout(shut);shut=0;last.gain.setTargetAtTime(1,bus.currentTime,.02)}
     const resume=bus?.state==='suspended'?bus.resume().catch(()=>{}):null
     score?.gesture(musicRoom(),resume)
+  }
+  function hold(){
+    if(!last||shut)return
+    last.gain.setTargetAtTime(0,standby.currentTime,.008)
+    shut=setTimeout(()=>{score?.pause();standby.suspend().catch(()=>interrupted('Audio suspension failed.'))},60)
   }
   for(const name of ['keydown','pointerdown','pointerup','touchend']){
     window.addEventListener(name,wake,{capture:true,passive:true})
@@ -210,10 +224,12 @@ async function main(){
     rememberMusic()
     canvas.focus({preventScroll:true})
   }
-  // Somebody who wants to walk alone says so once.
-  const alone=el('alone')
-  try{alone.checked=window.localStorage.getItem('soundings.alone')==='on'}catch{}
-  alone.addEventListener('change',()=>{try{window.localStorage.setItem('soundings.alone',alone.checked?'on':'off')}catch{}})
+  // Somebody who wants to walk alone, or hears with one ear, says so once.
+  for(const id of ['alone','mono']){
+    const box=el(id),key='soundings.'+id
+    try{box.checked=window.localStorage.getItem(key)==='on'}catch{}
+    box.addEventListener('change',()=>{try{window.localStorage.setItem(key,box.checked?'on':'off')}catch{}})
+  }
   document.body.classList.toggle('still',state.reduced)
   const memory=history(storage,'soundings.446')
   const events=[]
@@ -250,8 +266,6 @@ async function main(){
       node.buffer=buffers[i]
       const fade=ctx.createGain()
       level=fade.gain
-      level.setValueAtTime(0,ctx.currentTime)
-      level.linearRampToValueAtTime(1,ctx.currentTime+.012)
       node.connect(fade);fade.connect(tape.input)
       current=node
       state.turn=i;state.deck=source==='tape';state.playing=true
@@ -273,10 +287,11 @@ async function main(){
         tape.active(false);state.playing=false;current=null
         caption='';captions()
       }
-      node.start()
+      // The two tapes last this long without what the coder added.
+      const at=roll(ctx,node,level,placed(node.buffer.getChannelData(0)),[1.792,1.824][i])
       if(source==='tape'){
         audio.capstan(true)
-        state.signal={clock:ctx,start:ctx.currentTime,rate:node.buffer.sampleRate,
+        state.signal={clock:ctx,start:at,rate:node.buffer.sampleRate,
           pcm:node.buffer.getChannelData(0)}
       }
       record('play',r.id)
@@ -301,6 +316,8 @@ async function main(){
     wings.clock.setDry(el('dry').checked)
     audio?.environment(!el('quiet').checked)
     audio?.dry(el('dry').checked)
+    // One earphone would lose what stands on its other side. The browser adds both sides up.
+    if(last){last.channelCount=el('mono').checked?1:2;last.channelCountMode=el('mono').checked?'explicit':'max'}
     captions()
   }
   stage='listening stations'
@@ -308,7 +325,7 @@ async function main(){
   function stopTape(){
     ++selection
     if(!current)return
-    level.setTargetAtTime(0,ctx.currentTime,.009)
+    level.cancelScheduledValues(ctx.currentTime);level.setTargetAtTime(0,ctx.currentTime,.009)
     current.stop(ctx.currentTime+.05)
     audio.capstan(false)
     current=null;state.playing=false;tape.active(false);caption='';captions()
@@ -397,6 +414,8 @@ async function main(){
     },
     back(){
       friend?.suspend(false);escort?.abroad(null);audio?.world(1);stale=afar.scale<1
+      // The room comes back first, and a moment later its voices.
+      continuation.stop()
       document.body.classList.remove('outside');unhung=.4
     }
   }
@@ -579,10 +598,9 @@ async function main(){
   function rest(){
     if(!running)return
     outside.rest()
-    score?.pause()
     escort?.end()
     running=false;questions.stop();walker.setEnabled(false);projector()
-    ctx?.suspend().catch(()=>interrupted('Audio suspension failed.'))
+    hold()
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done

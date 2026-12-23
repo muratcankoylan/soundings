@@ -1,9 +1,12 @@
 // Acoustic model of the built installation. No asset loading and no ownership
 // of the visitor's AudioContext, decoded buffers or recording clocks.
+import {away,placed} from './programme.js'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const C=343
+// Two notes, how long they last, where the brightness of the contact ends, and how much
+// of it there is.
 const modes={
-  wood:[131,248,.11],stone:[403,807,.065],metal:null,fabric:[88,127,.051]
+  wood:[131,248,.11,1500,1.5],stone:[112,660,.075,2800,1.6],metal:null,fabric:[88,127,.051,620,3.2]
 }
 function vector(p){
   const a=[p?.x??p?.[0],p?.y??p?.[1],p?.z??p?.[2]]
@@ -86,6 +89,14 @@ function obstruction(a,b,box){
   }
   return clamp(inside/.12,0,1)
 }
+// How large the place around the listener is. Shadow is one. The room sends change
+// inside the passage. The opening edge itself never selects an abrupt new impulse or
+// a new delay.
+function around(ear){
+  const entry=clamp((-6.35-ear[2])/1.95,0,1)
+  const side=clamp((Math.abs(ear[0])-7)/2,0,1)*(ear[0]<0?.42:-.2)
+  return (1-entry)*(1+side)+entry*.52
+}
 function route(ear,point,right,forward,boxes){
   const [length,first,bends]=path(ear,point),dy=point[1]-ear[1]
   const distance=Math.hypot(length,dy),straight=Math.hypot(flat(ear,point),dy)
@@ -101,15 +112,11 @@ function route(ear,point,right,forward,boxes){
     return clamp(k*head/Math.max(.25,d)+(1-k)*direct/Math.max(.25,flat(ear,point)),-1,1)
   }
   const aim=(projection(forward)+1)*.5
-  const pan=.9*projection(right)*Math.min(1,length/.65)
+  // Never in one ear alone. With headphones on that is a voice inside the head.
+  const pan=.72*projection(right)*Math.min(1,length/.65)
   const gain=(.23+.77*transmission)*(.7+.3*aim)/(1+.154*Math.max(0,distance-1))
   const cutoff=880+15400*transmission*(.42+.58*aim)/(1+.038*distance)
-  // The room sends change inside the passage. The opening edge itself
-  // never selects an abrupt new impulse or a new delay.
-  const entry=clamp((-6.35-ear[2])/1.95,0,1)
-  const side=clamp((Math.abs(ear[0])-7)/2,0,1)*(ear[0]<0?.42:-.2)
-  const room=(1-entry)*(1+side)+entry*.52
-  const ceiling=6.2+(room-1)*3
+  const room=around(ear),ceiling=6.2+(room-1)*3
   return {distance,straight,excess,bends,blocked,transmission,pan,aim,gain,cutoff,
     delay:distance/C,floor:Math.hypot(length,ear[1]+point[1])/C,
     roof:Math.hypot(length,2*ceiling-ear[1]-point[1])/C,
@@ -142,11 +149,26 @@ function noise(key){
   let x=key
   return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/2147483648-1}
 }
-function generated(ctx,seconds,channels,fn){
-  const b=ctx.createBuffer(channels,Math.round(ctx.sampleRate*seconds),ctx.sampleRate)
+// Noise whose end runs into its beginning. The filter has heard the end before it writes the
+// beginning, so a loop has no seam and no gap that an ear could count.
+function endless(size,random,step){
+  const out=new Float32Array(size)
+  for(let i=0;i<size;i++)out[i]=random()
+  for(let i=size-4000;i<size;i++)step(out[i])
+  for(let i=0;i<size;i++)out[i]=step(out[i])
+  return out
+}
+// One pole of a low-pass filter.
+function pole(hz,rate){
+  const k=1-Math.exp(-2*Math.PI*hz/rate)
+  let y=0
+  return x=>y+=k*(x-y)
+}
+function generated(ctx,seconds,channels,fn,rate=ctx.sampleRate){
+  const b=ctx.createBuffer(channels,Math.round(rate*seconds),rate)
   for(let c=0;c<channels;c++){
     const out=b.getChannelData(c)
-    for(let i=0;i<out.length;i++)out[i]=fn(i/ctx.sampleRate,c)
+    for(let i=0;i<out.length;i++)out[i]=fn(i/rate,c)
   }
   return b
 }
@@ -192,39 +214,76 @@ function metal(ctx,side){
 }
 function contact(ctx,material,side){
   if(material==='metal')return metal(ctx,side)
-  const [low,high,decay]=modes[material],random=noise(75031+low+side)
-  const step=side<0?.976:1.019
+  const [low,high,decay,bright,much]=modes[material],random=noise(75031+low+side)
+  const step=side<0?.976:1.019,one=pole(bright,ctx.sampleRate),two=pole(bright*1.6,ctx.sampleRate)
   return generated(ctx,.31,1,t=>{
     const toe=Math.max(0,t-.071)
-    const n=random()
-    const strike=(.48*sin(low*step,t)+.12*sin(high*step,t)+.21*n)*Math.exp(-t*4/decay)
-    const scrape=.19*n*toe*85*Math.exp(-toe*61)
+    // A sole is soft. White noise here sounded like a sheet of paper.
+    const n=much*two(one(random()))
+    const strike=(.48*sin(low*step,t)+.12*sin(high*step,t)+.55*n)*Math.exp(-t*4/decay)
+    const scrape=.50*n*toe*85*Math.exp(-toe*61)
     return (strike+scrape)*Math.min(1,t/.002)
   })
 }
+// An exhibit projector. A claw pulls the film on 24 times a second, a second pin follows,
+// and a small motor blows air. No frame sounds quite like the one before it.
 function mechanism(ctx){
-  const random=noise(2011)
-  // An exhibit motor with a 24 fps shuttle and quiet broadband friction.
-  return generated(ctx,1,1,t=>{
-    const pulse=Math.exp(-22*((t*24)%1))
-    const noiseFade=Math.min(1,t*30,(1-t)*30)
-    return .23*sin(96,t)+.11*sin(192,t)+.15*sin(48,t)+random()*noiseFade*(.055+.18*pulse)
-  })
+  const random=noise(2011),rate=24000,frames=84,size=rate*frames/24
+  const b=ctx.createBuffer(1,size,rate),out=b.getChannelData(0)
+  const soft=pole(620,rate),low=pole(130,rate),wind=endless(size,random,x=>{const y=soft(x);return y-low(y)})
+  for(let i=0;i<size;i++){
+    const t=i/rate
+    out[i]=.24*wind[i]*(1+.18*sin(4/7,t))+.020*sin(96,t)+.008*sin(192,t)+.010*sin(48,t)
+  }
+  // Four notes of a small metal frame, and the film that rubs in it.
+  const die=(last,f=()=>1)=>Float32Array.from({length:Math.round(rate*.04)},(_,i)=>f(i/rate)*Math.exp(-i/rate/last)*Math.min(1,i/rate/.0009))
+  const claw=[[430,.0085],[790,.0052],[1430,.0030],[2700,.0016]].map(([hz,last])=>die(last,t=>sin(hz,t))),rub=die(.0045)
+  const dull=pole(5200,rate)
+  function blow(t,much){
+    const at=Math.round(t*rate),[a,b,c,d]=[.17,.21,.18,.11].map(v=>v*much*(1+.35*random()))
+    for(let i=0;i<rub.length;i++)
+      out[(at+i)%size]+=a*claw[0][i]+b*claw[1][i]+c*claw[2][i]+d*claw[3][i]+.30*much*rub[i]*dull(random())
+  }
+  for(let f=0;f<frames;f++){
+    blow(f/24+.0004*(1+random()),.9+.1*random())
+    blow((f+.40)/24+.0006*(1+random()),.34+.08*random())
+  }
+  return b
+}
+// What a room does when nobody speaks: a little air in the ducts, far away. Without it the
+// pauses between the recordings are as empty as the Moon, and the Moon has nothing to take away.
+// Eight thousand samples a second are plenty, nothing in it is higher than a voice.
+function air(ctx){
+  const rate=8000,size=rate*11,b=ctx.createBuffer(2,size,rate)
+  const one=pole(210,rate),two=pole(560,rate),slow=pole(45,rate),x=endless(size,noise(4099),x=>{const y=two(one(x));return y-slow(y)})
+  // A part of it stands in the middle. Each ear hears the rest at another time of the loop.
+  for(let c=0;c<2;c++){const out=b.getChannelData(c),late=rate*(3+c*4);for(let i=0;i<size;i++)out[i]=.6*x[i]+.8*x[(i+late)%size]}
+  return b
 }
 // Loose photographic paper. Short creases over a little moving air, or the
 // quicker ticking of a sheet that cannot hold still. Both are generated.
+const LAP=.06
 function paper(ctx,nervous){
-  const random=noise(nervous?40117:6607),rate=ctx.sampleRate,seconds=nervous?1.7:2.9
+  // Paper is duller than noise, which sounds like a television without a station. Half the
+  // samples a second are enough for it, and an ear learns six seconds less easily than three.
+  // Of many beginnings these two have no hole and no heap that anybody could wait for.
+  const random=noise(nervous?47089:6767),rate=24000,seconds=nervous?3.4:5.8,soft=pole(3800,rate)
   const low=1-Math.exp(-2*Math.PI*(nervous?2100:1500)/rate),decay=Math.exp(-1/((nervous?.0035:.009)*rate))
   let slow=0,crease=0
-  return generated(ctx,seconds,2,t=>{
+  const b=generated(ctx,seconds+LAP,2,t=>{
     const n=random()
     slow+=low*(n-slow)
     const beat=nervous?13*(1+.18*Math.sin(5.1*t)):62
     if((random()+1)*.5<beat/rate)crease=Math.min(1,crease+.35+.65*Math.abs(random()))
     crease*=decay
-    return (n-slow)*(crease+(nervous?0:.045))*Math.min(1,t*25,(seconds-t)*25)
-  })
+    return soft((n-slow)*(crease+(nervous?0:.045)))
+  },rate)
+  // What follows the last sample is laid over the first ones. The leaves never hold still.
+  for(let c=0;c<2;c++){
+    const x=b.getChannelData(c),m=Math.round(rate*LAP),n=x.length-m
+    for(let i=0;i<m;i++)x[i]=x[i]*Math.sqrt(i/m)+x[n+i]*Math.sqrt(1-i/m)
+  }
+  return b
 }
 function gain(ctx,value=0){
   const n=ctx.createGain();n.gain.value=value;return n
@@ -303,13 +362,14 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
   function capstan(on){
     if(dead||rolling===on)return
     if(on&&!roller){
-      const rng=noise(1969)
+      // Tape over a head and two reels that turn, on a quiet motor.
+      const rate=16000,one=pole(900,rate),two=pole(1900,rate),rub=endless(rate*4,noise(1969),x=>two(one(x)))
       roller=ctx.createBufferSource()
-      roller.buffer=generated(ctx,1,1,t=>{
-        const flutter=1+.13*sin(3,t)
-        const friction=rng()*Math.min(1,t*50,(1-t)*50)
-        return flutter*(.19*sin(60,t)+.12*sin(120,t)+.06*sin(241,t)+.07*friction)
-      })
+      roller.buffer=ctx.createBuffer(1,rate*4,rate)
+      roller.buffer.getChannelData(0).set(rub.map((v,i)=>{
+        const t=i/rate
+        return (1+.13*sin(3,t))*(.075*sin(60,t)+.05*sin(120,t)+.022*sin(241,t))+(.75+.25*sin(.75,t))*.62*v
+      }))
       roller.loop=true;roller.connect(pinch.input);roller.start()
     }
     rolling=on
@@ -321,17 +381,16 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(dead||!leaves&&sound<.004&&nerves<.004)return
     leaves??=[false,true].map(nervous=>{
       const source=ctx.createBufferSource(),level=gain(ctx)
-      source.buffer=paper(ctx,nervous);source.loop=true
+      source.buffer=paper(ctx,nervous);source.loop=true;source.loopEnd=source.buffer.duration-LAP
       source.connect(level);level.connect(ambient);source.start()
       return {source,level}
     })
-    // All 1,360 at once stay about ten decibels above a footstep, one trembling
-    // print just below it.
-    set(leaves[0].level.gain,.07*Math.min(1,sound)**.8,.06)
-    set(leaves[1].level.gain,.12*Math.min(1,nerves)**.6,.03)
+    // All 1,360 at once stay a little above a footstep, one trembling print well below it.
+    set(leaves[0].level.gain,.13*Math.min(1,sound)**.8,.06)
+    set(leaves[1].level.gain,.28*Math.min(1,nerves)**.6,.03)
   }
   const motorPosition=vector(motorPoint)
-  let running=false,env=true,guided=false,clean=false,dead=false,spinner=null
+  let running=false,env=true,guided=false,clean=false,dead=false,spinner=null,breeze=null
   function roomTone(){
     if(!dead)set(ambient.gain,env?(guided?.24:1):0,.014,ctx.currentTime===0)
   }
@@ -342,24 +401,31 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     last=ctx.currentTime
     for(const v of voices)if(v.on||!v.path)v.path=route(ear,v.point,right,forward,boxes)
     rank(voices)
+    // The air of a hall is deeper than the air of a passage.
+    if(breeze)set(breeze.src.playbackRate,1/Math.sqrt(around(ear)),.4)
     const replying=voices.some(v=>v.on&&v.priority===2)
-    set(feet.gain,replying?.035/.115:1,replying?.009:.14)
+    set(feet.gain,replying?.3:1,replying?.009:.14)
     for(const v of voices)if(v.on||v.changed){
       v.node.apply(v.path,v.amplitude,v.clean,v.initial)
       v.changed=false;v.initial=false
     }
     if(roller){
       const p=route(ear,transportPoint,right,forward,boxes)
-      pinch.apply({...p,wet:0},rolling?.042*p.gain:0,0,false)
+      pinch.apply({...p,wet:0},rolling?.032*p.gain:0,0,false)
     }
     if(spinner){
       const p=route(ear,motorPosition,right,forward,boxes)
-      shaft.apply({...p,wet:0},running?.041*p.gain:0,0,spinner.initial)
+      shaft.apply({...p,wet:0},running?.09*p.gain:0,0,spinner.initial)
       spinner.initial=false
     }
   }
   function update(camera){
     if(dead)return
+    if(!breeze){
+      breeze={src:ctx.createBufferSource(),level:gain(ctx,.015)}
+      breeze.src.buffer=air(ctx);breeze.src.loop=true;breeze.src.start()
+      breeze.src.connect(breeze.level);breeze.level.connect(ambient)
+    }
     if(camera.parent&&camera.updateWorldMatrix){
       camera.updateWorldMatrix(true,false)
       const m=camera.matrixWorld.elements
@@ -378,14 +444,22 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
       throw Error('Cannot allocate voice')
     if(!(Number.isFinite(level)&&level>=0&&level<=1&&Number.isFinite(priority)&&priority>=0&&priority<=2))
       throw RangeError('Bad source level or priority')
-    const v={id,point:vector(point),level,dryLevel:separateOriginal?1:level,priority,on:false,
+    // Without the room there is no distance to make up for.
+    const v={id,point:vector(point),level,dryLevel:separateOriginal?1:level/away,priority,on:false,
       node:channel(ctx,dry,exhibits,echo,set,separateOriginal),initial:true}
     voices.push(v);updateAll(true)
-    let released=false
+    let released=false,left=-1
     return {input:v.node.input,original:v.node.original,
+      // The archive cut its channels at very different levels. A player that hands over a
+      // whole cut gets it as loud as every other one. Only the level changes. Without a cut
+      // the tape is as loud as the archive has it.
+      balance(pcm){if(!dead&&!released)v.node.input.gain.setTargetAtTime(pcm?placed(pcm):1,ctx.currentTime,.002)},
       active(flag){
         if(dead||released||v.on===!!flag)return
-        v.on=!!flag;v.changed=true;v.initial=v.on;updateAll(true)
+        // The last word of one tape is still fading here when the next begins. A place that
+        // changed at once would tear its wave. So the first moment of a neighbour glides over.
+        v.on=!!flag;v.changed=true;v.initial=v.on&&(left<0||ctx.currentTime>left+.08);updateAll(true)
+        if(!flag)left=ctx.currentTime
       },
       move(p){
         if(dead||released)return
@@ -419,13 +493,15 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(!Object.hasOwn(modes,material)||!Number.isFinite(speed)||![-1,1].includes(side))throw Error('Foot contact')
     const key=material+side
     if(!contacts.has(key))contacts.set(key,contact(ctx,material,side))
-    const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.115*clamp(speed/1.55,.18,1.35)*(beside?.62*Math.min(1,beside.gain):1))
+    const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.23*(1+.14*stride())*clamp(speed/1.55,.18,1.35)*(beside?.62*Math.min(1,beside.gain):1))
     pan.pan.value=beside?beside.pan:.23*side
     src.buffer=contacts.get(key)
-    if(material==='metal'||beside)src.playbackRate.value=(beside?.9:1)+.062*stride()
+    // Nobody puts the same foot down twice.
+    src.playbackRate.value=(beside?.9:1)+.062*stride()
     src.connect(pan);pan.connect(level);level.connect(feet)
     src.onended=()=>{steps.delete(src);src.disconnect();pan.disconnect();level.disconnect()}
-    steps.add(src);src.start()
+    // Two feet that come down in the same moment are one person. The companion's falls a little later.
+    steps.add(src);src.start(beside?ctx.currentTime+.1+.045*stride():0)
   }
   function snapshot(){
     return {dry:clean,generated:env&&!clean,motor:running&&env&&!clean,capstan:rolling&&env&&!clean,steps:steps.size,
@@ -436,6 +512,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     if(dead)return
     dead=true
     if(spinner){spinner.src.stop();spinner.src.disconnect()}
+    if(breeze){breeze.src.stop();breeze.src.disconnect();breeze.level.disconnect()}
     for(const src of steps)src.stop()
     for(const v of voices)v.node.dispose()
     if(roller){roller.stop();roller.disconnect()}

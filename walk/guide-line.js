@@ -126,6 +126,7 @@ export function createLine({ctx,place,plain=()=>false,caption=()=>{}}){
     if(plain()||closed)return
     const o=ctx.createOscillator(),g=ctx.createGain(),end=at+TONES.seconds
     o.frequency.value=hz
+    g.gain.value=0
     g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.016,at+.01)
     g.gain.setValueAtTime(.016,end-.01);g.gain.linearRampToValueAtTime(0,end)
     o.connect(g);g.connect(out)

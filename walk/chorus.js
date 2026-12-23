@@ -1,4 +1,4 @@
-import {balance} from './programme.js'
+import {placed} from './programme.js'
 
 // One sentence, thirty-four tapes. The sentence loops on a single clock that
 // never restarts. Walking only changes which tape carries it. The machine's
@@ -103,7 +103,7 @@ export function excerpt(samples,hz,at){
   const from=Math.round((at-phrase.before)*hz)
   for(let i=Math.max(0,-from);i<n&&from+i<samples.length;i++)out[i]=samples[from+i]
   fades(out,0,n,hz)
-  return {samples:out,gain:balance(out.subarray(0,n))}
+  return {samples:out,gain:placed(out.subarray(0,n))}
 }
 
 export function singer({notify,read}){
@@ -152,6 +152,7 @@ export function singer({notify,read}){
       const node=ctx.createBufferSource(),gain=ctx.createGain()
       node.buffer=cut.buffer;node.loop=true
       node.connect(gain);gain.connect(out)
+      gain.gain.value=0
       gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(cut.gain,t+swap)
       node.onended=()=>{node.disconnect();gain.disconnect()}
       node.start(t,phaseAt(t,zero)%cut.buffer.duration)
@@ -221,7 +222,7 @@ export function reel({notify,read,hashes}){
     })
     fades(out,0,out.length,hz)
     // One gain for the whole run. The hiss stays as quiet as it is.
-    return {buffer:all,gain:balance(out),gap:!parts[1]}
+    return {buffer:all,gain:placed(out),gap:!parts[1]}
   }
   async function play(point){
     stop()

@@ -71,6 +71,7 @@ export function audio(){
     const n=ctx.createBufferSource(),e=ctx.createGain()
     n.buffer=b;n.connect(e);e.connect(g)
     const edge=Math.min(.007,duration/3)
+    e.gain.value=0
     e.gain.setValueAtTime(0,when)
     e.gain.linearRampToValueAtTime(level,when+edge)
     e.gain.setValueAtTime(level,when+duration-edge)

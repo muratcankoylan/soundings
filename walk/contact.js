@@ -3,8 +3,11 @@ import {missionIndex,heardOnAnyChannel,evidence,comparisons} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
 import {spent} from './spent.js'
+import {placed,roll} from './programme.js'
 import {merge} from './merge.js'
 
+// A print is heard from two steps away, a receiver from one.
+const near=pcm=>1.25*placed(pcm)
 const met=seconds=>[Math.floor(seconds/3600),Math.floor(seconds%3600/60),Math.floor(seconds%60)]
   .map(n=>String(n).padStart(2,'0')).join(':')
 const tape=v=>met(v.start)+'.'+String(Math.round(v.start*1000)%1000).padStart(3,'0')+' ±'+v.uncertainty+'s'
@@ -132,7 +135,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     ++epoch
     if(!current)return
     const old=current
-    old.level.gain.setTargetAtTime(0,ctx.currentTime,.009)
+    old.level.gain.cancelScheduledValues(ctx.currentTime);old.level.gain.setTargetAtTime(0,ctx.currentTime,.009)
     old.node.stop(ctx.currentTime+.045)
     current=null;stats.playing=null;bus.active(false)
     cooldown=ctx.currentTime+2.4;describe('');light()
@@ -160,20 +163,16 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       if(ticket!==epoch||heard(v)||quiet())return
       const node=ctx.createBufferSource(),level=ctx.createGain()
       node.buffer=buffer
-      // The launch loop is exceptionally quiet. Only apply gain on that
-      // verified excerpt, with a decoded-peak bound. Keep the stored bytes.
-      let scale=1
+      // Every line is as loud as the next one. The launch loop is exceptionally
+      // quiet. Only that verified excerpt gets more gain than the others may have,
+      // with a decoded-peak bound. Keep the stored bytes.
+      let scale=near(buffer.getChannelData(0))
       if(v.anchor===1329){
         let peak=0
         for(const sample of buffer.getChannelData(0))peak=Math.max(peak,Math.abs(sample))
         scale=Math.min(18,.38/Math.max(.0001,peak))
       }
-      const now=ctx.currentTime
-      level.gain.setValueAtTime(0,now)
-      level.gain.linearRampToValueAtTime(1,now+.011)
-      level.gain.setValueAtTime(1,now+buffer.duration-.018)
-      level.gain.linearRampToValueAtTime(0,now+buffer.duration)
-      // Both paths share the edit fades. Only the spatial feed lifts quiet speech.
+      // Both paths share the edit fades. Only the spatial feed changes the level.
       const boost=ctx.createGain()
       boost.gain.value=scale
       node.connect(level);level.connect(bus.original)
@@ -187,8 +186,8 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
         cooldown=ctx.currentTime+3.1;describe('');light()
       }
       api.interrupt()
-      node.start()
-      current={v,node,level,time:now}
+      roll(ctx,node,level.gain,1,v.end-v.start)
+      current={v,node,level}
       stats.count++
       stats.playing=v.id
       seen.add(v.id)
@@ -214,30 +213,27 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     try{
       const buffer=await fetchClip(v)
       if(ticket!==epoch||ctx.state!=='running')return false
-      const node=ctx.createBufferSource(),level=ctx.createGain(),now=ctx.currentTime
+      const node=ctx.createBufferSource(),level=ctx.createGain(),even=ctx.createGain()
       node.buffer=buffer
-      level.gain.setValueAtTime(0,now)
-      level.gain.linearRampToValueAtTime(1,now+.011)
-      level.gain.setValueAtTime(1,now+buffer.duration-.018)
-      level.gain.linearRampToValueAtTime(0,now+buffer.duration)
-      node.connect(level);level.connect(bus.original);level.connect(bus.input)
+      even.gain.value=near(buffer.getChannelData(0))
+      node.connect(level);level.connect(bus.original);level.connect(even);even.connect(bus.input)
       bus.move(p);bus.active(true)
       api.interrupt()
-      current={v,node,level,time:now}
+      current={v,node,level}
       stats.count++;stats.playing=v.id;seen.add(v.id)
       describe('“'+v.printed+'” · '+v.role+' · PRINT '+met(v.met)+' ±1s · scan page '+v.page+' · '+v.channel+' '+tape(v)+'.')
       light()
       record('audition',{id:v.id,point:p})
       return await new Promise(resolve=>{
         node.onended=()=>{
-          node.disconnect();level.disconnect()
+          node.disconnect();level.disconnect();even.disconnect()
           if(ticket!==epoch)return resolve(false)
           api.complete(v.id)
           current=null;stats.playing=null;bus.active(false)
           cooldown=ctx.currentTime+3.1;describe('');light()
           resolve(true)
         }
-        node.start()
+        roll(ctx,node,level.gain,1,v.end-v.start)
       })
     }catch{
       if(ticket===epoch)stats.failed++
@@ -275,9 +271,15 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!ctx)return
     if(deferred&&!vault.queued)touch(deferred)
     if(!vault.stats.active)slide.body.visible=false
-    // Walking past a print must not cancel a line that was asked for.
-    if(current||called)return
     const p=camera.position,now=ctx.currentTime
+    // Walking past a print must not cancel a line that was asked for. Out of the room it
+    // would go on for ten seconds and hold up every other voice. There it fades.
+    if(current&&!called){
+      const {gain}=current.level
+      if(!current.left&&p.x<6.5){current.left=now;gain.cancelScheduledValues(now);gain.setTargetAtTime(0,now,.3)}
+      if(now>current.left+1.2)stop()
+    }
+    if(current||called)return
     if(quiet()||p.x<6.5||now<cooldown){cancel();return}
     const atPrint=mounted&&vault.lifting&&vault.stats.active?.[0]===mounted.id
     const pick=atPrint?mounted:canInvite?nearest(p):null

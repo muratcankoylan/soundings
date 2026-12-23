@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createScore,musicLevel} from '../walk/music.js'
 
+const faded=()=>new Promise(done=>setTimeout(done,70))
+
 function player(t){
   const players=[],errors=[],gains=[]
   const original=globalThis.Audio
@@ -62,6 +64,9 @@ test('music streams on demand and remembers each room across fades, pauses and i
   assert.equal((await tick('Shadow')).position,73)
   score.enable(false)
   assert.equal(score.snapshot().level,0)
+  await tick('Shadow')
+  assert.ok(!shadow.paused,'it fades before it stops')
+  await faded()
   assert.ok(players.every(p=>p.paused))
 })
 
@@ -115,6 +120,7 @@ test('resuming after blocked autoplay retries in the gesture, before the next fr
   assert.ok((await tick('Shadow')).playing)
   score.enable(false)
   score.gesture('Shadow')
+  await faded()
   assert.ok(players[0].paused)
 })
 

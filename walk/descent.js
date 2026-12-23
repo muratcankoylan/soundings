@@ -2,6 +2,7 @@ import {readRecord} from './records.js'
 import {print} from './media.js'
 import {review} from './review.js'
 import {spent} from './spent.js'
+import {placed,roll} from './programme.js'
 import {LAMP} from './develop.js'
 import {patina} from './patina.js'
 import {traces} from './descent-wear.js'
@@ -1080,12 +1081,9 @@ function transport(notify,state,stats){
       const src=context.createBufferSource(),gain=context.createGain()
       src.buffer=buffer
       src.connect(gain);gain.connect(destination)
-      const now=context.currentTime
-      Object.assign(voice,{src,gain,context,now,duration:buffer.duration})
-      gain.gain.setValueAtTime(0,now)
-      gain.gain.linearRampToValueAtTime(1,now+.012)
       src.onended=()=>{src.disconnect();gain.disconnect();release(voice)}
-      src.start()
+      const now=roll(context,src,gain.gain,placed(buffer.getChannelData(0)),row.end-row.begin)
+      Object.assign(voice,{src,gain,context,now,duration:buffer.duration})
       notify({type:'sounding',id:row.id})
       stats.playing=stats.last=row.id;stats.pending=null;stats.plays++
       return true

@@ -1,5 +1,6 @@
 // Match this visit's current mounts, not a second copy of their geometry.
 import {nearest,records,question,recap,reach} from './near.js'
+import {placed,roll} from './programme.js'
 
 export function mountView(T,wings,camera,listening,shadow,photos){
   const ray=new T.Raycaster(),dir=new T.Vector3()
@@ -99,21 +100,16 @@ export function pointAnswer({view,read,record,describe}){
       if(signal.aborted)throw Error('Local request expired')
       const check=view.recheck(hit)
       if(!check)return decline('moved')
-      const t=ctx.currentTime,voice=ctx.createBufferSource(),level=ctx.createGain()
+      const voice=ctx.createBufferSource(),level=ctx.createGain()
       voice.buffer=sound
       voice.connect(level);level.connect(speaker.input)
-      const fade=Math.min(.012,sound.duration/3)
-      level.gain.setValueAtTime(0,t)
-      level.gain.linearRampToValueAtTime(1,t+fade)
-      level.gain.setValueAtTime(1,t+sound.duration-fade)
-      level.gain.linearRampToValueAtTime(0,t+sound.duration)
       voice.onended=()=>{
         voice.disconnect();level.disconnect()
         if(current?.voice!==voice)return
         current=null;speaker.active(false);describe('')
       }
       speaker.move(hit.p)
-      voice.start()
+      roll(ctx,voice,level.gain,placed(sound.getChannelData(0)),hit.end-hit.start)
       current={voice,level}
       speaker.active(true)
       status('');describe(recap(hit))

@@ -3,6 +3,10 @@
 // with the breath between the words. Every cut is checked like any other tape
 // before it sounds (shuttle.js), and nothing is added.
 const RATE=16000,LEAD=1105/RATE // what the coder puts before a cut: see pickup.js
+// The coder rings a little around both edges of a cut, and so does the browser when it stretches
+// the cut to its own rate. Cut off there, two of three joins ticked. Laid over the ringing of its
+// neighbour an edge is gone.
+const RING=.002
 
 export function reel(head,{output}){
   let job=0,voice=null
@@ -53,16 +57,18 @@ export function reel(head,{output}){
     async play(s,from=0){
       halt();const mine=job,list=await load(s)
       if(mine!==job)return false
-      const {context:ctx,bus}=output(),gain=ctx.createGain(),t=ctx.currentTime+.04,zero=s.cuts[from].at,nodes=[]
+      const {context:ctx,bus}=output(),gain=ctx.createGain(),zero=s.cuts[from].at,nodes=[]
       gain.connect(bus.input)
       let loud=null
       for(let i=from;i<list.length;i++){const v=loudness(list[i].buffer.getChannelData(0));if(!loud||v>loud[0])loud=[v,list[i].buffer]}
       bus.balance?.(loud[1].getChannelData(0))
-      let end=0
+      // Weighed first, then the clock: a late start would push the first cut into the second.
+      const t=ctx.currentTime+.04;let end=0
       for(let i=from;i<list.length;i++){
-        const {buffer,offset,span}=list[i],node=ctx.createBufferSource(),at=t+s.cuts[i].at-zero
-        node.buffer=buffer;node.connect(gain);node.start(at,offset,span);nodes.push(node);end=at+span
+        const {buffer,offset,span}=list[i],node=ctx.createBufferSource(),at=t+s.cuts[i].at-zero,ring=i>from&&offset?RING:0
+        node.buffer=buffer;node.connect(gain);node.start(at-ring,offset-ring,ring+span+RING);nodes.push(node);end=at+span
       }
+      gain.gain.value=0
       gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.006)
       gain.gain.setValueAtTime(1,Math.max(t+.006,end-.008));gain.gain.linearRampToValueAtTime(0,end)
       voice={ctx,gain,nodes,bus,s,t,zero,end}

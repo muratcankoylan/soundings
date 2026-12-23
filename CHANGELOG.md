@@ -26,6 +26,7 @@
 - **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit.
 - **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)** is a map of the walk, on a page of its own. Turn the time, and both men go their ways over it, each in a circle as wide as the doubt. Choose a photograph or press on any spot, and **Walk in here** opens the museum at that place and that second. You can read the walk line by line, hear the tapes that were kept, print the map on one sheet and take all its numbers with you.
 - **[What is real here](https://muratcankoylan.github.io/soundings/credits/)** is a new page. It sorts everything in the museum into five kinds: kept since 1969, measured, worked out, guessed by a machine, and made for this museum. It tells you how to know them apart while you walk, and it names everybody whose work we use.
+- The first second out there is silent. Then you hear yourself breathe, and between two breaths there is almost nothing.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
 
 ### The five rooms
@@ -36,6 +37,8 @@
 - *The Photographs* has a sign over every bay, with the film magazine and the hours of the mission.
 - Lamps glow, and corners are dark where things meet. Words and photographs keep their colours. [From light to a picture](ARCHITECTURE.md#from-light-to-a-picture)
 - *Investigations* and the passage have real boards, worn where people walk, and a floor that mirrors the screens.
+- **Every voice is as loud as the next one.** Some tapes in *The Descent* were 20 decibels quieter than their neighbours. Only their volume has changed. They begin and end without a click, and on the Moon you no longer hear where the archive cut them. No two of your steps sound alike, and your companion’s fall a moment after them. The projector ticks 24 times a second, and a room where nobody speaks has a little air in it.
+- **One ear is enough.** Sound comes from the side where it stands, and with one earphone you would lose the other side. The pause page has a new switch for that: *Hear the same in both ears*.
 - The page is dark from the first moment. No white flash comes before the museum, and no white bar stands beside the pause page.
 
 ### Your companion

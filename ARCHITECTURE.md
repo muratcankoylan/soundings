@@ -58,6 +58,14 @@ The first view of Shadow waits for its film, its large prints, its surfaces and 
 
 Turning in place changes stereo balance. Stepping behind the wall can make the same voice quieter and less distinct. These are acoustic approximations for the virtual rooms. The archive preserves the original channel and clip identity.
 
+### As loud as the next one
+
+The archive cut its channels at very different levels. The sleeves in *The Descent* differed by 20 decibels. Every player measures a tape after decoding and sets its volume. The loudest crack on the tape limits how far it may go, and nothing but the volume changes. Receivers, sleeves, prints and the room radio share [one rule](walk/programme.js). Close to a dial in *The First Step* a tape runs on through its pauses. There it keeps one volume, because hiss that was raised by itself was as loud as a voice.
+
+Every tape file has 69 thousandths of a second of nothing at its head, and a little more at its end. The coder put them there. The players leave them out, and fade the first and the last twelve thousandths of the tape itself. Without that, a tape begins and ends with a click.
+
+The browser makes the footsteps, the projector, the tape deck and the little air that every room has. [A test](tests/sound.test.js) looks for what a visitor with headphones notices first: a seam in a loop, a hum, a step that begins with a click, a voice in one ear alone.
+
 ### Room music
 
 [The score](walk/music.js) shares the walk’s audio clock and has its own gain control. Each visited room streams one four-minute MP3. The passage and the three comparison stations share the Investigations track. On crossing a threshold the old piece fades for four seconds and pauses. A return resumes playback. After a complete play the room rests for 18, 32 or 46 seconds in rotation.

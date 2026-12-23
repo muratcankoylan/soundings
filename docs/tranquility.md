@@ -11,7 +11,7 @@ the other rooms came from.
 
 1. Walks. One sixth of the weight, all of the mass. Prints stay.
 2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars by day.
-3. Listens. No sound outside, breath and radio inside.
+3. Listens. No sound outside, breath and radio inside. The first second holds nothing.
 4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
    among all the prints of a panorama. Darkens the ground that no photograph knows.
 5. Types a word. All 1,361 photographs weigh it, and those that were taken here
@@ -123,7 +123,7 @@ These files outside the folder belong to it:
 | `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there |
 | `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on |
 | `walk/given.js` | That walk on the pause page: who made it, and every place with its words |
-| `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples |
+| `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples. Two neighbours lie over each other by two thousandths of a second, because the coder rings around the edges of every cut |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
 | `walk/lines-outside.js` | What the companion answers to a call with **E** |
 | `walk/guide-outside.js`, `walk/guide-abroad.js`, `walk/guide-line.js` | What can be asked out there, typed or spoken, the answers, and [the delay](voice-guide.md#while-you-are-on-the-moon) |

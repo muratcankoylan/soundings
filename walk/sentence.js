@@ -84,12 +84,12 @@ export function shelf(rows,read,limit=budget){
     }))
     signal?.throwIfAborted()
     const rate=ctx.sampleRate,out=ctx.createBuffer(1,Math.ceil((to-from)*rate),rate)
-    const data=out.getChannelData(0),edge=Math.round(.004*rate)
+    const data=out.getChannelData(0),edge=Math.round(.008*rate)
     let kept=0
     clips.forEach((c,k)=>{
       const b=decoded[k],source=b.getChannelData(0)
-      // The codec's 64 ms allowance, bounded by what was really decoded.
-      const pad=Math.min(.064,Math.max(0,b.duration-(c.end-c.start)))
+      // What the coder put before the cut (see pickup.js), bounded by what was really decoded.
+      const pad=Math.min(1105/16000,Math.max(0,b.duration-(c.end-c.start)))
       const start=Math.max(from,c.start),stop=Math.min(to,c.end,c.start+b.duration-pad)
       const a=Math.round((start-c.start+pad)*rate),at=Math.round((start-from)*rate)
       const n=Math.min(Math.round((stop-start)*rate),source.length-a,data.length-at)
@@ -149,7 +149,7 @@ export function choir({rows,targets,read,open,stats}){
     const dx=p.x-ear.x,dz=p.z-ear.z,d=Math.max(.1,Math.hypot(dx,dz))
     if(kind==='carried'){
       const pan=clamp((dx*right.x+dz*right.z)/Math.max(1,d),-1,1)
-      return {gain:.62,pan:pan*.55,hz:16000,d}
+      return {gain:.9,pan:pan*.55,hz:16000,d}
     }
     const outside=Math.max(ear.z,0)
     const cross=ear.x+dx*outside/Math.max(.001,outside-p.z),edge=clamp(cross,-1.54,1.54)
@@ -159,11 +159,12 @@ export function choir({rows,targets,read,open,stats}){
     const pan=clamp(direct*(dx*right.x+dz*right.z)/d+(1-direct)*lip,-1,1)
     const wall=1-.8*Math.max(0,(p.s*dx+p.c*dz)/d)
     const through=(.25+.75*direct)/(1+.58*outside**2)
-    const near={one:.743,many:.62}[kind]
+    // One dial is as loud as the crowd at the wall and as a receiver in Shadow.
+    const near={one:1.1,many:.7}[kind]
     // Another desk that is still talking is a voice behind a closed door
     // until the visitor walks up to it.
     const gain=(near?near/(1+.27*Math.max(0,d-.8)):.62*Math.exp(-Math.max(0,d-1.1)/.95))*wall*through
-    return {gain,pan:pan*.91,hz:900+16000*wall*through,d}
+    return {gain,pan:pan*.72,hz:900+16000*wall*through,d}
   }
   function mix(v,instant=false){
     const t=now(),{bus}=v
@@ -184,6 +185,7 @@ export function choir({rows,targets,read,open,stats}){
     const v={i:cut.i,kind,bus,shape,node,at:place,trim:cut.gain,contour:cut.shape,offset,begun:at}
     node.buffer=cut.buffer;node.connect(shape);shape.connect(bus.volume)
     mix(v,true)
+    shape.gain.value=0
     shape.gain.setValueAtTime(0,at);shape.gain.linearRampToValueAtTime(1,at+fade)
     node.onended=()=>{
       for(const n of [node,shape,...Object.values(bus).filter(n=>n?.disconnect)])n.disconnect()

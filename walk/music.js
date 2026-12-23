@@ -20,7 +20,7 @@ export function createScore(ctx,issue){
   const bus=ctx.createGain(),tracks=new Map()
   bus.gain.value=0
   bus.connect(ctx.destination)
-  let enabled=false,room=null,level=0,resuming=null
+  let enabled=false,room=null,level=0,resuming=null,ending=0
 
   // Keep a streaming player per visited room. Returning resumes that phrase.
   function open(name){
@@ -94,7 +94,7 @@ export function createScore(ctx,issue){
     // A frame can arrive between the activating event and resume() settling.
     if(resuming&&ctx.state==='suspended')return
     if(!enabled||ctx.state!=='running'||!pieces.has(name)){
-      if(room)pause()
+      if(room&&!ending)pause()
       return
     }
     const now=ctx.currentTime,changed=room!==name
@@ -126,7 +126,14 @@ export function createScore(ctx,issue){
     }
   }
   return {
-    enable(value){enabled=value;if(!enabled)pause()},
+    enable(value){
+      enabled=value
+      clearTimeout(ending);ending=0
+      if(value||!room)return
+      // The switch is in reach while the music plays, and a wave cut in the middle is a click.
+      level=0;bus.gain.setTargetAtTime(0,ctx.currentTime,.008)
+      ending=setTimeout(()=>{ending=0;pause()},50)
+    },
     gesture(name=room,resume){
       if(!enabled||!pieces.has(name)||(room&&room!==name))return
       if(resume){
