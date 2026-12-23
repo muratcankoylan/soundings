@@ -15,7 +15,13 @@ export async function openGraphics(canvas){
         const context=canvas.getContext('webgl2',{
           alpha:false,antialias:false,powerPreference:preferred?'high-performance':'default'
         })
-        if(context&&!context.isContextLost())return context
+        if(context&&!context.isContextLost()){
+          // The First Step gives every corner of a piece the same flat number, so it does not matter which corner a triangle asks.
+          // Windows and Mac cards ask the first. For the last one the browser would sort the triangles again at every drawing.
+          const corner=context.getExtension('WEBGL_provoking_vertex')
+          corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL)
+          return context
+        }
       }catch(error){reason=error.message}
     }
     throw Error(reason||'WebGL 2 context unavailable')

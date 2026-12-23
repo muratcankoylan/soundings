@@ -2,7 +2,7 @@ import {connections} from './portal.js'
 import {openings,gates,roomAt} from './view.js'
 import {strips} from './strips.js'
 import {device} from './graphics.js'
-import {rank} from './media.js'
+import {rank,ration} from './media.js'
 import * as T from 'three'
 import {photographs} from './photographs.js'
 import {descent} from './descent.js'
@@ -159,7 +159,7 @@ export async function join(scene,shadow,camera,renderer,media,options){
   const {coarse,memory}=picture?device(renderer):{},small=coarse||memory<=4
   let kept=null,aside=false
   function keep(names,all){
-    kept=names
+    kept=names;ration(names)
     const gone=names?[...rooms].filter(([name,root])=>!names.includes(name)&&(all||!root.visible)).map(([,root])=>root):[]
     const others=gone.length?scene.children.filter(o=>!gone.includes(o)):[]
     const held=new Set(others.flatMap(root=>[...pictures(root)]).map(map=>map.source))

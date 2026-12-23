@@ -17,6 +17,10 @@ test('a photograph of the crew is there at once, in its own shape and with its o
   assert.deepEqual(asked,['as11-40-5874']);assert.ok(easel.ready);assert.deepEqual(written,['THE PHOTOGRAPH YOU CHOSE','AS11-40-5874 · The flag'])
   const {uniforms}=easel.group.children.find(o=>o.material.uniforms).material;assert.equal(uniforms.image.value,image);assert.equal(uniforms.wide.value,1224/1280)
 })
+test('the same photograph in a link that somebody passed on is not called one that the visitor chose',()=>{
+  const {easel}=make({id:'as11-40-5874',scan:true,from:'',state:'ready'},{photo:()=>new Promise(()=>{}),title:()=>({w:1224,h:1280,label:'The flag'})})
+  easel.update(.1);assert.deepEqual(written,['A PHOTOGRAPH FOR YOU','AS11-40-5874 · The flag'])
+})
 test('a scan that does not come is said to be missing',async()=>{
   const {easel}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>{throw Error('offline')}})
   for(let i=0;i<30;i++){easel.update(.1);await rest()}

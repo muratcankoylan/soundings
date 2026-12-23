@@ -19,7 +19,7 @@ function visitor(make=body,constrain=(p,q)=>{p.x=Math.max(-3,Math.min(3,p.x))}){
   const key=(type,code)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
   // A finger may leave the picture before it is lifted, so the window hears that.
   const pointer=(type,data)=>(type==='pointerup'?win:canvas).dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:1,button:0,isPrimary:true,clientX:600,clientY:300,...data}))
-  return {walker,camera,steps,press:e=>win.dispatchEvent(e),down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
+  return {walker,camera,canvas,steps,press:e=>win.dispatchEvent(e),down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
     run(seconds,dt=1/60){for(let t=0;t<seconds-1e-9;t+=dt)walker.update(dt)}}
 }
 // The same half minute with the keys of the museum.
@@ -113,6 +113,16 @@ test('keys, taps and jumps outside reach the ground they are meant for',()=>{
   v.up('Space');v.run(4);v.down('KeyF');v.run(.4);assert.equal(v.walker.inspecting,true);assert.ok(v.walker.camera.zoom>2)
 })
 
+test('the left button releases the shutter while the right one holds the camera up',()=>{
+  // Pointer Events: a second button of the same mouse sends pointermove and mousedown, and no pointerdown.
+  const v=visitor(),m=moon(v),mouse=(type,data)=>v.canvas.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{button:0,...data}))
+  v.walker.cross({camera:new T.PerspectiveCamera(),ground:m.ground,x:0,y:0,z:0})
+  v.pointer('pointerdown',{pointerType:'mouse',button:2,buttons:2});mouse('mousedown',{button:2});v.run(.5);assert.ok(v.walker.inspecting);assert.deepEqual(m.taps,[])
+  v.pointer('pointermove',{pointerType:'mouse',buttons:3});mouse('mousedown');assert.deepEqual(m.taps,['mouse'])
+  v.pointer('pointerup',{pointerType:'mouse',button:2});v.run(.5);assert.equal(v.walker.inspecting,false)
+  // The left button alone acts when it is lifted, and once.
+  v.pointer('pointerdown',{pointerType:'mouse'});mouse('mousedown');v.pointer('pointerup',{pointerType:'mouse'});assert.deepEqual(m.taps,['mouse','mouse'])
+})
 test('a leap follows the gravity of the Moon',()=>{
   for(const hold of [.02,.2,.6]){
     const g=createGait({height:()=>0});let air=0,top=0

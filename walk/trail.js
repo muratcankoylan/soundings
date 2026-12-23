@@ -24,7 +24,7 @@ export function trail(world){
       void main(){
         p=(uv-.5)*2.;own=place.w;voice=made.y;
         age=mix(now-made.x,9.,still);
-        lift=exp(-pow((made.z-wave)*.62,2.));
+        lift=exp(-pow(abs(made.z-wave)*.62,2.));
         vec3 at=vec3(place.x+position.x*place.z,.021,place.y-position.y*place.z);
         gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
       }`,
@@ -35,10 +35,10 @@ export function trail(world){
       void main(){
         float r=length(p),edge=1.-smoothstep(.86,1.,r);
         float disc=1.-smoothstep(.17,.25,r);
-        float ring=exp(-pow((r-.25)/.032,2.));
+        float ring=exp(-pow(abs(r-.25)/.032,2.));
         float halo=.30*exp(-r/.25)*(.45+.55*voice);
         // One ripple when the second passes.
-        float ripple=exp(-pow((r-.25-.62*age)/.05,2.))*exp(-age*2.6)*.8;
+        float ripple=exp(-pow(abs(r-.25-.62*age)/.05,2.))*exp(-age*2.6)*.8;
         float light=(mix(ring*.85,disc*.8+ring*.5,voice)+halo+ripple)*smoothstep(0.,.12,age);
         light*=1.+1.7*lift;
         gl_FragColor=vec4(mix(mint,amber,own),light*edge*.95);

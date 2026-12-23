@@ -668,7 +668,8 @@ async function start(){
   }
   const words=[...$('copy').childNodes]
   $('copy').onclick=async()=>{
-    const done=await copied($('door').href,$('chosen'))
+    // '&from=plan' is for whoever chose it here, and not for whoever is sent it.
+    const done=await copied($('door').href.replace('&from=plan',''),$('chosen'))
     say('copy',done?'Copied':'Could not copy');announce(done?'The link is copied.':'The link could not be copied.',0)
     setTimeout(()=>$('copy').replaceChildren(...words),2400)
   }

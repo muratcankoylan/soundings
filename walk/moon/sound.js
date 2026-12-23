@@ -24,6 +24,9 @@ export function createHelmet(ctx,{to=ctx.destination}={}){
   const drawn=gain(0,lungs),given=gain(0,lungs)
   into.connect(drawn);from.connect(given)
   const thud=band('lowpass',320,.4)
+  // The cloth of the suit gives way at every step. It is soft beside the thud, but a telephone
+  // plays nothing as low as a boot, and there it is all that is left of one.
+  const cloth=band('lowpass',650,.4)
   // Eagle's engine. It is felt through the floor more than it is heard.
   const roar=gain(0,suit);band('lowpass',74,.6).connect(roar)
   noise.start();pump.start()
@@ -73,12 +76,13 @@ export function createHelmet(ctx,{to=ctx.destination}={}){
       // is already past when an order arrives, and a step that begins "now" begins with a tick.
       const now=ctx.currentTime+.025,t=leap&&now-fell<.05?now+.03+.03*some():now,k=1.2*clamp(impact,.1,1.3)**.75*(1+.12*some()),tone=1+.07*some()
       fell=now
-      const o=ctx.createOscillator(),g=gain(0,suit),n=gain(0,suit)
+      const o=ctx.createOscillator(),g=gain(0,suit),n=gain(0,suit),c=gain(0,suit)
       o.frequency.setValueAtTime((leap?66:78)*tone,t);o.frequency.exponentialRampToValueAtTime((leap?34:46)*tone,t+.11)
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11*k,t+.007);g.gain.exponentialRampToValueAtTime(.0004,t+(leap?.30:.17))
       n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(.045*k,t+.006);n.gain.exponentialRampToValueAtTime(.0003,t+.085)
-      o.connect(g);thud.connect(n)
-      o.onended=()=>{o.disconnect();g.disconnect();n.disconnect();try{thud.disconnect(n)}catch{}}
+      c.gain.setValueAtTime(0,t);c.gain.linearRampToValueAtTime(.045*k,t+.02);c.gain.exponentialRampToValueAtTime(.0003,t+.16)
+      o.connect(g);thud.connect(n);cloth.connect(c)
+      o.onended=()=>{for(const node of [o,g,n,c])node.disconnect();try{thud.disconnect(n);cloth.disconnect(c)}catch{}}
       o.start(t);o.stop(t+.32)
     },
     // How hard an engine under the floor works, from 0 to about 2.

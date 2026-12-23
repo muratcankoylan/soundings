@@ -249,7 +249,7 @@ Each place there has its number, its second, a small picture and a field for a s
 earlier, later or away. On the chart the places carry the same numbers, joined by a thin dashed line.
 Eight are the most, and then the button says why no ninth goes in. “Copy the link” gives the walk
 for somebody else, and “Try it” opens it in the museum. The list stays in this browser until the
-visitor starts again. On paper the numbers are on the chart, and the sentences on a second sheet.
+visitor starts again, in Safari for a week at most. On paper the numbers are on the chart, and the sentences on a second sheet.
 
 `/tranquility/#tour=<letters>` shows a walk that somebody else made, and says who wrote it.
 “Change it” makes a list of the visitor's own out of it. If they have one already, the page asks
@@ -281,7 +281,8 @@ counts whole seconds and has twenty-two letters.
 
 The visitor's own pictures need no link. They hang on two cords in Shadow (`walk/drying.js`),
 twelve at most, and each knows its second and its place. The browser keeps them until the
-visitor puts in a new film.
+visitor puts in a new film. Safari, and every browser on an iPhone, empties what a page has stored
+after seven days without a visit. The pause page says so there, and “Save my pictures” keeps them.
 
 A link that is damaged, or that claims a place or a time outside the site and the mission, opens
 the museum as usual.

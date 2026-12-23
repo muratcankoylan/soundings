@@ -274,6 +274,8 @@ const full='All twelve on your film are taken. The pause page saves them, or put
 // How high a leap goes that takes so many seconds and ends as low as it began.
 const height=t=>Math.round(1.622*t*t/8*10)/10
 const pause=touch=>touch?'Hold the top left corner':'Press Escape'
+// Safari, and so every browser on an iPhone, forgets a page after seven days without a visit.
+const weekly=()=>!!globalThis.GestureEvent
 const them='(?:neil(?: armstrong)?|armstrong|buzz(?: aldrin)?|aldrin|(?:michael |mike )?collins)',crowd='(?:they|the (?:crew|astronauts?|men|three|others)|'+them+'|he)'
 export const topics=Object.freeze({
   // What people say to a friend, wherever they are, is looked up before anything
@@ -398,7 +400,7 @@ export const topics=Object.freeze({
   sing:topic(/\b(?:sing|singing)\b|\b(?:me a|your|a) song\b/,
     'I don’t sing. This line only carries the middle of a voice.','host. walk/guide-line.js'),
   revisit:topic(/^(?:i|we) (?:was|were|have been|ve been|did this) (?:here |this )?(?:before|yesterday|already|last (?:\w+)|earlier)$|^(?:i|we) met (?:you )?(?:before|yesterday|already|last \w+)$|^i (?:was|have been) here (?:before|yesterday|already|last \w+)$|^(?!.*\b(?:people|humans?|they|any(?:one|body)|some(?:one|body)|astronauts?|nasa|nobody|men|women|mankind)\b).*\b(?:come|visit|return)(?: (?:here|out|back|outside))* (?:again|later|tomorrow|another (?:day|time)|some (?:day|time)|next (?:time|week)|whenever|as often)\b|\bcome back here\b|\bwill (?:this|it|everything|you|all this) (?:still )?be (?:here|there)\b(?! (?:forever|for ever|always|for (?:a |many )?\w+ years?))/,
-    'Yes, as often as you like. Your footprints will still be there, in this browser.','walk/moon/index.js, prints.js'),
+    ()=>'Yes, as often as you like. Your footprints will still be there, in this browser'+(weekly()?', if you come within a week.':'.'),'walk/moon/index.js, prints.js'),
   favourite:topic(/\bfavou?rites?\b|\b(?:which|what)(?: \w+)? do you (?:like|love|prefer)\b|^do you like (?:it|the moon|this|space|that)\b|^what do you think(?: (?:of|about) (?:it|this|that|all this|here|everything|the (?:moon|place|view|museum|tapes?|flag|earth)))?$/,
     'I can’t see any of it from here, so you choose. Look at something and ask me what it is.','host'),
   moon:topic(/\bhow (?:big|large|wide|small|thick) is (?:the|this|our) moon\b|\b(?:size|diameter|radius) of the moon\b/,
@@ -495,7 +497,7 @@ export const topics=Object.freeze({
     ({landed,sent})=>[landed&&'A ring on the ground marks where you came down, '+landed+'.',sent&&(landed?'Another':'A ring on the ground')+' marks where somebody came down who sent you the link, '+sent+'.',landed||sent?'The label says how it went.':things.ring.about].filter(Boolean).join(' '),
     'walk/moon/landfall.js. The small ring: Transcript 109:36:08. AS11-40-5864'),
   visits:topic(/^(?:(?:and|so) )*(?:have (?:i|we) (?:\w+ )?been (?:here|there|out|out (?:here|there)|outside|on the moon)(?: (?:before|already|yet))?$|how (?:many times|often) (?:have|was|were|did) (?:i|we) (?:\w+ )?(?:been|come|came|go|gone|went|here|there|out|outside|on the moon)\b|do you (?:still )?(?:remember|know)\b.*\b(?:last (?:time|visit|walk)|yesterday)\b|(?:what|where) (?:did|was|were|have) (?:i|we)\b.*\b(?:last (?:time|visit|walk)|yesterday)\b)/,
-    ({own})=>(own.trips?'You’ve been out '+(own.trips>1?own.trips+1+' times':'twice')+' since you opened this page.':'It’s your first time out since you opened this page.')+' Your browser keeps your footprints, your list and your pictures from one visit to the next.',
+    ({own})=>(own.trips?'You’ve been out '+(own.trips>1?own.trips+1+' times':'twice')+' since you opened this page.':'It’s your first time out since you opened this page.')+' Your browser keeps your footprints, your list and your pictures from one visit to the next'+(weekly()?', unless a week goes by without one.':'.'),
     'walk/moon/index.js, trips. prints.js, checklist.js and magazine.js: what the browser keeps'),
   firstly:topic(new RegExp('^(?:and )?(?:what (?:was|is) the (?:very )?first thing\\b(?!.*\\b(?:say|said|spoken|see|saw|seen|i|we|you)\\b)|what did '+crowd+' do (?:first|at first|first of all|right away|when (?:they|he) (?:\\w+ )?(?:got|came|stepped|climbed) (?:out|down|off))\\b)'),
     'Neil Armstrong tried the ground with his boots, took photographs and put the first bag of soil in his pocket. That was done at 109:37. Shall I turn the clock to the first step?','A11 air-to-ground transcript, 109:24:48 to 109:37:08, printed pages 377 to 380','hour_step'),
@@ -627,7 +629,7 @@ export const topics=Object.freeze({
     'They put up the flag, took photographs and stones, and left a seismometer and a mirror for lasers. The clock can show you when.','Transcript 109:07:33 to 111:39:13. The parts in walk/moon'),
   prints:topic(/\b(?:foot ?(?:prints?|steps?|marks?)|boot ?(?:prints?|marks?)|(?:my|their|these|those|the|whose|made|no|any|leave|left) (?:tracks?|prints?|trail|traces?))\b/,
     ({clock,own})=>lately(clock)?'The crew’s are still there, because there’s no wind to take them. Nobody has walked there since, so today you leave none. Yours are in the hours of 1969.':
-      'Yours stay in this browser until you smooth them out. '+(own.trail?'Those that came with your link are only shown, and not kept. ':'')+'The crew’s come and go with the clock.','walk/moon/index.js, prints.js and tracks.js. Their paths from orbit: https://lroc.im-ldi.com/images/484'),
+      'Yours stay in this browser until you smooth them out'+(weekly()?', or a week goes by without a visit. ':'. ')+(own.trail?'Those that came with your link are only shown, and not kept. ':'')+'The crew’s come and go with the clock.','walk/moon/index.js, prints.js and tracks.js. Their paths from orbit: https://lroc.im-ldi.com/images/484'),
   dust:topic(/\b(?:dust\w*|sand|powder|grains?|soil|dirt)\b.*\b(?:fall\w*|fell|fly\w*|flies|float\w*|arc\w*|curv\w*|drop\w*|hang\w*|settl\w*|spray\w*|mov\w*|behav\w*|com\w* down|like that|far)\b|\b(?:kick\w*|throw\w*|fall\w*|fly\w*|clouds?|arcs?)\b.*\b(?:dust\w*|sand|powder|grains?|soil|dirt)\b|\bwhy\b.*\b(?:dust\w*|grains?)\b/,
     ({clock})=>'No air holds it up. Every grain flies its own arc, like a thrown stone, and takes its time, because the pull is one sixth of ours.'+
       (lately(clock)?' Today your boots raise none, as nobody has walked there since.':''),'1.622 m/s², walk/moon/frame.js, dust.js and index.js'),

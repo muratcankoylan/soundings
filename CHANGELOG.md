@@ -24,7 +24,7 @@
 - **Send a photograph that somebody can step into.** Take a picture out there, press **Escape** and choose it. The link holds no image, only twenty letters for the view and your last footprints. Whoever opens it finds your photograph on an easel in *Shadow*, still wet. It comes up while they walk toward it, and then they walk into it and stand where you stood, at the same second of the mission. The footprints that end at their feet are yours.
 - **Make a walk for somebody else.** Choose up to eight places on the map, photographs or any spot at any second, and write a sentence for each. “Copy the link” holds all of it: for a class, for a grandmother, for a birthday. It prints on two sheets. Three walks of the museum’s own are there to try. No server keeps your words.
 - **Follow a walk that somebody made for you.** Up to eight places on the Moon, each with a sentence of theirs, come in one link. The first one stands on an easel in *Shadow*. Walk into it, read what they wrote, and press **E**: the clock turns, and a round sign with a number stands at the next place. Walk there, or press **E** again and be taken. Nothing of it is kept on a server, and under every sentence it says that a visitor wrote it. [How it works](docs/tranquility.md#a-walk-for-somebody-else)
-- **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit.
+- **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit. In Safari, and in every browser on an iPhone, that holds for a week. **Save my pictures** keeps them for good.
 - **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)** is a map of the walk, on a page of its own. Turn the time, and both men go their ways over it, each in a circle as wide as the doubt. Choose a photograph or press on any spot, and **Walk in here** opens the museum at that place and that second. You can read the walk line by line, hear the tapes that were kept, print the map on one sheet and take all its numbers with you.
 - **Real ground**, a switch on that map, lays the crew’s own photographs flat under it, as if you looked straight down. You see their boot prints, the craters and Eagle’s long shadow. Choose a spot, and the page names the photograph that shows it best. Nothing is painted in. Where no photograph shows the ground well, the paper stays clear. [How it was made](docs/site-survey.md#the-ground-from-above)
 - **Lay it flat on the chart.** Choose a photograph on the map, and it unrolls from the photographer’s feet over the ground that it shows, true in size and place. Whatever stood up falls away from the camera: Eagle, the flag, Buzz Aldrin.
@@ -43,6 +43,18 @@
 - **Every voice is as loud as the next one.** Some tapes in *The Descent* were 20 decibels quieter than their neighbours. Only their volume has changed. They begin and end without a click, and on the Moon you no longer hear where the archive cut them. No two of your steps sound alike, and your companion’s fall a moment after them. The projector ticks 24 times a second, and a room where nobody speaks has a little air in it.
 - **One ear is enough.** Sound comes from the side where it stands, and with one earphone you would lose the other side. The pause page has a new switch for that: *Hear the same in both ears*.
 - The page is dark from the first moment. No white flash comes before the museum, and no white bar stands beside the pause page.
+
+### Phones, keyboards and browsers
+
+- An iPhone fetches no film until it is asked in its own way. *Shadow* asks like that now. If no picture comes even so, the museum opens without it. Before, you would have read that your connection had failed.
+- Voices, tapes and steps play on an iPhone that is set to silent. Other music on it stops for them. After a call the sound comes back with your next touch.
+- On the Moon one finger is enough to take a picture, and so is the mouse alone. The pause page has a button to go on. A swipe from the edge is no longer the way out of the museum.
+- The keys named on the screen are the ones on your keyboard. On a French one that is Z Q S D.
+- A screen reader hears the museum’s messages, the list on your cuff and what E would do. Words beside a thing wait while you look at it. Captions stay on once you have switched them on.
+- One failed frame no longer stops the museum. Neither does a link that somebody has broken or made far too long.
+- The Moon gets ready without stopping the room. Turning the clock over your own footprints costs less than a tenth of the work.
+- Small craters no longer risk a black speck on some graphics cards.
+- **Not tried yet:** all of this was found by reading the code and by imitating such machines. Nobody has walked through on a real iPhone, in Safari or Firefox, or with a screen reader so far.
 
 ### Your companion
 

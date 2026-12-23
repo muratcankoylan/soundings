@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gazed,short,createLabels} from '../walk/moon/labels.js'
+import {createWords} from '../walk/moon/words.js'
 
 const eye={x:0,y:1.64,z:0},north={x:0,y:0,z:-1}
 const spot=(id,z,r,rest)=>({id,x:0,y:1.64,z,r,name:id,line:'A line.',source:'AS11-40-5952. https://example.org/a',kind:'photographed',...rest})
@@ -30,6 +31,15 @@ test('a label comes after a moment of rest, once, and goes when the eye leaves',
   view.z=1;run(2);assert.deepEqual(hushed,[1.5])
   view.z=-1;run(2);assert.equal(said.length,1,'not again at once')
   run(26);assert.equal(said.length,2)
+})
+test('the words stay for as long as slow eyes need, and nothing else is held by them',()=>{
+  globalThis.document??={};const made=new Map(),el=id=>made.get(id)??made.set(id,{hidden:true,textContent:'',dataset:{},style:{setProperty(){}}}).get(id),view={...north}
+  const words=createWords({el}),labels=createLabels({T:{Vector3:class{}},world:{parts:[{spots:[spot('flag',-4,.7)]}]},eye:{position:eye,getWorldDirection:v=>Object.assign(v,view)},words,record(){}})
+  const run=s=>{for(let i=0;i<s*20;i++){labels.update(.05,0);words.update(.05)}},shown=()=>el('dispatch').hidden?'':el('line').textContent
+  run(1);assert.equal(shown(),'A line.');run(20);assert.equal(shown(),'A line.');run(9);assert.equal(shown(),'','but not for ever')
+  view.z=1;run(3);view.z=-1;run(1);assert.equal(shown(),'A line.');view.z=1;run(2);assert.equal(shown(),'','and they go when the eye leaves')
+  view.z=-1;run(27);words.hush();labels.update(.05,0);run(.6);view.z=1;run(3);view.z=-1;run(26);view.z=1;run(3);view.z=-1;run(1)
+  words.say({title:'Your camera',line:'Picture 1.'},3,2);run(2.5);assert.equal(shown(),'','the words of somebody else go when they would')
 })
 test('a source keeps its sentences apart when the addresses go',()=>{
   assert.equal(short('AS11-40-5948: https://a.example/x.html. A round thing lies on the lid'),'AS11-40-5948. A round thing lies on the lid')

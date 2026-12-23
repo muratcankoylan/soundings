@@ -42,6 +42,19 @@ float moonBase(vec2 p){
   return h;
 }
 `
+// With the clock turned forward forty prints of a walk come at once. Whatever is composed anew costs the smaller
+// copies of the whole window as well. So patches are drawn as one where that covers no more than 'spare' points beside them.
+export function joined(list,spare){
+  const size=([a,b,c,d])=>(c-a)*(d-b),out=[]
+  for(let one of list){
+    for(let i=0;i<out.length;i++){
+      const o=out[i],both=[Math.min(one[0],o[0]),Math.min(one[1],o[1]),Math.max(one[2],o[2]),Math.max(one[3],o[3])]
+      if(size(both)<=size(one)+size(o)+spare){one=both;out.splice(i,1);i=-1}
+    }
+    out.push(one)
+  }
+  return out
+}
 export function createField({T,renderer,ground,regolith,stones,prints,sun,quality='high'}){
   const plan={high:[[7.68,1536],[30.72,1024]],medium:[[8.192,1024],[30.72,768]],low:[[7.68,640],[30.72,512]]}[quality]
   const u=regolith.uniforms,tileA=u.shapeA,tileB=u.shapeB
@@ -338,6 +351,8 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
   regolith.attach()
   return {
     windows,
+    // For whoever builds the shaders before they are needed: see world.js.
+    passes:[...[soil,blank,bare,start,carry,finish,rest].map(m=>new T.Mesh(plane,m)),...[marks,lumps,soles,treads].map(m=>new T.Mesh(quad,m))],
     // Everything that was drawn is out of date: a new Sun, another hour, a clean slate.
     // With a place, only what lies round it: a stone was taken from there, or lies there now.
     touch(x,z){if(x===undefined)for(const w of windows)w.x=undefined;else changed.push({x,z})},
@@ -357,11 +372,15 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
         }
         // While the Sun is being moved the wide window takes turns.
         if(lost||w.old&&(w.fine||++turn%2===0)){compose(w);w.old=false}
-        else for(const p of redo){
-          const t=w.span/w.size,px=(p.x-w.x+w.span/2)/t,pz=(p.z-w.z+w.span/2)/t,r=.32/t,x=-low.x*.8/t,z=-low.y*.8/t
-          // The new shadow lies on the side away from the light.
-          const a=Math.floor(Math.max(0,px-r+Math.min(0,x))),b=Math.floor(Math.max(0,pz-r-4+Math.min(0,z))),c=Math.ceil(Math.min(w.size,px+r+Math.max(0,x))),d=Math.ceil(Math.min(w.size,pz+r+4+Math.max(0,z)))
-          if(c>a&&d>b)compose(w,[a,b,c-a,d-b])
+        else{
+          const list=[]
+          for(const p of redo){
+            const t=w.span/w.size,px=(p.x-w.x+w.span/2)/t,pz=(p.z-w.z+w.span/2)/t,r=.32/t,x=-low.x*.8/t,z=-low.y*.8/t
+            // The new shadow lies on the side away from the light.
+            const a=Math.floor(Math.max(0,px-r+Math.min(0,x))),b=Math.floor(Math.max(0,pz-r-4+Math.min(0,z))),c=Math.ceil(Math.min(w.size,px+r+Math.max(0,x))),d=Math.ceil(Math.min(w.size,pz+r+4+Math.max(0,z)))
+            if(c>a&&d>b)list.push([a,b,c,d])
+          }
+          for(const [a,b,c,d] of joined(list,w.size**2/8))compose(w,[a,b,c-a,d-b])
         }
       })
     },

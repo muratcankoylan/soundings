@@ -30,6 +30,12 @@ test('one lost request does not keep the photograph closed, and whoever stands t
   // The line on the screen is taken while somebody speaks. This waits for its turn.
   let voice='The companion speaks.';const busy=door({spoken:()=>voice});await busy.run(3);assert.deepEqual(busy.told,[]);voice='';await busy.run(1);assert.deepEqual(busy.told,d.told)
 })
+test('whoever is at the photograph before the Moon is reads that it is on its way, and nobody who only passes',async()=>{
+  const d=door();let come;d.net=()=>new Promise(done=>{come=done})
+  await d.run(1.5);d.camera.position.z=0;await d.run(1);d.camera.position.z=-5.6;await d.run(1.5);assert.deepEqual(d.told,[])
+  await d.run(9);assert.equal(d.told.length,1);assert.match(d.told[0],/opens in a moment/);assert.equal(d.asked.length,1)
+  come({openMoon:async()=>here});await d.run(5);assert.ok(d.out.ready);assert.equal(d.told.length,1)
+})
 test('a line that stays down is given up after four tries, and the visitor reads what helps',async()=>{
   const d=door();await d.run(90);assert.equal(d.asked.length,4);assert.match(d.told.at(-1),/could not be opened. Reload the museum/);assert.equal(d.told.length,2)
   // A button that somebody presses asks at once.
@@ -61,10 +67,21 @@ test('the crew’s photographs for the ground come from beside the map page, wit
   }
   delete globalThis.fetch;delete globalThis.createImageBitmap
 })
+test('a link takes along what the page says, and nothing of the address that the sender came by',async()=>{
+  const d=door(),moon={...here,trail:()=>'AbC_-9123',landed:()=>'',card:()=>({photo:'A'.repeat(20),walk:'AbC_-9123'})};d.net=()=>Promise.resolve({openMoon:async()=>moon});await d.out.call(true)
+  const before=location.href;location.href='http://localhost/museum/?fbclid=IwAR0&moon=low#photo=x'
+  try{assert.equal(d.out.link(),'http://localhost/museum/#walk=AbC_-9123');assert.equal(d.out.card(0),'http://localhost/museum/#photo='+'A'.repeat(20)+'&walk=AbC_-9123')}finally{location.href=before}
+  assert.match(read('index.html'),/id="shots"[^]*?copy a link[^<]*your last steps[^<]*landed/)
+})
 test('a link is read although a letter put something behind it',()=>{
   const photo='A'.repeat(20),walk='AbC_-9123'
   for(const end of ['.',',',')','>','”','%E2%80%8B','.%C2%A0','…'])assert.deepEqual(carried(`#photo=${photo}&walk=${walk}${end}`),{photo,walk},end)
   assert.deepEqual(carried('#frame=as11-40-5874.'),{frame:'as11-40-5874'});assert.deepEqual(carried('#photo='+photo.slice(3)),{},'one that lost letters opens the museum as usual')
+})
+test('a link that was made to be slow does not hold the museum up',()=>{
+  const since=performance.now()
+  assert.deepEqual(carried('#x='+'!'.repeat(60000)+'a&frame=as11-40-5874'),{frame:'as11-40-5874'});assert.deepEqual(carried('#frame=as11-40-5874'+'.'.repeat(60000)),{frame:'as11-40-5874'})
+  assert.ok(performance.now()-since<1000)
 })
 // A walk that somebody laid out for somebody else: see walk/moon/tour.js.
 const WALK={title:'For Ben',by:'Anna',stops:[{at:'as11-40-5874',words:'Look at the ground.'},{at:'AAAAAAAAAAAAAAAAAAAA',words:''}]}
@@ -140,4 +157,13 @@ test('who comes with a view from the plan is not told that somebody sent it',()=
   for(const [end,said] of [['',/^Somebody took a photograph on the Moon and sent it to you/],['&from=plan',/^The view you chose is waiting/]]){
     const meanwhile={};new Function('carried','location','el',line)(carried,{hash:'#photo='+'A'.repeat(20)+end},()=>meanwhile);assert.match(meanwhile.textContent,said)
   }
+})
+test('the rooms are not blamed for frames in which the Moon is drawn as well',async()=>{
+  // Whoever stood before the open photograph for ten seconds with a slow card had fewer smooth edges in every room from
+  // then on, and no step was left that could have helped: none of them is taken while it stands open.
+  const {pace}=await import('../walk/pace.js'),line=/\n\s*(if\(running&&\(outside\.active\?.+)\n/.exec(code)[1]
+  const paint=new Function('running','outside','afar','speed','now','previous','least','grain','let stale=false;'+line+';return stale')
+  const rooms=pace({spare:true}),moon=pace({slow:21}),steps=outside=>{let n=0;for(let i=1;i<1200;i++)if(paint(true,outside,moon,rooms,i*40,i*40-40,.5,.7))n++;return n}
+  assert.equal(steps({active:false,open:1}),0);assert.deepEqual([rooms.lean,rooms.scale],[false,1])
+  assert.ok(steps({active:false,open:0})>0);assert.ok(steps({active:true,open:1})>0)
 })

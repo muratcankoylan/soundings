@@ -45,3 +45,41 @@ test('no shader uses a reserved word as a name',async()=>{
   assert.ok(seen>1500,'only '+seen+' names found')
   assert.deepEqual(bad,[])
 })
+// The first argument of every pow() in a piece of shader text, with what stands in the brackets of
+// another function left out.
+export function powers(text){
+  const out=[]
+  for(const m of text.matchAll(/(?<![.\w])pow\(/g)){
+    let depth=0,call=0,part=''
+    for(const c of text.slice(m.index+4)){
+      if(c===','&&!depth||c===')'&&!depth)break
+      if(c==='('){depth++;if(!call&&/\w$/.test(part))call=depth}
+      if(!call)part+=c
+      if(c===')'){if(call===depth)call=0;depth--}
+    }
+    out.push(part)
+  }
+  return out
+}
+test('no shader takes a power of what may be less than nothing',async()=>{
+  // GLSL ES 3.00, section 8.2: nobody knows the answer. Cards say 'not a number' (HLSL promises it), and a point
+  // of the soil round the visitor that has no height is a hole in the ground. The software in which this museum
+  // is tested drops the sign, so no picture of ours shows it. A difference is safe when it is taken from one, or
+  // stands in abs, max or clamp.
+  const risky=text=>powers(text).filter(base=>/-/.test(base.replace(/(^|\()1\.?-/g,'$1')))
+  assert.deepEqual(risky('exp(-pow((r-.2)/.3,2.))+pow(a-b,3.)'),['(r-.2)/.3','a-b'])
+  assert.deepEqual(risky('pow(abs(r-.2)/.3,2.)+pow(1.-c,5.)+pow(max(0.,a-b),3.)+pow(q/(1.-q),.8)'),[])
+  const bad=[]
+  let seen=0
+  for(const file of await files('../walk/')){
+    const text=await readFile(new URL(file,import.meta.url),'utf8')
+    seen+=powers(text).length
+    for(const base of risky(text))bad.push(file.slice(3)+': '+base)
+  }
+  assert.ok(seen>80,'only '+seen+' powers found')
+  assert.deepEqual(bad,[])
+  // Clods break the edge of a small crater, and its middle comes to lie a little below nought.
+  const {dishCode}=await import('../walk/moon/ground.js'),[,old]=dishCode('').match(/float old=(.+?);/)
+  const soft=new Function('r','depth','exp','abs','max','pow','return '+old)
+  for(let r=-.05;r<2;r+=.01)assert.ok(Number.isFinite(soft(r,.1,Math.exp,Math.abs,Math.max,(x,y)=>x<0?NaN:x**y)),'in a small crater, at '+r)
+})

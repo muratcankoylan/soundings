@@ -116,6 +116,7 @@ export function createFilm({T,renderer,quality='high',shared=null}){
   const before=new T.Color(),nothing=new T.Color(0,0,0),stats={calls:0,triangles:0}
   return {
     target,uniforms,code,stats,light,
+    passes:[meter,shrink,grow,finish].map(m=>new T.Mesh(plane,m)), // as in field.js
     resize(w,h){
       w=Math.max(2,Math.round(w));h=Math.max(2,Math.round(h))
       if(w===width&&h===height&&target.width===w&&target.height===h)return

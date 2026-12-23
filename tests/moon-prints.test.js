@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {packPrints,unpackPrints,packTrail,unpackTrail,createPrints,LONGEST} from '../walk/moon/prints.js'
+import {joined} from '../walk/moon/field.js'
 import {carried} from '../walk/outside.js'
 import {dice} from '../walk/moon/frame.js'
 
@@ -57,4 +58,15 @@ test('footprints from another window are added once, before the newer ones',()=>
   const list=wander(30),a=make(),b=make();for(const p of list.slice(0,20))a.add(p);b.load(a.save());for(const p of list.slice(20))b.add(p)
   a.add({...list[0],x:9.5});a.join(b.save());assert.equal(a.count,31);assert.ok(Math.abs(a.list.at(-1).x-9.5)<1e-9)
   a.join(b.save());a.join('damaged !');assert.equal(a.count,31)
+})
+test('forty prints that come at once are composed in a few patches, and a single one as before',()=>{
+  // With the clock turned forward over a walk, each of them cost the smaller copies of two whole windows: up to 827
+  // passes in one picture. The fine window is 1536 points wide, and a print with its shadow about 180 by 90.
+  const patch=(x,z)=>[x,z,x+180,z+90],spare=1536**2/8,size=([a,b,c,d])=>(c-a)*(d-b),one=patch(400,700)
+  assert.deepEqual(joined([one],spare),[one]);assert.deepEqual(joined([],spare),[])
+  const walk=Array.from({length:40},(_,i)=>patch(80+i*32,1300-i*30)),out=joined(walk,spare)
+  assert.ok(out.length<=6,out.length+' patches')
+  for(const [a,b,c,d] of walk)assert.ok(out.some(o=>o[0]<=a&&o[1]<=b&&o[2]>=c&&o[3]>=d),'every print lies in a patch')
+  const cost=list=>list.reduce((n,o)=>n+size(o)+spare,0);assert.ok(cost(out)<cost(walk)/4,'at less than a quarter of the cost')
+  assert.equal(joined([patch(0,0),patch(1300,1400)],spare).length,2,'two that lie far apart stay two')
 })

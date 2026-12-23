@@ -47,6 +47,8 @@ export function createLabels({T,world,eye,words,record}){
       if(s!==on){on=s;rest=0}
       else rest+=dt
       if(shown&&shown!==on){off+=dt;if(off>1.4){words.hush(1.5);shown=null}}else off=0
+      // Not everybody reads as fast as the words go. They wait for the eyes that rest there.
+      if(s&&shown===s&&time-told.get(s.id)<AGAIN)words.stay?.(1,1.5)
       if(!s||rest<REST||shown===s||time-(told.get(s.id)??-99)<AGAIN)return
       const line=typeof s.line==='function'?s.line():s.line
       if(!words.say({title:s.name,source:[KINDS[s.kind],short(s.source)].filter(Boolean).join(' · '),line},1.5))return

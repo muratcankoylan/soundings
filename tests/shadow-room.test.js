@@ -66,6 +66,13 @@ test('the floor makes the whole shade of a foot by itself on a slow card',()=>{
   pen.lean=true
   assert.equal(alone(),1)
 })
+test('the picture of the depth is handed over only where the shade in the corners reads it',()=>{
+  const taken=[],room=new T.Scene(),renderer=new Proxy({extensions:{has:()=>true},info:{render:{}},getDrawingBufferSize:v=>v.set(64,40),getPixelRatio:()=>1,getClearColor:c=>c,getClearAlpha:()=>1},
+    {get:(o,k)=>k in o?o[k]:k==='render'?from=>{if(from===room)taken.push(pen.target.resolveDepthBuffer)}:()=>{},set:(o,k,v)=>(o[k]=v,true)})
+  const pen=developer(renderer),eye=new T.PerspectiveCamera()
+  pen.render(room,eye);pen.render(room,eye,{box:[0,0,9,9]});pen.lean=true;pen.render(room,eye);pen.lean=false;pen.render(room,eye)
+  assert.deepEqual(taken,[true,false,false,true])
+})
 
 test('a tube burns in its middle, is dark in its holders, and nothing beside it is brighter than paper',()=>{
   assert.ok(burn(.5)===1&&burn(.03)<.6&&burn(0)<.01&&burn(1)<.01)

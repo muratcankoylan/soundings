@@ -229,8 +229,9 @@ not been given:
   pixels, and chance gives 2. The ground had been corrected after the list was made, by up to 37
   centimetres at Little West, and the stones had not moved with it. Now a test holds 24 of them to
   the sights of 15 photographs. It fails when somebody corrects the ground and forgets the stones.
-- On the new ground it was 9 percent. Where the eight look, no other photograph shows the soil as
-  well. So they were read too, and the list has 32 percent of the spots now, with chance at 1.
+- On the new ground everything that the other photographs show makes 14 percent, and 8 are left after
+  the next step. Where the eight look, no other photograph shows the soil as well. So they were read
+  too, and the list has 32 percent of the spots now, with chance at 1.
 - The program had asked whether light and shade had the right shape, not how strong they were. Of 98
   stones drawn by lot 48 were surely stones, 11 were surely none, and of 39 nobody could tell. So each
   of 3 centimetres and more was looked at, enlarged, and only a plain stone stayed. What went were
@@ -249,8 +250,8 @@ not been given:
 | 6 to 12 | 217 | 53 |
 | 12 to 28 | 44 | 57 |
 
-Where the photographs are best, there are half as many stones from 6 to 11 centimetres as the counts
-from Surveyor's pictures say. What we make up follows that now.
+Where the photographs are best, there are half as many stones from 6 to 11 centimetres as we used to
+make up after the counts from Surveyor's pictures. What we make up follows that now.
 
 ## What to doubt
 
@@ -282,8 +283,8 @@ from Surveyor's pictures say. What we make up follows that now.
   along the line of sight and how deep they sit is made up. A few will be clods: under 5 centimetres
   the two look alike.
 - **Small stones that are missing.** The list is short on purpose, because whatever could not be told
-  from a clod was left out. Toward the Sun one sees it: from 8 metres on, 5912 has more than twice as
-  many small dark dots as our ground.
+  from a clod was left out. Toward the Sun one sees it: between 5 and 14 metres from the camera 5912
+  has more than twice as many small dark dots as our ground.
 - **Far stones that one place shows**, 54 of the 272. Their direction is good to a tenth of a
   degree. How far away they are hangs on the height of the soil: at 60 metres, 10 centimetres of
   height are 4 metres of way.

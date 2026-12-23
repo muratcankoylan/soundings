@@ -69,7 +69,7 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
     const named=scan&&title?.(id)
     if(named&&!named.label)return ['THE PHOTOGRAPH YOU CHOSE','The archive here has no photograph with this number.']
     if(state==='failed')return [plan?'THE VIEW YOU CHOSE':'A PHOTOGRAPH FOR YOU','It could not be shown on this computer. Reload the museum to try again.']
-    if(scan)return ['THE PHOTOGRAPH YOU CHOSE',[id.toUpperCase(),named?.label].filter(Boolean).join(' · ')]
+    if(scan)return [plan?'THE PHOTOGRAPH YOU CHOSE':'A PHOTOGRAPH FOR YOU',[id.toUpperCase(),named?.label].filter(Boolean).join(' · ')]
     if(state==='ready')return plan?['THE VIEW YOU CHOSE',print(t)+' mission time, in this museum’s reconstruction.']:['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']
     return plan?['THE VIEW YOU CHOSE','This computer is making the picture.']:['SOMEBODY SENT YOU A PHOTOGRAPH','It came as a few letters. This computer is making the picture.']
   }

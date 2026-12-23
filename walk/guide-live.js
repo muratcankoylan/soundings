@@ -19,10 +19,13 @@ export function pilotAvailable(){
   return endpoint(document.querySelector('meta[name="voice-pilot"]')?.content,location,window.isSecureContext,window.top===window)
 }
 
+// Safari opens no microphone while a page only plays: see context() in walk.js.
+const purpose=type=>{if(globalThis.navigator?.audioSession)navigator.audioSession.type=type}
+
 export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     hear=()=>null,unsaid=()=>{},shared=()=>null,farewell=()=>{}},
   {socket=()=>new WebSocket(pilotAvailable().url),
-   capture=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,autoGainControl:true,noiseSuppression:true},video:false}),
+   capture=()=>{purpose('play-and-record');return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,autoGainControl:true,noiseSuppression:true},video:false})},
    sdk=()=>pilotAvailable().shared?import('./sdk/live/webrtc.mjs'):import('/sdk/live/webrtc.mjs')}={}){
   let closed=false,ready=false,joining=false,stream,link,peer,remote,resolveAnswer,rejectAnswer,latest=0
   let testing=false,line='',last=0,expires=0,pendingCancels=0
@@ -45,6 +48,7 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     send({type:'end'})
     rejectAnswer?.(Error('Ended'))
     stream?.getTracks().forEach(t=>t.stop())
+    purpose('playback')
     remote?.stop()
     // Stop all media immediately. Leave transport up briefly for the
     // provider's terminal usage event, even when the panel has gone away.

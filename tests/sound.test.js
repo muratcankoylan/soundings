@@ -186,11 +186,17 @@ test('the Moon is the most silent place, and the first thing in it is a breath',
     let last=-1;for(const [t,v,how] of list){assert.ok(t>=last-1e-9&&v>=0&&v<.06);assert.ok(how==='line'||v===0,'a breath never jumps');last=t}
     assert.ok(new Set(list.map(e=>e[1].toFixed(5))).size>30,'no two are alike')
   }
-  // Two boots come down one after the other, and both start from silence.
+  // Two boots come down one after the other, and both start from silence. They are ordered a
+  // moment ahead, because the loudspeaker is already past the time that the clock shows.
+  const bands=nodes.filter(n=>n.kind==='BiquadFilter')
   nodes.length=0;ear.step({impact:1.6,leap:true});ear.step({impact:1.6,leap:true})
   const boots=nodes.filter(n=>n.kind==='Oscillator').map(n=>n.begun)
+  assert.ok(boots[0]-ctx.currentTime>.015)
   assert.ok(boots[1]-boots[0]>.02&&boots[1]-boots[0]<.08)
   for(const n of nodes.filter(n=>n.kind==='Gain'))assert.deepEqual(n.gain.list[0].slice(1,2),[0])
+  // A telephone plays nothing below 400 Hz. Something of a boot is left there as well.
+  const cloth=bands.filter(b=>b.frequency.value>400).flatMap(b=>b.to).filter(g=>nodes.includes(g))
+  assert.ok(cloth.length===2&&cloth.every(g=>Math.max(...g.gain.list.map(e=>e[1]))>.03),'a telephone')
   // A crack on a quiet tape stays below the top.
   const tape=new Float32Array(16000).fill(.004);tape[99]=.6
   ear.bus.balance(tape);assert.ok(ear.bus.input.gain.value*.6<=.8001)

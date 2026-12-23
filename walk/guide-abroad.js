@@ -219,7 +219,7 @@ const athome={
   // What the visitor did out there is still true at home. Where it was needs the place.
   tell_landing:own=>own.flown?'Out there a ring on the ground marks the place. Walk out through the big photograph in Shadow, and ask me again.':'I know of no landing of yours yet. At the far end of The Descent, walk on against the console. Then you stand at Eagle’s window, and can fly it.',
   tell_walked:own=>own.steps?'You’ve taken '+own.steps+(own.steps===1?' step':' steps')+' out there so far.':null,
-  tell_visits:own=>(own.trips?'You’ve been out there '+(own.trips>2?own.trips+' times':own.trips>1?'twice':'once')+' since you opened this page.':'Not since you opened this page.')+' Your browser keeps your footprints, your list and your pictures from one visit to the next.',
+  tell_visits:own=>(own.trips?'You’ve been out there '+(own.trips>2?own.trips+' times':own.trips>1?'twice':'once')+' since you opened this page.':'Not since you opened this page.')+' Your browser keeps your footprints, your list and your pictures from one visit to the next'+(globalThis.GestureEvent?', unless a week goes by without one.':'.'),
   tell_leapt:own=>own.leap?null:'I know of no jump of yours yet. Out there you can jump about two metres high.',
   // The sheet from a link stands on an easel: see letter.js.
   tell_letter:own=>own.photo?'It stands on an easel in Shadow. Walk on into it, and you stand where it was taken.':own.tour?'A walk came with your link. It goes on from the easel in Shadow. Walk on into the picture there.':own.trail?athome.tell_theirs(own):'No photograph that I know of came with you.',

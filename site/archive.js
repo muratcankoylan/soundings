@@ -40,7 +40,9 @@ async function radio(request, id, options) {
   if (!row) throw Error('Unknown radio interval')
   const [source, uncertainty, part, start, length, clipSha256, mounted] = row
   if (request === 'rights') {
-    return Response.json({...sources[source], record:id, uncertainty, playable:part >= 0, clipSha256})
+    // Response.json() came with Safari 17. An iPhone 8 or X stays on 16.
+    return new Response(JSON.stringify({...sources[source], record:id, uncertainty, playable:part >= 0, clipSha256}),
+      {headers:{'Content-Type':'application/json'}})
   }
   if (part < 0) throw Error('No audio at this position')
   if (mounted) return fetch('./radio/' + id + '.mp3', options)

@@ -1,4 +1,6 @@
 *{box-sizing:border-box}
+/* Two fingers across a touchpad mean the page before this one. Nobody leaves here by mistake. */
+html,body{overscroll-behavior:none}
 body{margin:0;overflow:hidden;background:#070609;color:#fff7e9;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 #room{outline:none;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
 [hidden]{display:none!important}
@@ -35,8 +37,17 @@ input{width:18px;height:18px;accent-color:#e4a466}
   #pause p{margin:10px 0}
   #pause #ask label{min-height:0}
   #pause{max-height:82dvh;font-size:14px;padding:20px}
+  /* An iPhone enlarges the page for a field with smaller letters, and for two quick taps on
+     a button, and leaves it so. Over the picture two fingers cannot bring it back. */
+  #question{font-size:16px}
+  button,a,label,input,select{touch-action:manipulation}
 }
 #pause-title:focus{outline:none}
+#resume{min-height:44px;margin-top:12px;padding:0 18px;font:inherit}
+/* For whoever has no Escape key and cannot hold a corner. Nobody sees it before Tab or a
+   screen reader gets to it. */
+#halt{position:fixed;z-index:6;left:12px;top:12px;min-height:44px;padding:0 18px;font:inherit}
+#halt:not(:focus){width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 
 /* Keep the picture unobstructed during silent intervals. */
 #dispatch{position:fixed;bottom:max(4.7vh,env(safe-area-inset-bottom));left:4vw;color:#fffbf3;max-width:min(610px,91vw);padding:12px 19px 14px 16px;background:linear-gradient(104deg,#0c0a08e8,#100e0cea);border-left:2px solid #f2b55e;pointer-events:none;text-shadow:0 1px 3px #000}
@@ -45,11 +56,11 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #source{font:11px/1.4 Menlo,monospace;letter-spacing:.015em;color:#e0d9cf}
 #line{font:clamp(17px,1.42vw,22px)/1.31 Georgia,serif;margin:6px 0 0}
 #dispatch:not([hidden])+#caption{top:3.5%;bottom:auto;font-size:14px}
-@media(max-width:570px){#dispatch{bottom:3vh;padding:9px 13px}#source{font-size:10px}#chapter{font-size:11px}}
+@media(max-width:570px){#dispatch{bottom:3vh;padding:9px 13px}#source{font-size:12px}}
 
 #guide{position:fixed;bottom:max(3.1vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:10px 20px;color:#fff4df;background:linear-gradient(104deg,#0e1111eb,#0b0f10e8);border-left:2px solid #d7a765;pointer-events:none}
 #detail{font:clamp(16px,1.34vw,21px)/1.33 Georgia,serif}
-#trail{margin-top:4px;font:clamp(10px,.95vw,13px)/1.46 Menlo,monospace;color:#ffce89;white-space:normal;text-wrap:balance}
+#trail{margin-top:4px;font:clamp(12px,.95vw,13px)/1.46 Menlo,monospace;color:#ffce89;white-space:normal;text-wrap:balance}
 #guide.way{bottom:auto;text-align:center;text-wrap:balance;top:max(3.2vh,env(safe-area-inset-top));background:#0e0e0bd9}
 #guide.way #trail{display:none}
 #evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
@@ -97,7 +108,8 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #kept button{color:#acdcca;text-decoration-color:currentColor}
 .asking #dispatch{display:none}
 .asking #caption{top:3.5%;bottom:auto}
-@media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle kbd,#settle .how{display:none}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}
+@media(any-pointer:coarse) and (hover:none){#settle kbd,#settle .how{display:none}}
+@media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}
 
 /* One quiet caption rail. Keep the horizon and every exhibit clear. */
 #guide-open,#companion,#start-guide{color:#fff4df}
@@ -165,7 +177,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
   #guide-open kbd{display:none}
   #companion{padding:3px 9px 4px}
   #journey,#guide-ask{gap:4px}
-  #journey{font-size:10px}
+  #journey{font-size:12px}
   #companion button{font-size:13px;min-height:44px}
   #guide-answer,#voice-line{font-size:16px}
   #companion:focus-within{max-height:53dvh}
@@ -287,9 +299,10 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 #finder::after{content:attr(data-left) ' left';position:absolute;right:10px;bottom:8px;font:13px Menlo,Consolas,monospace;color:#ffe9c2;padding:1px 5px;background:#0000008f}
 #finder.taken::before{content:'';position:absolute;inset:0;background:#000;animation:shutter .32s both}
 @keyframes shutter{0%,38%{opacity:1}100%{opacity:0}}
-@media(any-pointer:coarse){#act kbd{display:none}#hours kbd{font-size:20px}}
+@media(any-pointer:coarse) and (hover:none){#act kbd{display:none}}
+@media(any-pointer:coarse){#hours kbd{font-size:20px}}
 /* Read out by a screen reader, and seen by nobody: see moon/words.js. */
-#told{position:fixed;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#told{position:fixed;width:1px;height:1px;margin:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
 /* The sky out there is black and empty, so words stand in it without a box.
    Over the ground the same black is a soft patch behind them. */
 /* They stand over the dark round the raised camera's square, not under it. */
@@ -316,7 +329,7 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 #stop-on{pointer-events:auto;min-height:44px;padding:8px 16px;font:17px/1.3 Georgia,serif;text-align:right;color:#fff4df;background:#0000008f;border:0;box-shadow:0 0 16px 8px #0000008f;cursor:pointer;text-wrap:balance}
 #stop-on:hover{color:#fff}#stop-on:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
 #stop-on kbd{display:none;font:12px Menlo,monospace;margin-right:10px;color:#edc487}#stop-on[data-key] kbd{display:inline}
-@media(any-pointer:coarse){#stop-on[data-key] kbd{display:none}}
+@media(any-pointer:coarse) and (hover:none){#stop-on[data-key] kbd{display:none}}
 @media(max-width:1199px){#stop{bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 64px)}}
 /* On a telephone its button stands beside the guide's. What is said in passing makes room. */
 @media(max-width:700px){

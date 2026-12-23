@@ -52,7 +52,7 @@ const mix=(a,b,k)=>a+(b-a)*k,feet=v=>Math.round(v/FEET),many=(n,one,more=one+'s'
 // The course of things. 'view' draws it (see createSeat), 'words' writes, 'radio'
 // and 'ear' may be missing. 'landed' hears how a flight by hand ended, and 'out' is
 // called when the visitor wants to go outside.
-export function createRide({view,words,names={},radio=()=>null,ear=()=>null,height,stones=()=>[],record=()=>{},captions=()=>true,coarse=false,landed=()=>{},out=()=>{}}){
+export function createRide({view,words,names={},radio=()=>null,ear=()=>null,height,stones=()=>[],record=()=>{},captions=()=>true,coarse=false,keycap=code=>code.slice(3),landed=()=>{},out=()=>{}}){
   let phase='off',clock=BEGIN,pilot=null,from=0,veil=0,dark=false,then=null,wait=0,ready=false,job=0
   let said=-1,noted=-1,point=0,stick={fore:0,right:0},held={},result=null,since=0,thump=0,dial='',first=true,called=0
   // Read the label once, landed well once, the ring still to explain, seconds without a button, seconds until the next numbers.
@@ -76,7 +76,7 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
     phase='yours';result=null;since=0;point=0;called=CALLS.findIndex(n=>n<LAST-clock-13);held={};words.hush();words.aside();words.prompt('')
     record('outside/ride',first?'own':'again')
     say('Eagle is yours',coarse?'Drag down on the left to lean back and slow the flight, up to speed it up. Tap to sink slower. Land with less than 4 feet a second over the ground and 10 down.'
-      :'Hold S to lean back and slow the flight, W to speed it up, A and D to go sideways. Space sinks slower, E faster. Land with less than 4 feet a second over the ground and 10 down.',able?5:13,'The tape ends here')
+      :'Hold S to lean back and slow the flight, '+keycap('KeyW')+' to speed it up, '+keycap('KeyA')+' and D to go sideways. Space sinks slower, E faster. Land with less than 4 feet a second over the ground and 10 down.',able?5:13,'The tape ends here')
     first=false;teach=!able
   }
   function leave(){

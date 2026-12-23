@@ -81,7 +81,7 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
   const tape=createTape(),eye=new T.PerspectiveCamera(21.4,4/3,.2,9000),here={}
   let small=null,raw=null,tube=null,screen=null,cut=null,due=0,at=0,runs=0,on=0,want=0,turn=0
   const note='Drawn from your steps, as television showed them in 1969'
-  const souvenir=keeps?createSouvenir({wide:WIDE,high:HIGH,rate:RATE,address}):null,pixels=souvenir&&new Uint8Array(WIDE*HIGH*4);let reading=false
+  const souvenir=keeps?createSouvenir({wide:WIDE,high:HIGH,rate:RATE,address}):null,pixels=souvenir&&new Uint8Array(WIDE*HIGH*4);let reading=false,still=false
   const plane=new T.PlaneGeometry(2,2),view=new T.OrthographicCamera(-1,1,1,-1,0,1),stage=new T.Scene(),quad=new T.Mesh(plane)
   quad.frustumCulled=false;stage.add(quad)
   // The camera tube: soft along the line, hard in its contrast, and what was
@@ -156,9 +156,11 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
     turn=1-turn;quad.material=scan;renderer.autoClear=false;renderer.setRenderTarget(tube[turn]);renderer.render(stage,view)
     renderer.setRenderTarget(target);renderer.autoClear=auto
     glass.uniforms.tube.value=tube[turn].texture
+    still=false
     if(souvenir?.recording&&!reading){
       reading=true
-      renderer.readRenderTargetPixelsAsync(tube[turn],0,0,WIDE,HIGH,pixels).then(()=>souvenir.add(pixels)).catch(()=>souvenir.cancel()).finally(()=>{reading=false})
+      // A picture that only arrives in the pause would start the recorder again.
+      renderer.readRenderTargetPixelsAsync(tube[turn],0,0,WIDE,HIGH,pixels).then(()=>{if(!still)souvenir.add(pixels)}).catch(()=>souvenir.cancel()).finally(()=>{reading=false})
     }
   }
   function begin(){
@@ -196,7 +198,7 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
       want=cut&&show?1:0
       on=reduced()?want:clamp(on+(want?dt/.7:-dt/.35),0,1)
       if(screen){screen.visible=on>0;glass.uniforms.on.value=on;glass.uniforms.seconds.value=reduced()?0:(glass.uniforms.seconds.value+dt)%600}
-      if(!cut||!show){if(cut)souvenir?.wait();return false}
+      if(!cut||!show){if(cut)api.wait();return false}
       if((due-=dt)>0)return false
       due=Math.max(0,due+1/RATE)
       picture()
@@ -207,7 +209,7 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
     stop(){if(cut){cut=null;souvenir?.finish();world.suit?.look?.(false)}},
     clear(){api.stop();souvenir?.clear();tape.clear()},
     // The museum pauses: so does the film.
-    wait(){souvenir?.wait()},
+    wait(){still=true;souvenir?.wait()},
     // The film as a file, once it has run: {name, file}, or null.
     get kept(){return souvenir?.file?{name:souvenir.name,file:souvenir.file}:null},
     dispose(){

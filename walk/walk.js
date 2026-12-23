@@ -30,6 +30,7 @@ import {stepIn} from './stepin.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
 import {meanwhile} from './day.js'
+import {known,keycap} from './keys.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
@@ -116,6 +117,9 @@ async function main(){
   const description=JSON.parse(new TextDecoder().decode(await read('./room.json','d671458ca0a64adeacb2870f05f5d1074a44c0b23892c16fe6e037f2da1dda06')))
   stage='graphics'
   const renderer=new T.WebGLRenderer({canvas,context:await openGraphics(canvas)})
+  // Three.js warns at every drawing whose vertices and points together read more pictures than one of the two may.
+  // The ground of the Moon does. What a card allows both together is this number, 32 or more.
+  renderer.capabilities.maxTextures=renderer.getContext().getParameter(renderer.getContext().MAX_COMBINED_TEXTURE_IMAGE_UNITS)
   openMedia(renderer)
   const camera=new T.PerspectiveCamera(60,1,.035,105)
   comeback(canvas,el,{lost:arriving.failed,place:()=>started?[camera.position.x,camera.position.z,new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y]:null})
@@ -135,7 +139,7 @@ async function main(){
   // Its picture has the grain of a film, so it may go below the screen's pixels.
   const speed=pace({spare:true}),afar=pace({slow:21}),grain=.7
   const {drawn:plain,memory:gigabytes}=device(renderer),picture=developer(renderer,{lean:plain})
-  let least=1,stale=false,outside=null
+  let least=1,stale=false,outside=null,cleared=false
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas
     if(w<1||h<1)return
@@ -150,7 +154,7 @@ async function main(){
     const density=Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)))
     least=Math.min(1,1/density)
     renderer.setPixelRatio(density*(outside?.active?Math.max(least*grain,speed.scale*afar.scale):Math.max(least,speed.scale)))
-    renderer.setSize(w,h,false)
+    renderer.setSize(w,h,false);cleared=true
   }
   resize()
   window.addEventListener('resize',resize)
@@ -169,6 +173,9 @@ async function main(){
   function context(){
     try{
       if(!standby){
+        // An iPhone on silent mutes whatever it takes for a sound in passing, and to it that
+        // is all of Web Audio. Tapes and voices are what one comes here for, like the sound of a film.
+        if(navigator.audioSession)navigator.audioSession.type='playback'
         standby=new AudioContext({latencyHint:'interactive'})
         // What every part of the museum calls the destination is one last gain. A pause
         // would otherwise cut a word, a step or the music in the middle of a wave.
@@ -182,7 +189,8 @@ async function main(){
     if(document.hidden||pause.open)return
     const bus=context()
     if(shut){clearTimeout(shut);shut=0;last.gain.setTargetAtTime(1,bus.currentTime,.02)}
-    const resume=bus?.state==='suspended'?bus.resume().catch(()=>{}):null
+    // After a call, or after another program had the sound, a browser may say 'interrupted'.
+    const resume=bus&&bus.state!=='running'&&bus.state!=='closed'?bus.resume().catch(()=>{}):null
     score?.gesture(musicRoom(),resume)
   }
   function hold(){
@@ -218,18 +226,26 @@ async function main(){
     try{storage?.setItem('soundings.music',music.checked?'on':'off')}catch{}
     musicSettings()
   }
+  // An iPhone does not take a finger that was drawn across the glass for leave to make a
+  // sound, and nobody has to tap in order to walk. After the second one the museum says so.
+  let drawnAcross=0
+  window.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch'&&running&&ctx&&ctx.state!=='running'&&++drawnAcross===2)
+      setTimeout(()=>{if(running&&ctx.state!=='running')tell('Tap the picture once to hear the museum.')},900)
+  })
   music.onchange=rememberMusic
   toggle.onclick=()=>{
     music.checked=!music.checked
     rememberMusic()
     canvas.focus({preventScroll:true})
   }
-  // Somebody who wants to walk alone, or hears with one ear, says so once.
-  for(const id of ['alone','mono']){
+  // Somebody who wants to walk alone, hears with one ear or reads the voices says so once.
+  for(const id of ['alone','mono','notes']){
     const box=el(id),key='soundings.'+id
     try{box.checked=window.localStorage.getItem(key)==='on'}catch{}
     box.addEventListener('change',()=>{try{window.localStorage.setItem(key,box.checked?'on':'off')}catch{}})
   }
+  known.then(()=>{for(const s of document.querySelectorAll('.wasd'))s.textContent=['KeyW','KeyA','KeyS','KeyD'].map(keycap).join(' ')})
   document.body.classList.toggle('still',state.reduced)
   const memory=history(storage,'soundings.446')
   const events=[]
@@ -248,7 +264,7 @@ async function main(){
   function interrupted(message){record('unavailable',message);el('reason').textContent=message}
   // The same for whoever stands there and waits: nobody opens the pause page to look.
   function tell(message){
-    interrupted(message)
+    interrupted(message);el('told').textContent=message // for a screen reader
     if(spoken)return
     spoken=message;captions();setTimeout(()=>{if(spoken===message){spoken='';captions()}},7000)
   }
@@ -305,6 +321,8 @@ async function main(){
       if(running)interrupted('The film could not start.')
     })
   }
+  // An iPhone that saves power lets it run only after a touch.
+  window.addEventListener('pointerup',()=>{if(running&&film.paused&&!bench.stats.held)projector()},{passive:true})
   function settings(){
     musicSettings()
     if(el('unmarked').checked)el('dispatch').hidden=true
@@ -385,7 +403,7 @@ async function main(){
   let location=wings.name()
   // One photograph in Shadow is also a door. See outside.js.
   const beyond={T,camera,scene,renderer,picture,wings,room,record,read,el,
-    running:()=>running,reduced:()=>state.reduced,
+    running:()=>running,reduced:()=>state.reduced,keycap,
     inside:()=>!annex.active&&wings.name()==='Shadow',
     // Nobody is listening to anything, and every picture has arrived.
     calm:()=>arrived&&beyond.inside()&&!sounding(),
@@ -705,6 +723,7 @@ async function main(){
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)enter()
   })
   pause.oncancel=e=>{e.preventDefault();enter()}
+  el('resume').onclick=enter;el('halt').onclick=rest
   el('home').onclick=()=>{outside.home();enter()}
   // What came of a button on this page. In a small window that stands below the edge.
   function answer(text){const p=el('reason');p.textContent=text;if(text)p.scrollIntoView({block:'nearest'})}
@@ -728,9 +747,12 @@ async function main(){
     if(outside.ready)return true
     answer('One moment. The Moon is loading.')
     await outside.call(true)
-    answer(outside.ready?'':'The Moon could not be loaded. Check the connection, and try once more.')
+    answer(outside.ready?'':'The Moon could not be loaded. Check the connection, and try once more. If that does not help, reload the museum.')
     return outside.ready
   }
+  // WebKit, and so every browser on an iPhone, empties what a page has stored after seven days
+  // without a visit: webkit.org/tracking-prevention.
+  if(globalThis.GestureEvent)el('shots').querySelector('p').append(' This browser forgets them after a week without a visit. “Save my pictures” keeps them.')
   // The visitor's own pictures of the Moon. Each is also a link into itself.
   function pictures(){
     const shots=outside.prints
@@ -752,7 +774,7 @@ async function main(){
   }
   const keep=(file,name)=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+    setTimeout(()=>URL.revokeObjectURL(a.href),60_000) // an iPhone asks first, and reads it after the answer
   }
   el('film').onclick=async()=>{
     if(!await loaded())return
@@ -795,24 +817,34 @@ async function main(){
     outside.draw(dt)
     drawn++
   }
+  // One picture that fails is not the last one, and whoever stands there reads of it once.
+  let failed=false
   function paint(now){
+    requestAnimationFrame(paint)
+    try{frame(now)}catch(error){
+      if(failed)return
+      failed=true;globalThis.reportError?.(error)
+      tell('Something in here has failed. If the picture stands still, reload the museum.')
+    }
+  }
+  function frame(now){
     const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
-    if(running&&(outside.active?afar.frame(now-previous,least*grain):speed.frame(now-previous,least)))stale=true
+    // While the photograph stands open both worlds are drawn, and no step is taken. That says nothing about the rooms.
+    if(running&&(outside.active?afar.frame(now-previous,least*grain):!outside.open&&speed.frame(now-previous,least)))stale=true
     // New buffers cost a frame that would be seen while the photograph opens.
     if(stale&&(outside.active||!outside.open)){stale=false;picture.lean=speed.lean||plain;resize()}
     previous=now
     updateMedia(dt,camera)
+    // Another size clears the picture, also the one that stands behind the pause.
+    if(cleared&&started&&!running&&!outside.draw(0))picture.render(scene,camera,{still:true})
+    cleared=false
     if(running||!started){
       if(!annex.replay){
         if(escort?.active)escort.before(dt)
         walker.update(dt)
         outside.step(dt)
       }
-      if(outside.active){
-        moonlit(dt)
-        requestAnimationFrame(paint)
-        return
-      }
+      if(outside.active)return moonlit(dt)
       outside.live(dt)
       annex.update(dt)
       audio?.update(camera)
@@ -871,7 +903,6 @@ async function main(){
         setTimeout(()=>{if(!document.hidden)enter()})
       }
     }
-    requestAnimationFrame(paint)
   }
   const snapshot=()=>({running,first,received,drawn,media:mediaStats(),music:score?.snapshot(),events:events.slice(),pose:camera.position.toArray(),
     location,moon:outside.snapshot(),guide:escort?.snapshot(),friend:friend?.snapshot(),museum:annex.snapshot(),continuation:continuation.stats,transport:transport.stats,associations:links.stats,relay:listening.stats,bank:wings.bank.stats,vault:wings.vault.stats,asked:wish.snapshot(),clock:wings.clock.stats,
@@ -889,6 +920,7 @@ main().catch(e=>{
   entry.hidden=false
   el('opening').textContent=stage==='graphics'
     ? 'WebGL 2 couldn’t start. Check that graphics acceleration is on, then restart your browser.'
+    : e?.message==='Cannot decode film'?'This browser can’t play the museum’s film, an MP4 with H.264. Please try another browser.'
     : 'The museum couldn’t finish loading. Check your connection and try again.'
   el('recovery').hidden=false
   console.error('Soundings failed to open during '+stage,e)

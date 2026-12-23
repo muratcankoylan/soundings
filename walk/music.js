@@ -56,9 +56,11 @@ export function createScore(ctx,issue){
   }
   function failed(track){
     if(track.failed)return
-    track.failed=true
+    // One lost request is not the end of the music. It is asked for again after a minute.
+    track.failed=true;track.again=ctx.currentTime+60
     silence(track)
-    issue('Music unavailable in '+track.name)
+    if(!track.told)issue('Music unavailable in '+track.name)
+    track.told=true
   }
   function play(track){
     if(track.failed||track.ticket||track.gap||track.blocked||!track.player.paused)return
@@ -92,7 +94,7 @@ export function createScore(ctx,issue){
   }
   function update(name,mix){
     // A frame can arrive between the activating event and resume() settling.
-    if(resuming&&ctx.state==='suspended')return
+    if(resuming&&ctx.state!=='running')return
     if(!enabled||ctx.state!=='running'||!pieces.has(name)){
       if(room&&!ending)pause()
       return
@@ -114,7 +116,10 @@ export function createScore(ctx,issue){
       if(t.name!==room&&t.until<=now&&t.player&&!t.player.paused)silence(t)
     }
     const t=tracks.get(name)??open(name)
-    if(t.failed)return
+    if(t.failed){
+      if(!t.player||now<t.again)return
+      t.failed=false;t.player.load()
+    }
     if(t.gap){
       if(!changed)t.gap=Math.max(0,t.gap-(now-t.last))
       t.last=now

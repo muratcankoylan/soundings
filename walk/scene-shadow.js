@@ -22,7 +22,7 @@ const easel={x:-1.95,z:-.25}
 export const inLight=({x,z})=>z<-.95&&z>-3.2&&Math.abs(x-lamp.x)<Math.min(1.12,.12+.44*(lamp.z-z))
 // What it says about a link that somebody came with, or null. Of a whole walk it knows no
 // word, and of one that did not arrive in one piece the sign on the easel tells enough.
-export const greeting=letter=>!letter||letter.tour===false?null:letter.tour!==undefined?'shadow.tour':letter.scan?'shadow.chosen':letter.from==='plan'?'shadow.plan':'shadow.letter'
+export const greeting=letter=>!letter||letter.tour===false?null:letter.tour!==undefined?'shadow.tour':letter.from!=='plan'?'shadow.letter':letter.scan?'shadow.chosen':'shadow.plan'
 
 export function scene(kit){
   const {T,scene:world,friend,audio,ctx,read,record}=kit

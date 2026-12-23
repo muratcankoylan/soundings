@@ -34,3 +34,13 @@ test('the worker needs only sums',()=>{
   while(queue.length){const name=queue.pop();if(!found.has(name)){found.add(name);queue.push(...links(name,read(name)))}}
   for(const name of found)assert.doesNotMatch(read(name),/\bdocument\.|\bwindow\.|OffscreenCanvas/,name+' needs a page')
 })
+test('three.js does not warn about the ground in every picture',()=>{
+  // It holds what vertices and points read together against what the points alone may read, and wrote three lines into
+  // the console for each picture of the Moon. Sixteen for each of the two, and 32 together, is what every card allows.
+  const line=/\n\s*(renderer\.capabilities\.maxTextures=.+)\n/.exec(read('walk.js'));assert.ok(line)
+  const renderer={capabilities:{maxTextures:16},getContext:()=>({MAX_COMBINED_TEXTURE_IMAGE_UNITS:35661,getParameter:n=>n===35661?32:16})}
+  new Function('renderer',line[1])(renderer);assert.equal(renderer.capabilities.maxTextures,32)
+  // Nothing in three.js but that warning may read this number.
+  const three=readFileSync(new URL(import.meta.resolve('three')),'utf8')
+  assert.equal(three.match(/capabilities\.maxTextures\b/g).length,2);assert.match(three,/if \( textureUnit >= capabilities\.maxTextures \) \{\s*warn\([^\n]+capabilities\.maxTextures \);\s*\}/)
+})

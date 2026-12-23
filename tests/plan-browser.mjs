@@ -102,7 +102,7 @@ for(const [name,width,height,touch] of [['a phone',360,640,true],['a desk',1440,
     if(!touch){const h=(Math.atan2(2*(p.quaternion[1]*p.quaternion[3]),1-2*p.quaternion[1]**2)*-180/Math.PI+360)%360;ok(near(h,45,4),'the visitor looks to '+h)}
   }else ok(touch,'a press on free ground chose '+await page.$eval('#name',e=>e.textContent))
   await page.evaluate(()=>document.querySelector('#copy').click());await page.waitForTimeout(150)
-  ok(await page.evaluate(()=>navigator.clipboard.readText())===await page.$eval('#door',e=>e.href),'the copied link is another one');ok((await page.$eval('#copy',e=>e.textContent))==='Copied','nobody says that the link was copied')
+  ok(await page.evaluate(()=>navigator.clipboard.readText())===(await page.$eval('#door',e=>e.href)).replace('&from=plan',''),'the copied link is another one');ok((await page.$eval('#copy',e=>e.textContent))==='Copied','nobody says that the link was copied')
   // Closer. What is chosen keeps its place on the glass.
   await page.waitForTimeout(400);const v0=await view(page);await page.evaluate(()=>document.querySelector('#closer').click());await page.waitForTimeout(500);const v1=await view(page),k1=v1.k;ok(k1>v0.k*1.4,'the chart does not come closer')
   if(p){const [a,b]=[v0,v1].map(v=>pixel(v,p.position[0],p.position[2]));ok(apart(a,b)<2,`what was chosen slips away by ${apart(a,b).toFixed()} pixels`)}

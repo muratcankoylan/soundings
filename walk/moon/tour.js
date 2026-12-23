@@ -3,17 +3,20 @@
 // kept on a server, so the museum can neither read these words nor vouch for them.
 // It shows them as plain text, and always says that a visitor wrote them.
 export const MOST=8,WORDS=160,TITLE=60,NAME=40
+// The museum puts a name into quotation marks: see signed() in walks.js. One inside it would
+// end them early, and the rest would pass for the museum's own words.
+const MARKS=/["\u00ab\u00bb\u201c-\u201f\u2033\u2036\u275d\u275e\u301d-\u301f\uff02]|['\u2018\u2019]{2,}/g
 
 // A frame of the crew, or a place and a second as postcard.js writes them.
 const PLACE=/^(?:as11-40-5[89]\d\da?|[\w-]{20}(?:[\w-]{2})?)$/
 // Signs that nobody sees can turn a line round or tear it apart. The joiner stays,
 // because some scripts and small pictures need it.
 const UNSEEN=/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/gu
-// Marks that stack up on one letter climb over the lines above it.
-const PILE=/(\p{M}{3})\p{M}+/gu
+// Marks that stack up on one letter climb over the lines above it, also with joiners between.
+const PILE=/((?:\p{M}[\u200c\u200d]*){3})[\p{M}\u200c\u200d]+/gu
 export function tidy(text,most=WORDS){
   const raw=String(text??''),plain=(raw.toWellFormed?.()??raw).normalize('NFC').replace(UNSEEN,' ').replace(PILE,'$1').replace(/\s+/g,' ').trim()
-  return Array.from(plain).slice(0,most).join('').trim()
+  return Array.from(most===NAME?plain.replace(MARKS,'').replace(/ +/g,' '):plain).slice(0,most).join('').trim()
 }
 
 // The letters of a link. Null when there is no place to go to.
@@ -36,6 +39,7 @@ export function read(letters){
   }catch{return null}
   if(!Array.isArray(list))return null
   const [title,by,...rest]=list,text=(v,most)=>typeof v==='string'?tidy(v,most):''
-  const stops=rest.filter(Array.isArray).map(([at,words])=>({at:/^5[89]\d\da?$/.test(at)?'as11-40-'+at:String(at),words:text(words,WORDS)})).filter(s=>PLACE.test(s.at)).slice(0,MOST)
+  // A place that is no text stays out before anybody makes text of it: that can fail.
+  const stops=rest.filter(s=>Array.isArray(s)&&typeof s[0]==='string').map(([at,words])=>({at:/^5[89]\d\da?$/.test(at)?'as11-40-'+at:at,words:text(words,WORDS)})).filter(s=>PLACE.test(s.at)).slice(0,MOST)
   return stops.length?{title:text(title,TITLE),by:text(by,NAME),stops}:null
 }

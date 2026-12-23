@@ -67,7 +67,9 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
   // and the spots whose photographs they have looked through here.
   let still=null,faced=false,shown='',keyed=false,sheet=null
   const known=new Set(),looked=new Set(),stood={x:0,z:0,yaw:0,pitch:0}
-  const put=(node,line)=>{if(node.textContent!==line)node.textContent=line;if(node.hidden!==!line)node.hidden=!line}
+  // What was written here last. A browser that translates the page puts other words there.
+  const laidOut=new Map()
+  const put=(node,line)=>{if(laidOut.get(node)!==line){laidOut.set(node,line);node.textContent=line}if(node.hidden!==!line)node.hidden=!line}
   const last=()=>i===all-1,off=(p,q=stood)=>Math.hypot(p.x-q.x,p.z-q.z)
   // For a screen reader, once: see words.js.
   const heard=lines=>{el('told').textContent=lines.filter(Boolean).map(line=>/[.!?…]\W*$/.test(line)?line:line+'.').join(' ')}

@@ -42,8 +42,8 @@ export function body(T, camera, canvas, options = {}) {
   const down = key => Number(held.has(key))
   const locked = () => doc.pointerLockElement===canvas
   const active = () => enabled && !destroyed && !doc.hidden
-  function listen(target,name,handler) {
-    target.addEventListener(name,handler)
+  function listen(target,name,handler,how) {
+    target.addEventListener(name,handler,how)
     cleanup.push(()=>target.removeEventListener(name,handler))
   }
   function address(next) {
@@ -171,8 +171,14 @@ export function body(T, camera, canvas, options = {}) {
   listen(doc,'pointerlockerror',clear)
   listen(doc,'mousemove',e=>{if(active()&&locked())turn(e.movementX,e.movementY)})
   listen(canvas,'contextmenu',e=>{if(active())e.preventDefault()})
+  // Safari takes two fingers across a touchpad, and a finger that comes in from the edge of
+  // an iPhone, as the way back to the page before, unless somebody else wants them. Two
+  // fingers that enlarge the page arrive with ctrlKey, and may.
+  listen(canvas,'wheel',e=>{if(active()&&!e.ctrlKey)e.preventDefault()},{passive:false})
+  listen(canvas,'touchstart',e=>{if(active()&&e.cancelable&&e.touches[0]?.clientX<24)e.preventDefault()},{passive:false})
   // Looking around must not select the words of a panel it passes over.
-  listen(canvas,'mousedown',e=>{if(active()&&e.button===0){e.preventDefault();canvas.focus({preventScroll:true})}})
+  // A second button of the same mouse sends no pointerdown while the first is held.
+  listen(canvas,'mousedown',e=>{if(active()&&e.button===0){e.preventDefault();canvas.focus({preventScroll:true});if(right)world?.tap?.('mouse')}})
   listen(canvas,'pointerdown',e=>{
     if (!active()) return
     const touch=e.pointerType==='touch'

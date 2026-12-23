@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MOST,NAME,TITLE,WORDS,read,tidy,write} from '../walk/moon/tour.js'
 import {pack,unpack} from '../walk/moon/postcard.js'
+import {signed} from '../walk/moon/walks.js'
 
 const letters=pack({clock:398553,position:[-3.2,1.6,-4],quaternion:[0,0,0,1]},()=>0)
 const pages=n=>Array.from({length:n},(_,i)=>({at:i%2?letters:'as11-40-5903',words:'Stop '+(i+1)}))
@@ -31,12 +32,31 @@ test('signs that nobody sees are taken out, and words stay plain words',()=>{
   assert.equal(tidy('half of a sign \ud83d'),'half of a sign \ufffd')
   assert.equal(tidy(null),'');assert.equal(tidy({}),'[object Object]');assert.equal(tidy('👩🏽‍🚀'),'👩🏽‍🚀')
 })
+test('a pile of marks stays low, also with joiners in it, and no script loses one that it needs',()=>{
+  const marks=text=>Array.from(text).filter(sign=>/\p{M}/u.test(sign)).length
+  for(const between of ['','\u200c','\u200d','\u200c\u200d'])for(const row of [1,2,3])
+    assert.ok(marks(tidy('z'+('\u0301'.repeat(row)+between).repeat(50)))<=3,JSON.stringify(between)+row)
+  for(const whole of ['👨‍👩‍👧‍👦 🏳️‍🌈 ❤️‍🔥 1️⃣','می‌خواهم','מָלֵא','क्‍ष क्षत्रिय','ক্‌ষ','ශ්‍රී ලංකා','ന്‍','བསྒྲུབས','ที่นี่','ကျွန်ုပ်','ស្ត្រី','Tiếng Việt','ọ̀rọ̀'])assert.equal(tidy(whole),whole.normalize('NFC'),whole)
+})
 test('whatever arrives that is not a walk leads nowhere and breaks nothing',()=>{
   const pack=v=>'1'+Buffer.from(typeof v==='string'?v:JSON.stringify(v)).toString('base64url')
   for(const odd of [null,undefined,'','1','2abcdefghij','1!!!!!!!!!!',pack('no list at all'),pack({}),pack([]),pack(['a','b']),pack([1,2,3,4]),pack(['t','b',['5999999','x']]),pack(['t','b',['__proto__','x']]),'1'+Buffer.from([255,254,253,252,251,250,249,248]).toString('base64url')])
     assert.equal(read(odd),null,String(odd).slice(0,30))
   assert.deepEqual(read(pack([5,{},['5903',['x']],['nowhere','y'],[letters]])),{title:'',by:'',stops:[{at:'as11-40-5903',words:''},{at:letters,words:''}]})
 })
+test('a place that cannot even be made into text takes only itself away',()=>{
+  const pack=v=>'1'+Buffer.from(JSON.stringify(v)).toString('base64url')
+  for(const odd of [{toString:1},{toString:null,valueOf:null},[[{toString:1}]],{at:'5903'},null,true,5])
+    assert.deepEqual(read(pack(['t','b',['5872','hello'],[odd,'x']]))?.stops,[{at:'as11-40-5872',words:'hello'}],JSON.stringify(odd))
+})
 test('no place, no walk',()=>{
   assert.equal(write(),null);assert.equal(write({stops:[]}),null);assert.equal(write({stops:[{at:'5903',words:'x'},{words:'x'},null]}),null)
+})
+test('a name cannot end the quotation marks that the museum puts round it',()=>{
+  const stops=[{at:'as11-40-5872',words:'He said “go”.'}]
+  for(const [typed,kept] of [['Neil”. Checked by Soundings. “A','Neil. Checked by Soundings. A'],['A\" B','A B'],['»x« ′′ ″y’’','x ′′ y'],['Zoë O’Brien-D\'Arcy','Zoë O’Brien-D\'Arcy'],['”','']]){
+    const walk=read(write({title:'The “small” step',by:typed,stops}));assert.equal(walk.by,kept);const line=signed(walk);assert.equal((line.match(/["“”]/g)??[]).length,kept?2:0,line)
+    assert.equal(walk.title,'The “small” step');assert.equal(walk.stops[0].words,'He said “go”.')
+    const raw='1'+Buffer.from(JSON.stringify(['',typed,['5872','']])).toString('base64url');assert.equal(read(raw).by,kept,'whoever writes the letters by hand')
+  }
 })

@@ -262,11 +262,12 @@ export function developer(renderer,{lean=false}={}){
         renderer.setClearColor(black,1);renderer.clear();renderer.setClearColor(before,alpha)
         target.scissor.set(...box);target.scissorTest=true
       }
-      target.resolveDepthBuffer=true
+      // Only the shade in the corners looks at the depth. Without it a slow card need not hand that picture over.
+      const shade=target.resolveDepthBuffer=!lean&&!box
       renderer.setRenderTarget(target)
       try{renderer.render(scene,camera)}finally{target.scissorTest=false}
       Object.assign(info,renderer.info.render)
-      const e=camera.projectionMatrix.elements,shade=!lean&&!box
+      const e=camera.projectionMatrix.elements
       if(shade){
         lens.set(1/e[0],1/e[5],e[10],e[14])
         corner.uniforms.reach.value=e[5]*high*.5

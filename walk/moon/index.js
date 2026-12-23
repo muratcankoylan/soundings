@@ -30,9 +30,11 @@ const ASHORE=[-12.5,-4.5]
 const PATIENCE=8000
 const soon=work=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),PATIENCE);work.then(done,fail).finally(()=>clearTimeout(late))})
 
+// Some of the great names are also on small chips: in thin laptops, or a part of the processor.
+const small=/\b(?:mx ?\d{3}|gt ?\d{3,4}|9[1-4]0mx?|[78][1-4]0m|nvs|quadro k\d{3,4}m?)\b|arc\(tm\) (?:graphics|1[34]0[tv])|vega \d+ graphics/i
 export function choose({card='',drawn=false,coarse=false,memory=8}={}){
   if(coarse||memory<=4||drawn)return 'low'
-  return /nvidia|geforce|radeon (?:rx|pro)|apple m\d|\barc\b/i.test(card)?'high':'medium'
+  return !small.test(card)&&/nvidia|geforce|radeon (?:rx|pro)|apple m\d|\barc\b/i.test(card)?'high':'medium'
 }
 // A worker does the sums. Without one they are done here, a piece in a frame.
 function sums(next){
@@ -52,6 +54,8 @@ function sums(next){
 
 export async function openMoon(kit){
   const {T,renderer,picture,camera,scene,walker,wings,room,record,issue}=kit
+  // Without a canvas for real light the rooms are drawn as they always were (develop.js). Out here everything would be black.
+  if(!['EXT_color_buffer_float','EXT_color_buffer_half_float'].some(name=>renderer.extensions.has(name)))throw Error('This graphics card cannot keep the light of the Moon.')
   const next=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
   const quality=kit.quality??choose(kit.device)
   const site=await sums(next)
@@ -161,7 +165,7 @@ export async function openMoon(kit){
       const m=await soon(boarding??=import('./ride.js'))
       seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
       ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
-        stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,landed:r=>scenes.eagle(r),out:ashore})
+        stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,keycap:kit.keycap,landed:r=>scenes.eagle(r),out:ashore})
       // Whoever has turned the clock on in the meantime wants to be there.
       if(ride.on||!kit.running()||active!==was||scenes.turns!==turn)return false
       if(active)walker.cross({camera:eye,ground,x:ASHORE[0],y:world.ground.height(...ASHORE),z:ASHORE[1],turn:m.WEST+.17-walker.pose().yaw,tilt:-.36,still:true})
@@ -169,7 +173,7 @@ export async function openMoon(kit){
       scenes.views.shut();ride.begin();return true
     }catch(error){
       boarding=null;ride?.leave();issue('Eagle could not be boarded.');console.warn('Soundings: no ride.',error)
-      tell('The last minutes','Eagle’s window could not be opened. Check the connection, and try once more.');return false
+      tell('The last minutes','Eagle’s window could not be opened. Check the connection, and try once more. If that does not help, reload the museum.');return false
     }
   }
   // Out of the hatch, the easy way: the clock goes on to the first hour on the ground.
@@ -278,12 +282,8 @@ export async function openMoon(kit){
   // card does. Where the processor draws, the answer is known.
   if(kit.device?.drawn)kit.heavy?.(99)
   else if(kit.heavy){
-    await next()
-    const one=new Uint8Array(4),wait=()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one)
-    world.render(eye,pane.target);wait()
-    const from=performance.now()
-    world.render(eye,pane.target);wait()
-    kit.heavy(performance.now()-from)
+    const one=new Uint8Array(4)
+    kit.heavy(await quickest(()=>world.render(eye,pane.target),()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one),next))
   }
   pane.frame.visible=false
   // A photograph that came as a link is made here, before anybody goes out.
@@ -416,4 +416,15 @@ export async function openMoon(kit){
       ride:ride?.on?{phase:ride.phase,clock:ride.clock,above:ride.state.above,x:ride.state.x,z:ride.state.z,result:ride.result}:null}),
     dispose(){window.removeEventListener?.('blur',lower);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
   }
+}
+// How long a picture takes, in milliseconds. A card that rests may need a few of them to wake up. So the
+// best of three counts, each in a picture of the room. The first that is quick enough is enough: see 'heavy' in walk.js.
+export async function quickest(draw,wait,next,enough=13){
+  let best=Infinity
+  for(let i=0;i<3&&best>enough;i++){
+    await next();wait()
+    const from=performance.now();draw();wait()
+    best=Math.min(best,performance.now()-from)
+  }
+  return best
 }

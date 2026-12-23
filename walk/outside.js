@@ -19,13 +19,16 @@ const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){
-    // A letter puts its own full stop behind a link, or a sign that nobody sees.
-    const at=part.indexOf('='),name=part.slice(0,at),value=part.slice(at+1).replace(/(?:%[0-9a-f]{2}|[^\w-])+$/i,'')
+    // A letter puts its own full stop behind a link, or a sign that nobody sees. Read from
+    // the front: looked for from the end, a long row of such signs takes minutes.
+    const at=part.indexOf('='),name=part.slice(0,at),value=/^([\w-]*)(?:%[0-9a-f]{2}|[^\w-])*$/i.exec(part.slice(at+1))?.[1]??''
     if(Object.hasOwn(PARTS,name)&&PARTS[name].test(value))found[name]=value
   }
   return found
 }
-const address=parts=>new URL('#'+Object.entries(parts).filter(([,v])=>v).map(([k,v])=>k+'='+v).join('&'),location.href.split('#')[0]).href
+// Whatever stands behind the question mark is the sender's own: how the Moon is drawn on
+// their computer, or the number that another site gave them.
+const address=parts=>new URL('#'+Object.entries(parts).filter(([,v])=>v).map(([k,v])=>k+'='+v).join('&'),location.href.split(/[?#]/)[0]).href
 
 export function wayOut(kit){
   const {camera,renderer,record,read,issue}=kit
@@ -77,10 +80,13 @@ export function wayOut(kit){
       })
   }
   // Whoever walks up to the closed photograph reads why it stays closed, as soon as
-  // nobody speaks.
-  function explain({x,z}){
-    const line=moon||!failure||!kit.inside()||Math.abs(x-X)>2.2||z>Z+1.1?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
-      'This photograph has not opened yet. The museum is loading it once more.'
+  // nobody speaks. While it only takes its time, that is after two seconds.
+  let stood=0
+  function explain({x,z},dt){
+    const here=!moon&&kit.inside()&&Math.abs(x-X)<=2.2&&z<=Z+1.1;stood=here?stood+dt:0
+    const line=!here?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
+      failure?'This photograph has not opened yet. The museum is loading it once more.':
+      stood>2?'This photograph opens in a moment. The museum is still building what lies behind it.':''
     if(line!==told&&!(line&&kit.spoken?.())){told=line;if(line)kit.tell?.(line)}
   }
   // The first picture of a walk, before the Moon is there. 'broken' when it leads nowhere.
@@ -90,7 +96,7 @@ export function wayOut(kit){
   }
   return {
     step(dt){
-      idle=Math.max(0,idle-dt);if(kit.running())explain(camera.position)
+      idle=Math.max(0,idle-dt);if(kit.running())explain(camera.position,dt)
       if(state==='cold'&&kit.running()){
         const {x,z}=camera.position,near=kit.inside()&&Math.hypot(x-X,z-Z)
         calm=kit.calm()?calm+dt:0

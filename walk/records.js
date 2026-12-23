@@ -84,6 +84,9 @@ async function load(url,expected,options){
       const response=await fetch(url,attempt?{...options,cache:'reload'}:options)
       if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{status:response.status??0})
       const bytes=await receive(response,path)
+      // A browser hashes only on https and on the computer that serves the page. Whoever tries
+      // the museum over http at home, on a phone, gets it unchecked.
+      if(!globalThis.crypto?.subtle)return bytes
       const digest=await crypto.subtle.digest('SHA-256',bytes)
       const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
       if(hash!==expected)throw Error('Checksum mismatch')

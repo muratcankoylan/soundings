@@ -148,10 +148,16 @@ function upright(){
   })()
 }
 
+// A phone keeps the pictures of some rooms only: see keep() in crossing.js. What arrives for another room meanwhile
+// is hung, and goes to the graphics card when somebody looks at it.
+let kept=null
+export const ration=names=>{kept=names}
+const wanted=p=>!kept||[...p.rooms].some(room=>kept.includes(room))
 // A sheet of many photographs goes up in strips before it is hung, one in a frame.
 // Until then its textures have no version, so nobody looks at it. True while there
 // is something left to send.
 function ahead(p){
+  if(!wanted(p))return false
   const {source,bitmap,image,hung}=p
   if(!p.strips){
     if(!gpu||!bitmap||p.width*p.height<2**22||!hung.size)return false
@@ -175,7 +181,7 @@ function place(p){
   for(const t of hung){
     t.version++
     if(bitmap)t.flipY=false
-    gpu?.initTexture(t)
+    if(wanted(p))gpu?.initTexture(t)
     // Labels, the guide and a lost graphics context go back to the element.
     t.flipY=true
   }

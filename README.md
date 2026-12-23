@@ -109,7 +109,7 @@ Press **/** in *The Photographs* and type one. The prints that fit leave the wal
 
 The **/** experiment uses a separate pair of models. CLIP scores the image and BGE scores its title. The lower score sets the starting point. Over twelve rounds, each photograph updates its score using its eight closest visual neighbours. A high-confidence match also needs support from the catalogue title.
 
-The most confident matches settle close to you. If you disagree, look at a print and nod or shake your head. The nearby results change too. Your answers stay in this browser until you choose **Forget them** in the pause menu.
+The most confident matches settle close to you. If you disagree, look at a print and nod or shake your head. The nearby results change too. Your answers stay in this browser until you choose **Forget them** in the pause menu. Safari, and every browser on an iPhone, also forgets them after a week without a visit.
 
 How often is a sure print right? Claude, an AI model, looked at 377 of them. It agreed with **373**, twelve of those on the catalogue’s word alone. In the other four it couldn’t make the thing out. The room is less reliable when it’s only fairly sure. Prints it put between 75% and 90% were right 28 times out of 43. Ask for something from space that Apollo 11 never photographed, such as a rover, and the wrong prints come, because the models measure likeness and not presence. No person has checked these answers yet. [See every answer and both blind tests](DATA.md#what-the-photographs-make-of-a-word)
 

@@ -131,6 +131,19 @@ test('a picture that went up as a bitmap is lent to a second wall and not sent a
   assert.deepEqual(sent.at(-1),['element',true])
 })
 
+test('what a phone has given back for the Moon does not come again by itself',async t=>{
+  // Pictures that were still on their way went to the card all the same: counted, 170 to 210 MB in the first minute outside.
+  pictures(t)
+  const {print,openMedia,firstView,opened,updateMedia,furnished,ration}=await shelf('ration'),sent=[]
+  openMedia({initTexture:map=>sent.push(map)});await firstView()
+  const hang=async(name,room)=>(await print(name,async()=>new ArrayBuffer(8),{width:3,height:2,room})).hang()
+  const [vault,wall]=await Promise.all([hang('vault','The Photographs'),hang('wall','Shadow')])
+  opened(new Group());ration(['Shadow'])
+  const calm=furnished();for(let i=0;i<60;i++){updateMedia(.05,pose());await tick()}
+  await calm
+  assert.deepEqual(sent,[wall]);assert.ok(vault.version>0,'it goes up when somebody looks at it')
+})
+
 test('a browser takes the AVIF if it can read it, and otherwise the JPEG',async t=>{
   t.mock.method(console,'warn',()=>{})
   for(const [name,able,bad] of [['small',true,false],['old',false,false],['broken',true,true]]){
@@ -383,7 +396,20 @@ test('a slow graphics card gets fewer pixels, and gets them back if that does no
   const spare=pace({spare:true}),seen=[]
   assert.equal(spare.lean,false)
   for(let t=0;t<40;t+=.034)if(spare.frame(34,1))seen.push([spare.lean,spare.scale])
-  assert.deepEqual(seen,[[true,1]])
+  // It comes back when it was not the trouble: a phone that saves its battery holds every picture for a thirtieth of a second.
+  assert.deepEqual(seen,[[true,1],[false,1]])
+  const saver=pace({spare:true});assert.equal(run(saver,()=>33.3,90),3);assert.deepEqual([saver.lean,saver.scale],[false,1])
+  // Where it helps it stays out, whether pixels go as well or cannot.
+  const old=pace({spare:true});run(old,scale=>(old.lean?6:14)+30*scale*scale,90);assert.ok(old.lean&&old.scale<1)
+  const desk=pace({spare:true});for(let t=0;t<60;t+=.03)desk.frame(desk.lean?31:44,1);assert.deepEqual([desk.lean,desk.scale],[true,1])
+  // A screen shows a picture for whole sixtieths of a second. Cards that need 40, 44 or 60 ms for one gave up after a step, and
+  // stayed at 25 pictures a second, because most of them still took two or three sixtieths. The next step brings 50.
+  const beat=full=>{
+    const card=pace({spare:true}),turn=1000/60;let t=0,free=0
+    while(t<90000){free=Math.max(t,free)+6+(full-6)*(card.lean?.92:1)*card.scale**2;let next=t+turn;while(next<free-turn)next+=turn;card.frame(next-t,.5);t=next}
+    return card.scale
+  }
+  for(const full of [40,44,60])assert.ok(beat(full)<.7,full+' ms: '+beat(full))
   // Whoever has measured beforehand starts lower, and never higher.
   const known=pace({slow:21})
   known.begin(.8);known.begin(1)

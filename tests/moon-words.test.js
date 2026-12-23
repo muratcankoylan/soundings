@@ -31,6 +31,13 @@ test('words about something before the eyes go when it does',()=>{
   words.say({line:'Your eye is where the lens was.',only:()=>there},3,30);words.update(5);assert.notEqual(line(),'')
   there=false;words.update(.05);assert.equal(line(),'');assert.ok(words.say({line:'a hint'},1))
 })
+test('a screen reader hears what E would do once that stands still, and each offer once',()=>{
+  const {el,words}=page(),told=()=>el('told').textContent;el('act').lastElementChild={}
+  for(let i=0;i<20;i++){words.prompt(i%2?'Pick up the stone':'');words.update(.1)}
+  assert.equal(told(),'','nothing while it only flickers past');words.prompt('Pick up the stone');words.update(1.3);assert.equal(told(),'E: Pick up the stone.')
+  words.say({title:'Your stone',line:'It is in your hand.'},3);words.prompt();words.update(1);words.prompt('Pick up the stone');words.update(2);assert.equal(told(),'Your stone. It is in your hand.')
+  words.prompt('Throw it');words.update(2);assert.equal(told(),'E: Throw it.')
+})
 test('a screen reader hears everything but the voices',()=>{
   const {el,words}=page()
   words.say({title:'At the flag',source:'110:10:01 mission time',line:'It is up.'},3);assert.equal(el('told').textContent,'At the flag. It is up.')

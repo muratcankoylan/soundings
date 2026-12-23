@@ -107,6 +107,14 @@ test('user activation retries autoplay once, failed media cannot block other roo
   assert.ok((await tick('Investigations')).playing)
 })
 
+test('music that did not come once is asked for again after a minute, and only one line tells of it',async t=>{
+  const {players,errors,score,tick}=player(t);let loads=0
+  Audio.prototype.load=function(){++loads}
+  score.enable(true);await tick('Shadow');players[0].onerror();assert.ok((await tick('Shadow',59)).failed);assert.equal(loads,0)
+  players[0].paused=true;assert.ok((await tick('Shadow',2)).playing);assert.equal(loads,1)
+  players[0].onerror();assert.ok((await tick('Shadow',30)).failed);assert.ok((await tick('Shadow',31)).playing);assert.equal(loads,2);assert.equal(errors.length,1)
+})
+
 test('resuming after blocked autoplay retries in the gesture, before the next frame',async t=>{
   const {players,score,tick}=player(t)
   score.enable(true)

@@ -52,6 +52,15 @@ test('concurrent rights lookups share indexes and never fetch audio', async t =>
   assert.deepEqual(requests.sort(), ['./radio/180.json', './radio/sources.json'])
 })
 
+test('the rights of a recording are read in a browser without Response.json', async t => {
+  const answer = value => new Response(JSON.stringify(value))
+  const {archiveFetch} = await visit(t, url => answer(url === './radio/sources.json' ? [{channel:'CAPCOM'}] : rows))
+  const json = Response.json
+  t.after(() => { Response.json = json })
+  delete Response.json
+  assert.equal((await (await archiveFetch('/loops/rights/' + remote)).json()).clipSha256, 'remote-sha')
+})
+
 test('a failed index can be retried without reloading the other index', async t => {
   let first = true
   const {archiveFetch, requests} = await visit(t, url => {

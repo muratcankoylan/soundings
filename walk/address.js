@@ -68,6 +68,7 @@ export function address({show,interrupt,play,record,local}){
     status('Microphone requested')
     let stream
     try{
+      if(navigator.audioSession)navigator.audioSession.type='auto' // see context() in walk.js
       stream=await navigator.mediaDevices.getUserMedia({audio:true})
       if(id!==epoch||!pending){stream.getTracks().forEach(t=>t.stop());return}
       const rec=new MediaRecorder(stream,{audioBitsPerSecond:64000})

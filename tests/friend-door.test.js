@@ -61,7 +61,7 @@ test('there are two invitations at most in one visit, a minute and a half apart'
 test('it greets whoever came with a link with what lies in it, and says no word of a walk',()=>{
   const walk={title:'Zebra',by:'Anna',stops:[{at:'as11-40-5874',words:'Xylophone?'}]}
   for(const [letter,id] of [[null,null],[undefined,null],[{id:'for-you',from:'',state:'waiting'},'shadow.letter'],[{id:'for-you',from:'plan',state:'ready'},'shadow.plan'],
-    [{id:'as11-40-5903',from:'plan',scan:true,state:'ready'},'shadow.chosen'],
+    [{id:'as11-40-5903',from:'plan',scan:true,state:'ready'},'shadow.chosen'],[{id:'as11-40-5903',from:'',scan:true,state:'ready'},'shadow.letter'],
     // The letters are read a moment after the page opens. The picture of a walk may be a scan, or be made here.
     [{from:'',tour:null,id:'',state:'waiting'},'shadow.tour'],[{from:'',tour:walk,id:'as11-40-5874',scan:true,state:'ready'},'shadow.tour'],[{from:'plan',tour:walk,id:'spot',state:'ready'},'shadow.tour'],
     [{from:'',tour:false,id:'',state:'broken'},null]]){

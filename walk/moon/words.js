@@ -5,9 +5,10 @@ import {print} from './frame.js'
 // 'plain' is true while the visitor hides the notes. Whoever still asks for captions
 // ('voices') goes on reading the voices.
 export function createWords({el,plain=()=>false,voices=()=>false}){
+  let second='' // what was written in the second line last
   const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder'),below=el('aside'),told=el('told')
   const hidden=rank=>plain()&&!(rank===2&&voices())
-  let now=null,left=0,offer='',shown='',side=0,arm=0,rest=0,under=0
+  let now=null,left=0,offer='',calm=0,read='',shown='',side=0,arm=0,rest=0,under=0
   function write(words){
     now=words;box.hidden=!words||hidden(words.rank)
     if(!words)return
@@ -26,8 +27,8 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
       write({...words,rank});left=seconds
       return true
     },
-    // Keep the words that are there a little longer.
-    stay(seconds){left=Math.max(left,seconds)},
+    // Keep the words that are there a little longer, or only those of one rank.
+    stay(seconds,rank=now?.rank){if(now?.rank===rank)left=Math.max(left,seconds)},
     // What a voice said goes with it, also from the second line.
     hush(rank=9){if(now&&now.rank<=rank){write(null);left=0}if(under===2&&rank>=2)this.aside()},
     // A quieter second line, for what goes with the first, for numbers in flight, and
@@ -35,12 +36,12 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
     aside(text='',seconds=5,rank=1){
       if(text&&rest>0&&rank<under)return
       rest=text?seconds:0;under=text?rank:0
-      if(below.textContent!==text)below.textContent=text;below.hidden=!text||hidden(rank)
+      if(second!==text)below.textContent=second=text;below.hidden=!text||hidden(rank)
     },
     // What the E key would do now. Also a button, for a hand on glass.
     prompt(text=''){
       if(text===offer)return
-      offer=text;act.hidden=!text
+      offer=text;act.hidden=!text;calm=0
       if(text)act.lastElementChild.textContent=text
     },
     // How far the arm is drawn back, from 0 to 1.
@@ -54,6 +55,10 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
     },
     flash(){finder.classList.remove('taken');void finder.offsetWidth;finder.classList.add('taken')},
     open(on){clock.hidden=!on;if(!on){write(null);left=0;this.prompt();this.aside();this.frame(0)}},
-    update(dt){if(now&&((left-=dt)<=0||now.only&&!now.only()))write(null);if(rest>0&&(rest-=dt)<=0)this.aside()}
+    // A screen reader hears the offer as well, once it has stood there for a moment.
+    update(dt){
+      if(offer&&offer!==read&&(calm+=dt)>1.2){read=offer;told.textContent='E: '+offer+'.'}
+      if(now&&((left-=dt)<=0||now.only&&!now.only()))write(null);if(rest>0&&(rest-=dt)<=0)this.aside()
+    }
   }
 }

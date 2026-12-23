@@ -101,6 +101,12 @@ test('a picture needs light, the finder does not flicker, and only what a link c
   full=true;read.length=0;for(let i=0;i<2;i++){scenes.tap('mouse');await run(.6)}
   assert.equal(taken(),3);assert.equal(text().match(/no room to keep all of them/g).length,1);full=false;v.hold([]);outside.fresh()
 })
+test('one finger, or one key after the other, takes a picture as well, and the shutter waits for nobody who walks on',async()=>{
+  await out();await turn('flag');v.look(.7,-.2);const before=outside.shots().length,taken=()=>outside.shots().length-before,raise=async()=>{v.hold(['KeyF']);await run(.8);v.hold([])}
+  await raise();await run(1.5);assert.equal(offer(),'Take the picture');scenes.key('KeyE');await run(.5);assert.equal(taken(),1);assert.notEqual(offer(),'Take the picture','one, and not another one with the next key')
+  await raise();v.hold(['KeyW']);await run(.6);assert.notEqual(offer(),'Take the picture');v.hold([]);await run(.5)
+  await raise();await run(4);assert.notEqual(offer(),'Take the picture');assert.equal(taken(),1);outside.fresh()
+})
 test('a button hears the second finger as well, and nobody presses it twice with one tap',()=>{
   const press=(id,...how)=>{const b=el(id),was=scenes.turns;document.elementFromPoint=()=>({closest:()=>b});for(const k of how)k==='click'?b.onclick({}):b.onpointerup({pointerType:k,clientX:0,clientY:0});return scenes.turns-was}
   scenes.place.turn('ways');assert.equal(press('later','touch'),1,'while the first finger is down, a browser makes no click');assert.equal(press('later','click'),0,'and the one that may still follow says nothing new')

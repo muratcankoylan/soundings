@@ -28,11 +28,13 @@ const NAMES={A:'Neil Armstrong',B:'Buzz Aldrin',H:'Houston',P:'President Nixon',
 // Nobody passed it on.
 const WISH=[401079,401240]
 const COUNT=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve']
+// The picture's name for a screen reader. Indoors it says that Space inspects.
+const OUTSIDE='Tranquility Base on the Moon. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down. Space jumps, hold F to raise your camera, E does what is offered, Q shows the list on your cuff, [ and ] turn the mission clock, Escape pauses. On touch, drag left to move and right to look, and tap to jump.'
 // So many of the visitor's last steps go with a picture that they send.
 const STEPS=120
 
 export function createScenes({T,renderer,world,gait,eye,kit}){
-  const {el,record,issue}=kit
+  const {el,record,issue,keycap=code=>code.slice(3)}=kit
   const words=createWords({el,plain:()=>el('unmarked').checked,voices:()=>el('notes').checked})
   // A photograph that somebody took out here and sent as a link: see postcard.js. It
   // hangs where they stood, like one of the crew's.
@@ -100,9 +102,9 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   let cuff=false,shown=0,fresh=0
   // Beside the words that go with the deed. In Eagle nobody looks at their cuff, and
   // nobody does while they read what somebody wrote for them.
-  function tick(id,v){acts.add(id);if(list.mark(id,v)&&!stops?.quiet)words.aside('Ticked off on your cuff.'+(ride()?.on?'':kit.device?.coarse?' “List” shows it.':' Q shows it.'),8)}
+  function tick(id,v){acts.add(id);if(list.mark(id,v)&&!stops?.quiet)words.aside('Ticked off on your cuff.'+(ride()?.on?'':kit.device?.coarse?' “List” shows it.':` ${keycap('KeyQ')} shows it.`),8)}
   const found=new Set(),seenHours=new Set(),forward=new T.Vector3(),toEarth=new T.Vector3()
-  let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,rush=null,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0
+  let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,rush=null,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0,lately=0
   // How often the clock was turned, whether it shows our own time, what the act key
   // would do now, how long the camera's motor still winds, where the tape stood in the
   // last picture and for how long it has stood there, and what was said already, about
@@ -358,6 +360,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // Without hands to show it on, the list is read out.
     if(!world.part('hands')?.cuff)return void words.say(at(list.sentence(),'Your list',''),3)
     cuff=!cuff;record('outside/cuff',cuff?'up':'down')
+    // It is a drawing. For a screen reader the same in words.
+    if(cuff)el('told').textContent=list.sentence()
   }
   function key(code){
     if(ride()?.on)ride().key(code)
@@ -365,7 +369,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     else if(code==='BracketRight')turn(1)
     else if(code==='KeyQ')look()
     else if(code==='KeyP')seen()
-    else if(up>.8)shoot()
+    else if(up>.8||lately>0){lately=0;shoot()}
     else go()
   }
   // 'lost' when the museum took the key away: a pause, or another window. Then nothing
@@ -384,6 +388,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   }
   for(const [id,code] of [['earlier','BracketLeft'],['later','BracketRight'],['act','KeyE'],['cuff','KeyQ'],['seen','KeyP']])button(id,()=>{key(code);if(wind!==null)loose(.6)})
   if(stops)button('stop-on',stops.go)
+  let inside=null // the name of the picture in the museum
   return {
     views,magazine,words,labels,place,key,up:lift,ask,seek,landfall,stops,names:NAMES,
     story,
@@ -396,13 +401,14 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     shutter(){if(up>.8&&!ride()?.on)shoot()},
     // 'bare' without the picture of the place, because it has not come.
     enter(place=null,bare=false){
+      const picture=renderer.domElement;inside??=picture.ariaLabel;picture.ariaLabel=OUTSIDE
       out=true;since=walked=0;last=null;listen();words.open(true);words.hour(clock)
       if(place?.pose.t){back=null;live=false;halt();set(place.pose.t)}
       stops?.enter(place?.pose.id)
       if(place&&!bare)views.open(place);else views.arrive()
       helmet?.dry(kit.plain());radio?.enable(true)
     },
-    leave(){ride()?.leave();if(goal!==null)set(goal);halt();views.shut();stops?.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
+    leave(){renderer.domElement.ariaLabel=inside;ride()?.leave();if(goal!==null)set(goal);halt();views.shut();stops?.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
     step(e){
       helmet?.step(e);++boots;if(clock<HATCH)++early
       const felt=world.part('seismometer')?.group
@@ -430,7 +436,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       // clock as it was.
       const aboard=!!ride()?.on;for(const id of ['seen','cuff'])if(el(id).hidden!==aboard)el(id).hidden=aboard
       if(ride()?.update(dt)&&ride().on){
-        back??=goal??clock;halt();up=0;cuff=telling=false;words.frame(0);set(ride().clock)
+        back??=goal??clock;halt();up=lately=0;cuff=telling=false;words.frame(0);set(ride().clock)
         if(wind!==null){wind=null;words.wind(0)}
         if(witness.on){witness.show(false);el('seen').setAttribute('aria-pressed','false')}
         witness.update(9,clock);stops?.update(dt,here,{hidden:true});return
@@ -508,9 +514,12 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       hands?.cuff?.(cuff?1:0,cloth.texture);hands?.camera?.(up)
       if(far)tick('stone',Math.round(far.metres*10)/10)
       if(east&&Math.hypot(here.x-east.x,here.z-east.z)<east.d/2+5)tick('crater')
-      offer=up>.5?null:choice()
+      // Whoever has one finger, or presses one key after the other, has let the camera go by
+      // then. The shutter waits for them for as long as they stand still.
+      lately=up>.8?3:here.speed>.2||here.air?0:Math.max(0,lately-dt)
+      offer=up>.5||lately>0?null:choice()
       // What goes on with a walk has a button of its own, under the slip.
-      stops?.key(!!offer?.slip);words.prompt(offer?.slip?'':offer?.[0]??(up>.8&&!leap?'Take the picture':''))
+      stops?.key(!!offer?.slip);words.prompt(offer?.slip?'':offer?.[0]??((up>.8||lately>0)&&!leap?'Take the picture':''))
       if(fresh>1&&(fresh-=dt)<=1){
         fresh=0;const w=where('landed')
         if(w)words.say(at(`The ring on the ground is where you came down yourself: ${Math.max(1,Math.round(w.metres))} metres away, ${side(w.turn)}.`,'Your own landing','Calculated by the museum'),3,8)
@@ -520,7 +529,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       else if(stops?.reading){}
       else if(since>13&&hint<2){
         const line=kit.device?.coarse?'A short tap jumps. Rest a finger to raise the camera, then tap with the other thumb. “List” shows what there is to do. Tap “Guide” and type: photographs of shadow.':
-          'Space jumps. Hold F to raise the camera. Q shows the list on your left cuff. Press / and ask the photographs a word.'
+          'Space jumps. Hold F to raise the camera. '+keycap('KeyQ')+' shows the list on your left cuff. Press / and ask the photographs a word.'
         if(words.say(at(line,'Out here'),1,kit.device?.coarse?11:9))hint=2
       }
       else if(since>25&&hint<3){hint=3;if(clock<GONE&&radio&&!radio.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}

@@ -84,7 +84,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       regolith.uniforms.sunLight.value.setRGB(1,.985,.955).multiply(sun.light)
       // From noon on the light comes from the west. High up it needs none of these maps.
       if(sun.tangent<1.2&&regolith.face(sun.direction.x<0))rocks?.touch()
-      for(const p of parts)p.time?.(clock,before)
+      for(const p of parts)try{p.time?.(clock,before)}catch(error){issue(`${p.name}: ${error.stack||error}`);p.time=null}
       prints.time(clock)
       // The Sun moves half a degree in an hour. Its shadows are drawn again after
       // each fiftieth of a degree, and not before.
@@ -130,9 +130,23 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
     async prime(camera,to){
       // The mirrored surroundings belong to the shaders, so they are made first.
       matter.follow();matter.surround()
+      // What presses the soil and develops the film hangs in no scene, and knows none of its lamps.
+      const passes=new T.Group().add(...field?.passes??[],...film.passes)
+      // Firefox cannot tell whether a program is ready, and Safari may only answer when it is. There one is built in
+      // a picture of the room, or all of them together would stop it.
+      if(!renderer.extensions.has('KHR_parallel_shader_compile')||/^Apple/.test(navigator.vendor)){
+        const list=[],known=new Set(renderer.info.programs)
+        for(const from of [scene,passes])from.traverse(o=>{if(o.material)list.push([o,from])})
+        for(const [o,from] of list){
+          renderer.setRenderTarget(film.target);renderer.compile(o,camera,from);renderer.setRenderTarget(null)
+          for(const p of renderer.info.programs.filter(p=>!known.has(p))){known.add(p);await next();p.getUniforms()}
+        }
+      }
       renderer.setRenderTarget(film.target)
-      const ready=[renderer.compileAsync(scene,camera)]
+      const ready=[renderer.compileAsync(scene,camera),renderer.compileAsync(passes,camera)]
       renderer.setRenderTarget(null);ready.push(film.prime())
+      // The maps of the ground are forty megabytes. They go to the card one in a picture of the room.
+      for(const {value:map} of Object.values(regolith.uniforms))if(map?.isDataTexture){renderer.initTexture(map);await next()}
       await Promise.all(ready);await next()
       world.render(camera,to,{settle:true})
     },

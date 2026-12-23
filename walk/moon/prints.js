@@ -111,7 +111,7 @@ vec3 sole(vec2 at,vec2 torn,float deep,float side,float seed,float texel){
   float floorAt=-depth+fine*.0008;
   float wall=smoothstep(-.0030-soft,.0012+soft*.5,d);
   // Soil pushed aside stands up in places round the edge and breaks into crumbs.
-  float rim=exp(-pow((d-.013)/.011,2.))*(.0035+.005*deep)*max(0.,.55+2.4*lump+1.2*(crumbs(at*24.+seed*11.)-.5)+.7*fine);
+  float rim=exp(-pow(abs(d-.013)/.011,2.))*(.0035+.005*deep)*max(0.,.55+2.4*lump+1.2*(crumbs(at*24.+seed*11.)-.5)+.7*fine);
   float spread=1.-smoothstep(.012,.075+.05*lump,d);
   return vec3(mix(floorAt,rim,wall),mix(.62*spread,1.,1.-wall),max(1.-smoothstep(.026,.050,d),0.));
 }
@@ -121,7 +121,7 @@ vec3 pit(vec2 at,float deep,float wide,float seed,float texel){
   float r=length(at)/wide*(1.+.42*lump)+fine*.10,soft=max(.10,texel/wide);
   float wall=smoothstep(1.-soft,1.+soft,r);
   float bowl=(min(r*r,1.)-1.)*deep*.5*wide+fine*.0035;
-  float rim=exp(-pow((r-1.2)/.30,2.))*deep*wide*.17*(1.+1.3*lump+fine);
+  float rim=exp(-pow(abs(r-1.2)/.30,2.))*deep*wide*.17*(1.+1.3*lump+fine);
   return vec3(mix(bowl,rim,wall),mix(.62*(1.-smoothstep(1.2,2.1+lump,r)),1.,1.-wall),1.-smoothstep(1.4,2.1,r));
 }
 `
