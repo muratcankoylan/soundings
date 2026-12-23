@@ -332,8 +332,12 @@ nights, about two weeks each.
   stand within a twentieth of a degree of a full calculation, and the Earth shows the side
   that it shows then. The stars and five planets stand where they are.
   `tests/moon-today.test.js` holds the true values.
-- The Sun rises when its upper edge reaches a level horizon. That is right to two or three
-  minutes. The hills round the place are not level, and one degree of hill is two hours.
+- The Sun rises and sets behind the measured skyline (`SKYLINE` in `frame.js`). In the west a
+  ridge stands two degrees high, so the Sun is gone four hours before an almanac would say
+  so. Over a level horizon our times are right to two or three minutes.
+- One step after this very minute the clock shows the next sunset or sunrise, eight hours of
+  it in about a minute (`twilight()` in `hours.js`). Shade rises out of the craters and up
+  the legs of Eagle, and the light of the Earth comes in while the Sun goes.
 - At night the Earth is the lamp. A full Earth gives about 13 lux, as much as 58 full Moons
   give us ([NASA, 1968](https://ntrs.nasa.gov/api/citations/19680001705/downloads/19680001705.pdf)),
   and a ten-thousandth of sunlight. Its light is about a fifth more blue than sunlight
@@ -346,7 +350,8 @@ nights, about two weeks each.
   also the ground by the light of the Earth. The shape of the cone is simplified.
 - When the Earth covers the Sun, the ground gets only the light that the Earth's air bends
   round its edge. No two eclipses are alike in that, so its colour and strength are a guess.
-- Not calculated: the clouds on the Earth are painted, and no hilltop is lit before sunrise.
+- Not calculated: the clouds on the Earth are painted, and no hilltop is lit before the Sun
+  has come up at Eagle.
 
 ## Budgets
 
