@@ -15,7 +15,8 @@ import {createLandfall} from './landfall.js'
 import {createWitness} from './witness.js'
 import {createUnderfoot} from './underfoot.js'
 import {createStops,laid} from './stops.js'
-import {createList,createPage,high,lineAt} from './checklist.js'
+import {createList,createPage,high} from './checklist.js'
+import {createMissions} from './missions.js'
 import {hours,coming,today,evening,twilight,dated,kept,desks} from './hours.js'
 import {tape as landing} from './landing.js'
 import {poses,nearest,known} from './poses.js'
@@ -29,7 +30,7 @@ const NAMES={A:'Neil Armstrong',B:'Buzz Aldrin',H:'Houston',P:'President Nixon',
 const WISH=[401079,401240]
 const COUNT=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve']
 // The picture's name for a screen reader. Indoors it says that Space inspects.
-const OUTSIDE='Tranquility Base on the Moon. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down. Space jumps, hold F to raise your camera, E does what is offered, Q shows the list on your cuff, [ and ] turn the mission clock, Escape pauses. On touch, drag left to move and right to look, and tap to jump.'
+const OUTSIDE='Tranquility Base on the Moon. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down. Space jumps, hold F to raise your camera, E does what is offered, M opens the missions, T takes you to the place of yours, N goes on to the next one, Q shows it on your cuff, [ and ] turn the mission clock, Escape pauses. On touch, drag left to move and right to look, and tap to jump.'
 // So many of the visitor's last steps go with a picture that they send.
 const STEPS=120
 // Somebody has held the key for a jump that took more seconds than this.
@@ -78,7 +79,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       words.say({title:pose.id.toUpperCase(),source:[row.note,pose.t&&print(pose.t)+' mission time',by&&`taken by ${by}, the record says`,'teal cast of the scan taken out'].filter(Boolean).join(' · '),
         line:`${row.label}. ${entered?'You are standing where it was taken.':'Your eye is where the lens was.'}${sure}${entered?'':' Drag to draw the photograph across the ground.'}`,only},3,sure?12:9)
       record('outside/match',pose.id);found.add(pose.id)
-      tick('match',found.size)
+      tick('match',found.size);missions.did('match',pose.id)
     },
     onRing({places,t}){
       const [first,last]=[places[0],places.at(-1)].map(p=>p.pose.id.toUpperCase()),n=places.length
@@ -86,15 +87,15 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       words.say({title:first+' to '+last.split('-').at(-1),source:print(t)+' mission time · teal cast of the scans taken out',
         line:`${NAMES[places[0].pose.by]??'One of the two'} turned on this spot and took ${COUNT[n]??n} photographs. They come up in his order. Look round: inside them everything is as the film saw it. Where they end, the museum begins.`,only:looking},3,12)
       for(const p of places)found.add(p.pose.id)
-      record('outside/ring',places[0].pose.id);tick('match',found.size)
+      record('outside/ring',places[0].pose.id);tick('match',found.size);missions.did('match',places[0].pose.id)
     }})
   const looking=()=>{const m=views.match;return !!m&&!(drawn&&m.id===hangs)}
   const magazine=createMagazine({T,renderer,world,quality:kit.quality,storage:kit.storage,record,behind:kit.behind})
   const labels=createLabels({T,world,eye,words,record})
   const drum=createDrum({T,parent:world.bare,part:()=>world.part('seismometer'),ground:world.ground,reduced:kit.reduced})
   const seek=createSeek({T,parent:world.bare,film:world.film,reduced:kit.reduced})
-  // What there is to do, on the cuff of the left glove. Nobody has to do it.
-  const crew=views.places.filter(p=>!p.pose.own),list=createList({storage:kit.storage,of:{match:crew.length},record}),cloth=createPage({T,list,keys:!kit.device?.coarse})
+  // What there is to do, and what of it has been done. Nobody has to do it: see missions.js.
+  const crew=views.places.filter(p=>!p.pose.own),list=createList({storage:kit.storage,of:{match:crew.length},record}),cloth=createPage({T,more:kit.device?.coarse?'“Missions” shows all of them.':keycap('KeyM')+' shows all of them.'})
   const east=world.ground.craters?.find(c=>c.name==='Little West')
   const landfall=createLandfall({T,parent:world.bare,ground:world.ground,matter:world.matter,storage:kit.storage,guest:kit.landed})
   world.parts.push(landfall.part)
@@ -108,12 +109,10 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   // rest, and whether they have drawn it on from there with their own hand.
   let hangs,matched=0,edge=null,drawn=false
   let cuff=false,shown=0,fresh=0
-  // Beside the words that go with the deed. In Eagle nobody looks at their cuff, and
-  // nobody does while they read what somebody wrote for them.
-  function tick(id,v){acts.add(id);if(list.mark(id,v)&&!stops?.quiet)words.aside(ride()?.on?'Done. It is ticked off on your cuff.':kit.device?.coarse?'Done. “List” shows your list.':`Done. Your list is on ${keycap('KeyQ')}.`,8)}
-  // On somebody's very first visit the arm comes up once by itself: for so many seconds
-  // yet, and whether that is still to come.
-  let alone=0,shy=list.version==='{}',calm=0
+  // Beside the words that go with the deed. The card of the missions says it itself, and nobody
+  // is told while they read what somebody wrote for them.
+  function tick(id,v){acts.add(id);if(list.mark(id,v)&&!stops?.quiet&&!missions.on)words.aside(kit.device?.coarse?'Done. “Missions” shows what else there is.':`Done. ${keycap('KeyM')} shows what else there is.`,8)}
+  let calm=0
   const found=new Set(),seenHours=new Set(),forward=new T.Vector3(),toEarth=new T.Vector3()
   let clock=world.clock,told=clock,goal=null,from=0,turned=0,leap=0,rush=null,out=false,since=0,walked=0,call=null,calls=0,busy=false,up=0,lately=0
   // How often the clock was turned, whether it shows our own time, what the act key
@@ -186,7 +185,6 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     if(h===coming)return void kit.board?.()
     const own=h===today||h===evening
     seenHours.add(own?today.id:h.id)
-    if(h.t>LIFTOFF-600&&!own)tick('liftoff')
     back=null;to(h.t);live=h===today;call=null;deaf=false
     if(h===evening)rush=twilight()
     const sun=rush?`The Sun ${rush.goes?'is':'comes'} in the ${rush.goes?'west':'east'}, ${side(toward({x:gait.state.x+(rush.goes?-1e3:1e3),z:gait.state.z}).turn)}.`:''
@@ -200,7 +198,26 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     if(!list.length)return ''
     return list.map(({who,metres,turn},i)=>who+(i?' ':' is ')+(metres<2?'right here':Math.round(metres)+' metres away, '+side(turn))).join('; ')+'.'
   }
-  function facing(){eye.getWorldDirection(forward);toEarth.copy(world.sky.earth).normalize();return forward.dot(toEarth)>.992}
+  function facing(){eye.getWorldDirection(forward);toEarth.copy(world.sky.earth).normalize();return forward.dot(toEarth)>.985&&!hides(eye.position)}
+  // What stands between somebody and the Earth: the way back, or Eagle, who is as good as round
+  // for this, 2.3 metres to each side and 6.4 high.
+  const up60=new T.Vector3()
+  function hides(e){
+    const d=up60.copy(world.sky.earth).normalize()
+    if(kit.screens?.(e,d))return 'The door to the museum'
+    const flat=Math.hypot(d.x,d.z)||1e-6,on=clamp(-(e.x*d.x+e.z*d.z)/flat,0,Math.max(0,world.ground.height(0,0)+6.4-e.y)*flat/Math.max(.05,d.y))
+    return Math.hypot(e.x+on*d.x/flat,e.z+on*d.z/flat)<2.3?'Eagle':null
+  }
+  // The nearest place with a free view of her, and of several the one that the visitor looks at.
+  function clearing(){
+    const {x,z}=gait.state,d=up60.copy(world.sky.earth).normalize(),yaw=Math.atan2(-d.x,-d.z),tilt=Math.asin(d.y)-.12
+    for(const far of [3,4.5,6,8,11]){
+      const free=Array.from({length:16},(_,i)=>({x:x+far*Math.sin(i*Math.PI/8),z:z-far*Math.cos(i*Math.PI/8),yaw,tilt,name:'sky'}))
+        .filter(p=>Math.hypot(p.x,p.z)>5.4&&!kit.between(gait.state,p)&&!hides({x:p.x,y:world.ground.height(p.x,p.z)+1.64,z:p.z}))
+      if(free.length)return free.sort((a,b)=>Math.abs(toward(a).turn)-Math.abs(toward(b).turn))[0]
+    }
+    return null
+  }
   // The eye rests on the top of a pin.
   function beheld(pin){if(!pin)return false;eye.getWorldDirection(forward);toEarth.set(pin[0],pin[1]+.36,pin[2]).sub(eye.position).normalize();return forward.dot(toEarth)>.98}
   // Where a place is, as seen by the visitor: metres, and how far to turn in
@@ -225,7 +242,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // Seconds for one way to the Earth.
     get way(){return (world.sky.now?.earth.km??385000)/LIGHT},
     look:()=>({hour:(goal??clock)>=evening.t-5?evening.id:(goal??clock)>GONE?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
-      metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
+      metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done,mission:missions.id}),
     where,
     // The address of this very spot and second on the printed map beside the museum. The
     // map knows the two and a half hours of the walk.
@@ -245,6 +262,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     say:(line,{title='Your companion',source=place.way.toFixed(1)+' s away',hold}={})=>words.say({title,source,line},3,hold),
     // An original tape is speaking. Nobody talks over it.
     get tape(){return !!radio?.heard?.playing},
+    // The mission that is on, with its steps: see missions.js.
+    get mission(){return missions.page},
     // The helmet's loudspeaker, once there is sound at all.
     get bus(){return helmet?.bus??null}
   }
@@ -275,7 +294,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     record('outside/word',list.length)
     if(!list.length){quiet();return void words.say(at('None of the photographs that have a place out here shows it. '+(r.all?r.all+' in the museum '+(r.all===1?'does.':'do.'):'None in the museum is sure either.'),title,'1,361 photographs were asked'),3)}
     // No picture is sure of a feeling, however well it fits.
-    seek.show(r.feeling?list.map(a=>({...a,chance:Math.min(a.chance,.85)})):list,r.draw);views.answer(list.map(a=>a.place));tick('word')
+    seek.show(r.feeling?list.map(a=>({...a,chance:Math.min(a.chance,.85)})):list,r.draw);views.answer(list.map(a=>a.place));tick('word');missions.did('word',list.length)
     const {metres:far,turn}=list.map(({place:{pin:[x,,z]}})=>toward({x,z})).sort((a,b)=>a.metres-b.metres)[0],metres=Math.max(1,Math.round(far)),one=list.length===1
     const doubt=kit.reduced()?'lean':'tremble'
     words.say(at(`${one?'One photograph that was taken out here answers. It stands':list.length+' photographs that were taken out here answer. The nearest stands'} ${metres} ${metres===1?'metre':'metres'} away, ${side(turn)}. `+
@@ -318,7 +337,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // One that only fell from the hand was not thrown.
     if(what==='touch'&&f.touches.length===1&&f.touches[0].on==='ground'&&f.length>(far?.metres??1))far={metres:f.length,home:f.home}
     if(what==='lying'&&out&&f.meant&&f.length<=2&&f.touches[0]?.on==='ground')words.say(at('It fell at your feet. Look up first, then throw.','Your stone',''),1.9)
-    if(what==='lying'&&out&&f.length>2&&f.touches[0]?.on==='ground')words.say(at(`It flew ${Math.round(f.length)} metres in ${f.air.toFixed(1)} seconds. At home the same throw would end after ${f.home.toFixed(1)} metres.`,'Your stone','Calculated for this gravity'),1.9)
+    if(what==='lying'&&out&&f.length>2&&f.touches[0]?.on==='ground'&&!(f.meant&&missions.did('stone',{metres:f.length,air:f.air,home:f.home})))words.say(at(`It flew ${Math.round(f.length)} metres in ${f.air.toFixed(1)} seconds. At home the same throw would end after ${f.home.toFixed(1)} metres.`,'Your stone','Calculated for this gravity'),1.9)
   })
   function ring(){
     const km=world.sky.now?.earth.km??385000
@@ -365,7 +384,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     try{
       const shot=await plainly(()=>magazine.take(eye,{way:packTrail(world.prints.list.slice(-STEPS))}))
       if(!shot)return full()
-      tick('picture',magazine.shots.length)
+      tick('picture',magazine.shots.length);missions.did('picture')
       const alone=Math.round(witness.add({...shot,...OWN}))
       const mate=nearest(crew.map(p=>p.pose),shot),said=[`Picture ${magazine.shots.length} of 12.`]
       if(mate)said.push(`The crew stood ${mate.metres<1.5?'right here':mate.metres.toFixed(0)+' metres away'} for ${mate.pose.id.toUpperCase()}.`)
@@ -408,49 +427,27 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       return plainly(()=>magazine.from(camera),camera)
     }finally{world.update(0,{camera,here:null});world.time(now)}
   }
-  // Whatever key somebody presses, the arm that came up by itself goes down for it. The key
-  // that shows the list does the same: see look().
-  function stir(e){
-    if(alone<=0||e?.repeat||e?.code==='KeyQ'||e?.target?.closest?.('#cuff'))return
-    // A hand on the page itself points at one of its lines: see read(). A mouse that is held fast
-    // points at nothing.
-    if(e?.type==='pointerdown'&&e.target===renderer.domElement&&!document.pointerLockElement&&world.part('hands')?.page?.())return
-    alone=0;cuff=false
-  }
-  // Whoever points at a line of the list reads how it is done, in the guide's own words. The
-  // arm stays up for it. x and y are a place on the screen, from -1 to 1. Beside the page
-  // nothing happens here.
-  function read(x,y){
-    const on=cuff?world.part('hands')?.page?.()?.at(x,y):null
-    if(!on){if(alone>0){alone=0;cuff=false}return false}
-    const task=lineAt(on);alone=0
-    if(task){
-      record('outside/how',task.id)
-      Promise.resolve(kit.how?.(task.id,{touch:!!kit.device?.coarse,clock})).catch(()=>'').then(text=>{
-        text||='The answer has not arrived. Touch the line once more.'
-        if(out)words.say(at(text,'How to '+task.said,''),3,Math.max(9,text.length*.075))
-      })
-    }
+  // The page on the arm shows one mission. Whoever points at it sees all of them, 'open' when
+  // the hand lets go.
+  function read(x,y,open=false){
+    if(!(cuff&&world.part('hands')?.page?.()?.at(x,y)))return false
+    if(open){cuff=false;missions.toggle()}
     return true
   }
-  // Nothing else goes on. Somebody stands there, or strolls, and would not mind to read. Whoever
-  // is writing a word would take the arm down with the next letter, and never see it again. The
-  // guide's open panel would hide half of the list, and its answer has to be read. Beside a
-  // photograph there is something else to read, but not beside the one that they came through.
-  const idle=here=>!document.activeElement?.matches?.('input,textarea')&&!document.body?.classList.contains('escorted')&&!views.match&&(!views.near||views.near.pose.id===brought)&&!labels.on&&!witness.on&&!call&&!world.part('throw')?.held&&up<=0&&lately<=0&&goal===null&&!leap&&!here.air&&here.speed<1.9&&(!stops||stops.state.phase==='off')
   function look(){
     if(views.match)return
     // Without hands to show it on, the list is read out.
     if(!world.part('hands')?.cuff)return void words.say(at(list.sentence(),'Your list',''),3)
-    cuff=!cuff;alone=0;shy=false;record('outside/cuff',cuff?'up':'down')
+    cuff=!cuff;record('outside/cuff',cuff?'up':'down')
     // It is a drawing. For a screen reader the same in words.
-    if(cuff)el('told').textContent=list.sentence()
+    if(cuff)el('told').textContent=missions.sentence()||list.sentence()
   }
   function key(code){
     if(ride()?.on)ride().key(code)
     else if(code==='BracketLeft')turn(-1)
     else if(code==='BracketRight')turn(1)
     else if(code==='KeyQ')look()
+    else if(code==='KeyM'||code==='KeyN'||code==='KeyT')missions.key(code)
     else if(code==='KeyP')seen()
     else if(up>.8||lately>0){lately=0;shoot()}
     else go()
@@ -467,16 +464,41 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   function button(id,press){
     const b=el(id);let tapped=-1e9
     b.onpointerup=e=>{if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('button')===b){tapped=performance.now();press()}}
-    b.onclick=()=>{if(performance.now()-tapped>700)press();renderer.domElement.focus({preventScroll:true})}
+    b.onclick=()=>{if(performance.now()-tapped>700)press();if(!missions.open)renderer.domElement.focus({preventScroll:true})}
   }
-  for(const [id,code] of [['earlier','BracketLeft'],['later','BracketRight'],['act','KeyE'],['cuff','KeyQ'],['seen','KeyP']])button(id,()=>{key(code);if(wind!==null)loose(.6)})
+  for(const [id,code] of [['earlier','BracketLeft'],['later','BracketRight'],['act','KeyE'],['cuff','KeyM'],['seen','KeyP'],['mission-go','KeyT'],['mission-next','KeyN']])button(id,()=>{key(code);if(wind!==null)loose(.6)})
   if(stops)button('stop-on',stops.go)
+  // What goes on in this picture, for the mission that is on.
+  function facts(){
+    const g=gait.state,eagle=toward({x:0,z:0}),offered=offer?.[0]??'',on=labels.on
+    eye.getWorldDirection(forward);toEarth.copy(world.sky.earth).normalize()
+    const turn=Math.atan2(toEarth.x,-toEarth.z)-Math.atan2(forward.x,-forward.z)
+    return {x:g.x,z:g.z,eye:eye.position.y,pitch:Math.asin(clamp(forward.y,-1,1)),clock:goal??clock,turning:goal!==null,pin:!!views.close,up:up>.8||lately>0,stone:offered==='Pick up this stone',held:!!world.part('throw')?.held,flying:!!world.part('throw')?.flights?.some(f=>f.meant&&f.state!=='lying'),
+      earth:facing(),hid:hides(eye.position),sky:{turn:Math.atan2(Math.sin(turn),Math.cos(turn)),rise:toEarth.y-forward.y},calling:!!call,wait:radio?.wait(goal??clock)??Infinity,speaking:!!radio?.heard?.playing,
+      on:on?.id??null,ladder:!!on?.act&&offered===on.act.name,watching:Math.hypot(g.x,g.z)>7&&Math.abs(eagle.turn)<.6}
+  }
+  const behind=to=>kit.between(gait.state,to)===true
+  // Stones for a hand, as large as an egg or a fist, nearest first. The one that was named, while it lies there.
+  function stone(name){
+    const {x,z}=gait.state,hand=world.part('throw'),far=s=>Math.hypot(s.x-x,s.z-z)
+    if(!hand||clock>=GONE)return null
+    const list=world.stones.within(x,z,16,.05).filter(s=>s.d<.13&&far(s)>.8&&!(witness.on&&witness.lies(s.x,s.z))),s=name?world.stones.within(x,z,24,.05).find(s=>s.id===name):list.map(s=>[far(s)+(behind(s)?40:0),s]).sort((a,b)=>a[0]-b[0])[0]?.[1]
+    return s?{x:s.x,z:s.z,name:s.id,low:true}:null
+  }
+  const missions=createMissions({T,world,el,list,labels,storage:kit.storage,coarse:!!kit.device?.coarse,reduced:kit.reduced,keycap,record,now:facts,toward,behind,foothold:kit.foothold,stone,clearing,carry:kit.carry,
+    places:()=>crew.map(({pose,stand,q,yaw})=>({id:pose.id,name:pose.id,x:stand.p.x,z:stand.p.z,yaw,tilt:Math.asin(clamp(new T.Vector3(0,0,-1).applyQuaternion(q).y,-1,1)),t:pose.t,known:found.has(pose.id)})),
+    turn(t){if(views.match)views.act();back=rush=null;live=false;if(Math.abs((goal??clock)-t)>5)to(t)},
+    prefer:id=>views.prefer(id),home:()=>kit.home?.(),
+    // A button cannot be held, so it throws with a little more than half of the strength.
+    act(code){if(code==='Slash')return void ask();key(code);if(wind!==null)loose(.6)},
+    // Whoever chooses a mission wants to see it: the photograph and the arm go down.
+    ready(){if(views.match)views.act();if(cuff)look()}})
   let inside=null // the name of the picture in the museum
   let brought='' // the photograph that somebody came through, if it was not the large one
   return {
-    views,magazine,words,labels,place,key,up:lift,ask,seek,landfall,stops,stir,read,covers,names:NAMES,
+    views,magazine,words,labels,place,key,up:lift,ask,seek,landfall,stops,missions,read,covers,names:NAMES,
     story,
-    list,keys:new Set(['KeyE','KeyQ','KeyP','BracketLeft','BracketRight']),
+    list,keys:new Set(['KeyE','KeyQ','KeyP','KeyM','KeyN','KeyT','BracketLeft','BracketRight']),
     get magnify(){return ride()?.on?1.7:raise(eye.fov,eye.aspect)},
     get clock(){return clock},get turns(){return turns},get helmet(){return helmet},get radio(){return radio},
     // The mouse, or the pad's second button, acts on the raised camera.
@@ -484,8 +506,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       if(ride()?.on){if(kind==='pad')ride().key('KeyE')}
       else if(up>.8)shoot()
       else if(kind==='pad'){go();if(wind!==null)loose(.6)}
-      // A mouse that is held fast points at nothing. A free one has met no line.
-      else if(cuff&&!alone)words.say(at(kit.device?.coarse?'Touch a line of the list, and you read how it is done.':`Click a line, or press ${keycap('KeyG')} and ask how it is done.`,'Your list',''),1.2,6)
+      // A mouse that is held fast has nothing to point with. Its click is meant for the arm.
+      else if(cuff&&document.pointerLockElement){cuff=false;missions.toggle()}
     },
     // A jump with the camera up releases the shutter instead.
     shutter(){if(up>.8&&!ride()?.on)shoot()},
@@ -494,19 +516,21 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       const picture=renderer.domElement;inside??=picture.ariaLabel;picture.ariaLabel=OUTSIDE
       out=true;brought=place?.pose.id??'';since=walked=calm=0;last=null;listen();words.open(true);words.hour(clock)
       if(place?.pose.t){back=null;live=false;halt();set(place.pose.t)}
-      stops?.enter(place?.pose.id)
+      stops?.enter(place?.pose.id);missions.enter()
       if(place&&!bare)views.open(place);else views.arrive()
       helmet?.dry(kit.plain());radio?.enable(true)
     },
-    leave(){renderer.domElement.ariaLabel=inside;world.glare=world.lens=0;ride()?.leave();if(goal!==null)set(goal);halt();views.shut();sink(0);world.part('hands')?.hide?.(false);stops?.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;alone=0;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
+    leave(){renderer.domElement.ariaLabel=inside;world.glare=world.lens=0;ride()?.leave();if(goal!==null)set(goal);halt();views.shut();sink(0);world.part('hands')?.hide?.(false);stops?.leave();missions.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
     step(e){
       helmet?.step(e);++boots;if(clock<HATCH)++early
       const felt=world.part('seismometer')?.group
-      if(clock<GONE&&felt?.visible&&Math.hypot(e.x-felt.position.x,e.z-felt.position.z)<12)tick('quake')
+      if(clock<GONE&&felt?.visible){
+        const d=Math.hypot(e.x-felt.position.x,e.z-felt.position.z);if(d<12)tick('quake');if(d<4)missions.did('quake')
+      }
     },
     // Eagle came down in the visitor's hands. Later, out on the ground, they are
     // told where that was.
-    eagle(r){if(landfall.note(r))fresh=1;if(r.good)tick('land',Math.max(1,Math.round(r.left)))},
+    eagle(r){if(landfall.note(r))fresh=1;if(r.good){const left=Math.max(1,Math.round(r.left));tick('land',left);missions.did('land',left)}},
     // In the black the clock need not turn: nobody walked there while Eagle still flew.
     ashore(){if(fresh)fresh=9;hint=Math.max(hint,1);if(goal!==null)set(goal);halt()},
     // A leap has ended, so many seconds after it began.
@@ -514,12 +538,12 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       longest=Math.max(longest,seconds)
       if(goal===null&&clock>=WISH[0]&&clock<=WISH[1]&&wish<2){
         wish=2;acts.add('wish');list.mark('wish');record('outside/wish',print(clock))
-        words.say(at('That was the jump. Houston has waited for it since 1969.','One jump, please'),3,7)
-      }else if(seconds>LONG&&!compared){
+        if(!missions.did('wish'))words.say(at('That was the jump. Houston has waited for it since 1969.','One jump, please'),3,7)
+      }else if(seconds>LONG&&!compared&&missions.id!=='leap'){
         // The same speed off the ground, in both places.
         const v=GRAVITY*seconds/2;compared=words.say(at(`You rose ${high(seconds).toFixed(1)} metres, and it took ${seconds.toFixed(1)} seconds. With the same speed off the ground you would rise ${Math.round(v*v/2/EARTH*100)} centimetres at home.`,'Your jump','Calculated for this gravity'),1.9,10)
       }
-      tick('leap',Math.round(seconds*100)/100)
+      tick('leap',Math.round(seconds*100)/100);missions.did('leap',seconds)
     },
     // 'dt' moves things, by no more than a short step for each picture. Whoever reads, waits or
     // looks at the clock has 'real' seconds, however long this computer draws at one picture.
@@ -533,11 +557,12 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       // clock as it was.
       const aboard=!!ride()?.on;for(const id of ['seen','cuff'])if(el(id).hidden!==aboard)el(id).hidden=aboard
       if(ride()?.update(dt,real)&&ride().on){
-        back??=goal??clock;halt();up=lately=alone=0;cuff=telling=false;words.frame(0);set(ride().clock)
+        back??=goal??clock;halt();up=lately=0;cuff=telling=false;words.frame(0);set(ride().clock)
         if(wind!==null){wind=null;words.wind(0)}
         if(witness.on){witness.show(false);el('seen').setAttribute('aria-pressed','false')}
-        witness.update(9,clock);stops?.update(real,here,{hidden:true});return
+        witness.update(9,clock);stops?.update(real,here,{hidden:true});missions.update(real,{hidden:true});return
       }
+      const before=clock
       since+=real;if(last)walked+=Math.hypot(here.x-last.x,here.z-last.z);last={x:here.x,z:here.z}
       if(goal!==null&&leap)crossing(real)
       else if(goal!==null){
@@ -545,7 +570,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         set(from+(goal-from)*smooth(0,1,turned));if(turned>=1){goal=null;radio?.moved()}
       }else if(live&&back===null)set(today.t) // it goes on while the museum pauses
       else if(rush){
-        const before=clock,{at:then,goes,when,until}=rush
+        const {at:then,goes,when,until}=rush
         set(Math.min(until,clock+real*rush.pace(clock)))
         if(before<then&&clock>=then)words.say(at(goes?`That was the last of the Sun, for two weeks. The light that is left comes from the Earth. Come back on ${when} and see it happen.`:
           `That is the first of the Sun, after two weeks of night. Come back on ${when} and see it happen.`,goes?'The last of the Sun':'The first of the Sun'),3,11)
@@ -560,6 +585,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         if(tape!==null&&!stuck&&clock-tape>2)radio.moved()
         set(tape===null||stuck>1||Math.abs(tape-clock)>=40?clock+real:Math.max(clock,tape))
       }
+      // Whoever stood there while Eagle left has seen it. Whoever only turned the clock has not.
+      if(goal===null&&before<LIFTOFF+7&&clock>=LIFTOFF+7&&clock-before<4){tick('liftoff');missions.did('liftoff')}
       // While the hands turn, every minute that they pass is a wrong one.
       if(goal===null){
         radio?.update(real,clock)
@@ -598,13 +625,13 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         if(call.t>call.way*2){
           const {n,way,km,look,story}=call,r=kit.reply?.({call:{n,way,km},look,story})??{title:'The Earth',text:'Your call has reached the Earth.'}
           words.say({title:r.title??'Your companion',source:(way*2).toFixed(1)+' s later',line:r.text},3,Math.max(8,r.hold??0))
-          call=null
+          call=null;missions.did('call',way*2)
         }
       }
       // Nobody can hold their arm back for ever.
       if(wind!==null){if(!world.part('throw')?.held)wind=null;else if((wind+=real)>1.8)loose(1);words.wind(wind===null?0:clamp(.2+wind*.8,0,1))}
       // The camera comes up. Its square is what will be on the film.
-      if(here.inspecting||here.air&&here.leap||views.match||alone>0&&(alone-=real)<=0){cuff=false;alone=0}
+      if(here.inspecting||here.air&&here.leap||views.match)cuff=false
       up=clamp(up+(here.inspecting&&!views.match?real:-real)/.3,0,1);motor=Math.max(0,motor-real)
       // The Sun dazzles whoever looks its way: an eye a little, and the camera as it did the crew's.
       const lens=views.match?1:up
@@ -616,14 +643,16 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       const asked=seek.shown.length;seek.update(real,eye.position);if(asked&&!seek.shown.length)views.answer()
       labels.update(real,clock,hint>0&&!views.match&&!here.air&&goal===null&&!cuff&&!stops?.quiet)
       if(labels.seen.size!==shown)tick('label',shown=labels.seen.size)
-      if(cuff)cloth.draw(clock)
+      if(cuff)cloth.draw(clock,missions.page)
       const hands=world.part('hands')
       hands?.cuff?.(cuff?1:0,cloth.texture);hands?.camera?.(up)
       // The eye stays where the lens was, and whoever draws the photograph across turns only the
       // body. Their own sleeve would come in from the side.
       hands?.hide?.(views.held>.5)
       if(far)tick('stone',Math.round(far.metres*10)/10)
-      if(east&&Math.hypot(here.x-east.x,here.z-east.z)<east.d/2+5)tick('crater')
+      const rim=east?Math.hypot(here.x-east.x,here.z-east.z)-east.d/2:99
+      if(rim<5)tick('crater')
+      if(rim<2)missions.did('crater')
       // Whoever has one finger, or presses one key after the other, has let the camera go by
       // then. The shutter waits for them for as long as they stand still.
       lately=up>.8?3:here.speed>.2||here.air?0:Math.max(0,lately-real)
@@ -635,6 +664,10 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       if(hung&&(matched+=real)>6.5&&!drawn){edge??=hung.edge;drawn=Math.abs(hung.edge-edge)>.08}
       // What goes on with a walk has a button of its own, under the slip.
       stops?.key(!!offer?.slip);words.prompt(offer?.slip?'':offer?.[0]??((up>.8||lately>0)&&!leap?'Take the picture':''),cuff,matched>7)
+      // A walk that somebody laid out goes first. While a photograph or the raised camera fills
+      // the view, only the mission that is about it stays.
+      const free=!stops||stops.over,led=free&&missions.phase!=='off'
+      missions.update(real,{free,hidden:!!views.match||cuff||up>.5&&missions.id!=='picture'})
       if(fresh>1&&(fresh-=real)<=1){
         fresh=0;const w=where('landed')
         if(w)words.say(at(`The ring on the ground is where you came down yourself: ${Math.max(1,Math.round(w.metres))} metres away, ${side(w.turn)}.`,'Your own landing','Calculated by the museum'),3,8)
@@ -646,25 +679,21 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         if(words.say(at(brought?'This is where the photograph was taken. '+eagle:'Here the photograph was taken. Buzz Aldrin stood in front of you, and nobody stands in for him. '+eagle),1.6,8.5))hint=1
       }
       else if(stops?.reading){}
-      else if(since>9&&hint<1.5){
+      // Whoever is led through the missions has enough to read at first.
+      else if(since>(led?26:9)&&hint<1.5){
         // Whoever knows the way back dares to go far.
         const home=where('way-back')
         if(words.say(at(`${home?`The way home stands ${side(home.turn)}. `:''}The ground is rebuilt from photographs and measurements. There is no air, so nothing out here makes a sound.`),1,10)){hint=1.5;calm=since+10}
       }
-      else if(since>18&&since>=calm&&hint<2){
+      else if(since>18&&since>=calm&&hint===1.5){
+        // The missions show how everything is done. Whoever has put them away reads it here once.
         const glass=kit.device?.coarse,keys=glass?'A short tap jumps. Rest a finger to raise the camera, then tap with the other thumb.':'Space jumps, and higher if you hold it. Hold F, then press E: that takes a picture. Shift runs.'
-        // Nobody finds a list that is out of sight. The first time it shows itself, as soon as
-        // nothing else goes on. Later a line says where it is.
-        if(shy&&(since<50||cuff)){
-          if(!cuff&&idle(here)&&words.say(at(`${kit.reduced()?'There is a list on your left cuff':'This is the list on your left cuff'}: what you can do out here, if you like. ${glass?'“List”':keycap('KeyQ')} shows it${kit.reduced()?'':' again'}.`,'Your list',''),1,16)){
-            hint=2;shy=false;calm=since+16;words.aside(keys,16)
-            if(!kit.reduced()&&world.part('hands')?.cuff){cuff=true;alone=5;record('outside/cuff','first')}
-          }
-        }else if(words.say(at(keys+` ${glass?'“List” shows what there is to do.':keycap('KeyQ')+' shows the list on your left cuff.'}`,'Out here'),1,12)){hint=2;shy=false;calm=since+12}
+        if(led)hint=letter&&!plan?4:6
+        else if(words.say(at(keys+` ${glass?'“Missions”':keycap('KeyM')} shows what there is to do.`,'Out here'),1,12)){hint=2;calm=since+12}
       }
       // Each of these waits until the one before it has been read.
       else if(since<calm){}
-      else if(since>28&&hint<3){hint=3;calm=since+9;if(clock<GONE&&radio&&!radio.covered(clock))words.say(at(kit.device?.coarse?'The museum has no tape of this minute. The arrows beside the clock turn it to an hour with a tape.':'The museum has no tape of this minute. The keys [ and ] turn the clock to an hour with a tape.','The radio is silent'),1,9)}
+      else if(since>28&&hint===2){hint=3;calm=since+9;if(clock<GONE&&radio&&!radio.covered(clock))words.say(at(kit.device?.coarse?'The museum has no tape of this minute. The arrows beside the clock turn it to an hour with a tape.':'The museum has no tape of this minute. The keys [ and ] turn the clock to an hour with a tape.','The radio is silent'),1,9)}
       else if(since>40&&walked>14&&hint<4){hint=4;calm=since+9;words.say(at('Whatever throws no shadow was put here by the museum. The small pins mark places where a camera stood.','Out here'),1,9)}
       else if(since>75&&hint===4&&!letter&&!acts.has('word')){hint=5;words.say(at((kit.device?.coarse?'Tap “Guide” and type: photographs of shadow.':'Press / and type one word.')+' The photographs that show it answer from where they were taken.','Out here'),1,9)}
       else if(since>58&&letter&&!plan&&hint===4&&!magazine.shots.length){hint=5;words.say(at(`You can send one back. Raise the camera and take a picture. ${page} makes a link of it.`,'A photograph for you'),1,9)}
@@ -673,7 +702,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     fresh(){magazine.clear();witness.forget();for(const shot of magazine.shots)if(shot.position)witness.add({...shot,...OWN})},
     // Nothing is left of what the visitor did out here, except their pictures.
     forget(){
-      list.clear();found.clear();seenHours.clear();labels.seen.clear();acts.clear();magazine.forget()
+      list.clear();missions.forget();found.clear();seenHours.clear();labels.seen.clear();acts.clear();magazine.forget()
       shown=calls=longest=boots=early=0;far=null
     },
     // The photograph from the link, made here.
@@ -684,7 +713,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     card(i){const s=magazine.shots[i];return s?.position&&reaches(s.position)?{photo:pack(s,world.ground.height),walk:s.way??''}:null},
     // Moves the finished eye: see views.js.
     hold:e=>views.hold(e),
-    snapshot:()=>({clock,goal,done:list.done,cuff,stops:stops?.snapshot()??null,near:views.near?.pose.id??null,match:views.match,pictures:magazine.shots.length,radio:radio?.heard?.id??null,covered:!!radio?.covered(clock),found:[...found],seen:witness.on&&{taken:witness.taken,of:witness.total,ready:witness.ready,share:witness.ready?+witness.share().toFixed(3):null,lying:witness.lying,flat:under.state,busy:under.busy},prompt:!el('act').hidden&&el('act').lastElementChild.textContent}),
-    dispose(){witness.dispose();under.dispose();stops?.dispose();views.dispose();drum.dispose();seek.dispose();landfall.dispose();cloth.dispose();magazine.dispose();radio?.stop();helmet?.dispose()}
+    snapshot:()=>({clock,goal,done:list.done,cuff,stops:stops?.snapshot()??null,mission:missions.snapshot(),near:views.near?.pose.id??null,match:views.match,pictures:magazine.shots.length,radio:radio?.heard?.id??null,covered:!!radio?.covered(clock),found:[...found],seen:witness.on&&{taken:witness.taken,of:witness.total,ready:witness.ready,share:witness.ready?+witness.share().toFixed(3):null,lying:witness.lying,flat:under.state,busy:under.busy},prompt:!el('act').hidden&&el('act').lastElementChild.textContent}),
+    dispose(){witness.dispose();under.dispose();stops?.dispose();missions.dispose();views.dispose();drum.dispose();seek.dispose();landfall.dispose();cloth.dispose();magazine.dispose();radio?.stop();helmet?.dispose()}
   }
 }

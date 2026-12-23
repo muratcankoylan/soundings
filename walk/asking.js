@@ -2,40 +2,67 @@
 // models are unsure, a nod or a shaken head settles it for the visitor.
 import {SURE} from './words.js'
 
-// At least three quick reversals along one axis, with the other axis quiet.
-// Aiming at something overshoots and corrects itself, which makes two. After an answer
-// the head must come to rest before it can give another.
-export function gesture({swing=.03,limit=.34,seconds=1.5,rest=.3}={}){
-  let seen=[],ready=true
-  function reversals(axis){
-    let start=seen[0][axis],far=start,way=0,turns=0,low=start,high=start
-    for(const sample of seen){
-      const x=sample[axis]
-      low=Math.min(low,x);high=Math.max(high,x)
-      if(!way){if(Math.abs(x-far)>=swing){way=Math.sign(x-far);start=far;far=x}}
-      else if((x-far)*way>0)far=x
-      else if(Math.abs(x-far)>=swing){turns++;way=-way;start=far;far=x}
+// A nod is a swing that goes on: strokes of about the same size, one right after
+// the other, along one axis. How large they are says nothing, because a mouse easily
+// makes half a turn of the head. Aiming at something ends in ever smaller strokes, and
+// whoever compares two prints rests on each of them. After an answer the head must
+// come to rest before it can give another.
+export const NOD='Nod or shake your head: look up and down twice, or left and right.'
+// The answer that is on its way lights up, so that nobody wonders whether a nod is seen.
+export function nodding(node,said){
+  for(const b of node.querySelectorAll('button'))b.classList.toggle('half',b.value===said)
+}
+export function gesture({swing=.05,strokes=3,alike=.4,longest=.8,seconds=3,rest=.3}={}){
+  let seen=[],ready=true,half=null
+  // Where the last swing on one axis turned, as [where, when]. It ends with the
+  // stroke that is still on its way.
+  function corners(axis){
+    const [first]=seen,near=swing*.1
+    let low=[first[axis],first[0]],high=low,out=null,far=null,way=0
+    for(const s of seen){
+      const x=s[axis],now=[x,s[0]]
+      if(!way){
+        // Not yet on its way: the swing begins where the head last stood still.
+        if(x<low[0]+near)low=[Math.min(x,low[0]),s[0]]
+        if(x>high[0]-near)high=[Math.max(x,high[0]),s[0]]
+        if(high[0]-low[0]<swing)continue
+        way=high[1]>low[1]?1:-1;out=[way>0?low:high];far=now
+      }else if((x-far[0])*way>0)far=now
+      else if(Math.abs(x-far[0])>=swing){out.push(far);way=-way;far=now}
     }
-    return {turns,span:high-low}
+    return out?[...out,far]:[low]
+  }
+  function swinging(p){
+    let n=0,least=Infinity,most=0
+    for(let i=p.length-2;i>0;i--){
+      const size=Math.abs(p[i][0]-p[i-1][0]),a=Math.min(least,size),b=Math.max(most,size)
+      if(a<b*alike||p[i][1]-p[i-1][1]>longest)break
+      least=a;most=b;n++
+    }
+    return {n,size:most,from:p[p.length-2-n]?.[1]??Infinity}
+  }
+  function span(axis,from=-Infinity){
+    let low=Infinity,high=-Infinity
+    for(const s of seen)if(s[0]>=from){low=Math.min(low,s[axis]);high=Math.max(high,s[axis])}
+    return high-low
   }
   return {
-    clear(){seen=[];ready=true},
+    // Once down and up again has been seen. Whoever asks can say so.
+    get half(){return half},
+    clear(){seen=[];ready=true;half=null},
     update(t,pitch,yaw){
       seen.push([t,pitch,yaw])
       while(t-seen[0][0]>(ready?seconds:rest))seen.shift()
       if(!ready){
-        ready=t-seen[0][0]>rest*.9&&[1,2].every(axis=>{
-          const all=seen.map(sample=>sample[axis])
-          return Math.max(...all)-Math.min(...all)<swing*.5
-        })
+        ready=t-seen[0][0]>rest*.9&&span(1)<swing*.5&&span(2)<swing*.5
         return null
       }
-      const up=reversals(1),side=reversals(2)
-      const yes=up.turns>2&&up.span<limit&&side.span<up.span*.6
-      const no=side.turns>2&&side.span<limit&&up.span<side.span*.6
-      if(!yes&&!no)return null
-      seen=[];ready=false
-      return yes?'yes':'no'
+      const up=swinging(corners(1)),side=swinging(corners(2)),axis=up.n>side.n||up.n===side.n&&up.size>side.size?1:2,main=axis===1?up:side
+      const clean=main.n>0&&span(3-axis,main.from)<.6*span(axis,main.from),said=axis===1?'yes':'no'
+      half=clean&&main.n===strokes-1?said:null
+      if(!clean||main.n<strokes)return null
+      seen=[];ready=false;half=null
+      return said
     }
   }
 }
@@ -217,6 +244,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     if(yes||pressed(e,'n')){if(reply(yes))e.preventDefault()}
     else if(pressed(e,'x'))dismiss()
   })
+  settle.querySelector('.how').textContent=NOD
   for(const button of settle.querySelectorAll('button'))button.onclick=()=>{
     reply(button.value==='yes');el('room').focus({preventScroll:true})
   }
@@ -264,6 +292,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     document.body.classList.toggle('asking',typing||!sign.hidden)
     const print=asked.held
     const move=!steering&&!handed&&!current?.seats&&head.update(clock,camera.rotation.x,camera.rotation.y)
+    nodding(settle,question?head.half:null)
     // A print the models are sure of asks nothing. A visitor may still say no to it.
     if(move&&print&&(question||move==='no'&&asked.settled))reply(move==='yes')
     shown=line

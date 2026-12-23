@@ -8,6 +8,7 @@ import {CELLS,WIDECELLS,FARCELLS} from '../walk/moon/ground.js'
 import {coarse,fine,settings} from '../walk/moon/tiles.js'
 import {REACH,roughMap} from '../walk/moon/rough.js'
 import {treadCode} from '../walk/moon/prints.js'
+import {LEAP,windowCode} from '../walk/moon/field.js'
 
 // What was measured in the photographs of the walk and is promised here. The pictures themselves
 // were compared with 33 patches of 21 photographs.
@@ -87,4 +88,33 @@ test('the ground takes no more samplers',()=>{
   const code=readFileSync(new URL('../walk/moon/regolith.js',import.meta.url),'utf8'),shader=code.slice(code.indexOf('fragmentShader:'))
   const own=[...shader.matchAll(/uniform sampler2D ([\w,]+);/g)].flatMap(m=>m[1].split(','))
   assert.deepEqual(own.slice(0,9),['shapeA','shadeA','shapeB','shadeB','trails','nearLight','nearMore','midLight','midMore'])
+})
+test('the soil does not change when its windows follow a visitor',()=>{
+  // Ten metres in steps of five centimetres. What counts of a window at one place of the ground hangs on how far that is
+  // from the eye and on nothing else, although the window leaps under it. Before, a twentieth of the picture jumped.
+  const numbers=[...windowCode.matchAll(/smoothstep\((?:vec2\(([^)]*)\)),vec2\(([^)]*)\),(\w+)\)/g)].map(m=>({from:m[1].split(',').map(Number),to:m[2].split(',').map(Number),of:m[3]}))
+  const [edge,far]=['edge','far'].map(of=>numbers.find(n=>n.of===of)),up=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+  assert.ok(edge&&far)
+  for(const [i,[span,size]] of [[0,[38.4,768]],[1,[8.192,1024]]]){
+    const snap=span/size*32,walk=[],turn=.7;let middle=null,leaps=0
+    for(let s=0;s<=10;s+=.05){
+      const x=3+s*Math.cos(turn),z=-2+s*Math.sin(turn)
+      if(!middle||Math.max(Math.abs(x-middle[0]),Math.abs(z-middle[1]))>span*LEAP[i]){middle=[x,z].map(v=>Math.round(v/snap)*snap);leaps++}
+      walk.push([x,z,...middle])
+    }
+    assert.ok(leaps>1,'it leaps on the way')
+    const [a,b]=[far.from[i],far.to[i]],steepest=1.5/(b-a)/span*.05
+    for(let u=-18;u<=24;u+=.37)for(let v=-18;v<=24;v+=.41){
+      let before=null
+      for(const [x,z,mx,mz] of walk){
+        const away=Math.hypot(u-x,v-z)/span,free=1-up(a,b,away),share=free*(1-up(edge.from[0],edge.to[0],Math.max(Math.abs(u-mx),Math.abs(v-mz))/span))
+        assert.equal(share,free,`its own edge is seen at ${u} ${v}`)
+        if(before!==null)assert.ok(Math.abs(share-before)<=steepest*1.0001,`${share-before} at ${u} ${v}`)
+        before=share
+      }
+    }
+  }
+})
+test('stones, flag and soil ask one formula where a window ends',()=>{
+  for(const name of ['regolith','rocks','flag']){const code=readFileSync(new URL(`../walk/moon/${name}.js`,import.meta.url),'utf8');assert.match(code,/\$\{windowCode\}/);assert.doesNotMatch(code,/smoothstep\(\.3[68],\.4[36]/,name)}
 })

@@ -98,7 +98,7 @@ test('somebody who came with a link hears about the footprints first',()=>{
 
 test('footprints that belong to a photograph are not announced on their own',()=>{
   const v=shadow({guest:true});v.outside.letter={state:'ready'}
-  v.run(60);assert.deepEqual(v.said,[])
+  v.run(28);assert.deepEqual(v.said,[])
   // The big photograph is still a door as well.
   v.stand(4.4,-3);v.run(2);assert.deepEqual(v.said,['shadow.door'])
 })
@@ -364,6 +364,8 @@ test('the companion says “walk into it” when the picture is there and leads 
     // It is there from the first moment, as on every later visit.
     const w=play({letter});w.come();w.run(12);assert.deepEqual(w.said,['shadow.'+id])
   }
+  // Before the large one, once it is open, whoever does not know where to go is sent in.
+  const near=play({letter:null});near.outside.open=1;assert.equal(near.act.hint(),lines['door.stood'].text);near.outside.open=0;assert.notEqual(near.act.hint(),lines['door.stood'].text)
   for(const id of ['letter','plan','chosen','tour'])assert.doesNotMatch(lines[`shadow.${id}.soon`].text,/walk (?:in|on into)|step in/i)
   // The sign on the easel tells of a picture that will never come.
   const v=play({letter:{id:'for-you',from:'',state:'failed'}});v.run(12);assert.ok(!v.said.some(id=>/soon|there/.test(id)))

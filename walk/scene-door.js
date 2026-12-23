@@ -71,9 +71,10 @@ export function door(kit){
       else if(me.still>.8&&far(me)<4.6)invite('shadow.door')
     },
     leave(){home=-1;open=false},
-    // In a quiet moment, once there has been time for the room itself.
+    // In a quiet moment, once there has been time for the projector. Nobody finds out by
+    // themselves that a photograph is a door.
     idle(){
-      const next=friend.clock>60&&!taken?choose('door.again'):null
+      const next=friend.clock>30&&!taken?choose('door.again'):null
       if(next)shine()
       return next
     },

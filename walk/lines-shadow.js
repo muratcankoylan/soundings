@@ -25,7 +25,7 @@ export default {
     'visor.no':{text:'Hard to tell, isn’t it? The catalogue says it’s the photographer, reflected.',source:'plates.json AS11-40-5903'},
     'visor.lead':{text:'There’s one more picture you should see. This way.',source:'host'},
     'visor.shadow':{text:'Three frame numbers later. The photographer again, and still no face.',source:'plates.json AS11-40-5906, “The photographer’s shadow on the Moon”'},
-    'shadow.door':{text:'That big photograph goes further back than the wall. Walk into it. I’ll wait here.',source:'host'},
+    'shadow.door':{text:'That big photograph is a door. Walk on into it, and you’re on the Moon. I’ll wait here.',source:'host'},
     'shadow.letter':{text:'Somebody sent you a photograph. Let it come up. Then walk into it.',source:'the address of this page, #photo'},
     'shadow.plan':{text:'There’s the view you chose on the plan. Walk into it.',source:'the address of this page, #from=plan'},
     'shadow.chosen':{text:'There’s the photograph you chose, on the easel. Walk into it.',source:'the address of this page, #frame'},

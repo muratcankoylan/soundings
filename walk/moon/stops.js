@@ -139,6 +139,8 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
     get reading(){return out&&phase==='here'&&(covered||since<3+.06*list[i].words.length)},
     // And has not looked round yet. Until then nothing out here has its name put beside the
     // slip: that could be the answer to what somebody asks on it.
+    // The visitor has left it, or has come to its end.
+    get over(){return phase==='off'},
     get quiet(){return this.reading&&(covered||!still||calm())},
     // Somebody comes out onto the ground, or was taken to a place. Through the picture of
     // the place that they are on the way to, they are there. The easel begins the walk anew

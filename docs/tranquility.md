@@ -27,12 +27,19 @@ the other rooms came from.
 7. Follows a walk that somebody laid out for them, from place to place, and reads what they
    wrote.
 8. Moves the clock. The Sun rises, shadows shorten, the crew's prints appear.
-9. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it. A list on the
-   left cuff names such things. On the very first visit the arm comes up with it once by itself,
-   for five seconds, as soon as nothing else goes on. Any key takes it down at once, and with
-   reduced motion only a line says where it is. Whoever touches or clicks a line of it reads how
-   that is done, in the words that the guide has for “How do I throw a stone?” (`ways` in
-   `walk/guide-abroad.js`). The same questions have an answer in the museum, before anybody goes out.
+9. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it. **Thirteen
+   missions** lead there, one at a time. A card beside the view holds one step: what to do,
+   which key does it, how far it is and which way. A sign with the number of the mission stands
+   at the place. The card goes on by itself as soon as the step is done, says what the visitor
+   did (“You rose 0.9 metres”), and brings the next mission. Nobody is sent to look for what they
+   cannot see: where the door or Eagle hides the Earth, the sign stands at the nearest place with
+   a free view of it. **T** sets them down at the place,
+   **N** leaves a mission out, **M** or *Missions* beside the clock shows all thirteen, and
+   there one can put them away. No mission opens or closes anything, and nobody is counted.
+   **Q** shows the same step on the left cuff. On glass the step has a button of its own. A walk
+   that somebody laid out for the visitor goes first. The guide answers “What is my mission?”
+   with the words of the card, and “How do I throw a stone?” also in the museum, before anybody
+   goes out (`ways` in `walk/guide-abroad.js`).
 10. Talks with the companion at home, 1.3 seconds away in each direction.
 11. Comes home through the same frame, leaves grey prints on the floor, and sees
     their own walk as a television picture of 1969.
@@ -85,7 +92,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
 | `rough.js` | How rough the soil is, metre by metre, as the photographs show it | no |
 | `pebbles.js` | 1,327 small stones round Eagle and at Little West, four letters each. Written by a program from the list of what each photograph shows | no |
-| `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their looks | rocks |
+| `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their 32 forms, their light, and the shadow that each throws | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
 | `bootprints.js` | 422 prints where a photograph shows them, and which ground the photographs show without any, and until when. Written by a program, see [the crew](#the-crew) | no |
@@ -118,7 +125,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `signpost.js` | The sign at its next place: a number, a rod, and a ring with a point that says which way to look | yes |
 | `voices.js`, `radio.js` | What the tapes hold of the moonwalk, second by second, and when it is heard | no |
 | `sound.js` | Breath, boots and radio inside the helmet | yes |
-| `hours.js`, `checklist.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, the list on the cuff, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
+| `hours.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
+| `missions.js`, `checklist.js` | The thirteen missions: their steps, their card, their sign and their page, and what a visitor has done so far | `createMissions`, `createList` |
 | `gate.js`, `pane.js` | The photograph as a door: the sums and the picture. From outside the frame is as large as the print for whoever stands at it, and a seventh of that from 15 metres on. What its step says is paint in the Sun | pane |
 | `landing.js` | The way down: Eagle's path as a smooth curve through what Aldrin read out, and the tape with every printed word | no |
 | `approach.js` | Eagle in the air: its shadow, its dust, and the place of the commander's eye | yes |
@@ -522,21 +530,48 @@ except West crater.
 | Stones | 397. The survey crossed 162 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 235 between 3 and 26 centimetres were read from single photographs: their direction is good to a few pixels, their distance to about 15 centimetres, their sizes to a third |
 | Stones and hollows from 25 metres on | 272 stones, from 9 centimetres to 2 metres wide, and 55 hollows of 1 to 8 metres. The sights of two or more places cross at 218 of the stones. The other 54 were seen from one place only: their direction is right, their distance may be wrong by a tenth. The nearest lies 25 metres from Eagle, the farthest 173 |
 | Small stones | 1,327 more, from 1 to 28 centimetres, within 26 metres of Eagle and 13 of the place where Armstrong stood at Little West. A program looked for their light and shade in the photographs, and each of 3 centimetres and more was then looked at by eye. 560 were seen in two or more photographs. The others have the right direction, but at ten metres they may lie 2 to 3 decimetres nearer or farther. A few will be clods. [How they were checked](site-survey.md#the-small-stones) |
-| Made up | Stones that no photograph could show. Round Eagle that means narrower than five pixels in the best photograph of the place, which is 2 to 9 centimetres. Elsewhere it means under 5 centimetres close to a camera, and under a hundredth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The small forms of the soil |
+| Made up | Stones that no photograph could show. Round Eagle that means narrower than five pixels in the best photograph of the place, which is 2 to 9 centimetres. Elsewhere it means under 5 centimetres close to a camera, and under a hundredth of the distance farther out. On the floor of Little West 28 blocks were read by eye from 5954 and 5956, and the 424 pieces of rubble round them are made up. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The small forms of the soil |
 
-The small forms of the soil are invented, but not at will. In 46 patches of 24 photographs we
+The small forms of the soil are invented, but not at will. In 39 patches of 21 photographs we
 measured how much light and shade there is in marks of each size, and how much of the ground lies
-in shadow. The soil near the visitor was changed until it had the same: from two pixels up, the
-middle one of the 46 patches is within 4 percent of its photograph in the middle tones, at medium
-quality, and shadows cover 5.5 percent instead of 4.9. Single patches miss by more. How rough the
+in shadow. Then we changed the soil near the visitor to come close to that. At medium quality
+the middle one of the 39 patches is within 9 percent of its photograph in the middle tones, for
+marks of two to eight pixels. For marks of 8 to 32 pixels our soil is still 14 to 20 percent too
+even. Shadows cover 5.6 percent instead of 4.8. The marks are 1 to 8 percent longer than in the
+photographs, and beyond six metres 17 to 33 percent. Single patches miss by more. How rough the
 soil is from place to place is measured as well: `rough.js` has one letter for each square metre
 that a photograph shows well. All this is a fit. It makes our soil alike, not true, and nobody will
 find a dent of ours in a photograph.
 
 Far out it's a step, not a match. Between 36 and 130 metres our ground has 79 to 114 percent of
-the contrast that the photographs have, least in the south. There, between 36 and 60 metres, the
-photographs still show twice as many clear spots as ours. We put down only what could be placed, and
+the contrast that the photographs have, least in the south. We counted the spots beyond 36 metres
+in seven photographs and in ours. The middle ones have 1.8 dark and 1.5 bright spots on each square
+degree of the photograph, and 2.1 and 1.1 in ours. We put down only what could be placed, and
 don't make up a stone where a photograph would have shown one.
+
+**How a stone looks** is made up as well, and fitted. Where it lay, how wide and how high it was and
+how pale is measured. Its form is one of 32, a lump broken along flat faces, and it keeps that form
+as you walk up to it, in your hand and after a throw. Its shadow is the outline of that form as the
+Sun sees it, from one of 16 sides, frayed by the clods at its edge. The dark side is as black as the
+shade of the soil. 131 stones in 28 photographs served for the fit, and 58 stones in eight others to
+check it:
+
+| Light of the sunny part, soil = 1 | Photographs | Ours |
+| --- | --- | --- |
+| Sun at the side, 20 stones | 1.16 | 1.16 |
+| Sun behind the camera, 14 stones | 1.15 | 1.28 |
+| Sun before the camera, 6 stones | 0.69 | 0.74 |
+
+Beside 73 stones in their own photographs ours are as wide and as high (middle ratio 1.00), and the
+shadows 1.04 times as long. Single ones miss by more: half of the heights lie between 0.76 and 1.12
+of what the photograph shows. Two kinds of number don't fit yet. Shade in the photographs has a
+little light in it that ours lacks, and against the Sun the edges of our stones shine less.
+
+We also cut 40 pairs out of the eight photographs and ours, 32 with the same stone and 8 with the
+same far ground, and had them told apart without a name on them. The photograph was found in 25 and
+missed in 15, all of them stones. In an earlier round, with other photographs, it was found in 38 of
+40. The judges were AI models, the last one had worked on the stones itself, and the stones have been
+changed a little since. So this shows a direction and proves nothing.
 
 ## Eagle
 
@@ -632,6 +667,12 @@ cabin's paint and panel and the look of the dust are reconstructed.
   has left the picture is measured on 5872, 5873 and 5955. Beam, iris and the two coloured spots
   stand where these pictures have them. In Eagle's shade there is none, as in 5862, 5900 and 5902.
   `film.js`
+- Shade is black. On twelve photographs we measured how the light falls off inside a shadow. After
+  25 pixels nothing is left of it, and only a seam along the lit ground is grey. What the ground
+  gives back is in `regolith.js` and `lander-lower.js`, what strays in the lens in `film.js`.
+- Nothing may change when a window of `field.js` follows the visitor. How much of it counts at a
+  place hangs on how far that is from the eye. Whoever draws something on the ground asks
+  `windows()` from there and needs the uniform `eye`.
 - Textures are painted in code, on a canvas or in an array, and stay small. A
   brand, a face or a text that nobody can read has no place on them.
 

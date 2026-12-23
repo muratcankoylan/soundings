@@ -13,6 +13,7 @@ import {bar,gather} from './shapes.js'
 import {GIRTH} from './solid.js'
 import {WIDTH,shadowCode} from './sun.js'
 import {heightCode} from './regolith.js'
+import {windowCode} from './field.js'
 import {stayCode} from './witness.js'
 import {time as at,LIFTOFF,clamp,dice} from './frame.js'
 import {PLACES,stands} from './places.js'
@@ -371,13 +372,12 @@ export function bump({x,z,r},hit){
 // toward the eye, because the drawn ground is coarser farther away.
 export function floor({field,regolith}){
   return {uniforms:field?regolith.uniforms:{},code:(field?`
-    uniform sampler2D nearHeight,midHeight;uniform vec4 nearAt,midAt;uniform float nearDatum,midDatum;
-    ${heightCode}
+    uniform sampler2D nearHeight,midHeight;uniform vec4 nearAt,midAt;uniform float nearDatum,midDatum;uniform vec3 eye;
+    ${heightCode}${windowCode}
     float moonFloor(vec2 p,float coarse){
-      vec2 m=abs(p-midAt.xy)/midAt.z,n=abs(p-nearAt.xy)/nearAt.z;
-      float h=moonShape(p).x,mk=1.-smoothstep(.38,.46,max(m.x,m.y)),nk=1.-smoothstep(.36,.43,max(n.x,n.y));
-      if(mk>0.)h=mix(h,textureLod(midHeight,(p-midAt.xy)/midAt.z+.5,0.).r+midDatum,mk);
-      if(nk>0.)h=mix(h,textureLod(nearHeight,(p-nearAt.xy)/nearAt.z+.5,0.).r+nearDatum,nk);
+      vec2 m=(p-midAt.xy)/midAt.z,n=(p-nearAt.xy)/nearAt.z,held=windows(p,m,n);float h=moonShape(p).x;
+      if(held.x>0.)h=mix(h,textureLod(midHeight,m+.5,0.).r+midDatum,held.x);
+      if(held.y>0.)h=mix(h,textureLod(nearHeight,n+.5,0.).r+nearDatum,held.y);
       return h;
     }`:'float moonFloor(vec2 p,float coarse){return coarse;}')+`
     vec4 moonLift(vec4 seen){

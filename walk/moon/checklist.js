@@ -1,26 +1,27 @@
 // What there is to do outside, printed on the cuff of the visitor's left glove.
 // Two of the crew had theirs sewn on at the same place:
 // https://www.smithsonianmag.com/air-space-magazine/the-fourth-crewmember-37046329/
-// Nothing on it has to be done. It ticks itself off and remembers the best.
+// Nothing on it has to be done. It ticks itself off and remembers the best. missions.js leads
+// through it, one thing at a time.
 import {print,GRAVITY} from './frame.js'
 
 const STORE='soundings.outside'
-// How it is written on the cuff, how it is said in a sentence, and what its
-// number means: a share of so many, seconds, or metres. 'at' says where it begins.
+// How it is said in a sentence, and what its number means: a share of so many, seconds, or
+// metres. 'at' says where it begins.
 export const TASKS=[
-  {id:'leap',cuff:'JUMP',said:'jump',unit:'s'},
-  {id:'match',cuff:'SEE WHAT A CAMERA SAW',said:'see what a camera saw',of:1},
-  {id:'picture',cuff:'TAKE PICTURES YOURSELF',said:'take pictures yourself',of:12},
-  {id:'label',cuff:'LOOK CLOSELY AT SIX THINGS',said:'look closely at six things',of:6},
-  {id:'stone',cuff:'THROW A STONE',said:'throw a stone',unit:'m'},
-  {id:'quake',cuff:'SHAKE THE SEISMOMETER',said:'shake the seismometer'},
-  {id:'word',cuff:'ASK THE PHOTOGRAPHS A WORD',said:'ask the photographs a word'},
-  {id:'radio',cuff:'HEAR THE REAL RADIO',said:'hear the real radio'},
-  {id:'wish',cuff:'MAKE THE JUMP HOUSTON WANTED',said:'make the jump that Houston wanted at 111:24'},
-  {id:'call',cuff:'CALL THE EARTH',said:'call the Earth'},
-  {id:'crater',cuff:'RUN TO THE CRATER IN THE EAST',said:'run to the crater in the east'},
-  {id:'liftoff',cuff:'TURN THE CLOCK TO LIFTOFF',said:'turn the clock to liftoff'},
-  {id:'land',cuff:'LAND EAGLE YOURSELF',said:'land Eagle yourself',at:'at the ladder'}
+  {id:'leap',said:'jump',unit:'s'},
+  {id:'match',said:'see what a camera saw',of:1},
+  {id:'picture',said:'take pictures yourself',of:12},
+  {id:'label',said:'look closely at six things',of:6},
+  {id:'stone',said:'throw a stone',unit:'m'},
+  {id:'quake',said:'shake the seismometer'},
+  {id:'word',said:'ask the photographs a word'},
+  {id:'radio',said:'hear the real radio'},
+  {id:'wish',said:'make the jump that Houston wanted at 111:24'},
+  {id:'call',said:'call the Earth'},
+  {id:'crater',said:'run to the crater in the east'},
+  {id:'liftoff',said:'see Eagle leave'},
+  {id:'land',said:'land Eagle yourself',at:'at the ladder'}
 ]
 // How high somebody was who came down so many seconds after a jump from level ground.
 export const high=seconds=>GRAVITY*seconds*seconds/8
@@ -55,7 +56,7 @@ export function createList({storage=null,of={},record=()=>{}}={}){
     get version(){return JSON.stringify(best)},
     get done(){return TASKS.filter(done).length},
     story:()=>({done:TASKS.filter(done).map(t=>t.id),best:{...best}}),
-    lines:()=>TASKS.map(t=>({id:t.id,cuff:t.cuff,done:done(t),value:value(t)})),
+    lines:()=>TASKS.map(t=>({id:t.id,done:done(t),value:value(t)})),
     // The same for the page behind Escape.
     sentence(){
       const say=t=>t.said+(value(t)?' ('+value(t)+')':''),a=TASKS.filter(done).map(say),b=TASKS.filter(t=>!done(t)).map(say)
@@ -65,20 +66,35 @@ export function createList({storage=null,of={},record=()=>{}}={}){
   }
 }
 
-const WIDE=512,HIGH=640,LEFT=34,TOP=118,STEP=34
-// The line of the list at a place on the page, from 0 to 1 from its upper left corner.
-export const lineAt=([x,y])=>x<.02||x>.98?null:TASKS[Math.floor((y*HIGH-TOP+25)/STEP)]??null
-// The page of cloth, with what the visitor has done so far.
-export function createPage({T,list,keys=true}){
+const WIDE=512,HIGH=640,LEFT=34
+// The page of cloth: the mission that is on, in letters that can be read at arm's length, and
+// a box for each of all of them. 'page' comes from missions.js.
+export function createPage({T,more='M shows all of them.'}){
   const canvas=document.createElement('canvas');canvas.width=WIDE;canvas.height=HIGH
   const pen=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8
   const face=(size,weight=600)=>`${weight} ${size}px "Helvetica Neue",Arial,sans-serif`
+  // Writes words into lines of that width, and returns where the next line would stand.
+  function lines(text,x,y,wide,high){
+    let line=''
+    for(const word of text.split(' ')){
+      const next=line?line+' '+word:word
+      if(line&&pen.measureText(next).width>wide){pen.fillText(line,x,y);y+=high;line=word}else line=next
+    }
+    if(line)pen.fillText(line,x,y)
+    return y+high
+  }
+  function tick(x,y,size){
+    // Ticked with a felt pen.
+    pen.strokeStyle='#1c3f96';pen.lineWidth=5;pen.lineCap='round';pen.lineJoin='round'
+    pen.beginPath();pen.moveTo(x+size*.15,y+size*.5);pen.lineTo(x+size*.45,y+size*.88);pen.lineTo(x+size*1.25,y-size*.22);pen.stroke()
+  }
+  function box(x,y,size,done){pen.strokeStyle='#16150f';pen.lineWidth=2.5;pen.strokeRect(x,y,size,size);if(done)tick(x,y,size)}
   let shown=''
   return {
     texture,
-    draw(clock){
-      const now=print(clock).slice(0,-3),key=now+list.version
+    draw(clock,{n=0,title='',steps=[],done=[]}={}){
+      const now=print(clock).slice(0,-3),key=now+JSON.stringify([n,title,steps,done])
       if(key===shown)return
       shown=key
       pen.fillStyle='#ded9cc';pen.fillRect(0,0,WIDE,HIGH)
@@ -88,29 +104,21 @@ export function createPage({T,list,keys=true}){
       for(let i=0;i<HIGH;i+=4){pen.strokeStyle=i%8?'#ffffff1c':'#5a503c14';pen.beginPath();pen.moveTo(0,i+.5);pen.lineTo(WIDE,i+.5);pen.stroke()}
       pen.setLineDash([9,6]);pen.strokeStyle='#8d8672';pen.lineWidth=2;pen.strokeRect(10,10,WIDE-20,HIGH-20);pen.setLineDash([])
       pen.fillStyle='#16150f';pen.textBaseline='alphabetic'
-      pen.font=face(36,700);pen.textAlign='left';pen.fillText('OUTSIDE',LEFT,62)
-      pen.font=face(27);pen.textAlign='right';pen.fillText(now,WIDE-LEFT,60)
+      pen.font=face(27,700);pen.textAlign='left';pen.fillText(n?`MISSION ${n} OF ${done.length}`:'OUTSIDE',LEFT,60)
+      pen.font=face(27);pen.textAlign='right';pen.fillText(now,WIDE-LEFT,60);pen.textAlign='left'
       pen.fillRect(LEFT,76,WIDE-2*LEFT,3)
-      const rows=list.lines()
-      rows.forEach((row,i)=>{
-        const y=TOP+i*STEP
-        pen.strokeStyle='#16150f';pen.lineWidth=2.5;pen.strokeRect(LEFT+1,y-19,21,21)
-        if(row.done){
-          // Ticked with a felt pen.
-          pen.strokeStyle='#1c3f96';pen.lineWidth=5;pen.lineCap='round';pen.lineJoin='round'
-          pen.beginPath();pen.moveTo(LEFT+4,y-10);pen.lineTo(LEFT+11,y-1);pen.lineTo(LEFT+29,y-25);pen.stroke()
-        }
-        const value=row.value.toUpperCase()
-        pen.font=face(row.done||/\d/.test(value)?20:16);pen.textAlign='right';pen.fillText(value,WIDE-LEFT,y)
-        const room=WIDE-2*LEFT-36-(value?pen.measureText(value).width+12:0)
-        pen.font=face(22);pen.textAlign='left';pen.fillText(row.cuff,LEFT+36,y,room)
-      })
-      const foot=TOP+rows.length*STEP-10
-      pen.fillRect(LEFT,foot,WIDE-2*LEFT,2)
-      if(keys){pen.font=face(17);pen.fillText('SPACE JUMP   F CAMERA   E ACT   / WORD   [ ] CLOCK',LEFT,foot+25,WIDE-2*LEFT)}
-      pen.font=face(15);pen.fillText(keys?'Click a line, or press G and ask: “How do I throw a stone?”':'Touch a line to read how it is done.',LEFT,foot+(keys?46:26),WIDE-2*LEFT)
-      pen.font=face(13.5,500);pen.fillStyle='#4a463a'
-      pen.fillText('This list is the museum’s. The crew had theirs sewn on here.',LEFT,foot+(keys?66:49),WIDE-2*LEFT)
+      pen.font=face(38,700);let y=lines(n?title.toUpperCase():'WALK AS YOU LIKE',LEFT,126,WIDE-2*LEFT,43)+4
+      for(const {key,say,state} of steps){
+        if(y>470)break
+        box(LEFT+1,y-20,23,state==='done')
+        pen.fillStyle='#16150f';let x=LEFT+42
+        if(key){pen.font=face(23,700);const wide=pen.measureText(key).width+16;pen.lineWidth=2;pen.strokeStyle='#16150f';pen.strokeRect(x,y-23,wide,30);pen.fillText(key,x+8,y);y+=33}
+        pen.font=face(23);y=lines(say,x,y,WIDE-LEFT-x,28)+10
+      }
+      const size=22,gap=(WIDE-2*LEFT-size)/Math.max(1,done.length-1)
+      done.forEach((d,i)=>box(LEFT+i*gap,536,size,d))
+      pen.fillStyle='#16150f';pen.font=face(18);pen.fillText(`${done.filter(Boolean).length} of ${done.length} done. ${more}`,LEFT,589)
+      pen.font=face(13.5,500);pen.fillStyle='#4a463a';pen.fillText('This page is the museum’s. The crew had their list sewn on here.',LEFT,613,WIDE-2*LEFT)
       texture.needsUpdate=true
     },
     dispose(){texture.dispose()}

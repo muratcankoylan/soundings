@@ -52,7 +52,7 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
   }
   return {
     enter(me){
-      if(phase!=='new'||!stage.free||me&&aside(me))return
+      if(phase!=='new'||!stage.free||stage.there===false||me&&aside(me))return
       stage.open('photo');stage.show({});stage.settle()
       friend.hold({exhibits:true,radio:true})
       friend.go({x:edge-.35,z:22.35},{seconds:120})

@@ -381,15 +381,12 @@ test('at home the friend still knows what it could have said by radio',async t=>
   g.type('how old is the Moon?');assert.match(g.answer(),/^I don’t know that one\./)
   g.type('who called from Washington?');assert.match(g.answer(),/^That was President Nixon\./)
   assert.equal(g.route.leads.length,led)
-  // How a line of the list out there is done has an answer one step before the door as well.
+  // How a mission out there is done has an answer one step before the door as well.
   for(const [text,answer] of [['How do I call the Earth?',/^On the Moon: The Earth is high in the west\..* press E, and you call me\.$/],['How do I throw a stone?',/^On the Moon: Look down at a small stone/],['How do I take a picture?',/^On the Moon: Hold F/],['How do I hear the real radio?',/^On the Moon: The voices begin by themselves/],['How do I land Eagle myself?',/^On the Moon: Press E at Eagle’s ladder/]]){g.type(text);assert.match(g.answer(),answer,text)}
   assert.equal(g.route.leads.length,led)
   // It does not take over what the museum knows itself.
   g.type('take me to the first step');assert.equal(g.route.leads.at(-1),'step')
   assert.equal(loads,1)
-  // The list on the arm gets the same sentence, by way of the guide and of the page.
-  assert.match(await g.ui.how('call',{touch:true}),/a button calls me\.$/)
-  for(const [file,words] of [['guide.js','how:ui.how'],['walk.js','how:(id,facts)=>escort?.how(id,facts)']])assert(readFileSync(new URL('../walk/'+file,import.meta.url),'utf8').includes(words),file)
 })
 
 test('without the radio’s files the museum answers a question about the Moon as well as it can, and nobody waits',async t=>{

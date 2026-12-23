@@ -14,8 +14,9 @@ export const ink=c=>new T.MeshBasicMaterial({color:c})
 export function label(c,s,x,y,size,color=paper,align='left',width=2000,font='Menlo,monospace'){
   c.font=size+'px '+font;c.textAlign=align;c.fillStyle=color;c.textBaseline='middle';c.fillText(s,x,y,width)
 }
+// The digest decides whether a file is ours, whatever address it comes from.
 export function checked(path,sha){
-  return readRecord(path,sha,{redirect:'error'})
+  return readRecord(path,sha)
 }
 export async function texture(path,hashes,tiles=1){
   const picture=await print(hashes[path],()=>checked('/walk/lab'+path,hashes[path]),{room:'Investigations'})

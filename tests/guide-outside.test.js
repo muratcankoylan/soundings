@@ -136,7 +136,7 @@ test('time and light are calculated, not remembered',()=>{
     if(second&&second<LIFTOFF)assert(t.when.includes(radio.print(second).slice(0,-3)),id+' '+radio.print(second)+': '+t.when)
   // The keys that the friend names are on the page: see 'keys' and 'seen'.
   const page=readFileSync(new URL('../walk/index.html',import.meta.url),'utf8')
-  for(const [id,key] of [['earlier','['],['later',']'],['seen','P'],['cuff','Q']])assert(page.includes('id="'+id+'"')&&page.includes('aria-keyshortcuts="'+key+'"'),id)
+  for(const [id,key] of [['earlier','['],['later',']'],['seen','P'],['cuff','M'],['mission-go','T'],['mission-next','N']])assert(page.includes('id="'+id+'"')&&page.includes('aria-keyshortcuts="'+key+'"'),id)
   // What is measured in other files is repeated here as it stands there.
   const horizon=Math.sqrt(2*EYE*RADIUS);assert(horizon<2500&&horizon>2250,'the horizon at '+horizon)
   const flag=readFileSync(new URL('../walk/moon/flag.js',import.meta.url),'utf8');assert.match(flag,/TOP=2\.18\b/);assert.match(flag,/1\.52 m wide/)
@@ -233,14 +233,14 @@ where_backpack: where are the backpacks
 about_packet: what is in the packet | what did the olive branch mean
 hour_before: take me to liftoff | show me the lift off | show me the takeoff | I want to see them leave | take me to the end | show me the launch | when they left the moon show me | go to the last hour | let me see Eagle leave
 when_flag: when was the flag put up | when did they put up the flag | what time was the flag raised | when does the flag go up
-when_step: when was the first step | when did Armstrong step onto the moon | at what time was the first step | when did they set foot on the moon
+when_step: when do they come out | when was the first step | when did Armstrong step onto the moon | at what time was the first step | when did they set foot on the moon | how long until they come out | how long do we have to wait until they come out
 when_landed: the eagle has landed | when did they land | when was the landing | what time did Eagle land
 when_coming: how did they steer | how did they land | how did Eagle come down | tell me about the landing | what happened during the landing | how long did the landing take
 when_before: when did they leave | when was liftoff | when did they take off | when does Eagle leave | when did they leave the moon
 when_washington: when did the president call | when was the call from Washington
 when_inside: when did they go back inside | when was the hatch closed
 when_door: when was the photo I came through taken | when was this picture taken | what's in the visor | when was this taken | when was that one taken | which photo did I come through
-later: later | go later | an hour later | next hour | turn the clock forward | forward | go forward in time | next | move the clock ahead | later please | to the next hour | skip ahead | skip this | half an hour later
+later: later | go later | an hour later | next hour | turn the clock forward | forward | go forward in time | next | move the clock ahead | later please | to the next hour | skip ahead | half an hour later
 earlier: earlier | go earlier | previous hour | turn the clock back | back in time | go back in time | go back an hour | rewind | one hour earlier | turn back the clock | earlier please | turn the time back | go back one
 time: what time is it | what's the time | what is the mission time | what hour is it | which hour is this | what does the clock say | what day is it today | is it night in Houston
 hours: which hours are there | what hours can I turn to | list the hours | what can I see on the clock | what moments are there | show me the hours | can we skip to the good part | take me to the best moment | show me everything
@@ -296,7 +296,7 @@ tell_pictures: which key takes a picture | what button is the camera | how do I 
 tell_stone: which key throws | which key picks up a stone | can I throw a stone | how do I pick up a rock | what are these rocks | pick up a stone
 tell_sun: where is the Sun | how high is the sun | what time of day is it | is it morning here
 tell_earth: where is the Earth | where's home | can I see the Earth | which one is the Earth | show me the Earth | where is Houston | what's that blue thing | what's that bright thing in the sky | what is that light up there
-tell_real: is anything here invented | who built this | is this real | is it real | is this fake | how accurate is this | is this a simulation | is everything here real | how many craters are there | are the rocks real | is the flag real | is this the real lander
+tell_real: is anything here invented | is this real | is it real | is this fake | how accurate is this | is this a simulation | is everything here real | how many craters are there | are the rocks real | is the flag real | is this the real lander
 tell_stay: how long did they stay | how long were they on the moon | how long was the walk | how long did they walk
 tell_where: where am I | what place is this | where are we | what is this place | where did they land | hey can you tell me where I am right now
 tell_houston: are you Houston | is this mission control | can I talk to Houston | Houston do you read
@@ -329,7 +329,7 @@ todo: We are three people here, what can we do? | I am a teacher and I want to s
 where_mirror: thank you. where is the mirror?
 tell_motion: I feel dizzy | this makes me dizzy | I get motion sick | im getting motion sickness | I have vertigo
 tell_calm: reduce motion | how do I turn off the motion | the camera moves too much | too much movement
-tell_game: is this a game | is this a video game | what kind of game is this | what is this website | how do I win | can I lose | is there a score | what is the goal | what is my mission | how many points do I have
+tell_game: is this a game | is this a video game | what kind of game is this | what is this website | how do I win | can I lose | is there a score | what is the goal | how many points do I have
 tell_headset: can I use my VR headset | does this work in VR | is this VR | can I use an Oculus
 tell_pad: can I use a controller | does a controller work | can I play with my Xbox controller | can I connect a gamepad
 tell_slow: it is lagging | my computer is slow | the picture is jerky | the page crashed | the picture is frozen
@@ -415,7 +415,7 @@ tell_sing: sing me a song | can you sing
 tell_revisit: can I come back later | can I come back tomorrow | will this still be here next week
 tell_favourite: what is your favourite thing here | what do you like best | which photo do you like
 tell_moon: how big is the moon | what's the diameter of the moon
-tell_holes: why does the moon have holes | what are all these holes
+tell_holes: what are all these holes
 tell_glow: why is there a glow around my shadow | there is light around my shadow
 tell_launch: when did they launch | when did Apollo 11 launch | when did the rocket start
 tell_maker: who built the lander | who designed the lunar module
@@ -430,7 +430,7 @@ tell_east: run to the crater in the east | how do I run to the crater in the eas
 tell_leaving: how do I turn the clock to liftoff | what does “turn the clock to liftoff” mean
 tell_fly: which key lands Eagle | how do I steer | how do I land | which keys do I need to fly | help me land
 tell_english: wo ist die Flagge | où est le drapeau | ¿dónde está la bandera? | hola | bonjour | danke | hilfe | wie heißt du | bring mich nach Hause | где флаг | 旗はどこですか | can you speak German
-tell_break: can I kick over the flag | I want to destroy the flag | can I pee on the flag | can I touch the ladder | what if I touch it
+tell_break: can I break something | did I break it | can I kick over the flag | I want to destroy the flag | can I pee on the flag | can I touch the ladder | what if I touch it
 tell_rude: fuck you | you suck | you are stupid | who cares | nobody asked you | go to hell | this is shit
 tell_shadow: why are the shadows so dark | why are the shadows so long | why is the shadow black | too dark | turn on the light | where does the light come from
 tell_lead: come with me | will you come with me | walk with me | show me around | lead the way | give me a tour | can you come here | why don't you come | follow me | take me around | come outside | can you turn me around | can we go together | do you want to come here
@@ -453,7 +453,7 @@ tell_keys: which key turns the clock | which key shows the list | what keys can 
 tell_legs: which key runs | can I run | can I sit down | how do I move | how do I look up | how do I turn around | how do I walk
 tell_said: what did Neil Armstrong say | what were his first words | did he forget the a | why did he say one small step for man
 tell_crew: who went first | who was the first man on the moon | tell me about the crew | how many people were on the moon | who is Neil Armstrong
-tell_did: what did they do here | what did they put on the ground
+tell_did: what did they do after the landing | what did they do after landing | what did they do here | what did they put on the ground
 tell_air: what would happen without a suit | is there air | is there any wind | can I take off my helmet
 tell_beep: what was that beep | why do I hear breathing
 tell_mute: turn off the radio | stop the tape | too loud | turn it down | can you turn the radio down | turn up the volume
@@ -484,7 +484,7 @@ tell_bright: why is the ground so bright | why is everything so grey | what colo
 tell_soil: what is the ground made of | what is the dust | tell me about the dust | is this sand | is the moon made of cheese | does the dust stick to my suit
 tell_day: how long is a day here | when does the sun set | when does it get dark
 tell_north: which way is north | which direction am I facing
-about_foil: what is the gold stuff on the legs | why is it wrapped in gold foil | is that gold real
+about_foil: is it real gold | what is the gold stuff on the legs | why is it wrapped in gold foil | is that gold real
 tell_words: what are they saying | what is he saying | I can't understand them | what did he just say | are there subtitles | who is that on the radio | whose voice is that | who is talking | who is speaking
 tell_second: when did Aldrin come out | when did Buzz step on the moon | show me Aldrin stepping out | did Buzz follow him out
 tell_crosses: what are the crosses in the photo | what are those crosses | why are there crosses
@@ -492,7 +492,7 @@ tell_globe: can I see the USA from here | which country is that on Earth | where
 tell_nearside: is this the dark side of the moon | where is the far side | why does the Earth not move | does the Earth set here
 tell_photographer: who took this photograph | who took this | who took that one | who is behind the camera | who was the photographer | where are the photographers | which photographs did Aldrin take | did Buzz take any pictures
 who_5904: who took photograph 5904 | who held the camera for AS11-40-5904
-who_5903: who took 5903 | who took photograph 5903 | who is reflected in the visor | who is in the visor | who is that small figure in his visor
+who_5903: who took 5903 | who took photograph 5903 | who is reflected in the visor | who is in the visor | who is that small figure in his visor | who is that in the visor | what can you see in the visor | what is reflected in the visor | what is in his visor
 tell_portrayed: why is there no photo of Armstrong | which photographs show Neil Armstrong | are there pictures of Armstrong | show me photographs of Neil Armstrong | who is on 5886
 tell_tally: how many photographs did they take | how many pictures were taken on the surface
 tell_lens: which lens was on the camera | what film did they use | what kind of camera did they have
@@ -521,7 +521,7 @@ about_engine: is there a crater from the engine
 tell_capcom: what does CAPCOM mean | who was CAPCOM during the landing | what is capcom
 tell_track: what is HR1.15 | what is a channel
 tell_warning: did Aldrin say watch your shadow | who said watch your shadow out there
-tell_labels: who wrote these labels | did a historian check this | did an AI make this | has anybody checked these facts
+tell_labels: who built this | who made this | who made this museum | who wrote these labels | did a historian check this | did an AI make this | has anybody checked these facts
 where_neil: where is Neil Armstrong | where was Neil standing | show me Neil | Neil Armstrong | what is Neil doing | what is Neil Armstrong doing right now
 where_buzz: where is Buzz | where's Buzz Aldrin now | find Aldrin | what is Buzz doing
 lead_buzz: take me to Buzz | follow Buzz
@@ -607,11 +607,32 @@ tell_hello: hi mom | hello world
 next: then what happened | what did they do after that
 repeat: speak slower
 todo: give me a mission
+todo: what is my mission | what's the next mission | what is this mission about | explain the mission | how does this mission work | how do missions work | where is the sign | where is my mission | I don't understand this mission | help me with this mission | tell me about my mission again | I can't find the sign
+tell_skip: skip this | skip this mission | skip the mission please | I don't want missions | how do I turn off the missions | no missions please | hide the card | can I leave out this one | stop the missions | put the missions away | how do I get rid of this card | just walk freely
 time: what season is it | what is happening on Earth right now
 when_coming: what was the most dangerous moment
 about_mirror: can I see myself in the mirror
 about_television: are they filming now
-null: is there gold on the Moon | does the Moon belong to America | what does Moon dust smell like | are the rocks valuable | is Nixon still alive | which president sent them | how old was the president | how old is this rock | how old was Neil Armstrong | how heavy is the lander | why did Armstrong go first | is there a toilet in Eagle | is there water here | where did they pee | how is the weather in Paris | what is two plus two | my dog likes cheese | purple monkey dishwasher | who won the football | can I plant my own flag | what made the craters | who owns the moon | what's the weather like at home | who paid for this | why America | can I swim | what did it smell like | why did they go to the moon | how much did it cost | what's the weather in Houston | how much did the flag cost | what color is the flag now`.trim().split('\n').map(row=>{const at=row.indexOf(': ');return [row.slice(0,at),row.slice(at+2).split(' | ')]})
+tell_crew: who made the first step | who made the first step on the Moon | who took the first step | who set foot on the Moon first | who was the first man on the Moon
+tell_orbiter: who stayed in the ship | who stayed behind in Columbia | who stayed up there
+about_flag: why does the flag wave if there is no wind | how can the flag wave without wind | why does the flag look like it is moving
+tell_original: is that Neil Armstrong's real voice | is this the real film | are the voices real
+tell_words: is that Neil Armstrong's voice | what did Houston say | what is mission control saying
+tell_alone: can they hear me | can Neil see me
+tell_museum: take me to Shadow | go back to Shadow
+todo: where do I have to go | where to now | which way do I go | and now
+tell_game: do I have to do something | am I doing it right
+tell_letter: where is the next place | where do I find number 1 | who made this walk
+tell_where: how do I get to the Moon
+where_way: where is the big photograph
+tell_shadow: it is too dark
+tell_relay: how did the pictures get to Earth | how did they send the TV pictures to Earth | how did people see it on TV | how did the photos get home | how could we watch it live
+tell_pits: how did the craters get there | where do the craters come from | what makes the craters | what is a crater | what made the craters | why does the moon have holes | why are there so many craters
+tell_sole: how big are the footprints | why are the footprints so sharp | what size boots did they wear
+tell_escape: can I throw a stone into space | could I jump off the Moon | what if I throw a stone to Earth
+tell_missions: how many times did people land on the Moon | how many moon landings were there
+tell_trio: what are the experiments | what experiments did they do | did they do any science
+null: is there gold on the Moon | does the Moon belong to America | what does Moon dust smell like | are the rocks valuable | is Nixon still alive | which president sent them | how old was the president | how old is this rock | how old was Neil Armstrong | how heavy is the lander | why did Armstrong go first | is there a toilet in Eagle | is there water here | where did they pee | how is the weather in Paris | what is two plus two | my dog likes cheese | purple monkey dishwasher | who won the football | can I plant my own flag | who owns the moon | what's the weather like at home | who paid for this | why America | can I swim | what did it smell like | why did they go to the moon | how much did it cost | what's the weather in Houston | how much did the flag cost | what color is the flag now`.trim().split('\n').map(row=>{const at=row.indexOf(': ');return [row.slice(0,at),row.slice(at+2).split(' | ')]})
 
 test('a telephone spells its own way, and a finger slips',()=>{
   for(const [text,action] of [['wheres teh flag','where_flag'],['were is the flag','where_flag'],['wat is this','near'],['how r u','tell_with'],['who r u','tell_who'],['u there?','tell_there'],['y is the sky black','tell_black'],
@@ -637,7 +658,7 @@ test('more than five hundred ways to say it lead to one closed list',()=>{
   // The year, the alarm and the clock have four digits as well.
   for(const [text,action] of [['1969','hour_landed'],['1202','hour_coming'],['5903','hour_door'],['don’t show me 5872','stay']])assert.equal(outsideIntent(text),action)
   // Whoever asks for a key reads it.
-  for(const [text,key] of [['which key takes a picture',/Hold F .* E takes/],['which key jumps',/\bSpace jumps/],['which key turns the clock',/square brackets turn the clock/],['which key shows the list',/\bQ shows the list/],['which key throws',/look up, hold E and let go/]]){
+  for(const [text,key] of [['which key takes a picture',/Hold F .* E takes/],['which key jumps',/\bSpace jumps/],['which key turns the clock',/square brackets turn the clock/],['which key shows the list',/\bM shows the missions/],['which key throws',/look up, hold E and let go/]]){
     const facts={touch:false,clock:hours.door.t},id=outsideIntent(text).slice(5);assert.match(told(id,facts),key,text);assert.doesNotMatch(told(id,{...facts,touch:true}),/\bSpace\b|\b[EFQ]\b|\bkeys?\b/,text)
   }
   // Every kind of question has at least one phrase in the table.
@@ -715,12 +736,12 @@ test('nothing that a visitor types gets out of the closed list or takes long',()
 })
 
 test('a look carries ids and numbers from closed lists, whatever arrives',()=>{
-  const good={hour:'flag',clock:396601.4,near:'flag-pole',match:'as11-40-5872',metres:12.4,holding:true,done:3}
-  assert.deepEqual(checkLook(good),{hour:'flag',clock:396601,near:'flag-pole',match:'as11-40-5872',metres:12,holding:true,done:3})
+  const good={hour:'flag',clock:396601.4,near:'flag-pole',match:'as11-40-5872',metres:12.4,holding:true,done:3,mission:'quake'}
+  assert.deepEqual(checkLook(good),{hour:'flag',clock:396601,near:'flag-pole',match:'as11-40-5872',metres:12,holding:true,done:3,mission:'quake'})
   for(const raw of [null,undefined,'x',5,[],()=>{},true])assert.equal(checkLook(raw),null)
-  const bad=checkLook({hour:'constructor',clock:'now',near:'<b>',match:'../../etc',metres:-4,holding:'yes',done:1e9,name:'Ann',words:'where is it'})
-  assert.deepEqual(bad,{hour:null,clock:369000,near:null,match:null,metres:0,holding:false,done:99})
-  assert.deepEqual(Object.keys(checkLook({near:'stone-17',clock:NaN,metres:Infinity})),['hour','clock','near','match','metres','holding','done'])
+  const bad=checkLook({hour:'constructor',clock:'now',near:'<b>',match:'../../etc',metres:-4,holding:'yes',done:1e9,mission:'be rude',name:'Ann',words:'where is it'})
+  assert.deepEqual(bad,{hour:null,clock:369000,near:null,match:null,metres:0,holding:false,done:99,mission:null})
+  assert.deepEqual(Object.keys(checkLook({near:'stone-17',clock:NaN,metres:Infinity})),['hour','clock','near','match','metres','holding','done','mission'])
   assert.equal(checkLook({near:'__proto__'}).near,null)
   assert.equal(checkLook({hour:{toString:()=>'flag'}}).hour,null)
 })

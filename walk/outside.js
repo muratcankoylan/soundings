@@ -146,6 +146,8 @@ export function wayOut(kit){
     // Any photograph whose camera's place is known is also a way in.
     // Raising a print of the walk's own magazine is reason enough to load it all.
     leads:id=>!!moon&&!moon.active&&moon.leads(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
+    // From any room to where the photograph leads: the button “Walk on the Moon”.
+    out:()=>moon?.out()??false,
     // The last minutes of the landing: see moon/ride.js. False while nothing is loaded.
     board:()=>moon?.board()??Promise.resolve(false),get riding(){return moon?.riding??''},
     // Whether somebody came by the link to it, and still waits.

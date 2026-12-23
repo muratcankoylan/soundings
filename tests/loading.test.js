@@ -33,6 +33,18 @@ test('two rooms hang one picture and the card is sent its pixels once',async t=>
   assert.deepEqual([a.repeat.x,b.repeat.x],[1,2])
 })
 
+test('a frame whose picture is on its way shows a grey card, and not a black hole',async t=>{
+  pictures(t);const {print,openMedia,opened,updateMedia}=await shelf('card'),own=new Map(),get=o=>{if(!own.has(o))own.set(o,{});return own.get(o)},sent=[]
+  openMedia({properties:{get},initTexture(map){sent.push(map);get(map).__webglTexture='of '+(map.image.data?[...map.image.data].join():'the picture')}})
+  const waits=[],hang=async name=>(await print(name,()=>new Promise(r=>waits.push(r)),{width:3,height:2,room:'The Descent'})).hang()
+  const [one,two]=[await hang('one'),await hang('two')]
+  // Never sent, so it has no version, and what is drawn is the card. Once for all of them.
+  for(const map of [one,two]){assert.equal(map.version,0);const [r,g,b,a]=get(map).__webglTexture.match(/\d+/g).map(Number);assert.ok(Math.min(r,g,b)>30&&Math.max(r,g,b)<70&&a===255)}
+  assert.equal(sent.length,1);opened({traverse(){}})
+  const camera=pose(0,-12);for(let i=0;i<14&&get(one).__webglTexture!=='of the picture';i++){updateMedia(1,camera);await tick();for(const come of waits.splice(0))come(new ArrayBuffer(8));await tick();await tick()}
+  assert.equal(get(one).__webglTexture,'of the picture');assert.ok(one.version>0)
+})
+
 test('a picture of the wrong size is refused, and one for a passing moment is not shared',async t=>{
   pictures(t)
   const {print}=await shelf('size')
@@ -142,6 +154,37 @@ test('what a phone has given back for the Moon does not come again by itself',as
   const calm=furnished();for(let i=0;i<60;i++){updateMedia(.05,pose());await tick()}
   await calm
   assert.deepEqual(sent,[wall]);assert.ok(vault.version>0,'it goes up when somebody looks at it')
+})
+
+test('only a really large sheet goes up in slices, also when nobody has said how large a picture is',async t=>{
+  pictures(t)
+  const {card}=modernBrowser(t),{print,openMedia,opened,updateMedia}=await shelf('slices'),slices=[]
+  const whole=card.initTexture
+  Object.assign(card,{capabilities:{maxTextureSize:8192},properties:{get:()=>({})},initTexture(map){if(map.source.dataReady)whole(map)},
+    copyTextureToTexture:(strip,map)=>slices.push(map.source)})
+  const size={small:[1224,1280],sheet:[4096,4096]}
+  globalThis.createImageBitmap=async blob=>{const [width,height]=size[await blob.text()]??[8,16];return {width,height,close(){}}}
+  openMedia(card)
+  const ask=name=>print(name,async()=>new TextEncoder().encode(name),{room:'Shadow'})
+  const [small,sheet]=(await Promise.all(['small','sheet'].map(ask))).map(p=>p.hang())
+  opened(new Group())
+  for(let i=0;i<120;i++){updateMedia(.05,pose());await tick()}
+  assert.ok(small.version>0&&sheet.version>0)
+  assert.equal(slices.filter(source=>source===sheet.source).length,16)
+  assert.equal(slices.filter(source=>source===small.source).length,0)
+})
+
+test('a server that has too much to do is asked again until it answers',async t=>{
+  pictures(t);t.mock.method(console,'warn',()=>{})
+  const {print,openMedia,opened,updateMedia,mediaStats}=await shelf('busy'),told=[]
+  openMedia({initTexture(){}})
+  let tries=0,clock=0;const at=[]
+  await print('late',async()=>{at.push(clock);if(++tries<8)throw Error('Could not load /lab/a.jpg (HTTP 429)',{cause:Error('HTTP 429')});return new ArrayBuffer(8)},{width:3,height:2})
+  opened(new Group(),error=>told.push(error.message))
+  for(;clock<260;clock+=.05){updateMedia(.05,pose());await tick()}
+  assert.equal(tries,8);assert.equal(told.length,1);assert.equal(mediaStats().hung,1)
+  // The second time after three seconds, so that nobody stands before an empty wall for long.
+  assert.ok(at[1]-at[0]<3.5,String(at))
 })
 
 test('a browser takes the AVIF if it can read it, and otherwise the JPEG',async t=>{

@@ -363,7 +363,7 @@ export function intent(text,ctx={}){
   if(/^(?:and )?(?:what (?:was|is) the (?:most (?:dangerous|critical|exciting|difficult|dramatic)|scariest|riskiest|hardest) (?:moment|part|thing|point|minute)|(?:what|did (?:any|some)thing|what else) (?:went|go|goes) wrong|(?:was|were) there (?:(?:a|any|some) )?(?:problems?|trouble|danger|emergenc(?:y|ies)))(?: .*)?$/.test(s)&&!/\bhere\b/.test(s))return 'alarm_story'
   if(/\b(story|stories|something interesting|something surprising|what happened|what was|why|explain|tell (me|us) about|whats|what is)\b/.test(s)){
     if(/\b(alarm|1202|twelve oh two|1201|landing|landed|23 seconds)\b/.test(s))return 'alarm_story'
-    if(/\b(?:5930|5931|sliver|panorama)\b|^(?!.*\bvisors?\b).*\bgold\b/.test(s))return 'photo_story'
+    if(/\b(?:5930|5931|sliver|panorama)\b|^(?!.*\b(?:visors?|foil|eagle|lander|lunar module|lm|legs?|wrapp\w*)\b).*\bgold\b/.test(s))return 'photo_story'
     if(/\b(earth|window|relay|echo|missing voice)\b/.test(s))return 'earth_story'
     if(/\b(story|stories|something interesting|something surprising|what happened)\b/.test(s))return 'story'
   }

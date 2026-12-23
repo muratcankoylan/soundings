@@ -167,7 +167,8 @@ export function scene(kit){
       if(ahead==='papers')lines.push('shadow.second')
       return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>news()&&!kit.outside.trips?friend.line(news()):seen.size?way.hint():friend.line('shadow.come'),
+    // “Where do I have to go?” before a photograph that is open means in there.
+    hint:()=>news()&&!kit.outside.trips?friend.line(news()):kit.outside?.open>.5?friend.line('door.stood'):seen.size?way.hint():friend.line('shadow.come'),
     snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){

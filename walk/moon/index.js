@@ -128,7 +128,7 @@ export async function openMoon(kit){
   })
   const ground={
     get keys(){return scenes.keys},get magnify(){return scenes.magnify},get flying(){return !!ride?.on},
-    key:code=>scenes.key(code),up:(code,lost)=>scenes.up(code,lost),tap:kind=>scenes.tap(kind),read:(x,y)=>scenes.read(x,y),
+    key:code=>scenes.key(code),up:(code,lost)=>scenes.up(code,lost),tap:kind=>scenes.tap(kind),read:(x,y,open)=>scenes.read(x,y,open),
     place:(x,z,o)=>gait.place(x,z,o),
     update(dt,input){
       // In Eagle the hands fly, and the feet stand still.
@@ -156,14 +156,18 @@ export async function openMoon(kit){
     const [a,,b]=near(from.x,from.z),[c,,d]=near(to.x,to.z)
     return b*d<0&&Math.abs(b)<8&&Math.abs(a+(c-a)*b/(b-d))<wide
   }
-  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,lead,foothold,between,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
+  // Whether it stands before an eye that looks along 'd', in the size that it has for that eye:
+  // see behind().
+  function screens(e,d){
+    const [a,b,c]=apply(inward,[e.x,e.y,e.z]),[u,v,w]=apply(inward,[d.x,d.y,d.z],0),far=-c/w,size=grown(Math.hypot(Math.max(0,Math.abs(a)-PRINT.width/2),c))
+    return far>0&&Math.abs(a+far*u)<wide*size&&b+far*v<(PRINT.y+PRINT.height/2+.3)*size
+  }
+  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,lead,carry,home:wayHome,foothold,between,screens,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
 
   // A key that is let go in another window is never heard here. The arm comes down, and
   // the stone stays in the hand.
   const lower=()=>scenes.up('KeyE',true)
   window.addEventListener?.('blur',lower)
-  const stir=e=>{if(active)scenes.stir(e)}
-  for(const kind of ['keydown','pointerdown'])window.addEventListener?.(kind,stir,true)
   // Where the visitor is just now, they read it.
   const tell=(title,line)=>{active?scenes.words.say({title,line},3):kit.tell?.(line)}
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
@@ -228,15 +232,33 @@ export async function openMoon(kit){
     }finally{if(!there)scenes.views.shut();shutter(false)}
   }
 
+  // To a place that no photograph leads to, behind the closed shutter: see missions.js.
+  let carried=false
+  async function carry(x,z,yaw,up=0){
+    if(!active||carried||ride?.on)return false
+    const shutter=on=>kit.el('shutter').classList.toggle('closed',on)
+    carried=true;shutter(true);await new Promise(done=>setTimeout(done,120))
+    try{
+      if(!active||!kit.running()||ride?.on)return false
+      scenes.views.shut()
+      const [a,b]=foothold(x,z),turn=wrap(yaw-walker.pose().yaw)
+      walker.cross({camera:eye,ground,x:a,y:world.ground.height(a,b),z:b,turn,tilt:up,still:true})
+      Object.assign(here,gait.state,{yaw:walker.pose().yaw});welcome=null;broadcast.clear();beside.splice(0,3,...near(a,b))
+      return true
+    }finally{carried=false;shutter(false)}
+  }
+
   // Through the photograph on the wall, or straight to the place where another
   // one was taken. The way back is always the same.
-  function goOut(place=null,flown=null,bare=false){
-    const {x,y,z}=camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
+  // 'called' is somebody who pressed the button for it, in whichever room. They come out of the
+  // middle of the photograph, and look at Eagle at once.
+  function goOut(place=null,flown=null,bare=false,called=false){
+    const {x,y,z}=called?{x:PRINT.x,y:EYE,z:PRINT.z-.05}:camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
     kit.out()
     broadcast.clear();world.time(scenes.clock)
     since=0;fit()
-    const far=place||flown!==null
-    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&tilt(place),still:!!far})
+    const far=place||flown!==null||called
+    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:called?door.yaw+toEagle(mx,mz,door.yaw)-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:called?RISE:place&&tilt(place),still:!!far})
     camera.position.set(far?PRINT.x:x,EYE,PARK);camera.rotation.z=0
     if(far)camera.rotation.set(0,0,0)
     active=true;came=steps;welcome=far||trips||kit.reduced()?null:{t:0,rest:0,turn:0,from:walker.pose().yaw,yaw:0,pitch:0}
@@ -251,6 +273,14 @@ export async function openMoon(kit){
   // or walks on, is left alone.
   let welcome=null
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),post=[-1,1].map(s=>apply(door.outside,[s*(PRINT.width/2+.1),0,0])).sort((a,b)=>Math.hypot(a[0],a[2])-Math.hypot(b[0],b[2]))[0]
+  // How far the head turns until Eagle is in view, for somebody at (x,z) who looks along 'yaw'.
+  // It ends a little before her middle, where the Sun is still in a wide picture, and before
+  // the near post of the way home comes into it.
+  function toEagle(x,z,yaw){
+    const far=wrap(Math.atan2(x,z)-yaw),side=Math.sign(far);if(Math.abs(far)<.5)return 0
+    const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),[a,,b]=post,reach=side*wrap(Math.atan2(x-a,z-b)-yaw)
+    return side*Math.min(Math.abs(far)-.17*clamp(camera.aspect/1.6,0,1),reach>0?Math.max(Math.abs(far)-.6,reach-half-.02):9)
+  }
   function greet(dt){
     const {yaw,pitch}=walker.pose(),w=welcome,{x,z,speed}=gait.state
     if(!w.turn){
@@ -258,16 +288,15 @@ export async function openMoon(kit){
       w.yaw=yaw;w.pitch=pitch;w.rest=still?w.rest+dt:0
       if((w.t+=dt)>15||kit.reduced()||Math.abs(yaw-w.from)>.3||Math.hypot(x,z)<3.6)return void (welcome=null)
       if(w.t<2.2||w.rest<1.2)return
-      const far=wrap(Math.atan2(x,z)-yaw),side=Math.sign(far);if(Math.abs(far)<.5)return void (welcome=null)
-      // It ends a little before her middle, where the Sun is still in a wide picture, and before
-      // the near post of the way home comes into it.
-      const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),[a,,b]=post,reach=side*wrap(Math.atan2(x-a,z-b)-yaw)
-      w.turn=side*Math.min(Math.abs(far)-.17*clamp(camera.aspect/1.6,0,1),reach>0?Math.max(Math.abs(far)-.6,reach-half-.02):9);w.from=yaw;w.up=pitch;w.t=0
+      if(!(w.turn=toEagle(x,z,yaw)))return void (welcome=null)
+      w.from=yaw;w.up=pitch;w.t=0
     }
     const k=smooth(0,Math.max(2,Math.abs(w.turn)/SLOW),w.t+=dt)
     if(k<1)walker.assist?.({yaw:w.from+w.turn*k,pitch:w.up+(RISE-w.up)*k,heading:yaw,pace:0,cancel(){welcome=null}})
     else{welcome=null;walker.assist?.(null)}
   }
+  // From anywhere outside straight back to the kerb, facing the room.
+  function wayHome(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw,true)}
   function comeIn(x,z,turn,still=false){
     const s=gait.state
     walker.cross({x,y:still?EYE:s.y+s.eye-stand.y,z,turn,still})
@@ -427,12 +456,13 @@ export async function openMoon(kit){
       if(!place||active||!kit.running())return false
       goOut(place);return true
     },
+    // Out through the photograph from any room, for whoever pressed the button for it.
+    out(){if(active||!kit.running())return false;goOut(null,null,false,true);return true},
     // Down with Eagle, from wherever the visitor stands.
     board,get riding(){return ride?.on?ride.phase:''},
-    // From anywhere outside straight back to the kerb, facing the room.
-    home(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw,true)},
+    home:wayHome,
     // The museum pauses, and the film of the walk with it.
-    rest(){lower();broadcast.wait();if(steps>saved)keep()},
+    rest(){lower();scenes.missions.shut(true);broadcast.wait();if(steps>saved)keep()},
     // The visitor's own trail, short enough for a link, and where they landed by hand.
     trail:()=>packTrail(world.prints.list),landed:()=>scenes.landfall.link(),
     // The visitor's pictures on one sheet, or null.
@@ -452,7 +482,7 @@ export async function openMoon(kit){
       pose:active?eye.position.toArray():null,yaw:active?here.yaw:null,air:!!gait.state.air,clock:world.clock,
       stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot(),
       ride:ride?.on?{phase:ride.phase,clock:ride.clock,above:ride.state.above,x:ride.state.x,z:ride.state.z,result:ride.result}:null}),
-    dispose(){window.removeEventListener?.('blur',lower);for(const kind of ['keydown','pointerdown'])window.removeEventListener?.(kind,stir,true);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
+    dispose(){window.removeEventListener?.('blur',lower);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
   }
 }
 // How long a picture takes, in milliseconds. A card that rests may need a few of them to wake up. So the

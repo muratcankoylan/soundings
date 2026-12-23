@@ -2,7 +2,8 @@
 // the museum and has only words. This file is fetched when somebody goes outside.
 // guide-outside.js knows what can be said, guide-line.js carries the voice, and
 // here every question and every answer takes the time that light needs.
-import {outside,LIFTOFF,lately,hours,spots,things,people,topics,told,about,greeting,present,hourOf,beside,nameOf,since,aboard,daylight,houston,print,frames,outsideIntent,unnamed,isOutside,isNumber,checkLook} from './guide-outside.js'
+import {outside,LIFTOFF,lately,hours,spots,things,people,topics,told,about,greeting,present,hourOf,beside,nameOf,since,aboard,daylight,houston,print,frames,outsideIntent,unnamed,moves,isOutside,isNumber,checkLook} from './guide-outside.js'
+import {clean} from './guide-intent.js'
 import {createLine} from './guide-line.js'
 import {recounts} from './friend-talk.js'
 import {tidy} from './friend-trip.js'
@@ -25,6 +26,41 @@ const shall=' Shall I turn the clock there?'
 const flying=/^(?:about|when)_|^tell_(?!(?:where|walked|landing|rings|theirs|lead|pictures|stone|pins|take|break|write|play|prints|north|self|shade)$)|^(?:home|stop|stay|repeat|time|hours|done|help|clarify)$/
 const seated=({way,touch})=>'You’re in Eagle now, on the way down. I can’t help you fly, because my words come '+(2*way).toFixed(1)+' seconds late. '+
   (touch?'The arrow after the clock':'The key ]')+' takes you outside.'
+// What a class asks at Eagle’s window, often in words that mean something else outside: “35 degrees”
+// is no temperature there. The first that fits wins. The facts are those of moon/ride.js, NOTES,
+// moon/landing.js and docs/tranquility.md, The landing.
+const cabin=[
+  [/\b(?:60|sixty|30|thirty) seconds\b|^(?!.*\b(?:air|oxygen|food|water|batter\w*)\b).*\b(?:run|runs|ran|running) out\b|\bfuel\b.*\b(?:empty|gone|ends?|enough)\b|\bturn(?:ed)? back\b|\babort\w*\b/,
+    'Houston counted the fuel. When the sixty seconds were over, Eagle had twenty more to land, or it had to turn back. The blue lamp came on with twenty-two of the sixty left.'],
+  [/\balarms?\b|\b120[12]\b/,'The computer had more to do than it had time for. It started again with what mattered most, and flew on.'],
+  [/\bblue (?:lamp|light)\b|\bcontact (?:light|lamp|mean)|^what(?: is|s) contact$|\bprobes?\b/,'The blue lamp comes on when a thin probe under one of the feet touches the ground. “Contact light” is what Buzz Aldrin says then.'],
+  [/^(?!.*\b(?:hot|cold|warm|temperature|north|east)\b)(?:.*\bdegrees? (?:mean|for)\b|what\b.*\bdegrees?\b)|\b(?:marks?|numbers?|scale|lines?|digits)\b.*\b(?:window|glass|pane)\b|\b(?:window|glass|pane)\b.*\b(?:marks?|numbers?|scale|lines?|digits)\b/,
+    'The computer names a number. Whoever looks along that mark on the window sees where it will land. Buzz Aldrin reads the number aloud, and the museum lights the mark.'],
+  [/^(?:and |so )?(?:what|whats|why|are|is|how do|tell me)\b(?!.*\b(?:solar|guide)\b).*\b(?:needles?|instruments?|dials?|panels?|gauges?|displays?)\b/,'Two needles on the panel to the right show the speed over the ground. They stop at twenty feet a second. Paint and panel of this cabin are reconstructed.'],
+  [/^(?!.*\b(?:do i|(?:can|could|should|may) (?:i|we)|collins|columbia)\b)(?:(?:and |so )?who(?: is|s| was)?(?: (?:really|actually))? (?:fl(?:ying|ew|ies)|steer\w*|driving|landing (?:it|this|her|eagle)|(?:at|has|had) the (?:stick|controls)|the pilot)\b.*|why\b.*\b(?:himself|by hand|manual\w*|the stick|steer\w*|fl(?:y|ies|ying|ew) (?:it|on|over|further|farther)|(?:not|didnt) land|land (?:there|here))\b.*|what(?: is|s) (?:that|the|this) (?:big |huge )?(?:crater|hole)\b.*)$/,
+    'The computer steered for a crater about 190 metres wide, with boulders all around. So Neil Armstrong took the stick and flew on over it.'],
+  [/^(?:and |so |but )?(?:how (?:high|fast|far (?:up|down|above))\b(?!.*\b(?:can|could|sound|light|radio|words|sun|flag|jump|run|walk|rocket|stone|fall)\b)|how far\b.*\b(?:the ground|the surface|below)\b)|\b(?:altitude|(?:the|our|its|your|eagles) (?:height|speed|velocity))\b(?! of (?:the )?(?:lander|flag|sun|light|sound))|^what (?:does|do|is|are)\b.*\b(?:forward|down at|coming down|numbers? (?:he|buzz|aldrin|they|mean)|(?:feet|foot) mean)\b/,
+    'On the tape Buzz Aldrin reads it aloud: the height in feet, then how many feet Eagle sinks in a second. “Forward” is how many it flies on. A foot is about 30 centimetres. If you fly, the numbers stand on your screen.'],
+  [/^(?!.*\b(?:dark|black|two|long|see)\b)(?:and |so )?(?:what|whats|is|where|wheres)\b.*\bshadow\b|\bdark (?:patch|spot)\b/,'When Eagle is low enough, a small dark patch far ahead is its own shadow. The Sun stands low behind you.'],
+  [/^(?:and |so )?(?:what|whats|why|is|are|where)\b(?!.*\b(?:kick\w*|boots?|deep)\b).*\b(?:dust|smoke|fog|sand)\b/,'The engine blows the dust away on all sides. Without air it cannot swirl.'],
+  [/^(?!.*\bcomputer\b).*\bcrash\w*\b|\bland (?:too )?hard\b/,'Nothing can happen to you. If you fly and come down too hard, the legs break and the window goes dark. Then you can fly again.'],
+  [/\bwhere\b.*\b(?:buzz|aldrin|neil|armstrong)\b|\bwho\b.*\b(?:next to|beside|with) (?:me|us|him|neil|armstrong)\b|^(?:and )?who else\b|^who(?: is|s) (?:here|in here|on board|in (?:the ship|eagle|this))$/,
+    'You stand where Neil Armstrong stood. Buzz Aldrin beside him read the numbers aloud. The museum puts nobody in their place.'],
+  [/^(?:and |so )?where\b.*\b(?:land(?:ed|ing)?|going|(?:come|touch) down|tranquility base)\b|^what(?: is|s) (?:tranquility base|the landing site)$/,'On the Sea of Tranquility, 0.67 degrees north and 23.47 degrees east. At 102:45:40 Eagle stood there.'],
+  [/^(?:and |so )?(?:how (?:long|much time|many (?:minutes|seconds)) (?:(?:does|will|did|do) (?:this|it|that|the (?:landing|ride|descent|flight)) (?:take|last)(?: (?:to land|now|in all))?$|(?:until|till|before)\b.*\b(?:land\w*|down)\b|is (?:this|it|the (?:landing|ride|descent|flight))$|.*\bleft$)|when (?:do|will|are|does|is) (?:we|they|it|he|eagle)\b.*\b(?:land\w*|there|down)\b)/,'The ride begins three minutes before the landing. At 102:45:40 Eagle stood, and the clock on your screen counts towards it.'],
+  [/^(?:and |so |ok )?(?:what (?:happens|comes|is) next|whats next|then what|what will happen)\b/,'The computer steers for a crater with boulders all around. Neil Armstrong takes the stick and flies on over it. At 102:45:40 Eagle stands.'],
+  [/^(?!.*\b(?:game|gold|stones?|photo\w*|astronaut|footprint|ai|first)\b)(?:and |so |but )?(?:is|are|was|were) (?:this|that|it|these|those|the (?:picture|window|view|voices?|moon|sound|ground|cabin))\b.*\b(?:real\w*|video|film\w*|movie|record\w*|simulat\w*|animat\w*)\b|^what(?: is|s) (?:real|made up|invented)\b/,
+    'The voices are from 1969, each at its own second. Eagle comes down by the heights that Buzz Aldrin read aloud. The picture is made by the museum while you look.'],
+  [/^(?:what(?: is|s| are)? (?:this|that|it|these|those|there|out there|outside|below(?: us| me)?)|what (?:am i|are we) (?:looking at|seeing)|what (?:do|can) (?:i|we) see|where (?:am i|are we)|what(?: is|s) this place)(?: (?:here|now|there|out there|outside))*$/,
+    'You’re at Neil Armstrong’s window in Eagle, on the way down to the Sea of Tranquility. Ask me about the alarm, the numbers, the fuel or the crater.'],
+  [/^(?:and |so )?what (?:did|do|does|are|is) (?:he|they|neil|buzz|armstrong|aldrin|houston)\b.*\b(?:say|said|saying|talking about)\b/,()=>told('words')],
+  [/^(?:and |so )?where(?: is|s) (?:the )?(?:earth|home)\b|^what(?: is|s) (?:up there|above)\b/,'High in the west, above the edge of this window. It’s almost four times as wide as the Moon looks from home.'],
+  [/^what (?:can|could|should|do|must) (?:i|we) do(?: (?:here|now|next|then|first|in here))*$/,touch=>'Listen and look out, if you like. Or land Eagle yourself: '+(touch?'the button':'E')+' takes the stick. '+(touch?'The arrow after the clock':'The key ]')+' takes you outside.']
+]
+export function inCabin(text,touch=false){
+  const plain=clean(String(text).slice(0,320)),said=cabin.find(([words])=>words.test(plain))?.[1]
+  return typeof said==='function'?said(touch):said??null
+}
 
 // What the visitor has done out there, in numbers and never in words, and what came with
 // the address of the page. 'outside' is walk/outside.js, and before the Moon is loaded it
@@ -80,13 +116,11 @@ function turnTo(id,look,place,text=upper(nameOf(id))+'. '+hours[id].say){
 // The clock and the place are from now: a visitor who has turned round since then
 // is told the side that is right now.
 const less=text=>text.replace(/ Shall I [^?]+\?$/,'')
-// What stands on the list, with the key that does it. The names are those of moon/checklist.js.
+// What there is to do, with the key that does it. The names are those of moon/checklist.js.
 const keyed={jump:'jump with Space','see what a camera saw':'press E at a pin and see what a camera saw','take pictures yourself':'take pictures with F and then E',
   'throw a stone':'pick up a stone with E and throw it','ask the photographs a word':'ask the photographs a word with the slash key','hear the real radio':'turn the clock with the key ] to the real radio',
-  'call the Earth':'look up at the Earth and call it with E','turn the clock to liftoff':'turn the clock to liftoff with the key ]','land Eagle yourself':'press E at Eagle’s ladder and land her yourself'}
-// Which answer of the guide tells how a line of that list is done, by the ids of
-// moon/checklist.js. Whoever touches the line on their arm reads the same sentence, without
-// the offer at its end: there is no yes to be said to an arm.
+  'call the Earth':'look up at the Earth and call it with E','see Eagle leave':'turn the clock with the key ] and see Eagle leave','land Eagle yourself':'press E at Eagle’s ladder and land her yourself'}
+// Which answer of the guide tells how each of them is done, by the ids of moon/checklist.js.
 export const ways={leap:'jump',match:'pins',picture:'pictures',label:'closely',stone:'stone',quake:'shake',word:'word',radio:'tune',wish:'wished',call:'earth',crater:'east',liftoff:'leaving',land:'fly'}
 export const way=(id,facts)=>id==='land'?(facts?.touch?'The button at Eagle’s ladder takes you':'Press E at Eagle’s ladder. That takes you')+' to her window, three minutes before the landing. There '+(facts?.touch?'a button':'E')+' takes the stick.':
   Object.hasOwn(ways,id)?less(told(ways[id],facts)):''
@@ -186,15 +220,18 @@ function answered(action,{place,look,touch=false,last='',misses=0,seen=0,asked=f
     case 'time':return say('The mission clock says '+minute(look.clock)+'. In Houston it’s '+houston(look.clock)+'.')
     case 'hours':return say('There are fourteen. '+['coming','step','flag','washington','inside','before','now','twilight'].map(h=>hours[h].name).map((n,i)=>i?n:upper(n)).join(', ')+', and six more between them. Say one.')
     case 'todo':{
+      // The card says one thing at a time, and so does the friend.
+      const m=place.mission,step=m?.steps?.find(s=>s.state==='now')
+      if(m?.n&&step)return say('Your mission is “'+m.title+'”. '+(step.key?step.key+': '+step.say[0].toLowerCase()+step.say.slice(1):step.say)+(m.way?' '+m.way:'')+(touch?'':' M shows them all.'))
       const open=/(?:Still open|To do outside): (.*)\.$/.exec(String(place.list?.()??''))?.[1].replace(/ \([^)]*\)/g,'').split(', ')??[]
       // Today no stone moves, the seismometer is silent, and so is the radio of that day.
       const can=lately(look.clock)?open.filter(o=>!/stone|seismometer|radio/.test(o)):open
       const three=Array.from({length:Math.min(3,can.length)},(_,i)=>can[(seen*3+i)%can.length]).map(o=>touch?o:keyed[o]??o)
-      return say(three.length?'You could '+(three.length>1?three.slice(0,-1).join(', ')+' or ':'')+three.at(-1)+'. Or just stand there for a while.'+(touch?'':' Q shows the whole list.'):open.length?'What is left on your list belongs to 1969. Stay as long as you like.':'Your list is done. Stay as long as you like.')
+      return say(three.length?'You could '+(three.length>1?three.slice(0,-1).join(', ')+' or ':'')+three.at(-1)+'. Or just stand there for a while.'+(touch?'':' M shows them all.'):open.length?'What is left belongs to 1969. Stay as long as you like.':'You have done everything. Stay as long as you like.')
     }
     case 'done':{
       const list=/Done outside: (.*?)\.(?: Still open|$)/.exec(String(place.list?.()??''))?.[1]
-      return say(list?('Ticked off so far: '+list+'.').slice(0,400):'Nothing is ticked off yet, and nobody is counting.')
+      return say(list?('Done so far: '+list+'.').slice(0,400):'Nothing is done yet, and nobody is counting.')
     }
     case 'home':return place.home?say('I’ll bring you in.',{act:()=>place.home()}):say('I can’t fetch you from here. Walk into the photograph beside Eagle.')
     case 'repeat':return say(last||'I haven’t said anything yet.')
@@ -214,7 +251,7 @@ const question=/^(?:who|whose|whos|what|whats|which|when|where|why|how|is|are|wa
 const spent=new Set(('there lead hello bye fine thanks with more joke feel wonder see message close museum well rest sad love cheer birthday rude record '+
   'mute keys legs limit earth edge alone where pins pictures stone north words globe nearside safe break take share play write sing revisit favourite walked fly '+
   'who delay line sun seen cabin self shade others reader deep ouch globe lost landing rings visits theirs letter recall').split(' ').map(id=>'tell_'+id))
-// These six are asked for in the words of the list, and by nobody who means something else.
+// These six are asked for in the words of a mission, and by nobody who means something else.
 const lines=new Set('closely shake tune wished east leaving'.split(' ').map(id=>'tell_'+id))
 for(const id of lines)spent.add(id)
 const keeps=action=>/^(?:tell|about|when|who)_|^time$/.test(action??'')&&!spent.has(action)
@@ -351,7 +388,7 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
       if(action==='tell_face'&&/(?:5886|5916)$/.test(frame??''))action='tell_portrayed'
       const did=mine(),match=frames.has(frame)?frame:null,here=Object.hasOwn(athome,action)?athome[action](did,text,match,frame):null
       if(here)return here
-      // One step before the door somebody asks how a line of the list out there is done.
+      // One step before the door somebody asks how one of the missions out there is done.
       if(listed.has(action)&&spent.has(action)&&(how.test(text)||lines.has(action)))return 'On the Moon: '+way(Object.keys(ways).find(id=>'tell_'+ways[id]===action),{touch:touch(),...(did?{own:did}:{})})
       if(!keeps(action)||stale.has(action))return lost&&question.test(text.trim())&&!/^\W*(?:what|who)(?:['’]?s| is| are) (?:this|that|it|these|those)\W*$/i.test(text)?'I don’t know that one. I know the landing of 1969, the place where it was, and what hangs in here.':null
       return indoors(reply(action,{place:{way:1.3,where:()=>null},look:{...seen,match,hour:seen.hour??'door',clock:seen.hour?seen.clock:hours.door.t},bare:unnamed(action,text),own:did}).text)
@@ -362,7 +399,11 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
       let action=outsideIntent(text,offer,now()-named<RECENT?it:null)??'clarify'
       // “Let me out” is not the way to the museum for somebody who sits in Eagle.
       if(action==='home'&&aboard(at)&&/\bout(?:side)?\b/i.test(text))action='later'
+      // They are on the way already. “Can I land it?” asks for the stick.
+      if(aboard(at)&&(action==='hour_coming'||/^(?:(?:please|can i|could i|may i|let me|i want to|i would like to|id like to) )+(?:fly|steer|land)\b/.test(clean(text))))action='tell_fly'
       if(action==='near'&&landed())action='tell_rings'
+      // Whoever follows a walk wants to know where its next sign stands, and not what else there is to do.
+      if(action==='todo'&&mine().tour&&/^\W*(?:(?:and|so) )?(?:where|which)\b/i.test(text))action='tell_letter'
       // “Who is this?” in front of a photograph means the figure in it, and not the friend.
       if(action==='tell_who'&&at.match&&/^\W*who\b.*\b(?:this|that)\W*$/i.test(text))action='tell_face'
       if(action==='tell_face'&&/(?:5886|5916)$/.test(at.match??''))action='tell_portrayed'
@@ -371,11 +412,12 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
       // Whoever has been asked to tell of that day is not told that nobody understood.
       if(telling&&!asked&&(/^(?:clarify|tell_memory)$/.test(action)&&/\p{L}/u.test(text)||recounts(text)&&/^(?:about|when|where|tell)_/.test(action)&&!personal.test(action)))action='tell_told'
       telling=/^tell_(?:memory|told)$/.test(action)||telling&&action==='tell_fine'
+      const aloft=aboard(at)&&!moves(action)&&action!=='end_visit'?inCabin(text,touch()):null
       const bare=unnamed(action,text)&&!action.endsWith('_'+it)
       caption(text.length>96?text.slice(0,95)+'…':text,'you')
       if(action==='end_visit')return action
-      note(names(action,at))
-      post(()=>answer(action,{...look(),near:at.near,match:at.match},{asked,bare}),{action,typed:true})
+      if(aloft)misses=0;else note(names(action,at))
+      post(()=>aloft?{text:aloft}:answer(action,{...look(),near:at.near,match:at.match},{asked,bare}),{action,typed:true})
       say('On its way, '+far()+' s.')
       return action
     },
@@ -407,7 +449,7 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
         free=t+READ;arrive(letter)
         if(!place)return
       }
-      const {hour,near,match,holding,done}=look(),next=[hour,near,match,holding,done,!!place.tape,offer].join('/')
+      const {hour,near,match,holding,done,mission}=look(),next=[hour,near,match,holding,done,mission,!!place.tape,offer].join('/')
       if(next!==stamp&&t-noted>RATE){stamp=next;noted=t;link()?.observe()}
     },
     get waiting(){return mail.length},

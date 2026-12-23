@@ -18,13 +18,38 @@ float moonWash(vec2 p){
   return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
 }
 `
+// The windows follow the visitor in leaps: when he is that share of their span away from the middle. How much of them counts
+// at p hangs on how far p is from the eye, so nothing in the picture changes when they leap. m and n say where p lies in
+// the wide and in the fine one, from the middle: neither is read near its own edge.
+export const LEAP=[.11,.10]
+export const windowCode=`
+vec2 windows(vec2 p,vec2 m,vec2 n){
+  vec2 edge=max(abs(vec2(m.x,n.x)),abs(vec2(m.y,n.y))),far=length(p-eye.xz)/vec2(midAt.z,nearAt.z);
+  return (1.-smoothstep(vec2(.46),vec2(.49),edge))*(1.-smoothstep(vec2(.267,.275),vec2(.33,.348),far));
+}
+`
 // How much of its small relief the soil keeps from place to place: where photographs show it, as rough as there.
 export const calmCode=`
 uniform sampler2D moonRough;
-float calm(vec2 p){return (.84+.32*moonWash(p/6.3+2.1))*exp2(2.*textureLod(moonRough,p/${REACH.toFixed(1)}+.5,0.).r-1.);}
+float calm(vec2 p){return (.80+.30*moonWash(p/6.3+2.1))*exp2(2.*textureLod(moonRough,p/${REACH.toFixed(1)}+.5,0.).r-1.);}
 `
-// Broken soil is a heap of round crumbs that touch, of all sizes and in no order.
 const crumbCode=`
+// Pieces of a rim have slid in and clods lie over it: no small crater is a clean ellipse.
+vec2 frayed(vec2 p,float wide){
+  vec2 a=vec2(moonWash(p*9.),moonWash(p*9.+31.))-.5,b=vec2(moonWash(p*29.+7.),moonWash(p*29.+43.))-.5;
+  return min(wide,.2)*(.4*a+.28*b);
+}
+// Nor are the larger ones, which are part of the land. On calm ground this would only make lumps, and on the broad wall of
+// a crater of five metres a washboard: that one goes on being steep half a metre further up and down.
+float moonLand(vec2 p){
+  vec2 at=p/${SPAN.toFixed(1)}+.5,fall=textureLod(moonNear,at,0.).zw;
+  float steep=smoothstep(.16,.34,length(fall));
+  if(steep<=0.)return moonBase(p);
+  vec2 along=normalize(fall)*${(.5/SPAN).toFixed(7)};
+  float broad=dot(textureLod(moonNear,at+along,0.).zw+textureLod(moonNear,at-along,0.).zw,fall)/(2.*dot(fall,fall));
+  return moonBase(p+steep*(1.-.85*smoothstep(.3,.75,broad))*frayed(p,.2));
+}
+// Broken soil is a heap of round crumbs that touch, of all sizes and in no order.
 float crumbled(vec2 p){
   float sum=-.003,size=.055;
   for(int k=0;k<3;k++){
@@ -73,7 +98,7 @@ export function joined(list,spare){
   return out
 }
 export function createField({T,renderer,ground,regolith,stones,prints,sun,quality='high'}){
-  const plan={high:[[7.68,1536],[30.72,1024]],medium:[[8.192,1024],[30.72,768]],low:[[7.68,640],[30.72,512]]}[quality]
+  const plan={high:[[7.68,1536],[38.4,1024]],medium:[[8.192,1024],[38.4,768]],low:[[7.68,640],[38.4,512]]}[quality]
   const u=regolith.uniforms,tileA=u.shapeA,tileB=u.shapeB
   const target=(size,format,type,mips,linear=true)=>new T.WebGLRenderTarget(size,size,{format,type,depthBuffer:false,generateMipmaps:mips,
     magFilter:linear?T.LinearFilter:T.NearestFilter,minFilter:mips?T.LinearMipmapLinearFilter:linear?T.LinearFilter:T.NearestFilter,anisotropy:mips?quality==='low'?2:8:1})
@@ -119,11 +144,11 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     ${layCode}${baseCode}${tileCode}${crumbCode}
     void main(){
       vec2 p=middle+(at-.5)*span;float m=mark(at),turned=.6*smoothstep(.003,.02,abs(m));vec4 s;
-      float base=moonBase(p)-datum+m;
+      float base=moonLand(p)-datum+m;
       if(whole<.5)s=vec4(swept(p,texel).yx,0.,0.);else s=small(p,texel);
       // The wall of a crater has broken away: crumbs of all sizes lie on it. They reach the light inside its shade, so in no
       // photograph a small crater looks as if it were punched.
-      float broken=whole*smoothstep(.12,.34,length(vec2(dFdx(base),dFdy(base)))/texel);
+      float broken=whole*smoothstep(.16,.36,length(vec2(dFdx(base),dFdy(base)))/texel);
       if(broken>0.)s.x+=broken*crumbled(p);
       // The second number says how much the soil was turned over or, below nought, swept away.
       gl_FragColor=vec4(base+s.x,turned-s.y*max(1.-3.*turned,0.),s.w,-90.);
@@ -172,11 +197,6 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       vec2 uv=(place.xy-middle)/span+.5,o=vec2(.07,0.)/span;level+=.25*(mark(uv+o)+mark(uv-o)+mark(uv+o.yx)+mark(uv-o.yx));`),
     fragmentShader:`uniform vec2 middle;uniform float datum,texel,whole,span;varying vec2 at,ground;varying vec4 how;varying float up,level;
       ${layCode}${baseCode}${tileCode}${crumbCode}${prints.code}
-      // Pieces of a rim have slid in and clods lie over it: no small crater is a clean ellipse.
-      vec2 frayed(vec2 p,float wide){
-        vec2 a=vec2(moonWash(p*9.),moonWash(p*9.+31.))-.5,b=vec2(moonWash(p*29.+7.),moonWash(p*29.+43.))-.5;
-        return min(wide,.2)*(.4*a+.28*b);
-      }
       // Later steps have crossed the prints of the crew: sides slid in, dust fills the pattern. And no
       // rim is a wall, it is a row of lumps.
       vec3 trodden(vec3 h,vec2 p,float seed,float old,float lumps){
@@ -204,7 +224,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
           if(how.w<=0.)h=trodden(h,ground,how.z,old,lumps);
           soil=mix(own+whole*(.5+.5*old)*lumps,mix(level,own,.3+.3*old),inside);
         }
-        gl_FragColor=vec4(moonBase(ground)-datum+soil+h.x,h.y,0.,h.z);
+        gl_FragColor=vec4(moonLand(ground)-datum+soil+h.x,h.y,0.,h.z);
       }`
   })
   // Where along the sole a point lies: see prints.js. It goes into the last channel of a finished map, a little past the
@@ -374,7 +394,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       if(!fresh)for(const w of windows)w.old=true
       const redo=[...fresh??[],...changed.splice(0)]
       windows.forEach((w,i)=>{
-        const lost=w.x===undefined||Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>w.span*(w.fine?.13:.14)
+        const lost=w.x===undefined||Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>w.span*LEAP[w.fine?1:0]
         if(lost){
           // Snap to whole texels, so that the ground does not crawl.
           const step=w.span/w.size*32

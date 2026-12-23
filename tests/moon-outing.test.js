@@ -27,7 +27,7 @@ Object.assign(globalThis,{HTMLCanvasElement:class{captureStream(){}},MediaRecord
 const tape=recorder(),{reel}=tape,played=[];let loud=false
 tape.heard=s=>played.push([s,m.outside.scenes.snapshot().goal])
 // The rest of the museum, as far as it is asked. A photograph may be on its way, or lost.
-const home=[],read=[],ticks=[],issues=[],kept=new Map(),storage={getItem:k=>kept.get(k)??null,setItem(k,v){if(full)throw Error('QuotaExceededError');kept.set(k,v)},removeItem(k){kept.delete(k)}}
+const home=[],read=[],ticks=[],issues=[],kept=new Map([['soundings.missions','{"off":true}']]),storage={getItem:k=>kept.get(k)??null,setItem(k,v){if(full)throw Error('QuotaExceededError');kept.set(k,v)},removeItem(k){kept.delete(k)}}
 let photo=null,weigh=null,still=false,refuse='',glass=false,full=false
 const letter={clock:LANDING+1800,position:[.4,1.66,.3],quaternion:[0,0,0,1]},far=Array.from({length:30},(_,i)=>({x:20+i*.7,z:30,yaw:0,side:i%2,deep:.5,kind:0,mine:true}))
 // One photograph that covers all of the ground, for the key P. It may be lost as well.
@@ -60,7 +60,7 @@ test('a picture from the hour after the landing can be walked into, and what is 
 test('without any sound nobody is told that a minute has no tape, when it has one',async()=>{
   // This one holds a phone, and reads about fingers and not about keys.
   glass=true;await out();await turn('step');read.length=0;const below=new Set();await run(36,()=>{below.add(el('aside').textContent);return false});assert.doesNotMatch(text(),/has no tape/)
-  const all=text()+[...below].join(' ');assert.match(all,/raise the camera, then tap with the other thumb/);assert.match(all,/“List” shows it again/);assert.doesNotMatch(all,/Space|Hold F|\bQ\b|[Pp]ress|\bkeys?\b/);glass=false
+  const all=text()+[...below].join(' ');assert.match(all,/raise the camera, then tap with the other thumb/);assert.match(all,/“Missions” shows what (?:there is to do|else there is)/);assert.doesNotMatch(all,/Space|Hold F|\bQ\b|[Pp]ress|\bkeys?\b/);glass=false
 })
 test('while the clock turns no voice of another minute is heard',async()=>{
   loud=true;await out();await turn('step');await run(12);assert.ok(played.length&&reel.playing)

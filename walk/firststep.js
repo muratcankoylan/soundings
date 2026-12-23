@@ -16,7 +16,7 @@ const expected='b60769f5db468a705910d7e409187cc07b8142541cd63bd438aa61c1b9bd95f2
 const here=new URL('.',import.meta.url)
 
 function checked(path,sha,signal){
-  return readRecord(new URL(path,here),sha,{signal,redirect:'error'})
+  return readRecord(new URL(path,here),sha,{signal})
 }
 
 // All constraints and acoustic calculations refer to the unrotated instrument.

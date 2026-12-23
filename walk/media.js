@@ -46,7 +46,7 @@ function picture(sha,read,{width,height,room=shadow,first=false,small=0,avif,sig
       // A copy hangs on the same picture, even if that is still on its way. It has
       // nothing new to send, whatever its owner says.
       t.clone=()=>Object.defineProperty(p.hang({tiles,linear}),'needsUpdate',{set(){}})
-      if(p.hung)p.hung.add(t)
+      if(p.hung){p.hung.add(t);mount(t)}
       else{
         // The source keeps its version, so a second wall borrows the pixels
         // that are on the card already.
@@ -68,6 +68,15 @@ function picture(sha,read,{width,height,room=shadow,first=false,small=0,avif,sig
   return p
 }
 
+// What hangs there until a picture comes: grey card. Without it the graphics card would draw
+// nothing at all, and that is a black hole in the wall.
+let card=null
+function mount(t){
+  const all=gpu?.properties;if(!all?.get)return
+  card??=Object.assign(new T.DataTexture(new Uint8Array([40,47,46,255]),1,1),{colorSpace:T.SRGBColorSpace,needsUpdate:true})
+  if(!all.get(card).__webglTexture)gpu.initTexture(card)
+  all.get(t).__webglTexture=all.get(card).__webglTexture
+}
 // The finished picture, or, while the museum opens, its empty mount.
 export async function print(sha,read,options){
   const p=picture(sha,read,options)
@@ -160,7 +169,7 @@ function ahead(p){
   if(!wanted(p))return false
   const {source,bitmap,image,hung}=p
   if(!p.strips){
-    if(!gpu||!bitmap||p.width*p.height<2**22||!hung.size)return false
+    if(!gpu||!bitmap||bitmap.width*bitmap.height<2**22||!hung.size)return false
     const [like]=hung,proof=p.proof=new T.Texture()
     proof.source=source
     for(const k of ['colorSpace','wrapS','wrapT','anisotropy'])proof[k]=like[k]
@@ -264,11 +273,11 @@ function dispatch(){
     queue.splice(queue.indexOf(next),1)
     going.add(next)
     next.run().then(next.resolve,error=>{
-      // A tunnel, or a dropped line. Ask again, each time a little later, and
-      // go on asking. The visitor hears about it once.
-      const away=error?.cause instanceof TypeError||/HTTP 5/.test(error?.message)
+      // A tunnel, a dropped line, or a server that has too much to do. Ask again,
+      // each time a little later, and go on asking. The visitor hears about it once.
+      const away=error?.cause instanceof TypeError||/HTTP (?:5|408|425|429)/.test(error?.message)
       if(++next.tries<5||away){
-        next.after=clock+Math.min(48,3*2**next.tries);queue.push(next)
+        next.after=clock+Math.min(48,1.5*2**next.tries);queue.push(next)
         if(next.tries===5&&!told){told=true;report(error)}
         return
       }

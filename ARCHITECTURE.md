@@ -48,7 +48,7 @@ The same target serves [Tranquility Base](docs/tranquility.md), which loads only
 
 ### What loads first
 
-The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
+The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size, which show grey card, and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
 
 [The reader](walk/records.js) checks every byte against its SHA-256 digest, whether a room asked early or late. The [site build](site/installation.py) packs the 8.4 MB of baked light into 1.1 MB without loss, and the check runs on the unpacked file. A frame draws only the rooms that show [through a doorway](walk/view.js).
 

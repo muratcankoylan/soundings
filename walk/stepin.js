@@ -43,7 +43,9 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     try{
       // The picture is fetched, or Eagle made ready, while the shutter is closed. When that
       // fails it opens again, and does not close on the same push for another try.
-      if(await(id==='eagle'?outside.board():outside.into(id))){stats.entered++;record('outside/into',id)}
+      // For the way out itself nothing is fetched, so the shutter gets its time.
+      if(id==='moon')await new Promise(done=>setTimeout(done,140))
+      if(await(id==='eagle'?outside.board():id==='moon'?outside.out():outside.into(id))){stats.entered++;record('outside/into',id)}
     }catch{issue(id==='eagle'?'Eagle could not be boarded.':'This photograph could not be opened.')}
     finally{busy=false;push=0;shutter?.(0)}
   }
@@ -73,6 +75,8 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     },
     // The large photograph in Shadow, for whoever touches it and wants no moving view.
     through(){if(busy||!outside.leads(DOOR))return false;void enter(DOOR);return true},
+    // Out to the Moon from any room: see moon-button.js.
+    out(){if(busy||!outside.ready||outside.active)return false;void enter('moon');return true},
     // Whoever stands before it and touches it goes in as well. On the rail with two prints
     // it is the one that they have touched.
     touch(ray){

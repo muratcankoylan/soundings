@@ -37,7 +37,9 @@ test('whoever stands still after the first step is turned round to Eagle, slowly
   // From then on the head is their own.
   fastest=0;await a.run(4,watch);assert.equal(fastest,0);a.v.look(.6);await a.run(1);assert.ok(Math.abs(a.past()-beside+.6)<.05)
   assert.match(a.read[0],/Buzz Aldrin stood in front of you, and nobody stands in for him\. Eagle is to your right\./)
-  // Whoever sees no way back does not dare to go far. The frame stands beside them by then, or behind.
+  // Whoever sees no way back does not dare to go far. The first mission has its say before that,
+  // and the frame stands beside them by then, or behind.
+  await a.run(14)
   assert.ok(a.read.some(line=>/^The way home stands (?:behind you|to your (?:left|right))\. The ground is rebuilt .* makes a sound\.$/.test(line)),a.read.join('\n'))
   // Whoever comes out once more knows where she is.
   a.outside.home();await a.run(.5);a.out();const yaw=a.pose().yaw;await a.run(8);assert.equal(a.pose().yaw,yaw)

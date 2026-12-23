@@ -655,7 +655,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     get recording(){return floor.recording},get talking(){return floor.talking},get connected(){return floor.connected},
     // The visitor has gone outside, to 'place' of moon/scenes.js, or is home again
     // (null). It may be told in every frame.
-    abroad:ui.abroad,how:ui.how,
+    abroad:ui.abroad,
     after(dt){
       // The rooms stand still while nobody is in them.
       if(ui.away){if(floor.active)ui.update();return}

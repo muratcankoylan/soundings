@@ -13,7 +13,7 @@ const raw=new Int16Array(Uint8Array.from(atob(DATA),c=>c.charCodeAt(0)).buffer)
 export const weight=DATA.length
 let at=0
 const take=(n,k=100)=>Array.from({length:n},()=>raw[at++]/k)
-// The trench of the north probe shows that Eagle slid 2.5 m to the south while it
+// The trench of the north probe shows that Eagle slid 2.4 m to the south while it
 // touched down. So the jet blew from two places: the last one, and this one before.
 export const before=take(2)
 const clods=take(4)

@@ -70,6 +70,8 @@ export function scene(kit){
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
 | `friend.voicing` | True while the live voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
 | `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()`, `trip` |
+
+**A nod** is read from the view itself, so it works with a mouse, a trackpad, a finger and the arrow keys. `gesture()` in [asking.js](../walk/asking.js) looks for three strokes or more on one axis, each at least three degrees long, all of about the same size, and none slower than .8 seconds. How large they are doesn’t matter. After the first two strokes the question says that it has seen half a nod. Whoever only looks around, aims at something or compares two prints makes no strokes of the same size, and gets no answer by accident. [The tests](../tests/asking.test.js) play all of these.
 | `friend.suspend(value)` | The visitor steps out to the Moon, or is home again. Its clock stands still and its light stays where it waits |
 | `friend.called({call,story,look})` | The answer to a call from the Moon, as `{id,text,source,title?,hold}` |
 | `friend.smooth()` | The visitor has smoothed out their footprints outside. It forgets the outing, and every line it said about it |
@@ -127,9 +129,9 @@ The large photograph in Shadow is also a door, and you walk through it onto [Tra
 
 **A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers. When the clock is turned on to this very minute, the lines about the crew, the low Sun and the hidden stars are left out, because they are no longer true. One step farther lies the next sunset or sunrise. There it says that you are ahead of it, because what you see has not happened yet.
 
-Whoever asks at home how something on the list out there is done gets the same answer as outside, after “On the Moon:”. “How do I call the Earth?” is asked in front of the door as well.
+Whoever asks at home how a mission out there is done gets the same answer as outside, after “On the Moon:”. “How do I call the Earth?” is asked in front of the door as well.
 
-Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon). What you type stands above its answer, and the line stays open for the next question until you press Enter on it empty, press Escape or click into the picture. A question that nothing in the room answers goes to [the list for the Moon](../walk/guide-outside.js), and if that has no answer either, the guide says that it doesn’t know.
+Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon). What you type stands above its answer, and the line stays open for the next question until you press Enter on it empty, press Escape or click into the picture. A question that nothing in the room answers goes to [the list for the Moon](../walk/guide-outside.js), and if that has no answer either, the guide says that it doesn’t know. At Eagle’s window the same words often mean something else: “35 degrees” is no temperature there. So `cabin` in [guide-abroad.js](../walk/guide-abroad.js) is asked first while Eagle comes down.
 
 The page fills in the seconds, metres and kilometres. The voice gets only the id and says the reviewed text, so a line has to be true without its numbers. The Moon is not loaded with the museum, so its hours are written down here once more. [The tests](../tests/friend-outside.test.js) compare them with `walk/moon/`, and check every line at every quarter of a minute in which it can be said.
 

@@ -222,10 +222,12 @@ export function body(T, camera, canvas, options = {}) {
     if (corner && e.isPrimary) e.preventDefault()
     const move=touch && e.clientX < r.left + r.width*.44
     if ([...grips.values()].some(g=>g.move===move)) return
-    // Outside, a hand that points at a line of the list on the arm wants to read about it. It
-    // still turns the head when it moves, but it neither jumps nor raises the camera.
+    // Outside, a hand that points at the page on the arm wants to read it. It still turns the
+    // head when it moves, but it neither jumps nor raises the camera.
     const reads=!!world?.read?.((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)
-    grips.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,reads,
+    // Whoever has just typed to the guide takes the keys back with a click. It asks for nothing else.
+    const typed=!!doc.activeElement?.matches?.('input,textarea')
+    grips.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,reads,typed,
       corner,solo:e.isPrimary && !grips.size,start:e.timeStamp,
       touch,move,drag:false,age:elapsed,inspect:false,width:r.width})
     canvas.setPointerCapture(e.pointerId)
@@ -248,7 +250,9 @@ export function body(T, camera, canvas, options = {}) {
     if (!g) return
     grips.delete(e.pointerId)
     if (g.move) touchX=touchY=0
-    if (g.reads || g.drag || g.inspect || g.spent || e.type!=='pointerup' || !active()) return
+    // Not before the hand lets go: what opens under a finger would be pressed by the same finger.
+    if (g.reads && !g.drag && !g.spent && e.type==='pointerup' && active()) {const r=canvas.getBoundingClientRect();world?.read?.((g.x-r.left)/r.width*2-1,1-(g.y-r.top)/r.height*2,true)}
+    if (g.reads || g.typed || g.drag || g.inspect || g.spent || e.type!=='pointerup' || !active()) return
     if (g.corner) {
       const ms=e.timeStamp-g.start
       if (!g.solo || Math.hypot(e.clientX-g.x,e.clientY-g.y)>=9) return

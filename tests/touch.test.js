@@ -23,7 +23,7 @@ function visitor({w=960,h=600,zoom=1,...more}={}){
   let now=0
   const send=(type,x,y,data={})=>(type==='pointerup'?win:canvas).dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:1,isPrimary:true,button:0,pointerType:'touch',clientX:x,clientY:y},data))
   const run=(seconds=1,dt=1/60)=>{for(let t=0;t<seconds-1e-9;t+=dt){walker.update(dt);now+=dt}}
-  return {walker,camera,taps,pauses,send,run,
+  return {walker,camera,taps,pauses,send,run,doc,
     stroke(x,y,dx,dy,data){send('pointerdown',x,y,data);for(let i=1;i<=10;i++){send('pointermove',x+dx*i/10,y+dy*i/10,data);run(1/60)}send('pointerup',x+dx,y+dy,data);run(1)},
     tap(x,y,data){send('pointerdown',x,y,data);run(.1);send('pointerup',x,y,data);run(.05)}}
 }
@@ -51,6 +51,9 @@ test('only a still touch of one finger asks for something, and it ends a walk th
   for(let i=0;i<20;i++){led();v.run(1/60)}assert.ok(from-v.camera.position.z>.3);led();v.send('pointerdown',500,300);v.send('pointerup',500,300)
   assert.equal(gone,1);assert.equal(v.taps.length,1,'the touch that stops is no new wish')
   v.tap(500,300,{pointerType:'mouse'});assert.deepEqual(v.taps.at(-1),[500,300,false],'and a click of the mouse asks as well')
+  // The click that takes the keys back from the line of the guide leads nobody away.
+  const asked=v.taps.length;for(const pointerType of ['mouse','touch']){v.doc.activeElement={matches:s=>s.includes('input')};v.tap(500,300,{pointerType});assert.equal(v.taps.length,asked,pointerType)}
+  v.doc.activeElement={matches:()=>false};v.tap(500,300,{pointerType:'mouse'});assert.equal(v.taps.length,asked+1)
 })
 
 const page=()=>{const word={textContent:''},on=new Set();return {word,on,hidden:false,querySelector:()=>word,classList:{toggle:(name,v)=>on[v?'add':'delete'](name)}}}
@@ -77,6 +80,8 @@ test('before the open photograph the line says that a touch goes through it, unt
   t.update(.1,true);assert.ok(line.hidden);here='';run(.1);assert.ok(line.hidden);assert.equal(line.word.textContent,'')
   // Nobody with a mouse needs it, and nobody who has been outside.
   assert.match(read('walk/walk.js'),/open:\(\)=>fingers\.matches&&!outside\.trips&&outside\.open>\.9\?/)
+  // Every other line is away while the photograph opens. This one was, too.
+  assert.match(read('walk/dark.css'),/\.opening :is\(#friend,#walkhelp:not\(\.leads\)\)\{opacity:0!important/)
 })
 test('with a mouse the line goes by itself, and a click on nothing stays without an answer',()=>{
   const line=page();let metres=0;const t=touches({line,hand:{walked:0,looked:0},take:()=>null,leading:()=>false,metres:()=>metres}),run=s=>{for(let i=0;i<s*10;i++)t.update(.1)}
@@ -121,6 +126,9 @@ test('on glass there is a way out that one can see, and nothing on the pause pag
   assert.match(html,/<span class="touch">Drag on the left side to walk, on the right side to look round\.<\/span>/);assert.match(glass,/#walkhelp\{[^}]*font-size:19px/)
   const pause=html.slice(html.indexOf('<dialog id="pause"'),html.indexOf('</dialog>',html.indexOf('<dialog id="pause"'))).replace(/<div id="keys" class="desk">[^]*?<\/div>/,'').replace(/<span class="desk">(?:<span[^>]*>[^<]*<\/span>|[^<])*<\/span>/g,'')
   assert.ok(pause.length>2000);assert.doesNotMatch(pause.replace(/<[^>]+>/g,' '),/Escape|Space|\b(?:Hold|Press|press|hold) (?:[A-Z]|\/)\b|shortcut/)
+  // Outside a touch leads nowhere, it jumps. The page that stands there on the Moon says so.
+  const [,rooms,moon]=/<p class="touch">Drag on the left[^<]*<span class="in">([^<]*)<\/span><span class="out">([^<]*)<\/span><\/p>/.exec(html)
+  assert.match(rooms,/^Touch a thing to go there\./);assert.match(moon,/^A short tap jumps\./);assert.match(css,/body:not\(\.outside\) p\.touch \.out,\.outside p\.touch \.in\{display:none\}/)
   // The line that says how sure they are is no smaller than what they are sure of.
   const size=/#source\{font:(\d+)px/.exec(css)?.[1];assert.ok(+size>=13,size);assert.match(css,/#source\{[^}]*font-size:14px/)
 })

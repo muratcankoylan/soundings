@@ -17,11 +17,11 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
-    reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
+    reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},nod=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,calm=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false,tale=-1,part=0
-  let replying=false,aloud=false,latest=null,missed=null
+  let replying=false,aloud=false,latest=null,missed=null,half=null
   const acts=new Map(),answered=replies(walk.said)
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
@@ -64,6 +64,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(!asking)return null
     const job=asking
     asking=null;head.clear();question(null)
+    if(half)nod(half=null)
     if(line?.id===job.id)drop()
     return job
   }
@@ -285,6 +286,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(!line)doubt=Math.max(0,doubt-dt*.8)
     if(asking){
       const move=head.update(clock,me.pitch,me.yaw)
+      if(half!==head.half)nod(half=head.half)
       if(move)answer(move==='yes','head')
       else if(clock>asking.until){const job=finish();tell(job.silence?.())}
     }else if(awake&&!line&&!quiet.has(room)&&talkative()&&clock>nextAt&&clock-entered>5&&

@@ -101,6 +101,8 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     get set(){return !!ready?.ok},
     // The tape of this minute exists and has not arrived.
     get lost(){return lost},
+    // Seconds until somebody speaks, as far as it is known.
+    wait(clock){if(sounding())return 0;const d=planned(clock)?due(clock):next&&{s:next,at:next.start};return d?.s?Math.max(0,d.at-clock):Infinity},
     // It is on its way, and its second has come. Whoever stands in the silence wants to know.
     get threading(){return on&&!lost&&coming>1},
     // The second of the mission that is on the tape just now, or null.

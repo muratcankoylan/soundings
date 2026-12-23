@@ -95,11 +95,20 @@ def outing(page, url):
     print('Sky', round(sky), 'ground', round(ground), 'prints', out['prints'], 'metres', round(walked, 1), flush=True)
     assert sky < 40 < ground, (sky, ground)
 
-    # The list on the cuff, and the next hour of the walk.
+    # The first mission is on the card and on the left cuff, and M shows all of them.
     page.keyboard.press('q')
     page.wait_for_timeout(800)
-    show('List')
+    show('Cuff')
     page.keyboard.press('q')
+    wait("!document.getElementById('mission').hidden", 60000)
+    show('Mission')
+    page.keyboard.press('m')
+    wait("document.querySelectorAll('#missions button.now').length===1 && document.querySelectorAll('#missions button').length>=13")
+    page.keyboard.press('Escape')
+    wait("document.getElementById('missions').hidden && !document.getElementById('pause').open")
+    # From here on without them, so that the lines below come as they always did.
+    page.evaluate("document.getElementById('cuff').click();document.getElementById('missions-away').click()")
+    wait("document.getElementById('mission').hidden && document.getElementById('missions').hidden")
     page.keyboard.press(']')
     wait('m.clock>'+str(first['clock']+60), 60000)
     show('Later')

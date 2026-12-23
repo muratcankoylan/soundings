@@ -342,6 +342,53 @@ shows a print, and whether the place was measured there.
   5925 shows them, from 73 centimetres above the soil and 4 to 7 metres away. Along that view they may
   lie 25 centimetres off, and across it 5.
 
+### Eagle's legs, by their shadow
+
+Eagle's shadow is a drawing of Eagle by the Sun. We worked out the shadow of our own Eagle for 25
+photographs and laid it over the shadow that they show. The body, the main struts and the probes lay
+where they should. The three legs without the ladder did not. Between their lower rods hung a sheet
+of film, and there the photographs show sunlight on the ground.
+
+So we read the rods again, in photographs that look straight at them. The three legs are the same
+part. One set of places was worked out from all three together. The numbers in `leg()` in
+`walk/moon/lander-lower.js` are those places.
+
+| What | Result |
+| --- | --- |
+| Read off | 122 places along the rods and 45 joints and ends, in 14 photographs |
+| From a line of sight to our rod | 2.6 centimetres in the middle before, 1.8 now. Nine of ten lay under 5.8 and lie under 3.8 |
+| From a line of sight to our joint | 5.8 before, 3.0 now, for 41 of the 45. Nine of ten lay under 10.7 and lie under 9.1 |
+| The six knees, where the rods meet | Moved by 4 to 5 centimetres. Known to about 2 in height, and to 4 sideways and outward |
+| False shade: ours falls where the photograph shows sunlit ground | 7.2 percent of our shade before, 6.0 now, 4.1 on the measured ground (see below) |
+| Missing shade: the photograph is black and ours is lit | 8.6 percent before, 9.5 now, 7.3 on the measured ground |
+
+- What earlier readings took for film under the rods is a red rod that crosses behind them, or the
+  skirt of the body. In 5850, 5864 and 5871 the Sun shines right past the lower edge of the rod. At
+  the rear leg one half of the opening is dark all the same: the shadow of the engine bell falls there.
+- One side strut of the right leg had ended 15 centimetres too low on the main strut. That was a
+  plain misreading.
+- The two gold sleeves at the foot of these legs are loose bags. In 5925 and 5926, taken from two
+  metres, they are 19 to 26 centimetres wide. Ours were 17.
+- The three struts had the tape round their foil in the same places. It goes round each at places of
+  its own, read off 5915, 5924 and 5927 to 5929 to about 2 centimetres. The copper film behind the
+  strut begins right under the cone at the top, 10 to 13 centimetres higher than ours did.
+- Much of what is left is the ground. The Sun stood so low that one centimetre of height moves a
+  shadow by four. So we raised and lowered the ground, place by place, until the edges of the shadow
+  and the marks in the soil lay right in all the photographs that show them. That gave the height at
+  282 places round Eagle. It is 3 centimetres from ours in the middle, and 11 at the worst. "On the
+  measured ground" means with these heights, and with the two cameras named below where they belong.
+- The same shadows helped to find these heights, so the numbers with them are partly of our own
+  making. 5860, 5867 and 5901 were kept out of the reading of the rods. On our own ground the false
+  shade in these three fell from 6.4 to 4.3 percent.
+- Not all of the rest is Eagle's or the ground's. In 5864 the glare of the Sun lies over the shade
+  under the body, and in some pictures a man, a bag or the sheet for the solar wind stands in the way.
+- In 5895 and 5896 the front foot pad seems to stand too high in our picture. The pad is right: 5859,
+  5860, 5861 and 5869 show it within 5 centimetres of ours. The places of the two cameras are wrong.
+  Worked out from the pad, the strut and the lowest rung alone, both turn by 8 degrees and move by 15
+  to 25 centimetres.
+- The leg with the ladder was not measured again. The main strut of the rear leg may stand 3 to 4
+  centimetres farther north. Only one photograph looks at it from the other side, so it stayed.
+
 ## What to doubt
 
 - **The scale** hangs on the drawn lander, and it may be 4 percent off. Known lengths come out

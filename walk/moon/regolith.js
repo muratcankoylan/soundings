@@ -19,7 +19,7 @@ float eagleShade(vec3 world){
   return textureLod(eagle,q,log2(max(${WIDTH}*gap/eagleWide*float(textureSize(eagle,0).x),1.))).r;
 }
 `
-import {layCode,calmCode} from './field.js'
+import {layCode,calmCode,windowCode} from './field.js'
 import {sweptCode,grainCode,haloCode} from './scour.js'
 import {witnessCode} from './witness.js'
 import {underfootCode} from './underfoot.js'
@@ -111,7 +111,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       attribute vec4 place; // corner, side, whether the outer ring is coarser
       uniform vec3 eye;
       #ifdef FIELD
-      uniform sampler2D nearHeight,midHeight;uniform vec4 nearAt,midAt;uniform float nearDatum,midDatum;
+      uniform sampler2D nearHeight,midHeight;uniform vec4 nearAt,midAt;uniform float nearDatum,midDatum;${windowCode}
       #endif
       varying vec3 world;varying float away,worn;
       ${heightCode}${layCode}${calmCode}
@@ -127,7 +127,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         #ifdef FIELD
         // Close by, the surface is the one that was put together for this spot.
         vec2 m=(p-midAt.xy)/midAt.z,n=(p-nearAt.xy)/nearAt.z;
-        float mk=1.-smoothstep(.38,.46,max(abs(m.x),abs(m.y))),nk=1.-smoothstep(.36,.43,max(abs(n.x),abs(n.y)));
+        vec2 held=windows(p,m,n);float mk=held.x,nk=held.y;
         if(mk>0.)h=mix(h,textureLod(midHeight,m+.5,0.).r+midDatum,mk);
         if(nk>0.){
           // The corners stand too far apart for a narrow trench. Each takes the mean of four points.
@@ -144,7 +144,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       uniform vec3 eye,moonSun,soil,sunLight,earth,earthLight;uniform float moonSunTangent,atRest;
       uniform sampler2D shapeA,shadeA,shapeB,shadeB,trails;uniform vec2 spans;uniform vec4 trailsAt;
       #ifdef FIELD
-      uniform sampler2D nearLight,nearMore,midLight,midMore;uniform vec4 nearAt,midAt;
+      uniform sampler2D nearLight,nearMore,midLight,midMore;uniform vec4 nearAt,midAt;${windowCode}
       #endif
       varying vec3 world;varying float away,worn;
       ${heightCode}
@@ -230,7 +230,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         float mk=0.,nk=0.,sole=0.,over=0.,free=0.;vec2 under=vec2(0.);
         #ifdef FIELD
         vec2 m=(p-midAt.xy)/midAt.z,n=(p-nearAt.xy)/nearAt.z;
-        mk=1.-smoothstep(.38,.46,max(abs(m.x),abs(m.y)));nk=1.-smoothstep(.36,.43,max(abs(n.x),abs(n.y)));
+        vec2 held=windows(p,m,n);mk=held.x;nk=held.y;
         #endif
         vec2 dx=dFdx(p),dy=dFdy(p),line=(eye.xz-p)/max(away,.01);
         float soft=1.;
@@ -245,7 +245,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         // A lump as small as a point loses its shade in the mean of the tile sooner than on film. So far relief counts more.
         uneven*=1.+.3*smoothstep(.003,.009,point);
         #endif
-        float left=uneven,reach=1.-smoothstep(${{high:'.017,.028,point',medium:'.0145,.0245,point',low:'4.,5.5,away'}[quality]}),pickB=moonWash(p/3.3+9.1);
+        // Of the smallest shadows the photographs have fewer than the tile of the grain alone would cast.
+        float grainy=.82*uneven,left=uneven,reach=1.-smoothstep(${{high:'.017,.028,point',medium:'.0145,.0245,point',low:'4.,5.5,away'}[quality]}),pickB=moonWash(p/3.3+9.1);
         #ifdef FLIGHT
         float grown=max(log2(min(length(dx),length(dy))/soft/.05),0.);
         #elif defined(STEPS)
@@ -300,7 +301,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
             #endif
             if(w0>0.)h+=w0*(textureLod(shapeA,q*at0.xy+at0.zw,la).x-level);
             if(w1>0.)h+=w1*(textureLod(shapeA,q*at1.xy+at1.zw,l1).x-next);
-            if(reach>0.){float e=textureLod(shapeB,q/spans.y+ob,lb).x;h+=loose*uneven*firmer(gone,e)*e;}
+            if(reach>0.){float e=textureLod(shapeB,q/spans.y+ob,lb).x;h+=loose*grainy*firmer(gone,e)*e;}
             h*=mix(1.,tall,loose);float over=h-t;
             if(over>0.){if(i>0)t+=drop*over/(over+was);break;}
             was=-over;before=h;t-=drop;
@@ -338,7 +339,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         #endif
         // The grain lies on all of it. No window round the visitor is fine enough to hold it. Farther
         // off nobody sees it, and what it adds is the same everywhere: its mean is GRAIN.
-        float still=(1.-.8*smoothstep(.62,1.,more.y))*uneven,gone=1.-.75*more.z;
+        float still=(1.-.8*smoothstep(.62,1.,more.y))*grainy,gone=1.-.75*more.z;
         vec4 b=vec4(0.,0.,0.,GRAIN.z);vec2 hb=GRAIN.xy;
         if(reach>0.){
           lay(shapeB,shadeB,met/spans.y,across/spans.y,ahead/spans.y,pickB,b,hb);
@@ -375,7 +376,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         // With the Sun behind, the photographs show a third of the small shadows that the tile knows of: the clods stand before them.
         float high=smoothstep(.35,.9,moonSun.y),back=1.-smoothstep(.3,1.3,acos(clamp(dot(line,sunWay),-1.,1.)));vec2 broad=here.xy;
         b.yz*=still*firmer(gone,b.x);b.yz*=mix(1.,1.4/(1.+2.*length(b.yz)),high);
-        here+=vec4(b.yz,0.,b.w*.6);here.z*=mix(clears(hb,steep,.02),1.,max((.5-.5*smoothstep(1.1,2.3,hb.x/max(moonSunTangent,.02)))*clears(vec2(0.),steep,.02),.5*back));more.x=max(more.x,hb.x+steep);
+        here+=vec4(b.yz,0.,b.w*.6);here.z*=mix(clears(hb,steep,.02),1.,max((.5-.5*smoothstep(1.1,2.3,hb.x/max(moonSunTangent,.02)))*clears(vec2(0.),steep,.02),.75*back));more.x=max(more.x,hb.x+steep);
         vec3 face=normalize(vec3(-here.x,1.,-here.y)),level=normalize(vec3(-big.z,1.,-big.w));
         vec3 toEye=normalize(eye-world);
         // The land's own map is coarse and smooth. Near the edge of a shade that the windows know better they decide.

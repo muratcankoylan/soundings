@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group, MeshBasicMaterial, PerspectiveCamera} from 'three'
+import {Group, MeshBasicMaterial, PerspectiveCamera, Quaternion, Vector3} from 'three'
 import {createHash} from 'node:crypto'
 import {investigate} from '../walk/lab/investigate.js'
 import {panorama} from '../walk/lab/panorama.js'
@@ -261,6 +261,53 @@ function photoCase() {
             stats: {metres: 1.237, imageRank: 2, mixedRank: 3, ties: 1}}
   }
 }
+
+test('until its two photographs have come the wall shows empty mounts, says so and counts no points', async t => {
+  const {openMedia, opened, updateMedia} = await import('../walk/media.js')
+  const data = photoCase()
+  data.hashes = Object.fromEntries(['/a.jpg', '/b.jpg', '/AS11-37-5400.jpg', '/AS11-38-5600.jpg', '/atlas.jpg']
+    .map(p => [p, createHash('sha256').update('late' + p).digest('hex')]))
+  let line = false
+  const waiting = []
+  t.mock.method(globalThis, 'fetch', async path => {
+    if (!line) await new Promise(resolve => waiting.push(resolve))
+    return new Response('late' + path.slice('/walk/lab'.length))
+  })
+  globalThis.Image = class { async decode() {} }
+  const labels = []
+  const ctx = {fillText: text => labels.push(text), fillRect() {}}
+  globalThis.document = {createElement: () => ({getContext: () => ctx})}
+  t.after(() => { delete globalThis.Image; delete globalThis.document })
+  openMedia({initTexture() {}})
+  const root = new Group()
+  const panel = await panorama(root, {brass: new MeshBasicMaterial()}, data, false)
+  const glass = []
+  root.traverse(o => { if (o.material?.uniforms?.leftScan) glass.push(o.material.uniforms.come.value) })
+  opened(new Group())
+  const eye = {position: new Vector3(-10.6, 1.64, 20), quaternion: new Quaternion()}
+  const stand = async seconds => {
+    let view
+    for (let i = 0; i < seconds * 20; i++) {
+      updateMedia(.05, eye)
+      await new Promise(resolve => setTimeout(resolve))
+      view = panel.update(2.4, 5, .05, true)
+    }
+    return view
+  }
+  const early = await stand(4)
+  assert.equal(early.there, false)
+  assert.match(early.line, /on their way/)
+  assert.ok(labels.includes('The two photographs are on their way.'))
+  assert.equal(early.ringed, 0, 'the points that line up are drawn on nothing')
+  assert.deepEqual(glass[0].toArray(), [0, 0], 'black, before there is a picture')
+  line = true
+  for (const go of waiting) go()
+  const late = await stand(6)
+  assert.equal(late.there, true)
+  assert.doesNotMatch(late.line, /on their way/)
+  assert.equal(late.ringed, data.photo.points.length)
+  assert.deepEqual(glass[0].toArray(), [1, 1])
+})
 
 test('photo questions distinguish title retrieval, whole images and missing evidence', () => {
   const data = photoCase()

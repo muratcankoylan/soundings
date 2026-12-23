@@ -13,9 +13,9 @@
 // https://an.rsl.wustl.edu/apollo/data/A11/pages/../resources/NASA_eCR_134306.pdf
 // Estimated: how much of its speed a stone keeps at each touch.
 import {GRAVITY,GONE,clamp,dice,smooth} from './frame.js'
-import {stoneShape} from './stones.js'
+import {formOf,seedOf,stoneShape} from './stones.js'
 import {soilCode} from './regolith.js'
-import {sideCode} from './rocks.js'
+import {FORMS,SHADE,sideCode} from './rocks.js'
 import {shadowCode} from './sun.js'
 import {kinds} from './prints.js'
 import {toSite} from './lander.js'
@@ -215,7 +215,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
         vec3 stuff=soil*own.x*mix(1.42*tone,1.02+(fine-.5)*.2,dusty)
           // Light from behind the eye reaches the bottom of a hole. Light from the side does not.
           *(1.-mix(.12,.8,smoothstep(.15,1.2,g))*clamp(open,0.,1.)*(1.-dusty));
-        float bounce=.0024+.011*max(0.,-dot(m.xz,normalize(moonSun.xz)))+.006*max(0.,-m.y);
+        float bounce=(${(SHADE/2.6*2).toFixed(5)}+.0012*max(0.,-dot(m.xz,normalize(moonSun.xz)))+.0012*max(0.,-m.y))*min(1.,4.*max(0.,moonSun.y));
         // A crystal face here and there throws the Sun straight back.
         vec3 k=floor(q*1200.);
         float flash=hash(k)>.965?pow(max(dot(normalize(m+(vec3(hash(k+7.),hash(k+13.),hash(k+19.))-.5)*1.4),normalize(moonSun+toEye)),0.),260.)*near*(1.-dusty)*.5:0.;
@@ -229,7 +229,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
   // The lump that rocks.js draws for this stone, with finer faces and a rougher edge.
   function form(k){
     if(forms[k])return forms[k]
-    const {position:p}=stoneShape(10+k,3),normal=new Float32Array(p.length),roll=dice(k+5),whole=v=>Math.round(v*2e4)+32768
+    const {position:p}=stoneShape(seedOf(k),3),normal=new Float32Array(p.length),roll=dice(k+5),whole=v=>Math.round(v*2e4)+32768
     const waves=Array.from({length:9},(_,i)=>[...Array.from({length:3},()=>(roll()-.5)*[9,19,38][i%3]),roll()*6.28,[.05,.028,.014][i%3]])
     // A corner belongs to several faces. It is moved once, and its normal is their mean.
     const known=new Map(),who=new Uint16Array(p.length/3),out=[],sum=[]
@@ -258,7 +258,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
     Object.assign(v,{size:[1,1,1],tone:1,line:0,cover:1,gas:1,beside:new T.Vector3()})
     m.onBeforeRender=()=>{own.value.set(v.tone,v.line,v.cover,v.size[0]*1.1);more.value.set(v.beside.x,v.beside.y,v.beside.z,v.gas);material.uniformsNeedUpdate=true}
     if(stone){
-      m.geometry=form(stone.shape%4);v.size=[stone.d,stone.d*stone.tall,stone.d*stone.wide]
+      m.geometry=form(formOf(stone));v.size=[stone.d,stone.d*stone.tall,stone.d*stone.wide]
       Object.assign(v,{tone:stone.tone,line:stone.d*stone.tall*(stone.sunk-.5),gas:lava(stone)?1:0})
       m.scale.set(...v.size);m.visible=true
     }
@@ -269,8 +269,9 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
   const first=lump();first.visible=false;spare.push(first)
 
   // The shadow of a stone on its way: small and dark when it is low, as wide as a
-  // room and too faint to see when it is high. A stone that lies far off keeps
-  // one, because the ground out there is not composed with its stones.
+  // room and too faint to see when it is high. A stone at rest throws one like all
+  // the others (field.js, rocks.js). It keeps this one only on a photograph that is
+  // laid on the ground: the soil that would hold its shadow lies below.
   const many=40,flat=new T.InstancedBufferGeometry()
   flat.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0],3));flat.setIndex([0,1,2,0,2,3])
   const spot=new T.InstancedBufferAttribute(new Float32Array(many*4),4),size=new T.InstancedBufferAttribute(new Float32Array(many*4),4),edge=new T.InstancedBufferAttribute(new Float32Array(many*2),2)
@@ -284,8 +285,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
       void main(){
         vec2 s=normalize(moonSun.xz),o=s*position.x*size.x+vec2(-s.y,s.x)*position.y*size.y;
         vec3 p=spot.xyz+vec3(o.x,dot(size.zw,o)+.01,o.y);
-        // On a photograph as well: our soil, which would hold it, lies below.
-        at=position.xy;how=vec2(spot.w*mix(1.,smoothstep(11.5,13.8,distance(eye.xz,p.xz)),edge.y*stays(p.xz,0.)),edge.x);
+        at=position.xy;how=vec2(spot.w*mix(1.,1.-stays(p.xz,0.),edge.y),edge.x);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:'varying vec2 at,how;void main(){gl_FragColor=vec4(0.,0.,0.,how.x*(1.-smoothstep(1.-how.y,1.,length(at))));}'
@@ -431,7 +431,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
       }
       if(!best)return null
       const {s,y}=best,weight=kilos(s),grams=k=>k<.1?Math.max(1,Math.round(k*1e3)):Math.round(k*100)*10
-      form(s.shape%4)
+      form(formOf(s))
       // Where a stone lies and how large it is may be measured. What it is made of never is.
       const real=s.id.startsWith('photographed')
       return {id:s.id,x:s.x,y,z:s.z,r:s.d/2,d:s.d,kilos:weight,stone:s,name:lava(s)?'A piece of lava':'A breccia',kind:real?'measured':'reconstructed',
@@ -455,8 +455,8 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
     update(dt,{camera,here}={}){
       body=here??null;seen=camera??seen
       if(!camera)return
-      // The four shapes are made one by one during the first steps outside.
-      if(here&&made<4&&++waited%15===0)form(made++)
+      // The shapes are made one by one during the first steps outside.
+      if(here&&made<FORMS&&++waited%15===0)form(made++)
       // Nothing is taken home. Whoever goes in lets go of it.
       if(!here&&held)release(camera,0)
       const e=camera.matrixWorld.elements

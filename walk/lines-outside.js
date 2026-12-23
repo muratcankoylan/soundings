@@ -71,7 +71,7 @@ const outside={
 
     // The way out, from inside
     'door.stood':{text:'Somebody stood there to take this. Walk into it, and you’ll stand in the same place.',source:'The place of the camera of AS11-40-5903, walk/moon/poses.js'},
-    'door.again':{text:'There’s one way out of here that we haven’t tried. Walk into the big photograph.',source:'host'},
+    'door.again':{text:'See the big photograph of the astronaut? It’s a door. Walk into it, and you’re on the Moon.',source:'host'},
     'door.prints':{text:'There are footprints behind the big photograph, from an earlier visit. Maybe they’re yours. There’s no wind out there to take them.',sure:false,
       source:'soundings.prints, footprints kept in this browser only. The Moon has no air',private:true},
 

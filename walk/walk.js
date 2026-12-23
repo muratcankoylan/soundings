@@ -21,12 +21,13 @@ import {darkroom} from './room.js'
 import {join,halls} from './crossing.js'
 import {address} from './address.js'
 import {relay} from './relay.js'
-import {asking} from './asking.js'
+import {NOD,asking,nodding} from './asking.js'
 import {body} from './body.js'
 import {pace} from './pace.js'
 import {developer} from './develop.js'
 import {wayOut,carried} from './outside.js'
 import {stepIn} from './stepin.js'
+import {moonButton} from './moon-button.js'
 import {touches} from './touch.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
@@ -226,10 +227,10 @@ async function main(){
   }
   // An iPhone does not take a finger that was drawn across the glass for leave to make a
   // sound, and nobody has to tap in order to walk. After the second one the museum says so.
-  let drawnAcross=0
+  let drawnAcross=0,forSound=false
   window.addEventListener('pointerup',e=>{
     if(e.pointerType==='touch'&&running&&ctx&&ctx.state!=='running'&&++drawnAcross===2)
-      setTimeout(()=>{if(running&&ctx.state!=='running')tell('Tap the picture once to hear the museum.')},900)
+      setTimeout(()=>{if(running&&ctx.state!=='running'){forSound=true;tell('Tap the picture once to hear the museum.')}},900)
   })
   music.onchange=rememberMusic
   toggle.onclick=()=>{
@@ -435,8 +436,6 @@ async function main(){
     seek:text=>wish.weigh(text).then(r=>r&&({...r,draw:(pen,id,x,y,size)=>wings.vault.drawContact(pen,r.row?.(id)??0,x,y,size)})),
     // Whoever calls the Earth is answered from here, by the friend who stayed.
     reply:q=>friend?.called(q),
-    // How a line of the list on the arm is done. The guide has a sentence for each.
-    how:(id,facts)=>escort?.how(id,facts),
     sound:()=>ctx&&{ctx},plain:()=>el('dry').checked||el('quiet').checked,
     storage:(()=>{try{return window.localStorage}catch{return null}})(),
     opening(){visits.reset();repeat=null},
@@ -481,6 +480,8 @@ async function main(){
     metres:()=>friend?.walk.metres??0,leading:()=>!!escort?.moving,
     open:()=>fingers.matches&&!outside.trips&&outside.open>.9?'It is open. Touch it to go through.':'',
     take(x,y){
+      // A touch that the museum itself has asked for, so that it can be heard, leads nowhere.
+      if(forSound||outside.ahead){forSound=false;return true}
       const r=canvas.getBoundingClientRect()
       spot.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2)
       camera.updateMatrixWorld();pointer.setFromCamera(spot,camera)
@@ -489,6 +490,8 @@ async function main(){
     }})
   const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:tell,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
+  const signs=moonButton({T,el,camera,outside,out:()=>inward.out(),tell,stand,running:()=>running,enter,
+    room:()=>annex.name||wings.name(),quiet:()=>!!friend?.asking||!!escort?.active||annex.replay})
   // Its sheet stays blank until the picture is there. What hangs meanwhile is an empty
   // mount, and that is black.
   const whole=id=>beyond.photo(id).then(t=>t.source.picture.ready.then(()=>t))
@@ -714,10 +717,11 @@ async function main(){
             if(!job)el('friend').hidden=!el('friend-line').textContent
             else{
               el('friend').hidden=false
-              el('friend-ask').querySelector('.how').textContent=job.how??'Nod, or shake your head.'
+              el('friend-ask').querySelector('.how').textContent=job.how??NOD
               ;[...el('friend-ask').querySelectorAll('button')].forEach((b,i)=>{b.lastChild.textContent=job.choices[i]})
             }
-          }})
+          },
+          nod(said){nodding(el('friend-ask'),said)}})
         for(const button of el('friend-ask').querySelectorAll('button'))button.onclick=()=>{
           friend.answer(button.value==='yes','button');canvas.focus({preventScroll:true})
         }
@@ -904,6 +908,7 @@ async function main(){
         outside.step(dt,real)
       }
       touched.update(real,outside.active)
+      if(started)signs.update()
       if(outside.active)return moonlit(dt,real)
       outside.live(dt,real)
       annex.update(dt)

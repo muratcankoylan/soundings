@@ -20,9 +20,9 @@ test('a button pauses, and a button on that page goes on',()=>{
 })
 test('right under the button stand the newest pictures and a table of the keys, in the letters of the visitor’s keyboard',()=>{
   const dialog=page.slice(page.indexOf('<dialog id="pause"'),page.indexOf('</dialog>')),table=dialog.match(/<div id="keys" class="desk">[^]*?<\/div>/)[0]
-  assert.match(dialog,/id="resume">Go on<\/button>\s*<div id="latest" hidden><div><\/div>[^]*?<\/div>\s*(?:<p class="touch">[^\n]*<\/p>\s*)?<div id="keys" class="desk">/)
+  assert.match(dialog,/id="resume">Go on<\/button>\s*<button type="button" id="moon">Walk on the Moon<\/button>\s*<div id="latest" hidden><div><\/div>[^]*?<\/div>\s*(?:<p class="touch">[^\n]*<\/p>\s*)?<div id="keys" class="desk">/)
   const rows=[...table.matchAll(/<tr><th scope="row">(.*?)<\/th><td>(.*?)<\/td><\/tr>/g)].map(m=>[m[1],m[2]]),names=rows.map(r=>r[0].replace(/<[^>]*>/g,''))
-  assert.deepEqual(names,['W A S D or ↑ ↓','← →','PgUp PgDn','Space','G','/','Esc','E','Space','Shift','F','Q','P','[ ]'])
+  assert.deepEqual(names,['W A S D or ↑ ↓','← →','PgUp PgDn','Space','M','G','/','Esc','E','Space','Shift','F','M','T','N','Q','P','[ ]'])
   // A letter stands on another key elsewhere: keys.js writes what the visitor's own keyboard says.
   for(const [key] of rows)if(/^(?:<[^>]*>)?[A-Z](?:<|$)/.test(key))assert.match(key,/^<span data-key="Key([A-Z])">\1<\/span>$/)
   assert.match(code,/querySelectorAll\('\[data-key\]'\)\)s\.textContent=keycap\(s\.dataset\.key\)/)

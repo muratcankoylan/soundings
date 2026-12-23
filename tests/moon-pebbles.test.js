@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {createGround} from '../walk/moon/ground.js'
 import {createRocks} from '../walk/moon/rocks.js'
-import {farther,pebbles,shown,stonesOn,surveyed} from '../walk/moon/stones.js'
+import {farther,formOf,pebbles,seedOf,shown,stoneShape,stonesOn,surveyed} from '../walk/moon/stones.js'
 import {create as createThrow,MOST} from '../walk/moon/throw.js'
 
 const ground=createGround(),stones=stonesOn(ground)
@@ -58,7 +58,7 @@ test('the shadow of a stone begins under the stone, and shade on shade is no bla
   for(let i=0;i<strips.geometry.instanceCount;i++){if(at.has(`${from.getX(i)},${from.getY(i)}`))known++;assert.ok(size.getX(i)>0&&from.getZ(i)>=0)}
   assert.ok(strips.geometry.instanceCount>60);assert.equal(known,strips.geometry.instanceCount)
   // Every stone that is drawn throws one: in the composed ground close by, as a strip, or with the crowd.
-  const crowd=rocks.group.children.filter(m=>m.geometry.attributes.more?.isInterleavedBufferAttribute)
+  const crowd=rocks.group.children.filter(m=>m.material.defines?.FAR)
   assert.equal(crowd.length,2);assert.equal(crowd[0].geometry.attributes.place.data,crowd[1].geometry.attributes.place.data)
   rocks.dispose()
 })
@@ -86,17 +86,18 @@ test('whatever lies in the picture is drawn, however far the visitor looks down,
       eye.position.set(ex,ground.height(ex,ez)+.6+1.1*luck(),ez);eye.rotation.set(.35-1.75*luck(),luck()*6.283,0,'YXZ');eye.updateMatrixWorld()
       for(const m of crowds){
         m.onBeforeRender(null,null,eye)
-        const {data,offset}=m.geometry.attributes.place,{array,stride}=data,first=offset/stride,many=m.geometry.instanceCount,soil=!m.geometry.attributes.more,drawn=new Set()
+        const {data,offset}=m.geometry.attributes.place,{array,stride}=data,first=offset/stride,many=m.geometry.instanceCount,soil=!m.geometry.attributes.more,far=m.material.defines.AWAY,drawn=new Set()
+        if(!data.updateRanges[0].count)continue
         for(let i=first;i<first+many;i++)drawn.add(`${array[i*stride]},${array[i*stride+(soil?1:2)]}`)
         for(let i=0;i<data.updateRanges[0].count/2/stride;i++){
           const o=i*stride,px=soil?array[o]+array[o+2]/2:array[o],pz=soil?array[o+1]+array[o+2]/2:array[o+2]
-          if(Math.hypot(px-ex,pz-ez)<(soil?15:1.9))continue
+          if(Math.hypot(px-ex,pz-ez)<(soil?15:far?1.9:.2))continue
           point.set(px,soil?ground.height(px,pz):array[o+1],pz).applyMatrix4(eye.matrixWorldInverse)
           if(point.z>-.05)continue
           point.applyMatrix4(eye.projectionMatrix)
           if(Math.abs(point.x)<1&&Math.abs(point.y)<1)assert.ok(drawn.has(`${array[o]},${array[o+(soil?1:2)]}`),`${soil?'soil':'stone'} at ${px.toFixed(2)} ${pz.toFixed(2)} from ${ex.toFixed(2)} ${ez.toFixed(2)}, turned ${eye.rotation.x.toFixed(2)}`)
         }
-        share.push(many/(data.updateRanges[0].count/2/stride))
+        if(far)share.push(many/(data.updateRanges[0].count/2/stride))
       }
     }
   }
@@ -117,6 +118,9 @@ test('a measured stone can be picked up and thrown, nobody calls it made up, and
   assert.ok(real>20&&ours>5,`${real} measured, ${ours} made up`)
   const s=pebbles.find(s=>Math.hypot(s.x,s.z)<20&&s.d>.05&&s.d<.08&&hand.nearest(reach(s))?.id===s.id),eye=reach(s)
   assert.equal(hand.take(hand.nearest(eye)).id,s.id);assert.equal(added.length,1)
+  // It keeps its form in the hand: only its edges are rougher there than those on the ground (rocks.js).
+  const lay=stoneShape(seedOf(formOf(s)),3).position,held=hand.held.mesh.geometry.attributes.position.array
+  assert.equal(held.length,lay.length);assert.ok(held.every((v,i)=>Math.abs(v-lay[i])<.08),'another stone came up')
   assert.ok(!own.within(s.x,s.z,1).some(q=>q.id===s.id))
   hand.release(eye,.7);for(let i=0;i<2400;i++)hand.update(1/60,{camera:eye,here:{x:eye.position.x,z:eye.position.z}})
   const [thrown]=hand.laid.values();assert.ok(thrown,'it came to rest');assert.equal(thrown.d,s.d);assert.ok(!thrown.id.startsWith('photographed'),'where it lies now nobody photographed it')

@@ -1,5 +1,5 @@
 import {isSearch} from '../walk/guide-intent.js'
-import {outside,hours,spots,things,about,aboard,checkLook,isOutside,nameOf,print,night} from '../walk/guide-outside.js'
+import {outside,hours,spots,things,missions,about,aboard,checkLook,isOutside,nameOf,print,night} from '../walk/guide-outside.js'
 
 // The visitor has walked through a photograph onto the Moon. The friend stayed
 // at home and has them on the radio. The page knows the place and answers every
@@ -19,13 +19,13 @@ export function moonView(raw){
 }
 
 export function moonNote(ctx){
-  const {hour,clock,near,match,holding,done}=ctx.outside
+  const {hour,clock,near,match,holding,done,mission}=ctx.outside
   if(aboard(ctx.outside))return 'They sit in Eagle at its left window, on the way down to the Moon. You are at home, on the radio. Mission clock '+minute(clock)+'.'+
     (ctx.tape?' A recording has the word. Stay silent until it ends.':'')
   return ['They stand on the Moon, at Tranquility Base. You are at home, on the radio.',
     'Mission clock '+minute(clock)+(hour==='now'?'. That is today, long after the crew left'+(night(clock)?', and it is night there':'')+'.':hour?', in the hour of '+hours[hour].name+'.':'.'),
     match?'They see what the camera saw for '+match.toUpperCase()+'.':near?'They look at '+spots[near][1]+'.':'',
-    holding?'They hold a stone.':'',done?'Ticked off on their list, '+done+'.':'',
+    holding?'They hold a stone.':'',mission?'Their mission: '+missions[mission]+'. todo says its next step.':'',done?done+' of '+Object.keys(missions).length+' missions are done.':'',
     ctx.offer?'You have offered to turn the clock to '+offered(ctx.offer)+'. Delegate a yes.':'',
     ctx.tape?'A recording has the word. Stay silent until it ends.':''].filter(Boolean).join(' ')
 }
@@ -52,7 +52,7 @@ export const answers={
   air:'wind, weather',warm:'heat and cold',stars:'',black:'why the sky is black',sun:'',earth:'where the Earth is, how to call it',
   globe:'which side of the Earth they see',nearside:'the dark side, why the Earth stays put',shadow:'dark shadows',dust:'why dust falls like that',
   soil:'what the ground is',bright:'the bright ground',jump:'how high',weight:'gravity, moving',
-  legs:'how to walk, look round, run',stone:'picking up and throwing stones',pictures:'taking pictures',onair:'their own film',pins:'where cameras stood',
+  skip:'missions away',legs:'walking, looking round',stone:'picking up and throwing stones',pictures:'taking pictures',onair:'their own film',pins:'where cameras stood',
   crosses:'crosses in photographs',keys:'which key does what',clock:'what it counts',prints:'footprints',alone:'where everybody is',
   face:'who is in a photograph',photographer:'who took a photograph',portrayed:'of Armstrong',crew:'who walked there first',second:'when Buzz Aldrin came out',
   did:'what the crew did',left:'what is there today',ago:'years since then',journey:'flight time',orbit:'pictures from orbit',visible:'from Earth',farthest:'how far the crew went',edge:'how far they can go, horizon',fell:'what became of the flag',
@@ -81,7 +81,7 @@ export function moonRequest(question,ctx,recent=[],last=null){
       'where says how far a thing is and on which side. find is a wish to see it and turns the clock if needed. lead is a wish to be taken to it. about says what it is. near is whatever they look at now, around is what stands near them, side needs left, right, ahead or behind.',
       'tell gives a reviewed answer. Prefer it to conversation whenever a subject fits.',
       'photographs asks all photographs of the archive for something. Choose it to find pictures of a subject, with query of one to three lowercase English words for what is visible, e.g. flag, shadow, footprint. Otherwise query is null.',
-      'todo is what they can do there, done is what they have done, with their longest jump and throw. home brings them back into the museum, only if they ask to come back now. stay declines or changes nothing. stop asks for quiet. repeat says the last answer again. end_visit disconnects the voice only on an explicit final request.'+(ctx.offer?' accept says yes to openOffer in any words.':''),
+      'todo is what they can do there, done what they have done, with their longest jump and throw. home brings them back into the museum, only if they ask to come back now. stay declines or changes nothing. stop asks for quiet. repeat says the last answer again. end_visit disconnects the voice only on an explicit final request.'+(ctx.offer?' accept says yes to openOffer in any words.':''),
       'Subjects of hour and when. '+names(hours)+'.',
       'Subjects of where, find, lead, about and when. '+names(things)+'.',
       'Subjects of tell. '+names(answers)+'.',

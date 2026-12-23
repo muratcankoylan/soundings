@@ -80,6 +80,8 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const stage={
     marks,
     get free(){return armed&&!guiding&&!route&&!trail.playing&&!trail.recording},
+    // Nobody talks about two photographs that are still on their way.
+    get there(){return instruments.photo.status.there!==false},
     get clock(){return audio.clock},get heard(){return instruments.time.status.t},
     get met(){return audio.time==null?null:audio.time-index.time.start},
     open(study='time'){
