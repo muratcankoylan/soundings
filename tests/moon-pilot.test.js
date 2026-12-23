@@ -65,6 +65,17 @@ test('a careful visitor lands softly near Eagle, with seconds to spare',()=>{
   assert.ok(r.far<25&&r.left>8&&r.down<LIMITS.down&&r.over<LIMITS.over,JSON.stringify(r))
   assert.ok(p.track.length>100&&p.track.length<500)
 })
+test('soil that stands up into the engine bell is told, and breaks nothing',()=>{
+  // A low heap in the middle, and a slope that is as steep as the plane through the feet.
+  const heap=(x,z)=>.55*Math.exp(-((x-4)**2+(z-2)**2)/3),down=(height,stones)=>{
+    const p=createPilot({height,stones});Object.assign(p.state,{x:4,z:2,y:height(4,2)-height(0,0)+3,vx:0,vz:0,vy:-.6,rate:.6})
+    for(let i=0;i<900&&!p.result;i++)p.update(1/60)
+    return p.result
+  }
+  const on=down(heap),even=down((x,z)=>.05*x),stone=down(flat,()=>[{x:4,z:2,d:1,tall:.55,sunk:.05}])
+  assert.ok(on.good&&on.bell>.03&&on.bell<.14,JSON.stringify(on))
+  assert.ok(even.good&&even.bell===0,JSON.stringify(even));assert.ok(stone.good&&stone.bell>.03,JSON.stringify(stone))
+})
 test('whoever does nothing comes down in the wrong place or too fast, and whoever waits runs out of time',()=>{
   const ground=createGround(),stones=(x,z)=>Math.hypot(x-west.x,z-west.z)<west.d*.8?[{d:1.6,tall:.6,sunk:.3}]:[]
   const idle=createPilot({height:ground.height,stones});for(let i=0;i<9000&&!idle.result;i++)idle.update(1/60)

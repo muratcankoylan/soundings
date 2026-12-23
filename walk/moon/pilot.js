@@ -24,6 +24,10 @@ export const LIMITS={down:10*FEET,over:4*FEET,slope:12}
 // How far the middle of Eagle came down below the plane through the ground at its four
 // feet. The legs gave way, and the feet sank in.
 const GIVE=.17
+// The rim of the engine bell: how far above that plane it hangs, and how wide it is. The
+// bell was made so thin that it would crumple on a boulder or a rise of the ground and not
+// tip the ship (https://enginehistory.org/Rockets/RPE09.42/RPE09.42.shtml).
+const RIM={over:.592-GIVE,wide:.75}
 
 // The way over the ground, as it was. Height and speed are what Aldrin read out loud
 // (landing.js). Three more things are known. ‘Drifting to the right a little’, he said a
@@ -67,7 +71,7 @@ export function createPilot({height,stones=()=>[],takeover=TAKEOVER,last=LAST}){
     rate:Math.round(from.down/FEET)*FEET,left:last-takeover,seconds:0,thrust:1,contact:false,stopped:false,down:false,since:0}
   const track=[[s.x,s.z,s.y]]
   let result=null,noted=0
-  const ground=()=>height(s.x,s.z)-floor
+  const ground=(x=s.x,z=s.z)=>height(x,z)-floor
   // The four feet: in front, behind, on the right and on the left.
   const feet=(X=s.x,Z=s.z)=>[[fx,fz],[-fx,-fz],[rx,rz],[-rx,-rz]].map(([x,z])=>height(X+x*LEG,Z+z*LEG)-floor)
   // What the legs would find at a place: how far the plain under them tips, in
@@ -78,13 +82,23 @@ export function createPilot({height,stones=()=>[],takeover=TAKEOVER,last=LAST}){
     const boulder=stones(x,z,LEG+.6).reduce((most,q)=>q.d*q.tall*(1-q.sunk)>2*FEET?Math.max(most,q.d):most,0)
     return {slope,boulder,fit:slope<=LIMITS.slope&&!boulder}
   }
+  // How far the ground, or a stone on it, stands up into the engine bell of a ship at rest.
+  function bell(x,z){
+    const [f,b,r,l]=feet(x,z),mean=(f+b+r+l)/4,over=(X,Z,y)=>{
+      const dx=X-x,dz=Z-z;return y-mean-(dx*fx+dz*fz)*(f-b)/(2*LEG)-(dx*rx+dz*rz)*(r-l)/(2*LEG)-RIM.over
+    }
+    let most=over(x,z,ground(x,z))
+    for(let i=0;i<8;i++){const X=x+RIM.wide*Math.cos(i*Math.PI/4),Z=z+RIM.wide*Math.sin(i*Math.PI/4);most=Math.max(most,over(X,Z,ground(X,Z)))}
+    for(const q of stones(x,z,RIM.wide))if(Math.hypot(q.x-x,q.z-z)<RIM.wide)most=Math.max(most,over(q.x,q.z,ground(q.x,q.z)+q.d*q.tall*(1-q.sunk)))
+    return Math.max(0,most)
+  }
   function touch(){
     const over=Math.hypot(s.vx,s.vz),down=-s.vy,here=site(s.x,s.z),[f,b,r,l]=feet()
     // It comes to rest on the plane through its four feet.
     s.stand={lean:Math.atan((f-b)/(2*LEG)),roll:Math.atan((l-r)/(2*LEG)),height:(f+b+r+l)/4-GIVE}
     // The blue lamp was the sign to stop the engine. At the ground it is done for you.
     s.down=s.stopped=true;s.thrust=0
-    result={x:s.x,z:s.z,far:Math.hypot(s.x,s.z),down,over,slope:here.slope,boulder:here.boulder,left:Math.max(0,s.left),seconds:s.seconds,
+    result={x:s.x,z:s.z,far:Math.hypot(s.x,s.z),down,over,slope:here.slope,boulder:here.boulder,bell:bell(s.x,s.z),left:Math.max(0,s.left),seconds:s.seconds,
       good:down<=LIMITS.down&&over<=LIMITS.over&&here.fit}
     s.vx=s.vy=s.vz=0
   }

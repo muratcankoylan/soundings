@@ -150,14 +150,19 @@ photographs have them. This did not, and is repaired:
 At last Eagle, the things and the cameras went to their measured places, and one more run tried
 to prove them wrong:
 
-- Eighteen cameras had been moved, one by one, until the outlines of Eagle fitted better. For
-  fourteen of them that was no gain. Seventeen no longer agreed with their neighbours about small
-  things that both show, and were up to 11 pixels away from them. Six went back to the places of
-  the survey. Ten were solved again in groups, with the shared details as a condition. They now
-  agree to a third of a pixel, and the outlines fit as well as before.
+- Eighteen cameras had been moved, one by one, until the outlines of Eagle fitted better. Sixteen
+  no longer agreed with their neighbours about small things that both show, and were up to 11
+  pixels away from them. Six of these went back to the places of the survey. Nine were solved
+  again in groups, together with 5894, with the shared details as a condition. They agree again
+  about as well as the survey had them: to half a pixel, and 5899 to one and a half. Eagle's
+  outlines fit a little less well for it, by up to half a pixel, and at the six that went back
+  her shadows by about 5. We take that for an error of a few centimetres in the rebuilt Eagle or
+  in the soil, which the moved cameras had hidden. In 5892 the stones behind her now lie within
+  2 pixels, and they were off by 8.
 - In the west the soil lay up to 20 centimetres too high. Eagle's shadow shows it: that of her
   steerable dish falls there. 5883, taken from the south, and 5905, taken from the north, put the
-  soil at the same lower height.
+  soil at the same lower height. Thirteen stones seen from two sides agree in the middle, and each
+  of them to about 4 centimetres.
 - At the north probe the soil lay 3 to 6 centimetres too low, and the probe seemed to float.
 
 ## What to doubt
@@ -176,6 +181,13 @@ to prove them wrong:
   seismometer and the panorama at Little West, 5946 to 5961, are good to half a metre only.
 - **The television camera** stands 21.8 metres from the equipment table here. The published
   list has 18, and we don't know why. The pictures from orbit speak for about 22.
+- **Three cameras stay where they were moved one by one.** 5951, at the seismometer, lies 1 to 2
+  pixels beside what it shares with its neighbours, though everything else fits better there. The
+  pictures of that place would have to be solved together. 5952 gained. 5921 shares nothing with
+  another photograph, so nobody can check it this way.
+- **The 329 small stones** were each read from one photograph, 1.5 to 9.5 metres away. How far out
+  they lie hangs on the height of the soil: at five metres, 5 centimetres of height are 15
+  centimetres of way.
 - **Between the measured stones** the soil is invented: small craters, pebbles and grain
   follow the right numbers and sizes, but nobody can find that pebble in a photograph.
 

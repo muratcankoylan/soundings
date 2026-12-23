@@ -299,9 +299,9 @@ the film from Eagle's window are not counted.
 Then the whole place was drawn from all 118 cameras, each at its own second, and laid over the
 photographs. In half of them the horizon is right to 0.1 degrees, and Eagle's outlines lie
 within 4 pixels of the scan, which is 3 centimetres at ten metres. Chance alone would give 19
-pixels. Thirteen cameras had stood a little askew. They were moved by 3 to 19 centimetres, drawn
-again, and kept because the photographs then fitted better. Ten of them were moved in groups,
-so that the points they share stay where they were. In `site/tranquility.json` their
+pixels. Thirteen cameras had stood a little askew and were moved by 3 to 19 centimetres. Ten of them
+were moved in groups, so that the points they share stay where they were; three by themselves,
+because the photographs then fitted better. In `site/tranquility.json` their
 `source` says so. The weakest near Eagle are 5895 and 5896: a foot pad in deep shade, almost
 black on the film. [How the photographs were measured, and what to doubt](site-survey.md)
 
@@ -369,6 +369,7 @@ broken where it could not stand.
 | Seconds left when the blue lamp came on | 22 | The control room's calls of 60 and 30 seconds on the tape |
 | After the count | 20 seconds more to land or to turn back; the fuel would have lasted about 45 after touchdown | Apollo 11 Lunar Surface Journal; NASA SP-4029 |
 | Limits of the legs | 10 feet a second down, 4 across, 12 degrees, boulders of two feet | Thomas J. Kelly, NASA oral history, 19 September 2000; NASA NTRS 20260000331 |
+| The engine bell | so thin that it would crumple on a boulder or a rise of the ground and not tip the ship | [TRW's descent engine](https://enginehistory.org/Rockets/RPE09.42/RPE09.42.shtml), read as an extract |
 | Eagle's own touchdown | 0.55 metres a second down, 0.67 across | The same |
 
 Two printed words differ from what can be heard on the tape. NASA printed “Kicking up some
