@@ -111,6 +111,20 @@ node guide-server/shared.js
 ```
 
 2. Proxy only `wss://voice.example.org/visit` to `127.0.0.1:8080` on that host. Support WebSocket upgrade, preserve the public Host and the browser Origin, and overwrite X-Forwarded-Proto with the actual TLS scheme. Keep the listener private. Disable capture of headers, frames and request bodies. Apply per-client limits at the edge. The gateway also limits the whole pilot to eight open sockets and 30 upgrades per minute. Other HTTP requests return 404. Origin checks apply across an entire hostname, including other projects on a Pages domain. Use a dedicated museum origin if other projects on that domain are untrusted.
+
+With [Caddy](https://caddyserver.com/docs/), these lines are the whole configuration. Caddy gets the certificate by itself, overwrites the forwarded headers and logs no requests unless you ask it to. It sets no limits per client.
+
+```
+voice.example.org {
+	handle /visit {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond 404
+	}
+}
+```
+
 3. Set the Pages repository **variable** `SOUNDINGS_VOICE_ORIGIN` to just the public HTTPS origin of the service. Omit the port, path and trailing slash. Rebuild Pages. The build includes the pinned browser modules and license. Never put an invitation or API key in the build. A version mismatch asks visitors to reload.
 4. In a private terminal on the host, with the same state directory, issue one code per guest. The argument below gives the guest 60 minutes to start. Share only the code privately and retain the ID if you may revoke it. Anyone with that code can spend the visit.
 
