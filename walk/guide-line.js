@@ -100,13 +100,13 @@ export function createLine({ctx,place,plain=()=>false,caption=()=>{}}){
   const delay=ctx.createDelay(LONGEST),ear=ctx.createGain(),out=ctx.createGain()
   delay.delayTime.value=trip()
   // Two steep edges at 300 and 3000 Hz. The browser wants their Q in decibels.
-  let last=delay
+  const chain=[delay]
   for(const [type,hz,q] of [['highpass',300,-5.3],['highpass',300,2.3],['lowpass',3000,-5.3],['lowpass',3000,2.3]]){
     const f=ctx.createBiquadFilter()
     f.type=type;f.frequency.value=hz;f.Q.value=q
-    last.connect(f);last=f
+    chain.at(-1).connect(f);chain.push(f)
   }
-  last.connect(ear);ear.connect(out);ear.gain.value=0
+  chain.at(-1).connect(ear);ear.connect(out);chain.push(ear,out);ear.gain.value=0
   const plan=schedule(ctx.currentTime,trip())
   let joined=null,open=false,closed=false,bent=trip(),low=false
   function ramp(param,to,at,seconds=.012){
@@ -168,7 +168,7 @@ export function createLine({ctx,place,plain=()=>false,caption=()=>{}}){
       lower(false);closed=true
       ramp(ear.gain,0,t,seconds)
       for(const mute of bells)mute()
-      const end=setTimeout(()=>{out.disconnect();delay.disconnect()},seconds*1000+150)
+      const end=setTimeout(()=>{for(const node of chain)node.disconnect()},seconds*1000+150)
       end.unref?.()
       return rest
     }

@@ -5,7 +5,7 @@ import {tidy,since,personal,tripMemory} from '../walk/friend-trip.js'
 import {lines} from '../walk/friend-lines.js'
 import outside,{rules,replies,notice} from '../walk/lines-outside.js'
 import {reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
-import {hours,kept} from '../walk/moon/hours.js'
+import {hours,kept,today} from '../walk/moon/hours.js'
 import {print,HATCH,STEP,INSIDE,LIFTOFF,LANDING,GRAVITY,time} from '../walk/moon/frame.js'
 import {sky} from '../walk/moon/ephemeris.js'
 import {poses,portrait} from '../walk/moon/poses.js'
@@ -68,6 +68,19 @@ test('nothing is said twice before all that fits has been said, and never twice 
     const open=rules.filter(r=>!first.includes(r.id)&&r.kind!=='now').map(r=>r.id)
     for(const id of open)assert.ok(!when(id).includes(minutes.find(m=>m>=t+again*4)),name+' repeats although '+id+' was open')
   }
+})
+
+test('whoever turns the clock on to today hears of today, and of nothing that is over',()=>{
+  const reply=replies(),said=[],about=q=>({...q,look:{...q.look,hour:'now',clock:Math.round(today.t)}})
+  for(let n=1;n<=60;n++)said.push(reply(about(call(hour('door'),{n}))).id)
+  assert.deepEqual(said.slice(0,2),['outside.first','outside.today'])
+  // The Sun is somewhere else, or not there at all. The tapes are over, and so is the walk.
+  for(const id of ['shadows','stars','crater','flag','clock','houston','america','atlantic','pacific','inside','words','hark','washington','wish','leaving'])assert.ok(!said.includes('outside.'+id),id)
+  for(const id of ['left','mirror','size','weight','jump','pins'])assert.ok(said.includes('outside.'+id),id)
+  assert.ok(!when('outside.today').length,'and not while the crew is there')
+  const news=since(tidy(null),tidy({...empty,prints:50,hours:['before','now']})),first=notice(news)
+  assert.equal(first.id,'after.today');assert.equal(notice(news,{said:new Set(['after.today'])}).id,'after.last')
+  assert.ok(today.t/3600>5e5,'half a million hours')
 })
 
 test('the answers take turns between the place, the visitor and what is next',()=>{
@@ -321,10 +334,11 @@ test('the friend answers from home: with its own words, softly when asked to be 
 test('somebody who comes home can ask the friend about it',()=>{
   const c=company(),outing={story:{...empty},trips:0},{friend}=c,said=id=>lines[id].text
   friend.walk.trip.follow(outing);c.run(2)
-  const about={'after.where':['Where were you?','Were you with me out there?','Why didn’t you come with me?','Why don’t you come along?'],
+  const about={'after.where':['Where were you?','Were you with me out there?','Why didn’t you come with me?','Why don’t you come along?','Why did you not come with me?'],
+    'after.late':['Why did you answer so late?','Why was your voice so strange?'],
     'after.kept':['Did you miss me?','I’m back','Hey, I’m home again','What did you do while I was gone?'],
     'after.see':['Did you see me?','Could you see me out there?','Did you see me jump?'],
-    'after.unheard':['Did you hear me?'],'after.prints':['Are my footprints still there?','Are our tracks still out there?'],
+    'after.unheard':['Did you hear me?'],'after.prints':['Are my footprints still there?','Are our tracks still out there?','Did I leave footprints?'],'after.smooth':['Smooth out my footprints','How do I erase my footprints?'],
     'after.real':['Was that real?','Was that the real Moon?','Is the ground out there real?','Was I really on the Moon?']}
   // None of this is answered for somebody who has not been there.
   for(const [id,asked] of Object.entries(about))for(const q of asked)assert.notEqual(friend.hear(q),said(id),q)
@@ -341,10 +355,20 @@ test('somebody who comes home can ask the friend about it',()=>{
   const f=company(),flight={story:{...empty},trips:0};f.friend.walk.trip.follow(flight);f.run(1)
   f.friend.suspend(true);Object.assign(flight,{trips:1,story:{...empty,trips:1,done:['land'],today:{done:['land']}}});f.friend.suspend(false)
   assert.equal(f.friend.hear('Where were you?'),said('after.where'));assert.equal(f.friend.hear('Did you hear me?'),said('after.unheard'))
-  for(const q of about['after.prints'])assert.notEqual(f.friend.hear(q),said('after.prints'),q)
+  for(const id of ['after.prints','after.smooth'])for(const q of about[id])assert.notEqual(f.friend.hear(q),said(id),q)
   // Forgotten is forgotten.
   Object.assign(outing.story,{prints:0});friend.smooth()
   for(const [id,asked] of Object.entries(about))for(const q of asked)assert.notEqual(friend.hear(q),said(id),q)
+})
+
+test('what can be asked about the Moon before anybody has been there',()=>{
+  const c=company(),{friend}=c,said=id=>lines[id].text;c.run(2)
+  for(const [id,asked] of Object.entries({'moon.mine':['Where are my pictures?','How do I save my Moon photos?','Can I send my picture to a friend?','Where do my pictures hang?'],
+    'moon.film':['Am I on TV?','Can I save the film of my walk?','Where is my television film?','Is my moonwalk recorded?','How do I get the video of my moon walk?'],
+    'moon.fly':['Let me fly','Can I land the lunar module?','How do I land?','I want to see the landing','Show me the landing'],
+    'moon.stay':['Come with me to the Moon','Will you come outside with me?','Can you come along to the Moon?']}))for(const q of asked)assert.equal(friend.hear(q),said(id),q)
+  // The Moon itself is still a walk through the photograph, and a picture of something else a search.
+  for(const q of ['Land on the Moon','Take me to the Moon','Show me pictures of the flag','Come with me','When did they land on the Moon?','Play the film','What is this film?','Start the television'])for(const id of ['moon.fly','moon.stay','moon.mine','moon.film'])assert.notEqual(friend.hear(q),said(id),q)
 })
 
 test('its light waits where it stood, and its clock stands still until the visitor is back',()=>{

@@ -10,7 +10,7 @@
 //
 // Reported from this place: Aldrin kicked the soil at 110:20:06 and saw that most
 // grains left at about the same angle and speed, so that a large part of them came
-// down at one distance. Technical air-to-ground transcript, page 395.
+// down at one distance. Technical air-to-ground transcript, printed page 393.
 // Photographed: the dust that flew ahead of a boot, a frame of the 16 mm film in
 // https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.mobility.html
 // Measured: the dust behind the car of Apollo 16 flew on true arcs, Hsu and

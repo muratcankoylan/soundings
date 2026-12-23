@@ -40,7 +40,7 @@ const PACK=[[-.02,0,0],[-.02,.212,.112],[-.012,.236,.132],[.012,.247,.142],[.13,
 // stands out behind the knot.
 const SACK=[[-.40,0,0],[-.395,.10,.06],[-.375,.17,.10],[-.32,.225,.135],[-.22,.255,.16],[-.1,.265,.17],[.03,.26,.17],[.14,.235,.155],[.23,.185,.125],[.30,.115,.08],[.34,.05,.04],[.36,.04,.032],[.385,.075,.04],[.42,.125,.05],[.455,.15,.05],[.45,.13,.035],[.40,.04,.015]]
 const PACKET=[[-.08,0,0],[-.08,.045,.005],[-.066,.054,.013],[0,.057,.017],[.066,.054,.013],[.08,.045,.005],[.08,0,0]]
-const JOURNAL='https://www.nasa.gov/wp-content/uploads/static/history/alsj/',RADIO=', air-to-ground transcript, page ',TAPE_PDF='https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf'
+const JOURNAL='https://www.nasa.gov/wp-content/uploads/static/history/alsj/',RADIO=', air-to-ground transcript, scan page ',TAPE_PDF='https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf'
 
 export function create(kit){
   const {T,quality,standing,ground,sun}=kit,{PI}=Math,low=quality==='low',n=(a,b,c=b)=>low?a:quality==='high'?c:b,roll=dice(1969),height=ground.height,mix=(a,b,k)=>a+(b-a)*k,loan=borrow(T)

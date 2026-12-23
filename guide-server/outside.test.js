@@ -96,6 +96,20 @@ test('the notes name the hour and what is in front of them in our own words',()=
   assert.doesNotMatch(words,/undefined|null|—|!/)
 })
 
+test('today the notes say that it is today, whether it is night, and that the flag has fallen',()=>{
+  // Mission seconds with the Sun high over the landing site, and with the Sun under the ground.
+  const today=(clock,more)=>view(there({hour:'now',clock,near:'flag-today',...more})),day=1812525221,dark=1813832953
+  assert.equal(moonNote(today(day)),'They stand on the Moon, at Tranquility Base. You are at home, on the radio. Mission clock 503479:13. That is today, long after the crew left. They look at the fallen flag.')
+  assert.match(moonNote(today(dark)),/That is today, long after the crew left, and it is night there\./)
+  assert.match(moonFacts(today(day)),/^Buzz Aldrin saw it fall when Eagle left\./);assert.equal(moonFacts(view(there({near:'flag'}))),things.flag.about)
+  assert.equal(moonAction({action:'hour',subject:'now',query:null,reply:null},today(day)),'hour_now')
+  assert.equal(moonAction({action:'tell',subject:'left',query:null,reply:null},today(day)),'tell_left')
+  // The service runs for weeks. No minute of its start may stand in what it sends.
+  const {choices}=moonDecision('x',today(day)).questions[1],now=choices.find(c=>c.value==='hour_now')
+  assert.equal(now.description,'Turn the clock to today, show me the place as it is now.')
+  assert.equal(view(there({hour:'now',clock:5e9})).outside.clock,4e9,'no clock goes further than the year 2096')
+})
+
 test('on the way down in Eagle the note says so, and nothing around them is described',()=>{
   const ctx=view(there({hour:null,clock:hours.coming.t+30,near:'ladder'},{tape:true}))
   assert.equal(moonNote(ctx),'They sit in Eagle at its left window, on the way down to the Moon. You are at home, on the radio. Mission clock 102:43. A recording has the word. Stay silent until it ends.')
@@ -192,9 +206,10 @@ test('every plan a model could write ends in the closed list or in nothing',()=>
   }
   // Small talk, a search and the two answers to a lost question are missing by intent.
   const without=outsideActions.filter(a=>!reached.has(a))
-  assert.deepEqual(without.filter(a=>!/^tell_(?:hello|bye|fine|thanks|there|with|feel|wonder|lead|joke|more|message|close)$/.test(a)).sort(),['clarify'])
+  assert.deepEqual(without.filter(a=>!/^tell_(?:hello|bye|fine|thanks|there|with|feel|wonder|lead|joke|more|message|close|harm|trust|flash|motion|well|menu|calm|kids|free|game|headset|pad|slow|blank|code|others|reader|bigger|pointer|full|self|shade|sunlook|president|ouch|guest|deep|dream|memory|told|rest|sad|love|cheer|birthday|record|imitate|hoax|felt|alive|back|share|take|safe|missions|car|life|play|write|sing|revisit|favourite|moon|holes|glow|launch|maker|quote|beauty|slept|ate|prayed|music|family|legend|laughed|purple|orbiter|computer|corona|eclipse|phase|earthlight|lost|foot|depth|leapt|threw|taken|landing|rings|visits|recall|before|sender|letter|theirs|tracks|trail|firstly|breaker|copied|contact|raised|commander|countdown|flat|round|wall|mission|walked|filmed|fly|english|break|rude)$/.test(a)).sort(),['clarify'])
   const plan=(action,rest)=>({action,subject:null,query:null,reply:null,...rest})
   for(const odd of [null,'x',[],{},{action:'near'},plan('near',{more:1}),plan('__proto__',{subject:'constructor'}),plan('conversation',{reply:' '}),plan('conversation',{reply:'x'.repeat(421)}),plan('conversation',{reply:{}}),
+    plan(['near']),plan({toString:'near'}),plan('where',{subject:['flag']}),plan('where',{subject:{toString:'flag'}}),
     plan('near',{query:'flag'}),plan('photographs'),plan('photographs',{query:'<b>'}),plan('photographs',{query:'one two three four'}),plan('photographs',{query:7})])assert.equal(moonAction(odd,ctx),null,JSON.stringify(odd))
   assert.equal(moonAction(plan('photographs',{query:'boot print'}),ctx),'search_boot print')
   assert.equal(moonAction(plan('accept'),ctx),null,'a yes to nothing')
@@ -202,7 +217,7 @@ test('every plan a model could write ends in the closed list or in nothing',()=>
   assert.equal(moonAction(plan('where',{subject:'neil'}),ctx),'where_neil');assert.equal(moonAction(plan('hour',{subject:'buzz'}),ctx),'find_buzz')
   assert.match(moonNote(view(there({near:'armstrong'}))),/They look at the place where Neil Armstrong was at this second\./)
   for(const id of Object.keys(answers))assert.ok(Object.hasOwn(topics,id),id)
-  assert.ok(moonRequest('x',ctx).instructions.split(/\s+/).length<=900)
+  for(const c of [ctx,{...ctx,offer:'hour_flag'}])assert.ok(moonRequest('x',c).instructions.split(/\s+/).length<=900)
   assert.equal(JSON.parse(moonRequest('y'.repeat(20),ctx,Array(5).fill({visitor:'a',guide:'b'})).input).recent.length,3)
 })
 

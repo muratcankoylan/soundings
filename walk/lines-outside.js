@@ -29,6 +29,8 @@ const outside={
     'outside.washington':{text:'The President is on the line as well. His words reach you no faster than mine do.',source:'Air-to-ground transcript, printed page 391, 110:16:30. '+light},
     'outside.wish':{text:'There’s somebody in Houston who would like to see one jump. So would I.',source:wish},
     'outside.leaving':{text:'Don’t look at me now. The upper half of Eagle is about to leave.',source:'Liftoff at 124:22:01 (walk/moon/frame.js)'},
+    // The clock can be turned on to this very minute
+    'outside.today':{text:'Your clock says today. So that’s the Earth of this very minute, and I’m on it.',source:'walk/moon/hours.js, today. The Earth over the landing site at that second, walk/moon/sky.js'},
     // Where they are, and when
     'outside.light':{text:'Look back into the frame you came through. The small green light in there is me.',source:'The museum through the open photograph, walk/moon/pane.js'},
     'outside.words':{text:'What Armstrong said at the ladder took as long to reach the Earth as your call did.',source:'Air-to-ground transcript, printed page 377. HR1.03, 109:24:24.6. '+light},
@@ -61,7 +63,7 @@ const outside={
     'outside.jump':{text:'Jump once, if you like. You’ll have time to look round before you land.',source:weight},
     'outside.instrument':{text:'There’s an instrument south of Eagle that can feel a footstep. Go and walk around it.',source:'Passive seismometer, set down at about 111:01 (walk/moon/seismometer.js)'},
     'outside.crater':{text:'Near the end one of them ran to a crater in the east. Walk towards the Sun and you’ll find it.',source:run},
-    'outside.clock':{text:'Turn your clock to the last hour, then look up again. The Earth will have turned, and I with it.',source:globe},
+    'outside.clock':{text:'Turn your clock to liftoff, then look up again. The Earth will have turned, and I with it.',source:globe},
     'outside.frame':{text:'You’re a very long way from home. The short way back is the frame beside Eagle.',source:light+'. The frame of the photograph (walk/moon/index.js)'},
 
     // The way out, from inside
@@ -80,7 +82,9 @@ const outside={
     'after.stood':{text:'You stood where one of our photographs was taken. The print hangs in The Photographs. I’ll show you when we get there.',source:'The photographs the visitor has matched outside. plates.json'},
     'after.quake':{text:'The seismometer felt your steps. The real one listened to the Moon for three weeks.',source:'https://ga.gov.au/news/news-archive/seismic-recording-marks-first-moon-walk. 21 days of work in the 1969 science report (walk/moon/seismometer.js)'},
     'after.stone':{text:'Your stone flew a long way. Here on Earth the same throw would have ended much sooner.',source:'The visitor’s own throw, worked out for both gravities and without air (walk/moon/throw.js)'},
-    'after.last':{text:'You went to the last hour out there. The lower half of Eagle never left.',source:stays},
+    'after.today':{text:'You turned the clock on to today. It has counted more than half a million hours since the rocket left, and nobody ever stopped it.',
+      source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969'},
+    'after.last':{text:'You went to the hour of the liftoff. The lower half of Eagle never left.',source:stays},
     'after.step':{text:'You went to the minute of the first step. There’s a whole room in here for that one sentence.',source:'The hours the visitor turned to. firststep.json'},
     'after.leap':{text:'You jumped, and came down slowly. Here the same jump would be over in a sixth of the time.',source:weight},
     'after.call':{text:'You’re back. Thank you for calling.',source:'host'},
@@ -101,17 +105,32 @@ const outside={
     'after.prints':{text:'Yes. There’s no wind out there to take them. You can smooth them out yourself on the page where you pause.',
       source:'The visitor’s own footprints, walk/moon/prints.js, and “Smooth out my footprints” in index.html. The Moon has no air'},
     'after.real':{text:'The ground is rebuilt from photographs and measurements, and the small stones are made up. The voices on the radio are real.',source:'docs/tranquility.md'},
+    'after.smooth':{text:'You can do that yourself, on the page where you pause.',source:'“Smooth out my footprints on the Moon” in index.html'},
+    'moon.mine':{text:'Your pictures from the Moon dry by the door to The Photographs. The page where you pause saves them, and makes a link for a friend.',
+      source:'walk/drying.js. “Save my pictures” and the list of pictures in index.html'},
+    'moon.film':{text:'After a walk the big photograph shows a piece of it, like a television of 1969. The pause page saves that film, if your device can.',
+      source:'walk/moon/broadcast.js and souvenir.js. “Save my television film” in index.html'},
+    'moon.fly':{text:'At the far end of The Descent, walk on against the console. Then you stand at Eagle’s window, and can watch the landing or fly it.',source:'walk/stepin.js, the way into the landing'},
+    'after.late':{text:'It came by radio, all the way to the Moon. That takes more than a second each way, and leaves only the middle of a voice.',
+      source:light+'. 300 to 3000 Hz, walk/guide-line.js'},
+    'moon.stay':{text:'I stay here. Somebody has to be on Earth to answer when you call.',source:'host'},
     'moon.never':{text:'No. I only know the pictures and the voices, like most people.',source:'host'}
   },
   // Most of these only make sense once they have been out there.
   answers:[
-    {ask:/^(?:where (?:were|have) you(?: been)?|were you (?:there|with me|out there|outside)|did you come (?:along|with me)|why (?:didnt|did not|dont|do not|wont|cant) you come(?: along| with me)?)(?: too| as well| out there| outside| to the moon| all that time| all the time| when i was (?:gone|away|out there|outside|on the moon))?$/,id:'after.where',when:out},
+    {ask:/^(?:where (?:were|have) you(?: been)?|were you (?:there|with me|out there|outside)|did you come (?:along|with me)|why (?:didnt you|did (?:you not|not you)|dont you|do not you|wont you|cant you) come(?: along| with me)?)(?: too| as well| out there| outside| to the moon| all that time| all the time| when i was (?:gone|away|out there|outside|on the moon))?$/,id:'after.where',when:out},
     {ask:/^(?:did you miss me|(?:hello |hi |hey )?(?:im|i am) (?:back|home)(?: again| now)?|what did you do(?: all that time| in the meantime| (?:while|when) i was (?:gone|away|out there|outside|on the moon))?)$/,id:'after.kept',when:out},
     {ask:/^(?:did|could) you (?:see|watch|spot) me(?: out there| up there| outside| on the moon| from here| walking| jump(?:ing)?)*$/,id:'after.see',when:out},
     {ask:/^(?:did|could) you (?:really )?(?:hear|get) (?:me|my call)(?: call(?:ing)?| out there| up there| outside| on the moon| from here)*$/,id:'after.heard',when:called},
     {ask:/^(?:did|could) you (?:really )?hear me(?: out there| up there| outside| on the moon)*$/,id:'after.unheard',when:out},
-    {ask:/^are (?:my|our|the) (?:foot)?(?:prints|steps|tracks) (?:still )?(?:there|out there|up there|outside|on the moon)(?: now| still)?$/,id:'after.prints',when:left},
+    {ask:/^(?:did i leave (?:any |some )?(?:foot)?(?:prints|tracks)|are (?:my|our|the) (?:foot)?(?:prints|steps|tracks) (?:still )?(?:there|out there|up there|outside|on the moon))(?: out there| up there| outside| on the moon| now| still)*$/,id:'after.prints',when:left},
+    {ask:/^(?:please |can (?:you|i) |how (?:do|can) i |i want to )*(?:smooth(?: out)?|erase|delete|remove|wipe(?: out| away)?|clear) (?:all )?(?:my |our |the )?(?:foot)?(?:prints|steps|tracks)(?: (?:out there|on the moon|please|now))*$/,id:'after.smooth',when:left},
     {ask:/^(?:(?:was|is) (?:that|it|this|the ground|the moon)(?: out there)? (?:the )?real(?: moon| place| thing)?(?: out there)?|(?:was|did) i really (?:there|on the moon|walk(?:ing)? on the moon|go to the moon))$/,id:'after.real',when:out},
+    {ask:/^(?:where (?:are|do|did|can i (?:find|see))|how (?:do|can) i (?:save|keep|send|share|see|find|get|print|download)|can (?:i|you) (?:save|keep|send|share|show|see|print|download)|show me|what (?:happens|happened) (?:to|with)|save|send|share)(?: me)? (?:all )?my (?:own )?(?:moon )?(?:pictures?|photos?|photographs?|shots)\b/,id:'moon.mine'},
+    {ask:/^(?:why |when )?(?:am|was|were|will) (?:i|we)(?: be)? (?:really )?(?:on|in) (?:the )?(?:tv|television|telly|film|movie|video|screen|camera)\b|\b(?:films?|videos?|movies?|recordings?|footage) of (?:me|us|myself|my (?:own )?(?:moon ?)?walk(?:ing)?)\b|\bmy (?:own )?(?:(?:tv|television|moon) )*(?:films?|videos?|movie|footage)\b|\bmy (?:own )?(?:moon ?)?walk (?:being )?(?:recorded|filmed|saved|kept|televised)\b|\b(?:see|watch|save|keep|download|replay) my (?:own )?(?:moon ?)?walk\b/,id:'moon.film'},
+    {ask:/^(?:(?:please|can|could|may|let|i|we|me|us|want|would|like|to|id|how|do|is|it|possible) )*(?:fly|land|steer|pilot)(?: (?:the|a|in|with|eagle|lander|lunar|module|lm|spaceship|spacecraft|ship|rocket|it|myself|moonlander))*$|^(?:(?:please|can|could|may|let|i|we|me|us|want|would|like|to|id) )*(?:see|watch|join|ride|show|play)(?: me| us)? (?:in )?(?:the |a )?(?:moon )?landing$/,id:'moon.fly'},
+    {ask:/^why (?:did|were|was|are|is|do) (?:you|your (?:answers?|voice|words|radio))\b.*\b(?:late|slow\w*|long|delay\w*|strange|weird|odd|funny|different|thin|bad|quiet)\b/,id:'after.late',when:out},
+    {ask:/^(?:please |and |so |(?:will|would|can|could|wont) you |do you want to |why (?:dont|wont|cant) you |lets )*come (?:along |with (?:me|us) |too )*(?:(?:to|onto|on) the moon|outside|out there)(?: with (?:me|us)| too| then| please)*$/,id:'moon.stay'},
     {ask:/^(?:have you (?:ever )?(?:been|walked|stood) (?:there|to the moon|on the moon)|were you (?:there|on the moon))(?: yourself| too| ever)?$/,id:'moon.never'}
   ]
 }
@@ -127,19 +146,22 @@ const tens=n=>Math.round(n/10)*10,km=c=>(Math.round(c.km/1000)*1000).toLocaleStr
 // museum, so its hours are written down here once more, and
 // tests/friend-outside.test.js compares them with walk/moon. A call can only be
 // made by somebody who is looking at the Earth.
-const always=()=>true
+// Long after the mission the Sun stands somewhere else, or not at all. Nobody leaves
+// a print there then or picks up a stone.
+const always=()=>true,then=c=>!(c.t>at(125)),today=c=>c.t>at(150)
 export const rules=[
   ['outside.first','first',always,c=>c.way&&`I’m here. I heard you ${c.way.toFixed(1)} seconds after you called, and my answer took as long again. Nothing is faster than that.`],
   ['outside.hark','now',during(at(109,23,20),at(109,24,12))],
   ['outside.washington','now',during(at(110,16,11),at(110,18,15))],
   ['outside.wish','now',c=>c.t>=at(111,24,41)&&c.t<at(111,27,20)&&!c.did('wish')],
   ['outside.leaving','now',during(at(124,19,30),at(124,21,48))],
+  ['outside.today','now',today],
   ['outside.light','place',c=>c.light],
   ['outside.words','place',during(at(109,24,40),at(109,57))],
   ['outside.left','place',c=>c.t>=at(124,22,8)],
   ['outside.far','place',c=>c.metres>=45&&c.metres<=75,c=>`You’re about ${tens(c.metres)} metres from Eagle. Near the end one of them ran about that far, to look into a crater.`],
   ['outside.further','place',c=>c.metres>75,c=>`You’re about ${tens(c.metres)} metres from Eagle. Keep an eye on it. The frame that leads home stands beside it.`],
-  ['outside.shadows','place',always],
+  ['outside.shadows','place',then],
   ['outside.america','place',during(at(102,45,40),at(103,30))],
   ['outside.houston','place',during(at(109),at(110,50))],
   ['outside.atlantic','place',during(at(124),at(125))],
@@ -150,7 +172,7 @@ export const rules=[
   ['outside.size','place',always],
   ['outside.mirror','place',c=>c.t>=at(111,2)],
   ['outside.weight','place',always],
-  ['outside.stars','place',always],
+  ['outside.stars','place',then],
   ['outside.road','place',always],
   ['outside.flown','you',c=>c.did('land'),c=>c.way&&`I couldn’t have helped you with the landing. My advice would have come ${(2*c.way).toFixed(1)} seconds late.`],
   ['outside.matched','you',c=>c.matched.length>0],
@@ -158,11 +180,11 @@ export const rules=[
   ['outside.bright','you',c=>c.t>at(103,22,30)],
   ['outside.looked','you',always],
   ['outside.pins','next',c=>!c.matched.length],
-  ['outside.stone','next',c=>!c.stone],
+  ['outside.stone','next',c=>!c.stone&&then(c)],
   ['outside.picture','next',c=>!c.matched.some(id=>/-592[34]$/.test(id))],
   ['outside.jump','next',c=>!c.leap],
-  ['outside.instrument','next',c=>c.t>=at(111,1)&&!c.did('quake')],
-  ['outside.crater','next',c=>c.metres<25&&!c.did('crater')],
+  ['outside.instrument','next',c=>c.t>=at(111,1)&&!c.did('quake')&&then(c)],
+  ['outside.crater','next',c=>c.metres<25&&!c.did('crater')&&then(c)],
   ['outside.clock','next',c=>c.t<at(112)&&!c.hours.includes('before')],
   ['outside.frame','next',always,c=>c.km&&`You’re ${km(c)} kilometres away. The short way back is the frame beside Eagle.`],
   ['outside.here','here',always]
@@ -178,7 +200,7 @@ function read(story){
 function moment({call,story,look,light}){
   const l=object(look),q=object(call)
   return {...read(story),light:light===true,
-    way:between(q.way,1,2),km:between(q.km,3e5,4.2e5),t:between(l.clock,0,1e6),metres:between(l.metres,0,5000)}
+    way:between(q.way,1,2),km:between(q.km,3e5,4.2e5),t:between(l.clock,0,4e9),metres:between(l.metres,0,5000)}
 }
 
 // Picks the answer to a call. 'question' is {call:{way,km}, story, look} as
@@ -224,6 +246,7 @@ const sights=[
   // The other gravity was worked out with the throw. A sixth would be wrong,
   // because the hand is well above the ground.
   ['after.stone',n=>n.stone>=8,n=>`Your stone flew ${Math.round(n.stone)} metres. Here on Earth the same throw would have ended ${n.throw?'after about '+Math.max(1,Math.round(n.throw.home)):'much sooner'}.`],
+  ['after.today',n=>n.hours.includes('now')],
   ['after.last',n=>n.hours.includes('before')],
   ['after.step',(n,o)=>n.hours.includes('step')&&!o.rooms?.includes('The First Step')],
   ['after.leap',n=>n.leap>=2,n=>`Your longest jump lasted ${n.leap.toFixed(1)} seconds. Here it would have been over in ${(n.leap*1.622/9.81).toFixed(1)}.`],

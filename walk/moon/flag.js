@@ -25,7 +25,7 @@ import {time as at,LIFTOFF,clamp,dice} from './frame.js'
 // Rod     | 1.18 m, to bearing   | Measured here, within 0.03 m and 2 degrees. The cloth on
 //         | 111, 4 degrees down  | it is 1.52 m wide
 // Up      | 110:09:43 at the latest| Houston: "They've got the flag up now". Air-to-ground
-//         |                      | transcript, 110:09:43, page 392
+//         |                      | transcript, 110:09:43, printed page 390
 // Down    | 124:22:01            | It fell when Eagle left: https://www.lroc.asu.edu/images/537
 const FOOT={x:-8.21,z:-6.96},TOP=2.18,LEAN=[.025,-.017],ROD={long:1.18,bearing:110.7,drop:.0737}
 const RAISED=at(110,9,43),FELL=LIFTOFF
@@ -599,7 +599,7 @@ export function create(kit){
     spots:[
       {id:'flag',x:FOOT.x+axis[0]*.6,y:y+1.8,z:FOOT.z+axis[1]*.6,r:.7,from:RAISED,until:FELL,name:'The flag',kind:'photographed',
         line:'The rod along the top would not pull out all the way, so the cloth kept its folds.',
-        source:'The crew at 110:10:16 to 110:10:33, technical air-to-ground transcript, page 392. Photographs AS11-40-5874, 5875, 5905 and 5886'},
+        source:'The crew at 110:10:16 to 110:10:33, technical air-to-ground transcript, printed page 390. Photographs AS11-40-5874, 5875, 5905 and 5886'},
       {id:'flag-light',x:FOOT.x+axis[0]*.3,y:y+1.98,z:FOOT.z+axis[1]*.3,r:.35,from:RAISED,until:FELL,name:'Sunlight through nylon',kind:'photographed',
         line:'The cloth is so thin that the Sun shines through it, but less where the stars are sewn on.',source:'Photograph AS11-40-5886, taken from the shaded side'},
       {id:'flag-pole',x:FOOT.x,y:y+.35,z:FOOT.z,r:.3,from:RAISED,until:FELL,name:'The pole',kind:'measured',

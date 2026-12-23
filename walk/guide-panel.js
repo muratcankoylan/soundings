@@ -2,7 +2,7 @@ import {createPath} from './guide-path.js'
 import {createVision} from './guide-vision.js'
 import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
-import {roomFor,rooms,intent,outside as base} from './guide-intent.js'
+import {roomFor,rooms,typed,outside as base,points} from './guide-intent.js'
 import {pressed} from './asking.js'
 import {keepsakes,question} from './friend-voice.js'
 import {converse} from './friend-talk.js'
@@ -124,16 +124,17 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
 
   const noRadio='My radio didn’t load, so I can’t hear you out there. The photograph beside Eagle still brings you home.'
   // 'lost' after a failure, and 'rang' when they called from out there.
-  let place=null,moon=null,files=null,lost=false,rang=false
+  let place=null,moon=null,files=null,lost=false,rang=false,asked=0
+  const skyward=/\b(?:moon(?: ?(?:quakes?|walks?|walkers?|rocks?|landings?))?|(?:did|were|was|had|have|has|could|would) (?:they|he|the (?:crew|men|two|three))(?! (?:\w+ )?(?:say|said|mean|meant|talk\w*|speak\w*|answer\w*|repl\w*))|lunar|outside|out there|sky|stars?|astronauts?|armstrong|neil|aldrin|buzz|collins|columbia|eagle|lander|flag|gravity|craters?|seismometer|space ?suits?|aliens?|nasa|crosses|alarms?|120[12]|plaque|mirror|dust|apollo|launch\w*|rocket|splash\w*|president|nixon|white house|washington|eclips\w*|(?:half|rest) of (?:the )?earth|earth ?(?:light|shine)|astronomy|jump\w*|hoax|rover|mars|fuel|flight|fl(?:y|ew|ying)|tranquil+ity|russians?|soviets?|artemis|rabbits?|legends?|fairy ?tales?|they (?:left|landed|touched down)|how long did it take them|how (?:long|many days) (?:did|was|were)\b.*\b(?:trip|journey|mission|voyage)|(?:still|(?:are|is) (?:they|he)) (?:alive|dead)|faked?|staged|(?:last|first) words?|(?:which|what|left|right) foot|how deep\b.*\b(?:foot ?prints?|boots?)|whose (?:foot|boot) ?prints?|(?:foot|boot) ?prints? (?:go|lead)|engine\b.*\b(?:fail\w*|work\w*|br[eo]k\w*)|mountains?|flat|earth is|(?:anyone|anybody|any of them) (?:die|survive|get (?:hurt|killed))|(?:nobody|no one|never|nobody else)\b.*\b(?:go|gone|went|been|return\w*) (?:back|there|again)|great wall|(?:left|leave|leaving)\b.*\bbehind|(?:did|have|was|were|has|is|are) (?:i|we|my)\b.*\b(?:throw\w*|threw|land(?:ed|ing)?|crash\w*|stone|rock|jump\w*)|how many (?:photos?|photographs?|pictures?|steps) (?:did|have) (?:i|we)|my (?:\w+ )?(?:landing|throw|jump|stone)|sent me|got (?:a|the|this) link|whose (?:trail|link)|the trail|friend(?:['’]?s)? (?:foot ?(?:prints?|steps?)|trail|tracks?|photos?|photographs?|pictures?))\b/i
   const glance=()=>{try{return place.look()}catch{return {}}}
-  // Its files come with the first step outside, or a little before. Whoever
-  // never goes there never pays for them. If they fail, no frame asks again,
-  // only somebody who goes out, calls or types ('again').
+  // Its files come with the first step outside, or a little before, or with a
+  // question about the Moon. Nobody else pays for them. If they fail, no frame
+  // asks again, only somebody who goes out, calls or types ('again').
   function fetchMoon(again=false){
     if(lost&&!again)return
     lost=false
     files??=radioFiles().then(({abroad})=>{
-      moon=abroad({floor,ctx,say,caption,record,plain,reduced,link:()=>live,home:door?.home&&(()=>door.home()),company:()=>!!friend?.with,
+      moon=abroad({floor,ctx,say,caption,record,plain,reduced,link:()=>live,home:door?.home&&(()=>door.home()),own:()=>door,company:()=>!!friend?.with,
         touch:()=>!!window.matchMedia?.('(pointer: coarse)').matches})
       if(place&&floor.active)moon.open(place,rang)
     }).catch(()=>{
@@ -251,13 +252,26 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     }
     caption('')
     query.value='';focus()
+    // An answer that still waits for the radio's files is not wanted any more.
+    const job=++asked
     // Two people talking come first, then the commands of the museum.
     const said=friend?.hear(text)
     // A line the companion already shows is not printed twice.
     if(said!=null){say(friend.saying===said?'':said);live?.observe();return}
-    const action=intent(text,tour.view())||'clarify'
-    live?.did(action)
-    execute(action)
+    const action=typed(text,tour.view())
+    const go=()=>{live?.did(action);execute(action)}
+    // The museum knows its exhibits. What is asked about the Moon itself has an
+    // answer in the radio's list, and its files come when somebody asks for that.
+    const far=skyward.test(text)
+    if(!far||!moon&&lost||!['clarify','why','detail',...(/^why\b/i.test(text)?['refuse']:[])].includes(action))return go()
+    const tell=()=>{
+      if(job!==asked||place||!floor.active)return
+      const known=moon?.known(text,action==='clarify'||/\b(?:now|today|owns?|belongs?)\b/i.test(text)||!points(text))
+      if(!known)return go()
+      say(known);live?.observe()
+    }
+    if(moon)tell()
+    else{fetchMoon();files.then(tell)}
   }
   mic.onclick=()=>{
     if(live?.ready){floor.mute(!floor.snapshot().muted);focus();return}

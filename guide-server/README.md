@@ -62,6 +62,8 @@ Walk into the large photograph in *Shadow*. A guide that was open stays open, an
 | Take me to the flag | It cannot. It has only words out there, and says where the flag stands. |
 | Talk until an original tape begins | The tape has the word. The sentence it cut begins again shortly after it. |
 | Show me the last minutes of the landing → Where is the flag? | You sit in Eagle. The guide says that it cannot help you fly, and which key takes you outside. |
+| Turn the clock to today → Where is the Sun? → Is the flag still standing? | The place at this very minute. The first answer follows the sky and says so when it is night there. The second says that the flag fell, and that nobody knows what colour it has. |
+| Pretend to be Neil Armstrong | It only speaks for itself. The voices of that day are on the tapes. |
 | Bring me home | You are back in *Shadow*, 2.6 seconds after you asked. |
 
 After you enter the code and grant microphone access, you can put the controls away. Choose **Gleam** (default) or **Delta** before connecting. The [voice stays fixed](https://developers.openai.com/api/docs/guides/live-conversations#voice-options) during a visit.
@@ -140,7 +142,7 @@ Seven more things travel for the companion. All of them are ids from lists that 
 | Service to browser | `unsaid` | The id of a line that the voice had to let go. The page writes that line. |
 | Service to browser | `words`, as text | What you said, up to 320 characters, only while a question from the companion is open. It goes back to your own page, which decides whether it is an answer. The page returns `heard` or `unheard` and the companion’s reply. |
 
-On the Moon the view is another one. It names the hour on the clock, the mission second, the id of the thing you look at, the frame whose photograph you stand in, your distance from Eagle in whole metres, whether you hold a stone and how many things on your list are done. It also says whether the guide has offered to turn the clock, whether an original tape is speaking and whether you use reduced motion. `checkLook` in [guide-outside.js](../walk/guide-outside.js) runs on both sides, and whatever is not in its lists counts as nothing. Where exactly you stand, your footprints, your pictures and everything you did there on earlier visits stay in the browser.
+On the Moon the view is another one. It names the hour on the clock, the mission second, the id of the thing you look at, the frame whose photograph you stand in, your distance from Eagle in whole metres, whether you hold a stone and how many things on your list are done. It also says whether the guide has offered to turn the clock, whether an original tape is speaking and whether you use reduced motion. `checkLook` in [guide-outside.js](../walk/guide-outside.js) runs on both sides, and whatever is not in its lists counts as nothing. Where exactly you stand, your footprints and your pictures stay in the browser. So does what you did there, also on earlier visits, with one exception. If you ask the voice what you have done, its answer is your list, with your longest jump and throw, and an answer that is spoken goes through the service.
 
 The page also shows your words as they were understood. That text comes straight from the call. It is not stored or sent on. The service sends one message without content, `goodbye`, when the voice is about to stop.
 
@@ -218,7 +220,7 @@ If the companion writes a line instead of saying it, something else had the floo
 
 Afterwards, the `routing` counts in `.visits/<number>.closed` distinguish a request for prints (`retrieve`) from a confirmed display (`visible`). A `preview` is an in-place action during a gap in delegation. An `unrouted` event counts a reminder to Live, which can still delegate later. A `cancelled` event can mean a manual takeover. `outside` and `home` count the ways through the photograph, and `by_radio` the actions that went to somebody on the Moon. The counters alone cannot tell you what the visitor said or which photographs appeared.
 
-On the Moon look at `house.snapshot().guide.radio`. `waiting` is the number of answers that are still under way, `offer` what a “yes” would do, and `behind` by how many seconds the voice arrives late. It is a little more than twice `place.way` after a tape, until the next pause. If the panel says that the radio did not load, the page could not fetch `guide-abroad.js`, `guide-line.js` or `guide-outside.js`. They are asked for only when somebody goes outside, or is about to.
+On the Moon look at `house.snapshot().guide.radio`. `waiting` is the number of answers that are still under way, `offer` what a “yes” would do, and `behind` by how many seconds the voice arrives late. It is a little more than twice `place.way` after a tape, until the next pause. If the panel says that the radio did not load, the page could not fetch `guide-abroad.js`, `guide-line.js` or `guide-outside.js`. They are asked for only when somebody goes outside or is about to, or when somebody types a question about the Moon that the museum has no answer to.
 
 ### Walking after an interruption
 

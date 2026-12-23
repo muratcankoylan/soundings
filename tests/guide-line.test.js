@@ -238,6 +238,15 @@ test('nobody takes the friend for Houston, and no tone comes along through the p
   const [kind,value,at]=bell.events.at(-1);assert.deepEqual([kind,value],['ramp',0]);assert(at<10.13)
 })
 
+test('at home nothing of the line is left, not even one node that feeds another',t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const ctx=sound(),place=stand(),line=createLine({ctx,place})
+  line.update(10,true);const made=ctx.nodes.filter(n=>n.kind!=='tone')
+  assert.equal(made.length,7);assert(made.every(n=>n.to.length))
+  line.close();t.mock.timers.tick(300)
+  assert.deepEqual(made.filter(n=>n.to.length).map(n=>n.type??n.kind),[])
+})
+
 test('without room effects or machinery the line has no tones, and home cuts it at once',()=>{
   const ctx=sound(),place=stand(),line=createLine({ctx,place,plain:()=>true})
   for(let t=10;t<16;t+=.02){ctx.currentTime=t;line.update(t,t<11)}

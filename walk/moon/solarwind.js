@@ -23,8 +23,8 @@ import {among,bump,crumple,dots,finer,strips,swings} from './flag.js'
 //        |                     | there, and the staff hides the E, which is supplied here. NASA's
 //        |                     | Genesis project writes that the sunlit side was marked
 //        |                     | SUN. That cannot be made out in 5916, so it is left out
-// Up     | 110:03:20           | "Deployed." Air-to-ground transcript, page 391
-// Down   | 111:20:25           | "Move the solar wind in", 111:20:11, page 407, and the 77 minutes that
+// Up     | 110:03:20           | "Deployed." Air-to-ground transcript, printed page 389
+// Down   | 111:20:25           | "Move the solar wind in", 111:20:11, printed page 405, and the 77 minutes that
 //        |                     | NASA published. Within 10 seconds. Rolled up by 111:26:22
 // Staff  | from 111:21:20,     | Planted again. The time is the one of crew.js, within 10 seconds. The
 // again  | 0.36 m to the       | place was measured here against eleven marks on the ground that 5963,

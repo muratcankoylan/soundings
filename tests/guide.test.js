@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {intent,isIntent,subjects,acceptsViewChange,candidates} from '../walk/guide-intent.js'
+import {intent,nearly,typed,isIntent,subjects,acceptsViewChange,candidates,rooms} from '../walk/guide-intent.js'
 import {endpoint,liveVisit} from '../walk/guide-live.js'
 import {lexicon} from '../walk/words.js'
 import {selectPrints} from '../walk/guide-catalog.js'
@@ -118,6 +118,18 @@ test('walking, directions, resuming a route and resuming the projector are disti
   assert.equal(intent('Where is the embedding room?'),'way_photographs')
   assert.equal(intent('Walk me through this room'),'follow_story')
   assert.equal(intent('Take us around the museum'),'follow_story')
+  // Typed in a hurry. A slip of the finger only counts where nothing else was understood.
+  for(const [words,action] of [['1st step','go_step'],['wanna go 2 the moon','go_outside'],['take me to the photographs pls','go_photographs'],['show me the frist step','show_first_steps'],['colins','seek_collins'],['asdf qwer','clarify'],['take me to the decent','go_descent']])
+    assert.equal(typed(words,{room:'Shadow'}),action,words)
+  // What has nothing to do with the pictures gets no answer about pictures.
+  for(const [words,action] of [['how did they pee','clarify'],['When do people go to the Moon again?','clarify'],['why was neil first','clarify'],['who won the race','clarify'],['whats the weather','clarify'],['how do i cheat','clarify'],['what is a crater','clarify'],['how did the engine work','clarify'],['what went wrong','alarm_story'],['was there a problem on the way down','alarm_story'],['how does the search work','why'],['why did they stop going to the moon','clarify'],['will we go back to the moon','clarify'],['how did they get to the moon','clarify'],['take me back to the moon','go_outside'],['stop the tour','stop'],['how do I get to the other rooms','layout'],['why that one','why'],['why did they pick this photo','why'],['how do you use the embeddings','why'],['who are the crew','detail'],['what is the red line','detail']])
+    assert.equal(typed(words,{room:'Shadow'}),action,words)
+  assert.equal(nearly('take me to the first step'),null)
+  // Words that only sound like a direction.
+  for(const words of ['What did they leave behind?','What was left behind?','How much fuel was left?','What are they saying right now?','Is there anything left on the Moon?','We left the room'])
+    assert.doesNotMatch(String(intent(words,{room:'Shadow'})),/left|right|behind|ahead/,words)
+  for(const [words,action] of [['What is on my left?','look_left'],['Turn left','turn_left'],['The left one','left'],['What is behind me?','look_behind'],['Take me to the Moon right now','go_outside'],['Where is the door to the Moon?','go_outside'],['Can I really walk on the Moon here?','go_outside'],['Is there a way outside?','go_outside'],['Can you turn the voices off?','radio_off'],['Turn the radio on','radio_on'],['How big is this museum?','layout'],['Play it again','again'],['What was the most dangerous moment?','alarm_story'],['Show me the Moon as it is today','go_outside'],['Show me the Moon','show_moon'],['Who was left behind?','seek_collins'],['How long does it take to get to the next room?','layout']])
+    assert.equal(intent(words,{room:'Shadow'}),action,words)
   for(const words of ['Resume','Continue','Let’s continue','Keep going','Continue the tour','Pick up where we left off',
     'Continue where we left off','Keep walking','Can we keep walking?','Keep walking from here',
     'Can you continue to guide me?', 'Continue walking me through the museum']){
@@ -138,6 +150,12 @@ test('a new view invalidates placement-dependent actions but keeps absolute dest
   for(const action of ['there','left','resume_walk','show_related','links','show_next','show_title','play','again',
     'go_elsewhere','bring_nope','show_unknown','locate_123','constructor',null])
     assert.ok(!acceptsViewChange(action),action)
+})
+
+test('neither a question about the visitor’s own voice nor one about the Moon starts a tape',()=>{
+  for(const text of ['did you hear me?','could you hear me out there','can they hear us','what did they say on the Moon?','what did they say out there'])
+    for(const room of Object.values(rooms))assert.equal(intent(text,{room}),null,text+' in '+room)
+  assert.equal(intent('what did they say?',{room:rooms.descent}),'reply');assert.equal(intent('let me hear the 1202 alarm',{room:rooms.descent}),'hear_request')
 })
 
 test('every guide subject retrieves real records via the installed word table',()=>{

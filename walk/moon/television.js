@@ -26,7 +26,7 @@ import {bump,dots,finer,floor,strips,swings} from './flag.js'
 // Field  | 67.7 x 53.4 degrees  | The same: 68 across, within 2. So it is the lens of 80 degrees,
 // there  |                      | from corner to corner
 // Body   | 28 x 17 x 10 cm      | https://si.edu/object/camera-television-lunar-surface-apollo:nasm_A19720828000
-// Times  | see AIMS             | Technical air-to-ground transcript, pages 378 to 390
+// Times  | see AIMS             | Technical air-to-ground transcript, printed pages 376 to 388
 const FOOT={x:-15.45,z:-19.37},LENS=1.215,LEGS=[84,202.3,322.3],REACH=.47
 const DOWN=at(109,21,18),PICTURE=at(109,22,0),TURNED=at(109,22,34),LONGER=at(109,51,35),LIFTED=at(109,53,38),PLACED=at(109,58,2)
 // In the lander's own frame: to the crew's left, up, and toward the ladder.
@@ -257,11 +257,11 @@ export function create(kit){
     spots:[
       {id:'television-table',x:seat.position.x,y:seat.position.y,z:seat.position.z,r:.3,from:DOWN,until:LIFTED,name:'The television camera',kind:'reconstructed',
         line:'It was held here upside down, so for half a minute Earth saw the Moon the wrong way up.',
-        source:'Technical air-to-ground transcript, 109:22:11, page 378. The place was measured on S69-39593, where the first view stands on the big screen. The bracket is a guess'},
+        source:'Technical air-to-ground transcript, 109:22:11, printed page 376. The place was measured on S69-39593, where the first view stands on the big screen. The bracket is a guess'},
       {id:'television',x:FOOT.x,y:y+LENS,z:FOOT.z,r:.4,from:PLACED,name:'The television camera',kind:'photographed',
         line:'Most of the moonwalk reached the screens on Earth through this camera.',source:'Photograph AS11-40-5907. Air-to-ground transcript, 109:58:02 to 110:02:53'},
       {id:'television-cable',x:-7.60,y:ground.height(-7.6,-7.76)+.05,z:-7.76,r:.45,from:PLACED,name:'The television cable',kind:'photographed',
-        line:'It kept the curl of its reel, and at 110:22 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Air-to-ground transcript, 110:21:24, page 395. Traced on AS11-37-5545, 39-5815, 40-5874, 5905 and 5907, with three short gaps'}
+        line:'It kept the curl of its reel, and at 110:22 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Air-to-ground transcript, 110:21:24, printed page 393. Traced on AS11-37-5545, 39-5815, 40-5874, 5905 and 5907, with three short gaps'}
     ],
     time(t){
       const next=t>=DOWN&&t<LIFTED?'table':t>=PLACED?'tripod':'',moved=next!==stage||next==='tripod'&&aim(t)!==aim(now??0)||now===null

@@ -36,7 +36,7 @@ function moon(clock){
     turn(id){done.push(['turn',id,clock.now]);this.met=hours[id].t;return true},step(n){done.push(['step',n])},list:()=>'To do outside: jump, throw a stone.'}
 }
 
-async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain}={}){
+async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain,told={}}={}){
   const clock={now:100},real=performance.now
   performance.now=()=>clock.now*1000
   t.after(()=>{performance.now=real})
@@ -59,7 +59,7 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
   const catalog={stops:0,update(){},steer(){},stop(){this.stops++},snapshot:()=>({kind:null,frames:[],failed:[]})}
   const floor=createFloor({ctx,audio:null,read:async()=>{},bench:{releaseGuide(){},rendered(){}},interrupt(){},describe(){},record(){},memory:null,radio:null,sounding:()=>false})
   const place=moon(clock),calls=[]
-  const door={place:null,get ready(){return state==='ready'},snapshot:()=>({state}),wake:id=>calls.push(['wake',id]),...(home?{home(){calls.push(['home',clock.now]);go(null)}}:{})}
+  const door={place:null,get ready(){return state==='ready'},snapshot:()=>({state}),wake:id=>calls.push(['wake',id]),...(home?{home(){calls.push(['home',clock.now]);go(null)}}:{}),...told}
   const friend={asking:null,at:null,dismissed:0,woken:0,write(){},wake(){this.woken++},hear:()=>null,dismiss(){this.dismissed++}}
   const lines=[]
   const tour=visit({room,route,catalog,floor,friend,door,dry,display:text=>ui.say(text)})
@@ -144,7 +144,7 @@ test('going out stops the walk and the prints, and G calls home from out there',
   // The slash belongs to the photographs out there.
   assert.equal(g.press('Slash','/').stopped,undefined)
   g.type('Show me the first step')
-  assert.equal(g.el('voice-line').textContent,'Show me the first step');assert.equal(g.answer(),'On its way, 1.3 s. The answer needs as long again.')
+  assert.equal(g.el('voice-line').textContent,'Show me the first step');assert.equal(g.answer(),'On its way, 1.3 s.')
   const asked=g.clock.now;g.pass(3)
   assert.equal(g.answer(),'109:23, the first step. Find the ladder, and listen.')
   assert(Math.abs(g.place.done[0][2]-asked-2.6)<.03,'the clock turns when the answer is there')
@@ -299,6 +299,20 @@ test('ten trips with a voice, a tape and a typed question leave nothing behind',
   assert.equal(g.of('end').length,0,'and the call has lasted')
 })
 
+test('a device without sound has the whole radio in writing, and no tone waits for a loudspeaker',async t=>{
+  const g=await guideFor(t),still=g.clock.now
+  // Nothing has let the sound start, so its clock stands still.
+  g.ctx.state='suspended';Object.defineProperty(g.ctx,'currentTime',{value:still})
+  g.go(g.place);await settle();g.press('KeyG');await settle();g.pass(2.7);assert.match(g.answer(),/^I’m here\./)
+  for(const n of [1,2,3]){
+    g.type('where is the flag?');assert.equal(g.answer(),'On its way, 1.3 s.','question '+n)
+    g.pass(2.5);assert.equal(g.answer(),'On its way, 1.3 s.');g.pass(.2);assert.equal(g.answer(),'The flag is 10 metres away, to your left.')
+  }
+  // Three of them would sound at once as soon as somebody turns the sound on.
+  assert.equal(g.ctx.nodes.filter(n=>n.kind==='tone').length,0)
+  g.go(null);assert.equal(g.answer(),'You’re home again. My words don’t have to travel now.')
+})
+
 test('a call that ends out there leaves the typed radio, and hanging up ends both',async t=>{
   const g=await guideFor(t,{voice:true})
   g.go(g.place);await settle();g.pass(3);g.talk('I have no reading for that',1)
@@ -306,6 +320,68 @@ test('a call that ends out there leaves the typed radio, and hanging up ends bot
   g.pass(2.7);assert.equal(g.caption(),'I have no reading for that','the last words still arrive')
   g.type('where is the flag?');g.pass(2.7);assert.equal(g.answer(),'The flag is 10 metres away, to your left.')
   g.type('hang up');assert.equal(g.floor.active,false);assert.equal(g.el('companion').hidden,true)
+})
+
+test('at home the friend still knows what it could have said by radio',async t=>{
+  let loads=0
+  const g=await guideFor(t,{state:'cold',files:()=>{loads++;return import('../walk/guide-abroad.js')}})
+  g.el('guide-open').onclick()
+  // Nobody pays for the Moon who asks about the museum.
+  for(const text of ['asdf','why are these alike?','find photos of a ladder','take me to the first step'])g.type(text)
+  assert.equal(loads,0)
+  g.type('why is the sky black?');await settle();g.frame(0);assert.equal(loads,1);assert.match(g.answer(),/^A blue sky is air with sunlight in it\./)
+  g.type('is the flag still there?');assert.equal(g.answer(),'Buzz Aldrin saw it fall when Eagle left. No picture shows how it lies, and nobody knows what colour it has today.')
+  g.type('how long were they on the Moon?');assert.match(g.answer(),/^Eagle stood there for 21 hours/)
+  // No turn of a clock, no metres and no key from out there.
+  g.type('is the Moon out there real?');assert.match(g.answer(),/^What stands there .* is the museum’s\.$/)
+  g.type('where is the flag?');assert.doesNotMatch(g.answer(),/metres|Shall I/)
+  // “Right now” and “left behind” are no directions, and nobody is led to the print on the right.
+  const led=g.route.leads.length
+  g.type('what did they leave behind?');assert.match(g.answer(),/^The lower half of Eagle, the instruments and the flag\./)
+  g.type('is it day on the Moon right now?');assert.match(g.answer(),/^It’s (?:day|night) where Eagle stands/)
+  g.type('are there people on the Moon right now?');assert.match(g.answer(),/Nobody has walked there since the crew left\.$/)
+  g.type('how old is the Moon?');assert.match(g.answer(),/^I don’t know that one\./)
+  g.type('who called from Washington?');assert.match(g.answer(),/^That was President Nixon\./)
+  assert.equal(g.route.leads.length,led)
+  // It does not take over what the museum knows itself.
+  g.type('take me to the first step');assert.equal(g.route.leads.at(-1),'step')
+  assert.equal(loads,1)
+})
+
+test('without the radio’s files the museum answers a question about the Moon as well as it can, and nobody waits',async t=>{
+  let loads=0
+  const g=await guideFor(t,{state:'cold',files:()=>{loads++;return Promise.reject(Error('offline'))}})
+  g.el('guide-open').onclick()
+  g.type('how big is the Moon?');await settle();g.frame(0);const first=g.answer();assert.ok(first.length>10);assert.doesNotMatch(first,/radio|kilometres/)
+  g.type('how big is the Moon?');g.frame(0);assert.equal(loads,1,'and it is not asked again');assert.ok(g.answer().length>10)
+})
+
+// Everything that the panel ever wrote, also what was replaced in the same moment.
+function written(g){
+  const list=[],node=g.el('guide-answer');let text=node.textContent
+  Object.defineProperty(node,'textContent',{get:()=>text,set(value){text=value;list.push(value)}})
+  return list
+}
+const late=t=>{let ready;return guideFor(t,{state:'cold',files:()=>new Promise(done=>{ready=()=>done(import('../walk/guide-abroad.js'))})})
+  .then(g=>{g.el('guide-open').onclick();return {g,all:written(g),async come(){ready();await settle();g.frame(0)}}})}
+
+test('while the radio’s files are on their way, only the last question about the Moon waits for them',async t=>{
+  const {g,all,come}=await late(t)
+  g.type('how big is the Moon?');g.type('why is the sky black?');await come()
+  assert.match(g.answer(),/^A blue sky/);assert(!all.some(text=>/3,475/.test(text)))
+})
+
+test('an answer that still waits for the radio is not given after the friend has answered something else',async t=>{
+  const {g,all,come}=await late(t)
+  g.friend.hear=text=>text==='thank you'?'Any time.':null
+  g.type('how big is the Moon?');g.type('thank you');await come()
+  assert.equal(g.answer(),'Any time.');assert(!all.some(text=>/3,475/.test(text)))
+})
+
+test('a question about the Moon that was asked at home is not answered out there',async t=>{
+  const {g,all,come}=await late(t)
+  g.type('how big is the Moon?');g.go(g.place);await come();g.pass(4)
+  assert(!all.some(text=>/3,475/.test(text)));assert.match(g.answer(),/^I can still hear you\./)
 })
 
 test('whoever never goes outside never loads the radio',()=>{
@@ -318,4 +394,16 @@ test('whoever never goes outside never loads the radio',()=>{
   assert(found.has('guide-panel.js'))
   for(const name of ['guide-abroad.js','guide-line.js','guide-outside.js'])assert(!found.has(name),name)
   assert.equal([...found].filter(name=>read(name).includes("import('./guide-abroad.js')")).join(),'guide-panel.js')
+})
+
+test('the panel hands over what walk/outside.js knows: the visitor’s own throw, outside and at home',async t=>{
+  const story={trips:1,prints:9,pictures:0,done:['stone'],best:{stone:31.2},today:{steps:9,stone:{metres:31.18,home:5.2}}}
+  const m=await guideFor(t,{told:{guest:true,story}});m.el('guide-open').onclick()
+  m.type('how far did my stone fly');await settle();m.pass(.1)
+  assert.match(m.el('guide-answer').textContent,/^Your longest throw so far went 31 metres\./,'at home')
+  m.go(m.place);await settle();m.pass(4)
+  m.type('whose footprints are these');m.pass(4)
+  assert.match(m.el('guide-answer').textContent,/or those of whoever sent you the link/,'outside')
+  // The service hears nothing of it: the note about the place has ids and numbers only.
+  assert.doesNotMatch(JSON.stringify(m.sent),/31|guest|stone/)
 })

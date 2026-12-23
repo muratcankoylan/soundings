@@ -27,7 +27,7 @@ const common={
 const everywhere=[
   {ask:/^when did (?:he|neil|armstrong|neil armstrong|they|the first man) (?:first )?(?:step|walk|set foot)(?:ped)? on the moon$|^when was the first step$/,id:'any.when'},
   {ask:/^when did (?:he|neil|armstrong|neil armstrong|they|we|eagle|the eagle|apollo 11|the lunar module) (?:first )?(?:land|touch down)(?: on the moon)?$|^when was the (?:moon )?landing$|^what time (?:did they land|was the landing)$/,id:'any.landed'},
-  {ask:/^(?:tell (?:me|us) a joke|do you know (?:a |any )?jokes?|say something funny|make me laugh)$/,id:'any.joke'},
+  {ask:/^(?:tell (?:me|us) a joke|do you know (?:a |any )?jokes?|(?:say|tell (?:me|us)) something funny|make (?:me|us) laugh)$/,id:'any.joke'},
   {ask:/^(?:did|have) (?:they|we|people|humans) (?:really|actually) (?:go|went|been|walk|land)(?: to| on)? the moon$|^(?:was|is) (?:it|the moon landing|this) (?:all )?(?:fake|faked|a hoax|staged)$/,id:'any.real'}
 ]
 const merged={}

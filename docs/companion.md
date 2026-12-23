@@ -6,7 +6,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 
 ## Rules
 
-- Every sentence written for a room is in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. Two gaps are left. The small talk in `walk/friend-talk.js` has no sources, and two of its replies say what the recordings are and how the rooms are hung. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
+- Every sentence written for a room is in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. Two gaps are left. The small talk in `walk/friend-talk.js` has no sources, and a few of its replies say what the recordings are, how the rooms are hung, how fast something here may flash and what the pause page can do. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
 - It never names a person by their looks, never invents a quotation and never says what somebody heard or felt.
 - Machine captions are always called machine captions. Tape time and printed time stay separate. A tape is placed within ±2.5 seconds.
 - Stillness is certainty and trembling is doubt. An unsure line has `sure:false`. The lamp trembles, the text dot trembles and the companion steps back.
@@ -15,6 +15,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 - “Leave me alone” holds in every room until the visitor asks for something, says “come back” or opens the guide again. It works like **Walk alone** and the lamp stays.
 - A line stays up for as long as it takes to read. “What did you say?” brings the last one back.
 - What was on this device before the visit is announced as someone’s and never as yours. Such a line has `private:true`. It is written on the page and never sent to the voice service.
+- Somebody who remembers that day knows more than it does. It asks them to tell, answers each further sentence with one of two short lines until a question or a command comes, and keeps nothing of it.
 - It stays on Earth when you go out to the Moon. It never says that it was there, and never speaks as Houston or as the crew.
 
 ## Parts
@@ -123,7 +124,7 @@ The large photograph in Shadow is also a door, and you walk through it onto [Tra
 
 **The way out.** The companion mentions the door twice in a visit at most, with a minute and a half in between, and never over a question, a recording or another line. It tells somebody who stands near the photograph, it ends the game with the visor there, and it keeps one more line for a quiet moment. Each time the lamp goes ahead and waits beside the frame. Whoever has been outside is not invited again.
 
-**A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers.
+**A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers. When the clock is turned on to this very minute, the lines about the crew, the low Sun and the hidden stars are left out, because they are no longer true.
 
 Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon).
 
@@ -135,7 +136,7 @@ The page fills in the seconds, metres and kilometres. The voice gets only the id
 2. The photograph closes and shows your walk the way a television in 1969 would have. One line points to it.
 3. When the picture is dark again and you stand still, one question: did you look up at the Earth? It is asked once in a visit. Walking towards the photograph sends it away, because an open question keeps the photograph shut.
 
-You can ask as well. “Where were you?”, “Did you see me?”, “Are my footprints still there?” and “Was that the real Moon?” have answers once you have been outside.
+You can ask as well. “Where were you?”, “Did you see me?”, “Are my footprints still there?” and “Was that the real Moon?” have answers once you have been outside. Other questions about the Moon are answered from [the list for the radio](voice-guide.md#while-you-are-on-the-moon), whether you have been there or not.
 
 **In the other rooms** the outing changes what things mean. Each room has one line about it for the whole visit, after you have looked around and never in the way of its own scene. In The First Step you stood close to where the words were said, or turned the clock to them. In The Descent the crew talks about the Earth in their window, and the line depends on your answer to the question. In The Photographs the prints whose places you stood in come off the wall once. In Investigations it is about the alarm that came when nobody had stood there yet.
 
