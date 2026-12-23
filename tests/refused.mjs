@@ -1,6 +1,7 @@
 // GitHub Pages refuses whoever asks for too many files at once. Does the museum open all the same? This plays such a
-// host four times: it refuses one script once, or one file in fifty, or whatever comes after 150 files in 12 seconds,
-// or one script as often as the first page asks for it. The last is what browsers do that remember a refusal.
+// host six times: it refuses one script once, or the style of the page, or one file in fifty, or every second file for
+// 20 seconds, or whatever comes after 150 files in 12 seconds, or one script as often as the first page asks for it.
+// The last is what browsers do that remember a refusal.
 // Where the page itself is refused, no script can help. That does not happen here.
 //
 //   node tests/refused.mjs [_site]
@@ -17,7 +18,9 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'
 let seed=12345;const dice=()=>(seed=(seed*16807)%2147483647)/2147483647
 const HOSTS={
   'one script, refused once':()=>{let n=0;return ({url})=>url.includes(SCRIPT)&&!n++&&503},
+  'the style of the page, refused once':()=>{let n=0;return ({url})=>url.includes('dark.css')&&!n++&&429},
   'one file in fifty, refused':()=>()=>dice()<.02&&503,
+  'every second file for 20 seconds, refused':()=>{let since=0;return ()=>{since||=performance.now();return performance.now()-since<20e3&&dice()<.5&&503}},
   '150 files in 12 seconds, and no more':()=>{let since=0,n=0;return ()=>{const now=performance.now();if(now-since>12e3){since=now;n=0}return ++n>150&&429}},
   'one script, refused and remembered':()=>{let anew=false;const refuse=({url,headers})=>{anew||=url.includes('?again=');return url.includes(SCRIPT)&&headers['sec-fetch-dest']==='script'&&!anew&&503};refuse.keep=url=>anew||!url.includes(SCRIPT);return refuse}
 }
@@ -37,8 +40,10 @@ for(const [name,host] of Object.entries(HOSTS)){
   const context=await browser.newContext({viewport:{width:640,height:400}}),page=await context.newPage(),since=performance.now()
   await page.goto(`http://127.0.0.1:${server.address().port}/soundings/museum/#frame=as11-40-5874`,{waitUntil:'commit'})
   const open=await page.waitForFunction(()=>window.house?.snapshot().running||document.getElementById('recovery')?.hidden===false&&'shut',null,{timeout:100e3}).then(h=>h.jsonValue(),()=>'late')
-  const good=open===true&&refused>0&&page.url().endsWith('/museum/#frame=as11-40-5874')
-  if(!good)shut++;console.log(good?'open ':'SHUT ',name+':',((performance.now()-since)/1000).toFixed(1),'s,',refused,'of',asked,'files refused',good?'':open+' '+page.url())
+  // A museum without its style is a small picture in the corner of a page.
+  const whole=await page.waitForFunction(()=>document.getElementById('room').getBoundingClientRect().width===innerWidth,null,{timeout:20e3}).then(()=>true,()=>false)
+  const good=open===true&&whole&&refused>0&&page.url().endsWith('/museum/#frame=as11-40-5874')
+  if(!good)shut++;console.log(good?'open ':'SHUT ',name+':',((performance.now()-since)/1000).toFixed(1),'s,',refused,'of',asked,'files refused',good?'':open+(whole?' ':' without its style ')+page.url())
   await context.close()
 }
 await browser.close();server.close();process.exitCode=shut?1:0

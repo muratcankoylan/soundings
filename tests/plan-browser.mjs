@@ -321,7 +321,7 @@ await visit('a script that the browser cannot read',{viewport:{width:1280,height
 await visit('numbers that do not arrive',{viewport:{width:1280,height:800},spoilt:'tranquility.json'},printed)
 await visit('files that the host refuses once',{viewport:{width:1280,height:800},refused:['plan.js','plan.css','tranquility.json','frame.js','record-as11-40-5874.jpg']},async page=>{
   ok(await page.evaluate(()=>['js','live','ready'].every(c=>document.documentElement.classList.contains(c))),'the page has stayed on paper')
-  ok(await page.evaluate(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(l=>l.sheet))&&await page.isVisible('#time')&&await page.isVisible('#play'),'the style or the keys are missing')
+  ok(await page.evaluate(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(l=>l.sheet?.cssRules.length))&&await page.isVisible('#time')&&await page.isVisible('#play'),'the style or the keys are missing')
   await page.focus('#time');const t=await now(page);await page.keyboard.press('ArrowRight');ok(near(await now(page),t+10,1),'the time does not turn')
   await page.evaluate(()=>{const s=document.querySelector('#pick');s.value='as11-40-5874';s.dispatchEvent(new Event('change'))});await page.waitForSelector('#print:not([hidden])',{timeout:8000});ok(!/did not come/.test(await page.textContent('#facts')),'the photograph is there, and the page says that it is not')
 })

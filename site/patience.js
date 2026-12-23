@@ -1,15 +1,15 @@
 // GitHub keeps these pages, and it refuses whoever asks for too many files at once. A whole school class can stand
 // behind one address. So every page carries these lines in its head. What a host refused is asked for again, later each
-// time, for a minute and a half, and meanwhile nobody else on the page crowds that host. Until a file is refused
+// time, for two and a half minutes, and meanwhile nobody else on the page crowds that host. Until a file is refused
 // they change nothing.
 {
   const ask = window.fetch, hosts = new Map(), hands = 6, careful = 200
-  const keeper = url => {
-    const {host} = new URL(url, document.baseURI)
-    if (!hosts.has(host)) hosts.set(host, {shy: 0, step: 0, going: 0, pause: null, line: []})
+  const keeper = ({host}) => {
+    if (!hosts.has(host)) hosts.set(host, {shy: 0, step: 0, since: 0, going: 0, pause: null, line: []})
     return hosts.get(host)
   }
   const busy = status => [429, 502, 503, 504].includes(status)
+  const wait = tries => Math.min(30, 2 ** tries / 2)
   const seconds = s => new Promise(go => setTimeout(go, 1000 * s * (.7 + .6 * Math.random())))
   // A visitor who walks away does not wait to the end.
   const unless = (signal, work) => signal ? new Promise((go, stop) => {
@@ -21,45 +21,62 @@
 
   window.fetch = async (input, options) => {
     if (!/^get$/i.test(options?.method ?? input?.method ?? 'get')) return ask(input, options)
-    const signal = options?.signal ?? input?.signal, at = keeper(input?.url ?? input)
-    for (let tries = 1; ; tries++) {
+    const signal = options?.signal ?? input?.signal, url = new URL(input?.url ?? input, document.baseURI), at = keeper(url)
+    // Whoever has touched a tape stands there and listens. They should hear within seconds that it does not come.
+    const most = /\.(mp3|bin)$/.test(url.pathname) ? 4 : 10
+    for (let tries = 0; ; tries++) {
       while (at.pause || at.shy && at.going >= hands) await unless(signal, at.pause ?? new Promise(go => at.line.push(go)))
       let answer
       at.going++
-      try { answer = await ask(input, options) } finally {
+      // The second time the browser does not look into its own store, where the refusal may lie.
+      try { answer = await ask(input, tries ? {...options, cache: 'reload'} : options) } finally {
         at.going--
         for (const go of at.line.splice(0)) go()
       }
       if (!busy(answer.status)) {
-        at.step = 0
+        at.step = at.since = 0
         if (at.shy) at.shy--
         return answer
       }
-      if (tries > 8) return answer
+      // That is enough for one file. For the host it is enough when nothing at all came out of it for four minutes.
+      const now = performance.now()
+      at.since ||= now
+      if (tries === most || now - at.since > 24e4) {
+        at.step = at.since = 0
+        return answer
+      }
       answer.body?.cancel().catch(() => {})
       at.shy = careful
-      at.pause ??= seconds(Math.min(60, +answer.headers.get('Retry-After')) || Math.min(30, 2 ** at.step++ / 2)).then(() => { at.pause = null })
+      // The whole page never rests longer than some twelve seconds, or it would not see that the host is well again.
+      at.pause ??= seconds(Math.min(60, +answer.headers.get('Retry-After')) || Math.min(12, wait(at.step++))).then(() => { at.pause = null })
+      // start.js tells the visitor for how many seconds nothing has come.
+      dispatchEvent(new CustomEvent('busy', {detail: (now - at.since) / 1000}))
+      // Others may be luckier meanwhile. So each file waits on its own as well, or it would use up its tries in no time.
+      await unless(signal, seconds(wait(tries)))
     }
   }
 
   // A style, a script or a picture that stands in the page itself.
-  const again = new WeakMap()
+  const again = new WeakMap(), whole = new Promise(go => addEventListener('DOMContentLoaded', go))
   addEventListener('error', ({target: part}) => {
     const kind = part?.tagName, url = part?.src || part?.href
     if (!/^http/.test(url)) return
-    keeper(url).shy = careful
+    keeper(new URL(url)).shy = careful
     if (!(kind === 'SCRIPT' || kind === 'IMG' || kind === 'LINK' && part.rel === 'stylesheet')) return
     const tries = again.get(part)?.url === url ? again.get(part).tries : 0
     if (tries > 5) return
     again.set(part, {url, tries: tries + 1})
-    seconds(2 ** tries / 2).then(() => {
+    // A script counts on a page that is there to its end.
+    Promise.all([seconds(wait(tries)), kind === 'SCRIPT' && whole]).then(() => {
       if (!part.isConnected || (part.src || part.href) !== url || part.naturalWidth) return
-      const name = kind === 'LINK' ? 'href' : 'src'
-      if (kind !== 'SCRIPT') return part.setAttribute(name, part.getAttribute(name))
-      // A script runs once, so a new one takes its place.
-      const next = document.createElement('script')
+      if (kind === 'IMG') return part.setAttribute('src', part.getAttribute('src'))
+      // A script runs once, a style does not fetch the address that it has already, and some browsers never ask again
+      // for what was refused. So a new one takes the place, under an address that nobody was refused yet.
+      const next = document.createElement(kind), anew = new URL(url)
       for (const {name, value} of part.attributes) next.setAttribute(name, value)
-      again.set(next, again.get(part))
+      anew.searchParams.set('again', tries + 1)
+      next.setAttribute(kind === 'LINK' ? 'href' : 'src', anew.href)
+      again.set(next, {url: anew.href, tries: tries + 1})
       part.replaceWith(next)
     })
   }, true)
