@@ -6,7 +6,7 @@ other pictures show as well, from somewhere else. From that alone one can work o
 each camera stood, which way it looked, and how the ground lies between them.
 
 This page says how it was done, how good it is, and what nobody should believe yet. The
-results are open data: [`tranquility.json`](../site/tranquility.json), described in
+results are in one file, [`tranquility.json`](../site/tranquility.json), described in
 [DATA.md](../DATA.md) and drawn on the page
 [Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/).
 
@@ -100,6 +100,26 @@ and where a man was out of every picture it is two or three. The error stands be
 stop, on the page and in the data. NASA's own sums give about a kilometre for the whole
 walk and 61 metres for the farthest point. Here it is 940 metres and 59.2.
 
+## The ground from above
+
+The map can lay the photographs themselves flat on the ground. From the place of each camera
+one knows which spot of soil every point of its picture shows, so 97 photographs become one, seen
+from straight above. For every 16 centimetres a program takes the one that looks down most steeply
+and closely, and it leads the seams to where two agree. Eagle and what the crew set up are left
+out by their shape, men and most of their shadows by rough outlines. One law for all evens out the
+light. Nothing is painted in: where no photograph shows the ground well, the picture is clear. It
+shows 3,642 square metres, all of the ground within 10 metres of Eagle and 83 percent within 30.
+
+Its small craters lie 5 centimetres from the places of the survey, the pads and the crew's things
+8, the stones 17, each time the middle one. A second run read 31 places off turned pieces of the
+picture before it looked at the numbers, and came to 11, 10 and 31. Where two photographs show the
+same ground, they lie 11 centimetres apart. All this says how well the picture fits the survey, not
+how good the survey is. The second run also found three things that were no ground, a crater that
+was there twice, a pale patch in the shade of another, and streaks in the north-west. They are gone.
+What to doubt: a stone lies on its back, away from the camera, and its foot up to 60 centimetres
+from its place. The tip of Eagle's shadow is 1.4 metres short, because it was photographed at a very
+flat angle.
+
 ## Against what was published
 
 | Distance | Here | Published |
@@ -162,7 +182,9 @@ to prove them wrong:
 - In the west the soil lay up to 20 centimetres too high. Eagle's shadow shows it: that of her
   steerable dish falls there. 5883, taken from the south, and 5905, taken from the north, put the
   soil at the same lower height. Thirteen stones seen from two sides agree in the middle, and each
-  of them to about 4 centimetres.
+  of them to about 4 centimetres. The photographs laid flat say the same. Where two of them show
+  the same soil, they must agree how bright it is. With the old heights and cameras one law of
+  light left 5.1 percent over, with the new ones 3.9.
 - At the north probe the soil lay 3 to 6 centimetres too low, and the probe seemed to float.
 
 ## What to doubt

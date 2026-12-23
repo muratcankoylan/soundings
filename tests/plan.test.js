@@ -251,15 +251,18 @@ test('the page says when the ground was photographed, and lays it on the chart o
   for(const text of [`Photographs from ${hours[0]} to ${hours[1]}, laid flat.`,`real ground and shadows, photographed from ${hours.join(' to ')}`,`from ${walk.join(' to ')}.`,'So the footprints of all that time lie on the ground at once'])assert.ok(says.includes(text),text)
   // What was photographed out of the window before the walk shows no footprints. The page tells it apart.
   assert.equal(says.includes('came before it, at '+hours[0]+', through Eagle’s window'),early>1)
-  assert.equal(says.includes('That crater was photographed from one spot on its rim'),shots.some(c=>c.east>50))
-  // A hole is a clear place with photographed ground all round it. A camera stood in each of the large ones.
+  assert.equal(says.includes('Little West Crater was photographed from one spot on its rim'),shots.some(c=>c.east>50))
+  // The shadow of a man with the camera points away from the Sun and from his own place.
+  const his=cameras.find(c=>c.id===best(squares,-18.4,2.9)?.id),fall=his?digits(shadow(same.shape,things.find(r=>r.id==='eagle').heading,cast(data,his.t))):[],tip=fall.indexOf(Math.min(...fall.filter((_,i)=>i%2===0))),below=2.9-fall[tip+1]
+  assert.equal(says.includes('The long black figure just south of the tip of Eagle’s shadow is Buzz Aldrin’s own shadow'),his?.by==='aldrin'&&/shadow/.test(his.title)&&Math.abs(his.south-2.9)<.6&&his.east>-18.4&&Math.abs(fall[tip]+18.4)<4&&below>1&&below<4,[his?.id,fall[tip],below]+'')
+  // A hole is a clear place with photographed ground all round it. A man with the camera stood in each of the large ones, or a step from it.
   const open=squares.who.map(row=>row.match(/../g).map(who=>who==='00')),at=(v,i)=>Math.floor((v-squares.box[i])*squares.perMetre),holes=[]
   open.forEach((row,j)=>row.forEach((_,i)=>{
     const hole=new Set,next=[[i,j]];let edge=false
     while(next.length){const [x,z]=next.pop(),clear=open[z]?.[x];if(!clear){edge||=clear===undefined;continue}open[z][x]=false;hole.add(x+' '+z);next.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}
-    if(!edge&&hole.size>5*squares.perMetre**2)holes.push(cameras.filter(c=>hole.has(at(c.east,0)+' '+at(c.south,1))).length)
+    if(!edge&&hole.size>5*squares.perMetre**2)holes.push(cameras.filter(c=>[...hole].some(s=>{const [x,z]=s.split(' ');return Math.hypot(x-at(c.east,0),z-at(c.south,1))<=squares.perMetre})).length)
   }))
-  assert.equal(says.includes('The two large round holes are where a man stood with the camera.'),holes.length===2&&holes.every(n=>n>5),holes+'')
+  assert.equal(says.includes('Around Eagle there are three holes. At each of them a man stood and turned round with the camera'),holes.length===3&&holes.every(n=>n>5),holes+'')
   // Off at first, and without the script not a word leads to it. The files are known to the script alone.
   assert.match(page,/<button id="real" type="button" aria-pressed="false" aria-describedby="real-is">/);assert.match(page,/<p class="plate" id="plate" hidden>/);assert.match(page,/<p id="best" hidden>/)
   assert.ok(!/(?:src|href)="[^"]*above/.test(page));for(const part of ['whole','near']){assert.ok(page.includes(flat[part].file));assert.equal(page.split(flat[part].file).length,2)}

@@ -286,8 +286,9 @@ async function start(){
   // A word at the edge for what has a name and lies off the chart. The sign for the Sun goes first.
   const beyond=light=>data.ground.filter(g=>g.name&&g.east>=200).map(g=>{
     const at=((view.x+view.w/view.k)*g.south/g.east-view.z)*view.k,y=Math.abs(at-light)<46?light+46:at
-    if(view.w<600||at<100||y>view.h-foot-40)return ''
-    signs.push([view.w-120,y-8,view.w,y+8])
+    const box=[view.w-120,y-8,view.w,y+8]
+    if(view.w<600||at<100||y>view.h-foot-40||[...corner,...plates].some(b=>cover(box,b)))return ''
+    signs.push(box)
     return `<g class="beyond" transform="translate(${view.w-14} ${y.toFixed(1)})"><path d="M-9 -4L0 0L-9 4Z"/><text x="-14" y="4" text-anchor="end">${g.name}, ${Math.round(Math.hypot(g.east,g.south)/10)*10} m</text></g>`
   }).join('')
   const STEPS=[.5,1,2,5,10,20,50]
@@ -303,7 +304,7 @@ async function start(){
   function edge(){
     const {k,x,z,w,h}=view,bar=STEPS.find(s=>s*k>=30)??100,each=STEPS.find(s=>s*k>=66)??100
     // The Sun stands between north and the keys, on the line through Eagle. Where that is too low, it stands beside north.
-    const under=h-foot-80,low=under<106,y=low?46:clamp(-z*k,106,under),aside=low?62:0
+    const under=Math.min(...[...corner,...plates].filter(b=>b[2]>w-76).map(b=>b[1]))-32,low=under<106,y=low?46:clamp(-z*k,106,under),aside=low?62:0
     let bars='';numbers=[]
     for(const [size,start,flat] of [[w,x,true],[h,z,false]]){
       for(let i=Math.floor(start/bar/2)*2;i*bar<start+size/k;i+=2){
@@ -316,17 +317,17 @@ async function start(){
         if(!flat&&at>40&&at<h-foot-44)numbers.push([[10,at-5,10+text.length*6,at+5],`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`])
       }
     }
-    const size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3,w-260))??.5,l=size*k
-    const long=size===1?'1 metre':size+' metres'
-    // On a low chart the words beside the switch need the room of the Sun.
-    const light=!low||plates.length<2,own=[[w-38,18,w-12,83],[16,h-foot-25,l+30+long.length*6,h-foot-11],...(light?[[w-76-aside,y-28,w-10-aside,y+28]]:[])]
+    // On a phone the keys fill the row. There the scale has its words above it, not behind it.
+    const tight=w<480,size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3,w-(tight?290:260)))??.5,l=size*k
+    const long=size===1?'1 metre':size+' metres',wide=long.length*6
+    const own=[[w-38,18,w-12,83],tight?[16,h-foot-35,24+Math.max(l,wide),h-foot-11]:[16,h-foot-25,l+30+wide,h-foot-11],[w-76-aside,y-28,w-10-aside,y+28]]
     signs=[...own,...corner,...plates]
     // On the photographs north, the Sun and the scale stand on a piece of paper.
     const back=shown()?own.map(([a,b,c,d])=>`<rect class="back" x="${a-2}" y="${b-3}" width="${c-a+4}" height="${d-b+6}"/>`).join(''):''
     return `${back}<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
       <g class="north" transform="translate(${w-26} 24)"><path d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
-      <g class="light"${light?'':' visibility="hidden"'} transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
-      <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${l+8}" y="4">${long}</text></g>`
+      <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
+      <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${tight?0:l+8}" y="${tight?-8:4}">${long}</text></g>`
   }
   let last=0,foot=0
   function show(){
@@ -355,9 +356,9 @@ async function start(){
   let raised=-1
   function little(){
     const {k,x,z,w,h}=view,[a,,c]=shape.sheet.far,[,b,,d]=shape.sheet.near
-    if(foot!==raised){raised=foot;stage.parentNode.style.setProperty('--card',foot+'px')} // The keys stand on it.
+    if(foot!==raised){raised=foot;stage.parentNode.style.setProperty('--card',foot+'px');fixed()} // The keys stand on it.
     const all=x<=a&&z<=b&&x+w/k>=c&&z+h/k>=d;if(all!==key.hasAttribute('hidden')){key.toggleAttribute('hidden',all);fixed()}
-    corner=narrow.matches?[[w-168,h-foot-60,w,h-foot]]:[[w-425,h-52,w,h],...(all?[]:[[w-170,h-152,w,h]])]
+    corner=narrow.matches?[[w-274,h-foot-60,w,h-foot]]:[[w-425,h-52,w,h],...(all?[]:[[w-170,h-152,w,h]])]
     for(const [n,v] of Object.entries({x,y:z,width:w/k,height:(h-foot)/k}))pane.setAttribute(n,v.toFixed(1))
   }
   key.onpointerdown=e=>{
@@ -433,7 +434,7 @@ async function start(){
     e.dataset.now=now;e.hidden=!now;if(!found){e.textContent='No photograph shows this spot well.';return}
     const go=document.createElement('button');go.type='button';go.textContent='Photograph '+found.id.split('-').at(-1)
     go.onclick=()=>{choose({kind:'photo',id:found.id});$('door').focus({preventScroll:true});read()}
-    e.replaceChildren(go,` shows this spot best: one point covers ${small(found.fine)}.`)
+    e.replaceChildren(go,` shows this spot best. One point of it covers ${small(found.fine)}.`)
   }
 
   // --- the two men and their ways ---
@@ -471,7 +472,7 @@ async function start(){
       const name=m.name.textContent;m.name.classList.toggle('waits',off);if(off!==m.off){m.off=off;m.was=null}
       if(!off)return {at,wide:name.length*7.6,first:1,was:m.was}
       // At the lower edge the scale has the left corner and the keys have the right one.
-      const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?170:435)?68:44)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
+      const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?276:435)?68:48)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
       return {at:[ex,ey],wide:text.length*6.4,first:ex>w/2?-1:1,sign:text,was:m.was}
     })
     settle(words,[...taken,...arrow],frame).forEach((put,i)=>{

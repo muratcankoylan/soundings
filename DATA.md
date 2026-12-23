@@ -76,6 +76,8 @@ Three weights combine the opinions. A logistic regression on 1,056 other pairs s
 
 [tranquility.json](site/tranquility.json) holds one walk: where Neil Armstrong and Buzz Aldrin were on the Moon on 21 July 1969, Universal Time, from the opening of the hatch to its closing, what happened when, and what stood around them. The museum walks on these numbers. The page [Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/) draws them.
 
+The switch *Real ground* on that page lays the photographs themselves under the chart, flat, each from the place of its camera in this file. Those pictures, [above.webp](site/above.webp) and [above-near.webp](site/above-near.webp), hold no new measurement. [How they were made](docs/site-survey.md#the-ground-from-above)
+
 | Part | What it holds | How sure it is |
 | --- | --- | --- |
 | `paths` | 95 stops of Neil Armstrong and 92 of Buzz Aldrin: from when until when, where, and what he did | Half are good to 0.55 m, the weakest to 3 m |

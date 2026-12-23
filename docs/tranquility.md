@@ -38,7 +38,7 @@ These rules come before looks.
 | Sounds that no recorder caught are quiet and labelled | There was no microphone outside |
 | In our own time a visitor leaves no footprint, raises no dust and takes no stone | Nobody has stood there since 21 July 1969, and [NASA asks everybody](https://www.nasa.gov/wp-content/uploads/2017/10/617743main_nasa-usg_lunar_historic_sites_reva-508.pdf) to keep 75 metres away |
 | What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper, the sign of a walk | One look tells what is a copy of the Moon and what is a sign |
-| The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Seventy of the walk's 151 minutes are kept. The rest is not filled in |
+| The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Sixty-seven of the walk's 152 minutes are kept. The rest is not filled in |
 | What a visitor wrote stands on a slip of paper, and under it always who speaks: “Written by a visitor”. It is text and no link. No voice of the museum reads it, and neither the companion nor any service gets it | Anybody can type anything, and also any name |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |
 | No haze, no blue shade, no stars by day | There was none to see |
@@ -75,7 +75,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `rough.js` | How rough the soil is, metre by metre, as the photographs show it | no |
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, small ones and far ones made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
-| `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 89 places with their seconds and what was done there | no |
+| `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
 | `tracks.js` | The prints that follow from it, in the order in which they were made, and where somebody was at any second | no |
 | `company.js` | The two of them as far as they can be shown: a print and its dust at the second in which it was made, and a label for whoever looks at the place | no |
 | `matter.js`, `foil.js` | The one material that all objects use, and what the lander is wrapped in | yes |
@@ -216,6 +216,15 @@ JavaScript. `site/plan.js` then turns the clock.
 | `#frame=as11-40-5872&from=plan` | A photograph of the list in `poses.js`. Its scan hangs on the easel. The map takes this way for every photograph that it finds there, and letters for all others |
 | `#tour=<letters>&from=plan` | [A walk](#a-walk-for-somebody-else) that somebody laid out or opened on the map. Without `&from=plan` somebody sent it |
 | `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin` |
+
+**Real ground**, a switch on the chart, lays the crew's own photographs flat under it. The whole
+place, `site/above.webp`, has 25 points to the metre, and its middle, `site/above-near.webp`, has
+50. The first one is fetched when somebody presses the switch or opens a link with `ground=real`,
+the second one when somebody comes close. `site/above-which.png` says for each quarter of a metre
+which photograph shows it best and how coarse it is there. The build turns it into the table that
+answers when somebody chooses a spot. `site/above.json` says where all of them lie. Nothing is
+painted in: where no photograph shows the ground well, the paper stays clear.
+[How it was made, and how good it is](site-survey.md#the-ground-from-above)
 
 `node --test tests/plan.test.js` checks that every way in leads to its place, direction and
 second. `node tests/plan-browser.mjs _site` visits the built page with Chromium.

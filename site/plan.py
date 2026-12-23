@@ -940,14 +940,17 @@ def proof(data, words):
          {listed([f"{many(n)} {'was' if n == 1 else 'were'} {words}" for n, words in kinds])}.'''),
         ('The ground from above', None,
          '''The switch “Real ground” lays the crew’s photographs flat on the chart. Points that several photographs share say where each camera stood. From
-         there each one was laid on the measured ground, as if you looked straight down. Where Eagle, a man or an instrument stood in the way, another
+         there each photograph was laid on the measured ground, as if you looked straight down. Where Eagle, a man or an instrument stood in the way, another
          photograph shows the ground behind. Where none shows it well, the paper stays clear. Nothing is painted in. Only brightness, contrast and colour were
-         made to match, and the small crosses of the camera were taken out.'''),
+         made to match, and the thin crosses that the camera printed into every picture were closed with the grey beside them.'''),
         ('What the real ground shows', None,
          f'''{dated(laid(data))} So the footprints of all that time lie on the ground at once, and not every shadow is of the same hour. What stands up is
-         stretched: a stone lies on its back, away from the camera. The two large round holes are where a man stood with the camera. The two long black figures,
-         in the west and at Little West Crater, are the shadows of the photographers. That crater was photographed from one spot on its rim, so distances in it are
-         only good to ten percent. Choose a spot, and the page names the photograph that shows it best, and how much ground one point of it covers.'''),
+         stretched: a stone lies on its back, away from the camera, and it can lie half a metre beside its sign on the chart. Far from the camera, the shade in
+         a small crater becomes a long black stroke. Around Eagle there are three holes. At each of them a man stood and turned round with the camera, and no
+         photograph shows the ground at his feet well. The long black figure just south of the tip of Eagle’s shadow is Buzz Aldrin’s own shadow, with the
+         camera in his hands. The same soil can look smooth or rough: smooth with the Sun behind the camera, rough with the Sun in front of it. Little West
+         Crater was photographed from one spot on its rim, so distances in it are only good to ten percent. Choose a spot, and the page names the photograph
+         that shows it best, and how much ground one point of it covers.'''),
         ('Craters and stones', half([g['sure'] for g in ground]),
          f'''Read in the same photographs. The chart has {len(ground) - len(rocks)} craters and {len(rocks)} stones. The real ground has many more.
          The farther from Eagle, the greater the doubt. The width of a stone is true, its outline is only drawn.'''),
@@ -1171,7 +1174,7 @@ def render(data, words, doors, size):
   </section>
 </div>
 </main>
-<footer><div class="wrap"><span><a href="../">Soundings</a>, a museum of Apollo 11</span><span>Photographs and recordings: NASA</span></div></footer>
+<footer><div class="wrap"><span><a href="../">Soundings</a>, a museum of Apollo 11</span><span><a href="../credits/">What is real here</a></span><span>Photographs and recordings: NASA</span></div></footer>
 <dialog id="larger" aria-labelledby="larger-name"><form method="dialog"><button aria-label="Close">×</button></form><img id="full" src="data:," alt="" width="1224" height="1280"><p id="larger-name"></p></dialog>
 <script type="application/json" id="shape">{shape}</script>
 </body>
