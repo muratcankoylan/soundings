@@ -1,6 +1,6 @@
 // Counterweighted reading stand. Metres, radians, seconds.
 // Entry and release use the same floor position as the visitor.
-import {LAMP} from './develop.js'
+import {brush,shining} from './shadow-lamps.js'
 const DESK=-4.37
 const REST=-.98
 const FLAT=-1.22
@@ -107,18 +107,26 @@ export function light(T,Box,merge,scene,point){
   const block=(x,y,z,w,h,d,r=.003)=>parts.push(new Box(w,h,d,1,r).translate(x,y,z))
   block(0,0,0,1.3664,.078,.153,.012)
   block(0,-.042,0,1.31,.012,.057)
-  block(0,-.040,.065,1.356,.031,.016)
+  // Lips in front and behind. Whoever reads sees the light and not the tubes.
+  block(0,-.058,.0735,1.36,.076,.005,.001);block(0,-.0515,-.0735,1.36,.063,.005,.001)
+  for(const s of [-1,1])block(s*.33-.33,-.060,0,.012,.034,.03)
   for(const s of [-1,1]){
     const x=s*ROD
     block(x,-.456,.045,.026,.906,.026)
     block(s*.851,-.012,.045,.373,.034,.032)
     block(x,-.027,.045,.054,.075,.051)
-    block(s*.675,-.012,0,.024,.102,.147)
+    block(s*.675,-.031,0,.024,.140,.147)
+    block(s*.6525,-.062,0,.022,.04,.032)
   }
   const hood=new T.Mesh(merge(parts),fixed)
   hood.name='Reading hood'
-  const lamp=new T.Mesh(new Box(1.3176,.035,.07,1,.003),new T.MeshBasicMaterial({color:0xffecd7}))
-  lamp.position.y=-.063
+  const {tube,leaf,finish}=brush(),warm=[1,.825,.546]
+  for(const s of [-1,1])tube([s*.33,-.066,0],'x',.63,.013,warm)
+  // The inside of the hood is white.
+  const white=k=>warm.map(v=>v*k)
+  leaf([[-.66,-.049,-.07],[.66,-.049,-.07],[.66,-.049,.07],[-.66,-.049,.07]],[.5,.5,.5,.5].map(white))
+  leaf([[-.66,-.049,-.0705],[.66,-.049,-.0705],[.66,-.082,-.0705],[-.66,-.082,-.0705]],[.62,.62,.34,.34].map(white))
+  const lamp=new T.Mesh(finish(),shining())
   hood.add(lamp)
   scene.add(hood)
   let current
@@ -127,7 +135,7 @@ export function light(T,Box,merge,scene,point){
     current=drop
     const k=drop/DROP
     hood.position.set(DESK,1.838-drop,-4.077)
-    lamp.material.color.setHex(0xffecd7).multiplyScalar(LAMP*(1-.71*k))
+    lamp.material.color.setScalar(1-.71*k)
     point.position.y=1.66-drop
     point.intensity=1.27*(1-.77*k)
   }

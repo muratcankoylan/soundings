@@ -6,7 +6,7 @@
 export const sky=`
   vec3 evening(vec3 d){
     float low=1.-smoothstep(.42,.97,d.y),west=max(0.,-d.z/max(.05,length(d.xz)));
-    vec2 q=d.xz/(.35+d.y);
+    vec2 q=d.xz/(.35+max(0.,d.y));
     float cloud=.64*texture2D(patinaMap,q*.13+.21).r+.36*texture2D(patinaMap,q.yx*.37).r;
     vec3 c=mix(vec3(.52,.67,.82),vec3(.40,.49,.60),low);
     c=mix(c,vec3(1.12,.80,.52),.85*low*(.18+.82*west*west));
@@ -36,7 +36,7 @@ export const around=`
     float A=max(dot(d.xz,d.xz),1e-5),B=dot(Q.xz,d.xz);
     float t=(sqrt(max(0.,B*B-A*(dot(Q.xz,Q.xz)-66.4)))-B)/A,h=Q.y+t*d.y;
     vec2 w=Q.xz+t*d.xz;
-    float line=atan(w.x,w.y)*8.276057,soft=.7*fwidth(h)+rough+.004,wide=.7*fwidth(line)*.98+rough+.004;
+    float line=atan(w.x,w.y)*8.276057,soft=.7*fwidth(h)+rough+.004;
     // The doorway is three places wide.
     float door=1.-smoothstep(1.55,1.65,abs(line));
     vec3 c=mix(vec3(.022,.030,.040),vec3(.070,.055,.040),door*step(h,3.3));
@@ -47,7 +47,7 @@ export const around=`
     float bars=mix(.25+.75*smoothstep(.04,.13,abs(fract(line+.5)-.5)),.8,min(1.,1.6*fwidth(line)+4.*rough));
     c=mix(c,evening(d)*smoothstep(4.6,5.,length(w))*bars,roof);
     t=-Q.y/min(-.02,d.y);float r=length(Q.xz+t*d.xz);
-    return mix(c,vec3(.030,.034,.040)+vec3(.30,.13,.04)*exp(-pow((r-5.2)/.4,2.)),1.-smoothstep(-soft,soft,h));
+    return mix(c,vec3(.030,.034,.040)+vec3(.30,.13,.04)*exp(-(r-5.2)*(r-5.2)/.16),1.-smoothstep(-soft,soft,h));
   }`
 
 export function crystals(T,patina,toLocal){

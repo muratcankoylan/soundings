@@ -1,6 +1,7 @@
 // The dark hand of a dial has to say what the archive says about its tape.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {level,lean,swing,scale,blade} from '../walk/firststep-needles.js'
 import {held} from '../walk/sentence.js'
@@ -66,4 +67,14 @@ test('the scale ends before the numbers of the seconds and the hand points along
   const g=blade(T),p=g.attributes.position
   const wide=y=>{const x=[];for(let i=0;i<p.count;i++)if(Math.sign(p.getY(i))===y)x.push(p.getX(i));return Math.max(...x)-Math.min(...x)}
   assert.ok(wide(1)<.5*wide(-1),'the tip is the narrow end')
+})
+
+test('no shader of the room takes a power of a number that can fall below zero',()=>{
+  // GLSL doesn't say what comes out. The software renderer that draws our checks gives
+  // a number. A graphics card may give none, and the glow would spread that everywhere.
+  const sure=/^(?:max\(|tube\(|1\.-clamp\(|1\.-facing,|\.5\+\.5\*cos\(|\.72\+\.28\*cos\()/
+  for(const name of ['firststep.js','firststep-glass.js']){
+    const code=readFileSync(new URL('../walk/'+name,import.meta.url),'utf8')
+    for(const [,base] of code.matchAll(/(?<![.\w])pow\((.{0,40})/g))assert.match(base,sure,name)
+  }
 })

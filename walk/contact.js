@@ -3,6 +3,7 @@ import {missionIndex,heardOnAnyChannel,evidence,comparisons} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
 import {spent} from './spent.js'
+import {merge} from './merge.js'
 
 const met=seconds=>[Math.floor(seconds/3600),Math.floor(seconds%3600/60),Math.floor(seconds%60)]
   .map(n=>String(n).padStart(2,'0')).join(':')
@@ -72,18 +73,13 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     return surface
   })
   spent(mat.map)
-  function receiver(parent,v,y,offset){
-    const body=new T.Mesh(box,trim)
-    body.position.set(0,y,offset);parent.add(body)
-    const plate=v?new T.Mesh(rows[voices.indexOf(v)],mat):new T.Mesh(new T.PlaneGeometry(2,.125),stripMaterial)
-    plate.position.z=.023;body.add(plate)
-    const lamp=new T.Mesh(pilot,new T.MeshBasicMaterial({color:0x99451e}))
-    lamp.position.set(.982,0,.033);body.add(lamp)
-    return {body,lamp}
+  const labels=new Map(),slide={body:new T.Mesh(box,trim),lamp:new T.Mesh(pilot,new T.MeshBasicMaterial({color:0x99451e}))}
+  {
+    const plate=new T.Mesh(new T.PlaneGeometry(2,.125),stripMaterial)
+    plate.position.z=.023;slide.lamp.position.set(.982,0,.033)
+    slide.body.position.set(0,-.769,.053);slide.body.visible=false
+    slide.body.add(plate,slide.lamp);vault.easel.add(slide.body)
   }
-  const labels=new Map()
-  const slide=receiver(vault.easel,null,-.769,.053)
-  slide.body.visible=false
   // Group co-located anchors into the same base rail.
   const bays=new Map()
   for(const v of voices){
@@ -91,6 +87,9 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!bays.has(bay))bays.set(bay,[])
     bays.get(bay).push(v)
   }
+  // The receivers never move. Their housings and pilot lamps join the furniture of the
+  // room, and their plates are one mesh. What is hung on a receiver later still finds it.
+  const parts=[],plates=[],seat=new T.Matrix4(),DARK=0xc05a28,LIT=new T.Color(1.5,1.02,.32)
   for(const [bay,bank] of bays){
     const center=vault.point(bay===34?1360:bay*40+18)
     const rack=new T.Group()
@@ -99,18 +98,27 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     rack.rotation.y=Math.atan2(center.normal.x,center.normal.z)
     vault.root.attach(rack)
     for(const [i,v] of bank.entries()){
-      const unit=receiver(rack,v,0,bay===34?.57:.534)
+      const body=new T.Object3D()
+      body.position.z=bay===34?.57:.534
       if(bank.length>1){
-        unit.body.scale.setScalar(.516)
-        unit.body.position.x=(i-(bank.length-1)*.5)*1.09
+        body.scale.setScalar(.516)
+        body.position.x=(i-(bank.length-1)*.5)*1.09
       }
-      unit.body.rotation.x=-.44
-      labels.set(v,unit)
+      body.rotation.x=-.44
+      rack.add(body);rack.updateWorldMatrix(true,true)
+      const at=seat.copy(vault.root.matrixWorld).invert().multiply(body.matrixWorld).clone()
+      const part=(x,z,w,h,d,colour)=>parts.push([at.clone().multiply(seat.makeTranslation(x,0,z)).scale(new T.Vector3(w,h,d)),colour])
+      part(0,0,2.034,.145,.037,0xa87a49)
+      labels.set(v,{body,lamp:parts.length})
+      part(.982,.033,.031,.086,.028,DARK)
+      plates.push(rows[voices.indexOf(v)].translate(0,0,.023).applyMatrix4(at))
     }
   }
+  const paint=vault.fit?.(parts)
+  vault.root.add(new T.Mesh(merge(plates),mat))
   let ctx,bus,current,selected,epoch=0,cooldown=0,request=0,called=0
   function light(){
-    for(const [v,r] of labels)r.lamp.material.color.setHex(current?.v===v?0xffdd72:0x99451e)
+    for(const [v,r] of labels)paint?.(r.lamp,current?.v===v?LIT:DARK)
     slide.lamp.material.color.setHex(current&&current.v===selected?0xffdd72:0x99451e)
   }
   let deferred=null,mounted=null,dwell=null

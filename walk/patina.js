@@ -10,14 +10,17 @@ export function patina(){
   const n=SIZE,data=new Uint8Array(n*n*4),scratch=new Float32Array(n*n)
   let seed=40591
   const roll=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
-  // Smooth noise that meets itself at the edges.
+  // Smooth noise that meets itself at the edges. Where a point lies between two
+  // threads is the same in every row, so that is worked out once.
   const cloth=k=>{
-    const grid=Float32Array.from({length:k*k},roll)
+    const grid=Float32Array.from({length:k*k},roll),from=new Int32Array(n),to=new Int32Array(n),soft=new Float64Array(n)
+    for(let i=0;i<n;i++){
+      const p=i*k/n,f=p-Math.floor(p)
+      from[i]=Math.floor(p)%k;to[i]=(from[i]+1)%k;soft[i]=f*f*(3-2*f)
+    }
     return (x,y)=>{
-      x*=k/n;y*=k/n
-      const X=Math.floor(x),Y=Math.floor(y),f=x-X,h=y-Y,u=f*f*(3-2*f),v=h*h*(3-2*h)
-      const at=(i,j)=>grid[((Y+j)%k)*k+(X+i)%k]
-      return (at(0,0)*(1-u)+at(1,0)*u)*(1-v)+(at(0,1)*(1-u)+at(1,1)*u)*v
+      const a=from[x],b=to[x],c=from[y]*k,d=to[y]*k,u=soft[x],v=soft[y]
+      return (grid[c+a]*(1-u)+grid[c+b]*u)*(1-v)+(grid[d+a]*(1-u)+grid[d+b]*u)*v
     }
   }
   const blotch=[4,9,19,41,83].map(cloth),grit=cloth(256),hand=cloth(13)
@@ -41,7 +44,7 @@ export function patina(){
   tile=new T.DataTexture(data,n,n,T.RGBAFormat)
   tile.wrapS=tile.wrapT=T.RepeatWrapping
   tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter
-  tile.generateMipmaps=true;tile.anisotropy=4;tile.needsUpdate=true
+  tile.generateMipmaps=true;tile.anisotropy=1;tile.needsUpdate=true
   return tile
 }
 // What it does to a point P, in metres, on a face with normal N: how light it
@@ -50,8 +53,10 @@ export function patina(){
 export const wear=`
   uniform sampler2D patinaMap;
   vec4 worn(vec3 P,vec3 N){
-    vec3 a=abs(N);
-    vec2 q=a.y>.6?P.xz:a.x>a.z?P.zy:P.xy;
+    // The side is chosen by the flat face and not by N, which turns over in the middle
+    // of a rounded edge. Folds of exactly 45 degrees need the steps to decide.
+    vec3 a=abs(N),s=abs(floor(17.*normalize(cross(dFdx(P),dFdy(P)))+.5));
+    vec2 q=s.y>10.2?P.xz:s.x>s.z?P.zy:P.xy;
     vec4 far=texture2D(patinaMap,q*.21),near=texture2D(patinaMap,q.yx*1.13+.37);
     // Shoes and mops reach the foot of a wall.
     float foot=a.y<.6?1.-smoothstep(0.,.55,P.y):0.;

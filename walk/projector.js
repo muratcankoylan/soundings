@@ -1,4 +1,7 @@
 import {visibility,particles,company} from './light.js'
+import {wear} from './patina.js'
+import {merge} from './merge.js'
+import {box,marks} from './shadow-ware.js'
 // Original mechanical exhibit. Coordinates in metres, Y up, print faces +Z.
 // The viewer supplies the video and retains exclusive ownership of playback.
 const PI=Math.PI, tau=2*PI, speed=.00762*24
@@ -16,54 +19,51 @@ const metal={
 // Shared material attributes permit one draw per independently moving assembly.
 // Parts are baked to the local frame once. No extra renderer, render target or
 // environment-light change leaks out to the host room.
+// Reels and rollers are in the same drawing. Each corner knows the axle that it
+// turns about, and the shader turns it.
 function batch(T,parent,material,name){
-  const points=[],normals=[],tones=[],finish=[],indices=[]
+  const points=[],normals=[],tones=[],finish=[],axles=[],indices=[]
+  let axle=[0,0,0]
   const colours=Object.fromEntries(Object.entries(metal).map(([id,[hex]])=>[id,new T.Color(hex)]))
-  const transform=new T.Matrix4(),q=new T.Quaternion(),scale=new T.Vector3(1,1,1)
+  const transform=new T.Matrix4(),seat=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(1,1,1)
+  // Screws, ribs and rings repeat. Each shape is made once and read from there.
+  const shapes=new Map(),shape=(name,...size)=>{
+    const key=name+size
+    if(!shapes.has(key))shapes.set(key,new T[name](...size))
+    return shapes.get(key)
+  }
   const axes={x:new T.Vector3(1,0,0),y:new T.Vector3(0,1,0),z:new T.Vector3(0,0,1)}
-  function part(geometry,surface,x=0,y=0,z=0,rotation){
+  // What follows turns about this axis along x, as number 'which'. Nothing turns as 0.
+  function spin(y=0,z=0,which=0){axle=[y,z,which]}
+  function part(geometry,surface,x=0,y=0,z=0,rotation,edge=0){
     q.identity()
     if(typeof rotation==='string')q.setFromUnitVectors(axes.y,axes[rotation])
     else if(rotation?.isQuaternion)q.copy(rotation)
     else if(rotation)q.setFromEuler(new T.Euler(...rotation))
-    geometry.applyMatrix4(transform.compose(new T.Vector3(x,y,z),q,scale))
-    const {position:p,normal:n}=geometry.attributes
+    const e=transform.compose(seat.set(x,y+axle[0],z+axle[1]),q,scale).elements
+    const p=geometry.attributes.position.array,n=geometry.attributes.normal.array
     const first=points.length/3
     const c=colours[surface], [,m,r,hot=0]=metal[surface]
-    for(let i=0;i<p.count;i++){
-      points.push(p.getX(i),p.getY(i),p.getZ(i))
-      normals.push(n.getX(i),n.getY(i),n.getZ(i))
+    for(let i=0;i<p.length;i+=3){
+      const X=p[i],Y=p[i+1],Z=p[i+2],u=n[i],v=n[i+1],w=n[i+2]
+      points.push(e[0]*X+e[4]*Y+e[8]*Z+e[12],e[1]*X+e[5]*Y+e[9]*Z+e[13],e[2]*X+e[6]*Y+e[10]*Z+e[14])
+      normals.push(e[0]*u+e[4]*v+e[8]*w,e[1]*u+e[5]*v+e[9]*w,e[2]*u+e[6]*v+e[10]*w)
       tones.push(c.r,c.g,c.b)
-      finish.push(m,r,hot)
+      finish.push(m,r,hot,edge);axles.push(axle[0],axle[1],axle[2])
     }
     if(geometry.index)for(const i of geometry.index.array)indices.push(i+first)
-    else for(let i=0;i<p.count;i++)indices.push(i+first)
-    geometry.dispose()
+    else for(let i=0;i<p.length/3;i++)indices.push(i+first)
   }
   function block(surface,x,y,z,w,h,d,r=0,rotation){
     const bevel=Math.min(r,.48*Math.min(w,h,d))
-    const g=bevel?new T.BoxGeometry(2,2,2,3,3,3):new T.BoxGeometry(w,h,d)
-    if(bevel){
-      const {position:p,normal:n}=g.attributes
-      const v=new T.Vector3()
-      const half=[w*.5,h*.5,d*.5].map(a=>a-bevel)
-      for(let i=0;i<p.count;i++){
-        v.fromBufferAttribute(p,i)
-        const dx=Math.sign(v.x)*half[0],dy=Math.sign(v.y)*half[1],dz=Math.sign(v.z)*half[2]
-        v.set(Math.abs(v.x)>.8?Math.sign(v.x):0,Math.abs(v.y)>.8?Math.sign(v.y):0,
-              Math.abs(v.z)>.8?Math.sign(v.z):0).normalize()
-        n.setXYZ(i,v.x,v.y,v.z)
-        p.setXYZ(i,dx+v.x*bevel,dy+v.y*bevel,dz+v.z*bevel)
-      }
-    }
-    part(g,surface,x,y,z,rotation)
+    part(bevel?box(w,h,d,bevel):shape('BoxGeometry',w,h,d),surface,x,y,z,rotation,bevel>.002?1:0)
   }
   function cyl(surface,x,y,z,r,h,axis='x',segments=24,r2=r){
-    part(new T.CylinderGeometry(r,r2,h,segments),surface,x,y,z,axis)
+    part(shape('CylinderGeometry',r,r2,h,segments),surface,x,y,z,axis)
   }
   function rim(surface,x,y,z,rad,tube,axis='x',segments=48){
     const turn=axis==='x'?[0,PI/2,0]:axis==='y'?[PI/2,0,0]:null
-    part(new T.TorusGeometry(rad,tube,4,segments),surface,x,y,z,turn)
+    part(shape('TorusGeometry',rad,tube,4,segments),surface,x,y,z,turn)
   }
   function line(surface,a,b,r,n=8){
     const A=new T.Vector3(...a),B=new T.Vector3(...b)
@@ -78,25 +78,32 @@ function batch(T,parent,material,name){
   }
   function finishMesh(){
     const g=new T.BufferGeometry()
-    for(const [label,buffer] of [['position',points],['normal',normals],['ink',tones],['finish',finish]])
-      g.setAttribute(label,new T.Float32BufferAttribute(buffer,3))
+    for(const made of shapes.values())made.dispose()
+    for(const [label,buffer,size] of [['position',points,3],['normal',normals,3],['ink',tones,3],['finish',finish,4],['axle',axles,3]])
+      g.setAttribute(label,new T.Float32BufferAttribute(buffer,size))
     g.setIndex(indices)
     const mesh=new T.Mesh(g,material)
     mesh.name=name;parent.add(mesh)
     return mesh
   }
-  return {part,block,cyl,rim,line,screw,finishMesh}
+  return {part,block,cyl,rim,line,screw,spin,finishMesh}
 }
 
 function casting(T,uniforms){
   return new T.ShaderMaterial({uniforms,vertexShader:`
-    attribute vec3 ink;
-    attribute vec3 finish;
-    varying vec3 paint,metal,N,P,grain;
+    attribute vec3 ink,axle;
+    attribute vec4 finish;
+    uniform float turns[9];
+    varying vec3 paint,N,P,grain,facing;
+    varying vec4 metal;
     void main(){
-      paint=ink;metal=finish;grain=position;
-      P=(modelMatrix*vec4(position,1.)).xyz;
-      N=mat3(modelMatrix)*normal;
+      paint=ink;metal=finish;facing=normal;
+      grain=position-vec3(0.,axle.xy);
+      float a=turns[int(axle.z+.5)];
+      mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
+      vec3 at=vec3(position.x,turn*grain.yz+axle.xy);
+      P=(modelMatrix*vec4(at,1.)).xyz;
+      N=mat3(modelMatrix)*vec3(normal.x,turn*normal.yz);
       gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
     }`,
     fragmentShader:`
@@ -104,7 +111,9 @@ function casting(T,uniforms){
       uniform sampler2D film;
       uniform vec2 fit;
       uniform float live;
-      varying vec3 paint,metal,N,P,grain;
+      varying vec3 paint,N,P,grain,facing;
+      varying vec4 metal;
+      ${wear}
       float hash(vec3 x){
         vec3 v=fract(x*.1031);
         v+=dot(v,v.yzx+31.32);
@@ -142,9 +151,21 @@ function casting(T,uniforms){
         float macro=noise(grain*vec3(19.,25.,13.));
         float tooth=1.-smoothstep(.0005,.004,length(fwidth(grain)));
         float patina=(macro-.45)*.16 + tooth*(micro-.5)*.24;
-        float m=metal.x;
-        float rough=clamp(metal.y+patina*.8,.13,.89);
-        vec3 dye=paint*(1.+patina);
+        // Paint goes first from outer edges, and there the iron shows. Hands keep
+        // the handles, the latch and the focus ring bright. Dust lies where nobody
+        // reaches: on the kick and on top of the lamp house.
+        vec3 side=abs(normalize(facing));
+        vec4 age=worn(grain+vec3(0.,1.,0.),normalize(facing));
+        float corner=1.-max(side.x,max(side.y,side.z));
+        float rub=metal.w*smoothstep(.05,.22,corner)*smoothstep(.6,.95,age.x+.35*age.w+.25*(1.-smoothstep(.05,.2,point.y)));
+        vec3 pull=vec3(abs(point.x)-.262,point.y-.80,point.z*.5),latch=point-vec3(.1,1.41,-.105),ring=vec3(length(point.xy-vec2(0.,1.36))-.068,0.,point.z+.4);
+        float hand=max(exp(-dot(pull,pull)*420.),max(exp(-dot(latch,latch)*500.),exp(-dot(ring,ring)*1800.)));
+        float lie=age.z*(1.-hand)*max(smoothstep(1.44,1.5,point.y)*(1.-smoothstep(1.56,1.6,point.y)),1.-smoothstep(.14,.19,point.y));
+        float m=mix(metal.x,max(metal.x,.72),rub)*(1.-.7*lie);
+        float rough=clamp(metal.y+patina*.8+.26*age.y-.12*hand-.06*rub+.3*lie,.13,.89);
+        vec3 dye=paint*(1.+patina)*mix(1.,age.x,.55-.45*hand)*(1.+.28*age.w+.3*hand);
+        dye=mix(dye,vec3(.33,.32,.30),.47*rub);
+        dye=mix(dye,vec3(.19,.17,.14),.55*lie);
         vec3 diffuse=dye*(1.-m);
         vec3 spec=mix(vec3(.042),dye,m);
         vec3 R=reflect(-v,n);
@@ -205,10 +226,18 @@ function casting(T,uniforms){
 function stand(s){
   const {block,cyl,rim,screw}=s
   // Four levelling feet, kick, floating cover, ventilation slots and latch.
-  for(const x of [-.213,.213])for(const z of [-.286,.286]){
-    cyl('wire',x,.023,z,.039,.046,'y',24)
-    cyl('steel',x,.052,z,.027,.036,'y',20)
-    rim('iron',x,.043,z,.027,.004,'y',24)
+  // Each foot is a rubber pad in an iron cup, on a rod through a bracket that
+  // is outside the kick, where a spanner gets at the nuts.
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const x=a*.285,z=b*.365
+    cyl('wire',x,.005,z,.044,.010,'y',24)
+    cyl('iron',x,.017,z,.030,.014,'y',24,.041)
+    cyl('steel',x,.030,z,.017,.014,'y',16)
+    cyl('steel',x,.078,z,.0095,.096,'y',12)
+    cyl('steel',x,.0835,z,.0185,.012,'y',6)
+    cyl('steel',x,.1105,z,.0185,.012,'y',6)
+    block('iron',a*.272,.097,b*.350,.096,.014,.098,.003)
+    block('iron',a*.279,.120,b*.300,.010,.052,.05,.002)
   }
   block('black',0,.093,0,.548,.079,.709,.013)
   block('iron',0,.145,0,.516,.036,.684,.008)
@@ -220,7 +249,8 @@ function stand(s){
     for(let j=0;j<14;j++){
       const y=.256+j*.0171
       block('recess',.249*side,y,0,.002,.009,.37)
-      block('iron',.25*side,y+.004,0,.003,.0016,.368)
+      // Louvres are pressed out of the sheet itself and carry its paint.
+      block('slate',.2505*side,y+.0045,0,.005,.0038,.368)
     }
     for(const y of [.226,.898])for(const z of [-.217,.217])screw(.248*side,y,z,.006,side)
     block('black',.25*side,.822,0,.012,.078,.172,.005)
@@ -333,16 +363,15 @@ function mechanism(s){
   }
 }
 
-function bobbin(T,group,material,z,r){
-  const s=batch(T,group,material,'Perforated spool')
-  const {part,cyl,rim,screw}=s
-  const spokes=new T.Shape()
-  for(let j=0;j<96;j++){
-    const a=j*tau/96
-    if(!j)spokes.moveTo(.177,0)
-    else spokes.lineTo(.177*Math.cos(a),.177*Math.sin(a))
+// The side of a reel, with its six openings.
+function spokes(T){
+  const plate=new T.Shape()
+  for(let j=0;j<48;j++){
+    const a=j*tau/48
+    if(!j)plate.moveTo(.177,0)
+    else plate.lineTo(.177*Math.cos(a),.177*Math.sin(a))
   }
-  spokes.closePath()
+  plate.closePath()
   for(let i=0;i<6;i++){
     const angle=i*tau/6
     const hole=new T.Path()
@@ -356,30 +385,32 @@ function bobbin(T,group,material,z,r){
     hole.quadraticCurveTo(...v(.055,-.205),...v(.068,-.246))
     hole.lineTo(...v(.146,-.382))
     hole.quadraticCurveTo(...v(.159,-.43),...v(.159,-.31))
-    spokes.holes.push(hole)
+    plate.holes.push(hole)
   }
-  const flange=new T.ExtrudeGeometry(spokes,{curveSegments:4,depth:.0016,
+  return new T.ExtrudeGeometry(plate,{curveSegments:4,depth:.0016,
     bevelThickness:.00055,bevelSize:.0005,bevelSegments:1})
+}
+
+function bobbin(T,s,flange,z,r,which){
+  const {part,cyl,rim,screw}=s
+  s.spin(1.8,z,which)
   for(const side of [-1,1]){
-    part(flange.clone(),'satin',side*.012-.0008,0,0,[0,PI/2,0])
-    rim('silver',side*.012,0,0,.177,.0025,'x',72)
-    rim('iron',side*.013,0,0,.16,.0012,'x',72)
-    rim('bronze',side*.013,0,0,.047,.0018)
+    part(flange,'satin',side*.012-.0008,0,0,[0,PI/2,0])
+    rim('silver',side*.012,0,0,.177,.0025,'x')
+    rim('iron',side*.013,0,0,.16,.0012,'x')
+    rim('bronze',side*.013,0,0,.047,.0018,'x',24)
     cyl('iron',side*.015,0,0,.038,.009)
     cyl('silver',side*.021,0,0,.029,.009)
     cyl('black',side*.025,0,0,.02,.008)
     for(let j=0;j<6;j++)screw(side*.014,.041*Math.cos(j*tau/6),.041*Math.sin(j*tau/6),.0034,side)
   }
-  flange.dispose()
-  cyl('wound',0,0,0,r,.017,'x',72)
+  cyl('wound',0,0,0,r,.017,'x',48)
 
   cyl('iron',0,0,0,.039,.03)
-  const obj=s.finishMesh()
-  obj.position.set(0,1.8,z)
-  return obj
+  s.spin()
 }
 
-function transport(T,parent,housing,mat,uniforms){
+function transport(T,parent,housing,uniforms){
   const guides=[
     [1.8,reels[0][0],reels[0][1],-1],
     [1.514,-.263,.021,-1],[1.475,-.143,.022,1],
@@ -387,19 +418,19 @@ function transport(T,parent,housing,mat,uniforms){
     [1.196,.385,.023,-1],[1.516,.378,.019,-1],[1.8,reels[1][0],reels[1][1],-1]
   ]
   const drive=[]
-  for(const [y,z,r,sign] of guides.slice(1,-1)){
-    const rotor=batch(T,parent,mat,'Film guide')
+  for(const [i,[y,z,r,sign]] of guides.slice(1,-1).entries()){
+    const rotor=housing
     housing.cyl('black',-.04,y,z,r*.46,.114,'x')
     if(z>.28||z<-.23)housing.line('case',[-.06,y,z],[-.06,y-.07,z*.57],.015)
+    housing.spin(y,z,3+i)
     rotor.cyl('iron',0,0,0,r,.018,'x',20)
     for(const s of [-1,1])rotor.cyl('satin',s*.011,0,0,r+.0025,.003,'x',20)
     rotor.cyl('black',.015,0,0,r*.78,.008,'x',18)
     rotor.cyl('brass',.022,0,0,r*.38,.012,'x',14)
     rotor.screw(.029,0,0,.004)
     rotor.block('ivory',.02,r*.57,0,.001,r*.24,.0035)
-    const mesh=rotor.finishMesh()
-    mesh.position.set(0,y,z)
-    drive.push({mesh,r,sign})
+    housing.spin()
+    drive.push({r,sign})
   }
   // Common tangents fix contact on both rollers. Sweep the web through the
   // intervening arc in the actual direction of wrap, with continuous pitch.
@@ -626,15 +657,13 @@ function tag(T,parent,housing){
   c.font='bold 35px monospace';c.fillText('16 mm',602,102)
   c.font='bold 31px monospace';c.fillText('EXHIBITION   /   FILM TRANSPORT',66,185)
   const ink=new T.CanvasTexture(canvas);ink.colorSpace=T.SRGBColorSpace;ink.anisotropy=4
-  const mat=new T.MeshBasicMaterial({map:ink,color:0xb0a494})
+  const mat=new T.MeshBasicMaterial({map:ink,color:0xb0a494}),faces=[]
   for(const sign of [-1,1]){
     housing.block('bronze',.25*sign,.634,0,.005,.106,.333,.002)
-    const plaque=new T.Mesh(new T.PlaneGeometry(.318,.098),mat)
-    plaque.position.set(.253*sign,.634,0)
-    plaque.rotation.y=sign*PI/2
-    parent.add(plaque)
+    faces.push(new T.PlaneGeometry(.318,.098).rotateY(sign*PI/2).translate(.253*sign,.634,0))
     for(const z of [-.151,.151])housing.screw(.254*sign,.634,z,.0032,sign)
   }
+  parent.add(new T.Mesh(merge(faces),mat))
   return ink
 }
 
@@ -667,13 +696,15 @@ export function projector(T,videoTexture,options={}){
   group.add(machine)
   const uniforms={film:options.gate.texture,fit:options.gate.fit,inverseRig:{value:new T.Matrix4()},live:{value:1},
     advance:{value:0},size:{value:new T.Vector2(w,h)},centre:{value:new T.Vector3(0,y,-d)},
-    airTime:{value:0},...company,haze:{value:haze},bounce:{value:bounce},exposure:{value:exposure}}
+    airTime:{value:0},turns:{value:new Float32Array(9)},patinaMap:{value:marks()},...company,haze:{value:haze},bounce:{value:bounce},exposure:{value:exposure}}
   const mat=casting(T,uniforms)
   const housing=batch(T,machine,mat,'Optical bench and cabinet')
   stand(housing);mechanism(housing)
   const plaque=tag(T,machine,housing)
-  const spools=reels.map(([z,r])=>bobbin(T,machine,mat,z,r))
-  const rollers=transport(T,machine,housing,mat,uniforms)
+  const flange=spokes(T)
+  reels.forEach(([z,r],i)=>bobbin(T,housing,flange,z,r,i+1))
+  flange.dispose()
+  const rollers=transport(T,machine,housing,uniforms),turns=uniforms.turns.value
   housing.finishMesh()
   const pupil=lightSurface(T,machine,uniforms,'Projection objective',
     new T.CircleGeometry(.048,48),`
@@ -705,16 +736,6 @@ export function projector(T,videoTexture,options={}){
   if(useBeam)particles(T,group,uniforms)
   const shaft=useBeam?beam(T,group,uniforms,w,h,d,y):null
   const spill=useFloor?reflection(T,group,uniforms,w,d):null
-  const foot=lightSurface(T,machine,uniforms,'Cabinet contact',
-    new T.PlaneGeometry(1.21,1.41),`
-      void main(){
-        vec2 q=abs(point.xz)-vec2(.241,.32);
-        float d=length(max(q,0.));
-        float seat=length(abs(point.xz)-vec2(.213,.286));
-        float shadow=.57*exp(-d*15.)+.3*exp(-seat*19.);
-        gl_FragColor=vec4(.001,.001,.001,1.-pow(1.-min(shadow,1.),2.2));
-      `,{transparent:true,depthWrite:false})
-  foot.rotation.x=-PI/2;foot.position.y=.003
   const power=lampPower()
   let alive=true,last=video.currentTime,metres=0
   function update(dtSeconds,reduced=false){
@@ -733,8 +754,8 @@ export function projector(T,videoTexture,options={}){
     last=now
     uniforms.live.value=power(video,performance.now())
     uniforms.advance.value=metres%.00762
-    for(let i=0;i<2;i++)spools[i].rotation.x=-metres/reels[i][1]+i*.481
-    for(const {mesh,r,sign} of rollers)mesh.rotation.x=sign*metres/r
+    for(let i=0;i<2;i++)turns[i+1]=(-metres/reels[i][1]+i*.481)%tau
+    rollers.forEach(({r,sign},i)=>{turns[i+3]=sign*metres/r%tau})
   }
   function dispose(){
     if(!alive)return
@@ -755,7 +776,7 @@ export function projector(T,videoTexture,options={}){
     last=video.currentTime
     uniforms.live.value=1
   }
-  return {group,machine,screen,shaft,spill,spools,update,dispose,thread,
+  return {group,machine,screen,shaft,spill,update,dispose,thread,
     hardware:(base,name)=>batch(T,base,mat,name),get metres(){return metres}}
 }
 

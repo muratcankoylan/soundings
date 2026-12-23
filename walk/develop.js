@@ -105,7 +105,8 @@ export function developer(renderer,{lean=false}={}){
         float vv=dot(v,v),f=max(R*R-vv,0.);
         sum+=f*f*f*max(0.,dot(v,n)-.004-.0022*d)/(vv+.0016);
       }
-      float open=max(0.,1.-sum*.155/(R*R*R*R*R*R));
+      // Light finds its way into every corner, so no shade is ever quite black.
+      float open=max(.14,1.-sum*.155/(R*R*R*R*R*R));
       vec3 way=lamp.xyz-P;float dd=dot(way,way);
       float lit=lamp.w*max(0.,dot(n,way)*inversesqrt(dd)*.82+.18)/(.10+.9*dd)*(1.-smoothstep(3.,9.5,dd));
       gl_FragColor=vec4(mix(open,1.,smoothstep(12.,26.,d)),d,lit,sure);

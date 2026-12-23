@@ -98,7 +98,10 @@ function engrave(T,channels){
       label(code,-38,14,'#67240d')
     }else label(code,-39,17)
     c.restore()
+    // Beside the red hand and not under it, wherever that one rests.
+    if(available)c.translate(-14,0)
     label(available?'109 h 24 m':'NO SAMPLE',50,11)
+    if(available)c.translate(6,0)
     label('± 2.5 s',62,9)
     c.restore()
   })
@@ -178,7 +181,7 @@ const fragment=`
     vec2 w=Q.xz+t*d.xz;
     float line=atan(w.x,w.y)*8.276057,red=low(line,0.,.7);
     vec3 drum=vec3(.030,.034,.034)+vec3(3.6,1.,.2)*stripe(h-.302,.015,soft)
-      +vec3(1.,.78,.54)*stripe(h-1.42,.2,soft)*(.30+.45*red)*(.4+.6*pow(cos(3.14159*line),2.))
+      +vec3(1.,.78,.54)*stripe(h-1.42,.2,soft)*(.30+.45*red)*(.7+.3*cos(6.28319*line))
       +vec3(5.,2.9,1.3)*stripe(h-2.388,.014,soft);
     return mix(wall,drum,(1.-smoothstep(-.6,.25,beside))*step(B,0.));
   }
@@ -215,7 +218,7 @@ const fragment=`
     float gloss=clamp(1.24-rough.g+.69*grain,.08,.98);
     // No edge is a knife. Its last three millimetres turn towards the next face,
     // and there the paint has gone.
-    float edge=9.,narrow=1.,rub=0.;
+    float edge=9.,narrow=1.,rub=0.,lath=1.;
     if(sort==1.||sort==2.){
       vec3 away=cross(along,up),beyond;
       if(sort==1.){
@@ -224,6 +227,11 @@ const fragment=`
         edge=min(gap.x,min(gap.y,gap.z));narrow=min(wide.x,min(wide.y,wide.z));
         vec3 k=step(gap,vec3(edge+1e-6))*(step(0.,seat)*2.-1.);
         beyond=normalize(along*k.x+up*k.y+away*k.z);
+        // Laths have a round front, and the light falls off towards their sides. Far
+        // away they are flat, or it would dance along their edges.
+        float t=clamp(2.*seat.x/span.x,-1.,1.)*own.z*step(abs(span.x-.068),.013)*step(.4,span.y)
+          *(1.-smoothstep(.08,.25,fwidth(seat.x)/span.x));
+        N+=.9*t*along;lath=1.-.62*t*t;
       }else if(abs(dot(N,up))>.7){
         edge=span.x-length(seat.xz);narrow=2.*span.x;
         beyond=normalize(along*seat.x+away*(seat.z+1e-6));
@@ -231,8 +239,9 @@ const fragment=`
         edge=.5*span.y-abs(seat.y);narrow=span.y;
         beyond=up*(step(0.,seat.y)*2.-1.);
       }
-      float wide=min(.0032,.16*narrow),pixel=max(fwidth(edge),1e-5);
-      rub=(1.-smoothstep(.35*wide,max(wide,1.3*pixel),edge))*min(1.,wide/pixel);
+      // Further away it gets thinner than a pixel, and has to go before it flickers.
+      float wide=min(.0032,.16*narrow),pixel=max(fwidth(edge),1e-5),seen=min(1.,wide/pixel)*smoothstep(.012,.05,narrow);
+      rub=(1.-smoothstep(.35*wide,max(wide,1.3*pixel),edge))*seen*seen;
       N=normalize(mix(N,beyond,.62*rub));
     }
     vec3 B=normalize(N+(.55+.37*polish)*(U*bump.x+W*bump.y));
@@ -258,11 +267,14 @@ const fragment=`
     // The lower line of a plate stands in the shade of the ledge.
     if(grade==3.&&h<1.131)wash=.55+.85*(1.-smoothstep(.925,1.,h));
     vec3 lightField=(sky*.17+vec3(1.,.812,.60)*(.42+.48*spot+.34*lit))*wash;
-    lightField+=.37*localLamp*low(h,1.64,.3)+voice*vec3(1.,.66,.34)*.62;
-    lightField*=mix(vec3(.88,.81,.72),vec3(1.10,1.16,1.22),chosen);
+    lightField+=.22*localLamp*low(h,1.64,.3)+voice*vec3(1.,.87,.62)*.8;
+    lightField*=mix(vec3(.88,.81,.72)*(1.-.17*lit),vec3(1.10,1.16,1.22),chosen);
     if(sort==4.)C=base*lightField*(.8+.35*max(0.,N.y));
     else if(grade==3.){
-      C=texture2D(face,cell).rgb*lightField*(.90+.12*patina+.08*grain);
+      // The light has a limit and not the paper, so that the ink stays dark in it.
+      // A dial keeps something back for the moment when its tape speaks.
+      lightField*=min(1.,mix(mix(.80,1.06,chosen),1.26,min(1.,2.*voice))/max(lightField.r,max(lightField.g,lightField.b)));
+      C=texture2D(face,cell).rgb*lightField*(.88+.10*patina+.06*grain);
       if(h>1.131){
         // The ring throws a little shade on its dial, and so do the hands and
         // the nut that holds them.
@@ -295,10 +307,10 @@ const fragment=`
       float reach=1.-smoothstep(1.7,3.2,h);
       tint*=1.32*age.x;
       tint=mix(tint,tint*2.1+.018,.6*rub*(.5+.5*reach));
-      tint=mix(tint,tint*1.7+.01,.55*age.w*reach);
+      tint=mix(tint,tint*1.7+.01,.4*age.w*reach);
       tint=mix(tint,vec3(.23,.205,.17),.34*age.z+(1.-reach)*.10*age.x);
       gloss=clamp(gloss-age.y+.3*rub,.05,.98);
-      float occlusion=.65+.35*rough.x;
+      float occlusion=(.65+.35*rough.x)*lath;
       float under=.09+.91*smoothstep(.02,.36,h);
       if(grade==2.){
         float contact=smoothstep(4.72,5.47,r)*(1.-.45*smoothstep(7.68,8.52,r));
@@ -341,7 +353,7 @@ const fragment=`
           float screws=.34+.66*smoothstep(.013,.031,head);
           float seams=.45+.55*(1.-smoothstep(.256,.286,seam));
           float slots=length(vec2(max(0.,seam-.12),h-1.749));
-          float trim=.42+.58*smoothstep(.031,.071,slots);
+          float trim=.42+.58*max(smoothstep(.031,.071,slots),.5*smoothstep(4.741,4.747,r));
           float border=low(h,1.861,.084)+low(h,.847,.118)+low(h,1.091,.058);
           occlusion*=mix(1.,recess*screws*seams*trim*(1.-.39*border),faceMask*shell);
           float bead=low(dial,.246,.015);
@@ -354,7 +366,7 @@ const fragment=`
           direct+=lamp*.38*low(h,1.638,.36)*(.2+spot)*(.34+.66*nl);
           direct+=localLamp*(.9*lampGlow+.103);
           direct+=lamp*low(h,.33,.11)*(.23+.5*spot);
-          direct+=lightField*(.22+.65*chosen)*faceMask;
+          direct+=lightField*(.22+.53*chosen)*faceMask*max(0.,dot(N.xz,e));
           if(h>1.906&&h<2.254){
             float g=fract((h-1.943)/.047+.5)-.5;
             occlusion*=.24+.76*smoothstep(-.29,.17,g);
@@ -369,7 +381,7 @@ const fragment=`
         }else{
           float flute=.41+.59*pow(.5+.5*cos(line*6.283*6.+h*.6),2.);
           // The slats stand before the flutes and have none of their own.
-          flute=mix(.66,flute,max(smoothstep(8.19,8.225,r),step(3.75,h)));
+          flute=mix(.43,.34+.45*flute,max(smoothstep(8.19,8.225,r),step(3.75,h)));
           float fade=.22+.78*smoothstep(.0,.9,h);
           float strip=low(abs(side),.123,.038);
           occlusion*=r>8.?(.13+.87*(1.-smoothstep(8.06,8.42,r)))*flute:1.;
@@ -379,8 +391,10 @@ const fragment=`
           vec2 way=vec2(dot(N.xz,e),N.y);
           float by=(side-.1095)*3.96;
           direct+=vec3(1.,.64,.33)*mix(1.,.16,smoothstep(4.,5.2,h))
-            *(1.05*tube(way,vec2(8.079-r,3.526-h))+.85*tube(way,vec2(8.177-r,.267-h))+.5*tube(way,vec2(4.64-r,3.80-h))
-            +.42*step(by,.045)*step(7.9,r)*smoothstep(.45,.7,h)*(1.-smoothstep(3.2,3.4,h))*tube(vec2(dot(N,vec3(e.y,0.,-e.x)),way.x),vec2(-by,8.21-r)));
+            *(.75*tube(way,vec2(8.079-r,3.526-h))+.75*tube(way,vec2(8.177-r,.267-h))+.4*tube(way,vec2(4.64-r,3.80-h))
+            +.22*step(by,.045)*step(7.9,r)*smoothstep(.45,.7,h)*(1.-smoothstep(3.2,3.4,h))*tube(vec2(dot(N,vec3(e.y,0.,-e.x)),way.x),vec2(-by,8.21-r)));
+          // The dials throw their own warm light across the walk, highest at the hip.
+          direct+=vec3(1.,.70,.40)*.30*step(7.9,r)*low(h,1.45,.95)*max(0.,-way.x);
           direct+=lamp*.72*strip*smoothstep(3.9,4.5,h);
           indirect+=sky*.31*smoothstep(4.82,6.95,h);
           // Whatever carries the panes has their light on its edges.
@@ -451,7 +465,7 @@ function hall(T,root,channels,maps,simplified){
   const groups=new Map(),materials=new Map(),probe=new T.Object3D()
   const localOrientation=new T.Matrix3(),active={value:99},selectedSlot={value:99},level={value:new Float32Array(N)},turns={value:new Float32Array(2*N)}
   const bronze=0xa77344,alloy=0xc6af8a,iron=0x243239,gun=0x4b5451,velvet=0x131c21
-  const mineral=0x455960,enamel=0x366963,ivory=0xddd2b8,silk=0xffead1,orange=0xf86a27,amber=0xffc68c
+  const mineral=0x455960,screw=0x85735a,enamel=0x366963,ivory=0xddd2b8,silk=0xffead1,orange=0xf86a27,amber=0xffc68c
   function material(mode){
     if(!materials.has(mode)){
       const uniforms={
@@ -573,8 +587,8 @@ function hall(T,root,channels,maps,simplified){
     const a=angle(i),row=channels[i],live=!!row.clips.length,center=i===24
     const coverage=row.marks.reduce((s,n)=>s+Number(n!==0),0)/240
     const count=row.hits.filter(x=>x!==null).length
-    const r=4.663
-    arch(center?0xaf4025:live?enamel:gun,a,r,1.366,0,.544,1.066,.151)
+    const r=4.663,coat=center?0xaf4025:live?enamel:gun
+    arch(coat,a,r,1.366,0,.544,1.066,.151)
     brass(iron,a,4.745,.977,0,.512,.193,.025)
     arch(bronze,a,4.77,.977,0,.496,.167,.027)
     add(plane,'code',0xffffff,a,4.787,.977,0,.466,.12,1)
@@ -588,10 +602,11 @@ function hall(T,root,channels,maps,simplified){
     disc(nut,bronze,H,0,.010,4.7955,.006)
     if(!simplified){
       for(const x of [-.225,.225])for(const y of [1.774,1.113,.866]){
-        disc(nut,alloy,y,x,.016,4.748,.022)
-        disc(nut,iron,y,x,.007,4.76,.007)
+        disc(nut,screw,y,x,.016,4.742,.022)
+        disc(nut,iron,y,x,.007,4.754,.007)
       }
-      for(let j=0;j<7;j++)brass(iron,a,4.75,1.76,(j-3)*.042,.018,.078,.042,.21)
+      // The slats of a vent have the paint of their plate.
+      for(let j=0;j<7;j++)brass(coat,a,4.731,1.76,(j-3)*.042,.018,.078,.042,.21)
       for(const x of [-.172,.172]){
         brass(iron,a,4.772,.555,x,.042,.39,.12)
         disc(nut,bronze,.54,x,.036,4.828,.047)
