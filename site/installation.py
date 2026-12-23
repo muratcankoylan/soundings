@@ -61,8 +61,8 @@ def entry(source):
     source = change(source, '<p class="figures">Infographics',
                     '<p class="figures"><a href="../">Project</a> · '
                     '<a href="../paper/" target="_blank" rel="noopener">Paper</a> · '
-                    '<a href="https://github.com/muratcankoylan/soundings/blob/main/museum/CREDITS.md" '
-                    'target="_blank" rel="noopener">Credits</a></p>\n<p class="figures">Original study')
+                    '<a href="../credits/" target="_blank" rel="noopener">What is real here</a></p>\n'
+                    '<p class="figures">Original study')
     source = source.replace(' Hold V to speak in the original rooms.', '')
     source = change(source, 'The V shortcut records on this computer only while held, for up to seven seconds.',
                     'Outside Investigations, hold V for up to seven seconds if your browser supports on-device English recognition. '

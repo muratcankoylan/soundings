@@ -111,10 +111,12 @@ def files():
     if paper.count('<!-- wall-map -->') != 1:
         raise ValueError('Expected a single wall map in the paper')
     result['paper/index.html'] = paper.replace('<!-- wall-map -->', wall_map(report)).encode()
+    result['credits/index.html'] = (SITE/'credits.html').read_bytes()
+    result['credits/credits.css'] = (SITE/'credits.css').read_bytes()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
-                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'LICENSE']:
+                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'docs/tranquility.jpg', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'
     for name in ['three.module.js', 'three.core.js']:
@@ -223,7 +225,7 @@ def validate(assets):
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
             # The museum reads these from its own address: walk/outside.js.
-            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?)&from=plan', fragment):
+            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?)(?:&from=plan)?', fragment):
                 continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')

@@ -64,7 +64,8 @@ test('the visitor’s own picture counts only where no other one looked',()=>{
 })
 test('the sums can be done in small helpings',()=>{
   const w=createWitness({T,level:()=>0,uniforms:rules(),poses:Array.from({length:20},(_,i)=>({...camera(i,1.6,0,i*18,-8),t:i}))})
-  let n=0;while(!w.ready){const t=performance.now();w.work(1);n++;assert.ok(performance.now()-t<60);assert.ok(n<5000)}
+  const busy=()=>{const {user,system}=process.cpuUsage();return (user+system)/1000}
+  let n=0;while(!w.ready){const t=busy();w.work(1);n++;assert.ok(busy()-t<60);assert.ok(n<5000)}
   assert.ok(n>=1,String(n))
 })
 test('the light of pictures that were thrown away goes with them',()=>{

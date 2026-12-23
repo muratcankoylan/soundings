@@ -23,6 +23,7 @@
 - **Send a photograph that somebody can step into.** Take a picture out there, press **Escape** and choose it. The link holds twenty letters and no image. Whoever opens it finds your photograph on an easel in *Shadow*, still wet. It comes up while they walk toward it, and then they walk into it and stand where you stood, at the same second of the mission. The footprints that end at their feet are yours.
 - **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit.
 - **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)** is a map of the walk, on a page of its own. Turn the time, and both men go their ways over it, each in a circle as wide as the doubt. Choose a photograph or press on any spot, and **Walk in here** opens the museum at that place and that second. You can read the walk line by line, hear the tapes that were kept, print the map on one sheet and take all its numbers with you.
+- **[What is real here](https://muratcankoylan.github.io/soundings/credits/)** is a new page. It sorts everything in the museum into five kinds: kept since 1969, measured, worked out, guessed by a machine, and made for this museum. It tells you how to know them apart while you walk, and it names everybody whose work we use.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
 
 ### The five rooms
@@ -33,6 +34,7 @@
 - *The Photographs* has a sign over every bay, with the film magazine and the hours of the mission.
 - Lamps glow, and corners are dark where things meet. Words and photographs keep their colours. [From light to a picture](ARCHITECTURE.md#from-light-to-a-picture)
 - *Investigations* and the passage have real boards, worn where people walk, and a floor that mirrors the screens.
+- The page is dark from the first moment. No white flash comes before the museum, and no white bar stands beside the pause page.
 
 ### Your companion
 
@@ -41,7 +43,7 @@
 - Ask **Who is missing?** in *The Photographs*. No title in the gallery names Michael Collins, so the room brings an empty frame. The roll of film from his spacecraft turns as you walk.
 - With voice switched on, the same companion speaks. It says hello once, asks more than it tells and keeps quiet while a recording plays. [What it may say](docs/voice-guide.md)
 - Room radio stays on for the answer. A question from Eagle is followed by Houston’s reply from the same stretch of tape.
-- The first view needs 13.4 MB instead of 37.4 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
+- You can walk after 12.6 MB have arrived. Before, it took 33 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
 - On a phone the museum opens facing the projector. The page also has a picture when you share its link.
 - The gold at the edge of frame 5930, the 1202 reply and the blank tape are no longer explained before you’ve had a chance to look or listen.
 - **Leave me alone** holds in every room. Say **come back**, or ask for something, and your companion is there again.

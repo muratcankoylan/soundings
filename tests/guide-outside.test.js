@@ -653,15 +653,18 @@ test('a denied order and a question about an hour turn nothing',()=>{
   assert(isOutside('search_moon'));assert(!isOutside('search_<b>'))
 })
 
+// The processor's own time: a busy machine must not make a quick answer look slow.
+const effort=()=>{const {user,system}=process.cpuUsage();return (user+system)/1000}
+
 test('nothing that a visitor types gets out of the closed list or takes long',()=>{
   const words=[...new Set(table.flatMap(([,p])=>p).join(' ').split(' ')),'110:10','999:99','<b>','__proto__','constructor','%00','🙂','—'],pick=()=>words[Math.floor(Math.random()*words.length)]
   outsideIntent('warm up')
-  const from=performance.now()
+  const from=effort()
   for(let i=0;i<4000;i++){
     const text=Array.from({length:1+Math.floor(Math.random()*12)},pick).join(' '),got=outsideIntent(text)
     assert(got===null||isOutside(got),text+' → '+got)
   }
-  assert(performance.now()-from<6000)
+  assert(effort()-from<6000)
   for(const odd of ['',' ','?!',null,undefined,42,{},[],'a'.repeat(1e5),'why '.repeat(5000)])assert(outsideIntent(odd)===null||isOutside(outsideIntent(odd)),String(odd).slice(0,20))
 })
 
@@ -683,9 +686,9 @@ test('no sentence of small words, however long, makes the page wait, at home or 
   const at={room:'Shadow',frames:[]};outsideIntent('warm up');typed('warm up',at);converse('warm up',at)
   let worst=0
   for(const a of bits)for(const b of bits){
-    const text=(a+b).repeat(160).slice(0,320),from=performance.now()
+    const text=(a+b).repeat(160).slice(0,320),from=effort()
     outsideIntent(text);typed(text,at);converse(text,at)
-    worst=Math.max(worst,performance.now()-from)
+    worst=Math.max(worst,effort()-from)
   }
   assert(worst<1500,worst+' ms')
 })

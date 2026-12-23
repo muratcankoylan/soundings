@@ -1,0 +1,63 @@
+/* What is real here. The colours and the head of the page come from style.css. */
+main{background:var(--bone);color:var(--ink)}
+main a{color:var(--copper);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+main a:hover{color:var(--copper);text-decoration-thickness:2px}
+main :focus-visible{outline-color:var(--copper)}
+.top{padding:clamp(40px,5vw,72px) 0 clamp(26px,3vw,40px);display:grid;grid-template-columns:44% 1fr;gap:6%;align-items:end}
+.top h1{margin:0}
+.top p{font:clamp(18px,1.55vw,20px)/1.55 var(--serif);max-width:32em}
+.kinds{list-style:none;margin:0;padding:0;counter-reset:kind}
+.kinds li{border-top:1px solid var(--rule)}
+.kinds .wrap{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(28px,6vw,84px);align-items:center;padding:clamp(26px,3vw,42px) 0}
+.kinds h2,.names h2{font-size:clamp(28px,2.7vw,36px);margin-bottom:14px}
+.kinds p{font:clamp(17px,1.45vw,19px)/1.55 var(--serif);max-width:36em}
+.kinds .tell{margin-top:14px;padding-left:16px;border-left:3px solid var(--copper);font:16px/1.55 var(--sans);color:var(--quiet)}
+.tell b{display:block;color:var(--copper);font-weight:600}
+kbd{font:600 .85em var(--mono);padding:.08em .4em;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;color:var(--ink);background:#fffdf6}
+figure{margin:0}
+#kept figure{background:#fffdf6;padding:12px 12px 40px;box-shadow:0 1px 2px #10212026,0 10px 26px #1021201f;transform:rotate(-1.2deg)}
+#kept img{display:block;width:100%;height:auto}
+.drawn{background:#f2ecdd;border:1px solid var(--rule)}
+.drawn svg{display:block;width:100%;height:auto;font:11px var(--mono);fill:var(--ink)}
+.drawn path,.drawn circle{fill:none;stroke:var(--ink);stroke-width:1.2}
+.drawn .slice{fill:#99431e24;stroke:var(--copper);stroke-width:1}
+.drawn .doubt{stroke:var(--copper);stroke-dasharray:3 3}
+.drawn .man{fill:var(--copper);stroke:none}
+.drawn .rim{stroke:#6f6a58}
+.drawn .hatch{stroke:#6f6a58;stroke-width:8;stroke-dasharray:.14 .86}
+.drawn .dark{fill:var(--ink);stroke:none}
+.drawn .pole{stroke-width:4}
+.drawn .ray{stroke:var(--copper);stroke-dasharray:5 4}
+.drawn .arc{stroke:var(--copper)}
+.drawn .sun{fill:#f4c589;stroke:var(--copper)}
+.night{background:#05080a}
+.night .soil{fill:#8f8d88;stroke:none}
+.night .print ellipse{fill:#5a5955}
+.night .print path{stroke:#a3a19b;stroke-width:1.4}
+.night .lamp{fill:#a8ffc0;stroke:none}
+.night .halo{fill:#5fe08a38;stroke:none}
+.slip{background:#fffdf6;border:1px solid var(--rule);padding:18px}
+.slip blockquote{margin:0;font:17px/1.4 var(--mono)}
+.slip figcaption{font:13px/1.6 var(--sans);color:var(--quiet);margin-bottom:12px}
+.slip audio{display:block;width:100%;height:40px}
+.kinds .slip p{font:14px/1.5 var(--sans);margin-top:12px}
+.names{padding:clamp(36px,4.4vw,64px) 0 clamp(40px,5vw,72px);border-top:1px solid var(--ink)}
+.names>div{display:grid;grid-template-columns:minmax(120px,18%) 1fr;gap:4%;padding:20px 0;border-top:1px solid var(--rule)}
+.names h3{margin:0;font:600 16px/1.5 var(--sans)}
+.names ul{list-style:none;margin:0;padding:0;columns:2;column-gap:6%}
+.names li{break-inside:avoid;margin-bottom:14px;font:15px/1.5 var(--sans)}
+.names li b{display:block;font-weight:600}
+.names li:last-child b,.names strong{font-weight:600}
+.end{max-width:46em;margin-top:18px;font:15px/1.6 var(--sans)}
+@media(max-width:860px){.names ul{columns:1}.top{grid-template-columns:1fr;gap:18px}}
+@media(max-width:620px){
+ .kinds .wrap{grid-template-columns:1fr;gap:22px}
+ #kept figure{max-width:260px}
+ .names>div{grid-template-columns:1fr;gap:10px}
+}
+@media print{
+ main{background:none}
+ header,footer,audio{display:none}
+ .kinds li,.names li{break-inside:avoid}
+}
+@media(forced-colors:active){.drawn svg{fill:CanvasText}.tell{border-left-color:Highlight}}
