@@ -13,7 +13,7 @@ const steps=s=>Math.max(1,Math.round(s*60))
 // Runs at everything that stands there and leaps, so that the landing comes
 // before it, on it and behind it. What has a 'top' gets most of the tries.
 export function leaps(c){
-  const {place,pace,seed}=c,n={...sum(),over:0}
+  const {place,pace,seed}=c,n={...sum(),over:0},inside=place.inside()
   for(const [i,o] of place.solids().entries())for(let k=0;k<(o.top===undefined?8:c.tries??36);k++){
     const item={i,k}
     if(!c.wanted(item))continue
@@ -21,9 +21,10 @@ export function leaps(c){
     const x=o.x??o.from[0]+(o.to[0]-o.from[0])*t,z=o.z??o.from[1]+(o.to[1]-o.from[1])*t
     const off=(roll()-.5)*2*(o.r+.2),far=8.5+roll()*2,before=2+roll()*5.5,hold=roll()*.5
     const sx=x-dx*far+dz*off,sz=z-dz*far-dx*off
-    // A start inside something else says nothing about this one.
+    // A start inside something else says nothing about this one. Nor does one that nobody
+    // can walk to: between the ladder's struts and Eagle's belly is a gap shut on all sides.
     const [u,v]=place.world.block(sx,sz,[sx,sz,place.level(sx,sz)])
-    if(Math.hypot(u-sx,v-sz)>1e-6)continue
+    if(Math.hypot(u-sx,v-sz)>1e-6||inside(sx,sz)||c.flood?.covers(sx,sz)&&!c.flood.known(sx,sz))continue
     const {w,end}=send(c,'leaps',item,{x:sx,z:sz,yaw:heading(dx,dz)},[
       {n:steps(1+(far-before)/pace.hurry),keys:['KeyW','ShiftLeft']},{n:steps(hold),keys:['KeyW','ShiftLeft','Space']},
       {n:steps(4.5),keys:['KeyW','ShiftLeft']},{n:steps(1.5)}],n)

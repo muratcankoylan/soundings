@@ -1174,11 +1174,14 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     // a little farther from the Sun, which nobody else sees.
     const r=low?.038:quality==='high'?.0125:.024,away=[ex,ey,ez].map(a=>-.97*a.x-.25*a.y+.02*a.z),stout=(l,s,side)=>behind.beam('sack',[l.on(s),l.on(l.length)].map(p=>add(p,away,r+.004)),[[-r,-r],[r,-r],[r,r],[-r,r]],side)
     stout(stub,.03,[1,0,0]);stout(back,0,[0,1,0])
-    // Of the one on the right only the end shows, read in nine photographs. The rest lies in
-    // the trench that scour.js draws.
-    const lie=(x,z,y)=>[x,Math.max(y,high(x,z)+.028),z],end=line(lie(-5.27,.047,.139),lie(-5.593,.065,.161),[0,1,0]),tray=[[-.036,-.012],[.036,-.012],[.041,.012],[.035,.012],[.031,-.005],[-.031,-.005],[-.035,.012],[-.041,.012]]
-    wind(end,[[0,'kapton_gold','bunch',.034,.006],[.12,'kapton_copper','bunch',.035,.006],[.2,'kapton_gold','bunch',.034,.008],[end.length-.01]],{around:10,seed:254,oval:[1,.85],hull:(s,turn,r)=>r*(.4+.6*smooth(0,.12,s))})
+    // Of the one on the right only the end shows, read in nine photographs. The rest lies in the
+    // soil of the trench that scour.js draws. But 5870, 5902 and 5903 have scraps of its film on
+    // one line, good to 2 centimetres, that goes down from there towards the pad.
+    const lie=(x,z,y)=>[x,Math.max(y,high(x,z)+.02),z],end=line(lie(-5.27,.047,.139),lie(-5.593,.065,.161),[0,1,0]),tray=[[-.036,-.012],[.036,-.012],[.041,.012],[.035,.012],[.031,-.005],[-.031,-.005],[-.035,.012],[-.041,.012]]
+    wind(end,[[0,'kapton_gold','bunch',.027,.005],[.12,'kapton_copper','bunch',.028,.005],[.2,'kapton_gold','bunch',.031,.007],[end.length-.01]],{around:10,seed:254,oval:[1,.85],hull:(s,turn,r)=>r*(.4+.6*smooth(0,.12,s))})
     beam('panel_lavender',[end.on(.08,0,-.014),end.on(end.length+.01,0,-.014)],tray,end.side)
+    const rest=line([-4.757,.055,.019],end.on(.02),[0,1,0]),scrap=['kapton_gold','bunch',.016,.004]
+    wind(rest,[[.295,...scrap],[.32],[.375,...scrap],[.4,'kapton_gold','tight',.008,.002],[rest.length]],{around:low?6:8,seed:255})
   }
 
   // Lines that hang loose: a strap from the ladder leg, a cable loop, and once

@@ -60,8 +60,9 @@ export function doorway({room,sheet,photo,moon}){
       return out
     }
     const [ex,ey,ez]=apply(local,[world[12],world[13],world[14]]),lift=ey-sheet.y
-    // Level the ground first, then let the eye go.
-    const level=ease(0,.85,open),free=ease(.1,1,open)
+    // While the print fades, up to .18, the ground hardly turns, or both would be seen side by
+    // side. Then it is levelled, and the eye let go.
+    const level=ease(.1,.92,open),free=ease(.1,1,open)
     const q=slerp(photo.quaternion,turn(moon.yaw),level)
     compose(first.map((v,i)=>mix(v,last[i],level)),q,place)
     const s=[mix(viewpoint[0],ex,free),mix(viewpoint[1],lift,free),mix(viewpoint[2],ez,free)]

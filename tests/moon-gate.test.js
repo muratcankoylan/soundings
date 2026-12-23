@@ -45,6 +45,16 @@ test('at any opening the camera is square, the sheet stays put and depth keeps i
   }
   assert.ok(worst<.2,'largest move of the eye in one of 200 steps '+worst)
 })
+test('while the print fades, the world stays on its picture',()=>{
+  // It is gone at .18 (index.js), and a tenth of it is left at .145.
+  const s=pose(),d=doorway(s),photo=new T.PerspectiveCamera()
+  photo.position.fromArray(s.photo.position);photo.quaternion.fromArray(s.photo.quaternion);photo.updateMatrixWorld(true)
+  for(const [o,most] of [[.05,1e-9],[.1,1e-9],[.145,.04]])for(const q of [[-.6,-.9,-2.2],[.5,-.7,-3.4],[-1.4,.2,-14],[0,0,-900]]){
+    const c=cam([4.38,1.64,-4.16],[4.38,1.64,-6.36]),got=ndc(d.view(c.matrixWorld.elements,c.projectionMatrix.elements,o),new T.Vector3(...q).applyMatrix4(photo.matrixWorld).toArray())
+    const wall=new T.Vector3(4.38+s.photo.centre[0]+q[0]/-q[2]*s.photo.distance,2.858+s.photo.centre[1]+q[1]/-q[2]*s.photo.distance,-6.36).project(c)
+    assert.ok(Math.hypot(got[0]-wall.x,got[1]-wall.y)<most,o+' '+JSON.stringify([got,wall]))
+  }
+})
 test('it opens with the walk, no faster than its own time, and closes again',()=>{
   const o=opening();for(let i=0;i<30;i++)o.update(1/60,3);assert.equal(o.value,0)
   for(let i=0;i<60;i++)o.update(1/60,1);assert.ok(Math.abs(o.value-.625)<1e-9)

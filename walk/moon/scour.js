@@ -8,7 +8,7 @@ import {clamp,smooth} from './frame.js'
 // when the first probe touched, the clods at the east pad, the west edge of the swept
 // ground, then every mark as a line. Made by scour.py from the survey of photographs
 // 5850 to 5926. Places are good to .1 m near the engine and to 1 m at the far edges.
-const DATA='y//3/swBOP8wAHgAGADs+sgAyAAAAHz8MgCgAAAAcP6I/2QAAACw/7D/MgAAAPH/6v8UAAAACgAFAAUAAAAZAA8ABQAiACoAGQAFACwAPAAeAAUALgBOAB4ABQAuAGYAIwAFAC4AfQAyAAUALACOADQABQAeAJYAPAAFAAkApQBEAAUAAwC+AEsABQAFANIAUQAFAAwA4gBUAAUAAADuAFYABQACAAIBWgAFAAUADAFdAAUAAABUAWQABQAAAMIBfQAyAAAAIAMEAcgAAAABANwAKAAEAIj/Of5q/wL+Uf/Q/VP/MP0BAHgAHgADAL//lP2//+79uP8U/gEAMgAUAAIAJP+2/jv/EP8AAA0ABwACAP7/af8FAGL/AAAMAAkABADn/2P/5P9v/+z/cP/2/2//AAAMAAgAAwDi/3L/5f94/+L/e/8AAAsACAACAPH/b//v/3n/AAAKAAcAAgD2/3T/9P94/wAADAAIAAIAAABv/wEAdP8AAA0ACgAGABQAZf8bAGL/HgBk/yUAYf8rAFv/LwBV/wAADAAJAAMANwBY/zsAXf8/AFr/AAANAAoABAA7AF3/OABl/zwAZ/9BAGr/AAAMAAgAAwAUAIP/EwCG/xYAiv8AAAwACAAEALX/kP+7/5b/uv+e/8L/pP8AAAsABwACALv/lv/E/5P/BACWAAMAAgAsAHj/LQCL/wMAMgAMAAEAMgBw/wMAKgAMAAEALgB//wMAKgALAAEAKAB5/wMAKAAJAAEATgCA/wMANwAOAAEAOACZ/wMAbgAYAAEA/v+dAAMAoAAeAAEALQCqAAMAlgAaAAEAQwB4AAMAbgAYAAEADACAAAMAyAAaAAEA4v8OAQMAjAAWAAEAXwBPAQMAeAAWAAEAeABVAAMAWgAQAAEApQBQAAMAWgAQAAEAXwAWAAIA8AAeAAQAWP/p/WT/Av5y/xv+gP80/gIAyAAUAAIAOv8O/k7/Lv4AABgAFAAFAGX/Pv5j/zX+YP8t/l//Iv5Y/xH+AAAKAAgABACS/zT+i/8s/oj/IP6L/xb+BABQABQABACmAVP/rwFe/7cBZv/AAWr/AAAQAAwACACmAVb/qQFY/6wBW/+uAV//sgFi/7MBZf+yAWn/tAFs/wAADgAKAAIAtAFg/7kBY/8AAA4ACgACALUBZf+3AWn/AAAKAAgAAwC/AXD/wQF2/8EBe/8CAEYACQACAIUA4QCeAAIBAAAQAAkAAgBYAO8AYgASAQAAEgANAAIAuP8r/rb/Gv4='
+const DATA='y//3/swBOP8wAHgAGADs+sgAyAAAAHz8MgCgAAAAcP6I/2QAAACw/7D/MgAAAPH/6v8UAAAACgAFAAUAAAAZAA8ABQAiACoAGQAFACwAPAAeAAUALgBOAB4ABQAuAGYAIwAFAC4AfQAyAAUALACOADQABQAeAJYAPAAFAAkApQBEAAUAAwC+AEsABQAFANIAUQAFAAwA4gBUAAUAAADuAFYABQACAAIBWgAFAAUADAFdAAUAAABUAWQABQAAAMIBfQAyAAAAIAMEAcgAAAABANwAKAAGAIj/Of59/yD+dP8A/m3/4v1l/8H9U/8w/QEAeAAeAAMAv/+U/b//7v24/xT+AQAyABQAAgAk/7b+O/8Q/wAADQAHAAIA/v9p/wUAYv8AAAwACQAEAOf/Y//k/2//7P9w//b/b/8AAAwACAADAOL/cv/l/3j/4v97/wAACwAIAAIA8f9v/+//ef8AAAoABwACAPb/dP/0/3j/AAAMAAgAAgAAAG//AQB0/wAADQAKAAYAFABl/xsAYv8eAGT/JQBh/ysAW/8vAFX/AAAMAAkAAwA3AFj/OwBd/z8AWv8AAA0ACgAEADsAXf84AGX/PABn/0EAav8AAAwACAADABQAg/8TAIb/FgCK/wAADAAIAAQAtf+Q/7v/lv+6/57/wv+k/wAACwAHAAIAu/+W/8T/k/8EAJYAAwACACwAeP8tAIv/AwAyAAwAAQAyAHD/AwAqAAwAAQAuAH//AwAqAAsAAQAoAHn/AwAoAAkAAQBOAID/AwA3AA4AAQA4AJn/AwBuABgAAQD+/50AAwCgAB4AAQAtAKoAAwCWABoAAQBDAHgAAwBuABgAAQAMAIAAAwDIABoAAQDi/w4BAwCMABYAAQBfAE8BAwB4ABYAAQB4AFUAAwBaABAAAQClAFAAAwBaABAAAQBfABYAAgDwAB4ABABp/+n9b/8C/nb/G/6A/zT+AgDIABQAAgA6/w7+Tv8u/gAAGAAUAAUAZf8+/mP/Nf5g/y3+X/8i/lj/Ef4AAAoACAAEAJL/NP6L/yz+iP8g/ov/Fv4EAFAAFAAEAKYBU/+vAV7/twFm/8ABav8AABAADAAIAKYBVv+pAVj/rAFb/64BX/+yAWL/swFl/7IBaf+0AWz/AAAOAAoAAgC0AWD/uQFj/wAADgAKAAIAtQFl/7cBaf8AAAoACAADAL8BcP/BAXb/wQF7/wIARgAJAAIAhQDhAJ4AAgEAABAACQACAFgA7wBiABIBAAASAA0AAgC4/yv+tv8a/g=='
 const raw=new Int16Array(Uint8Array.from(atob(DATA),c=>c.charCodeAt(0)).buffer)
 export const weight=DATA.length
 let at=0
@@ -117,9 +117,10 @@ export const markCode={
       if(how.z<.5){ // a crack, thinner than a texel for most of its way
         x+=.04*a+.012*b+.008*(c.z-.5);w*=mix(.15,1.1,smoothstep(.6,.9,moonWash(ground*29.+6.)))*(1.+b);
         float v=max(w,texel*.6);dug=deep*w/v*(1.-smoothstep(.5,1.2,length(vec2(x,past))/v));
-      }else if(how.z<1.5){ // a trench. Wide ones are whole, narrow ones are broken. More crumbs lie to one side.
-        w=max(min(how.x*.45,.036),texel*.7);deep*=min(1.,how.x*.45/w);x+=.09*(moonWash(ground*4.+1.)-.5);r=(length(vec2(x,past))+.02*(a+b)+.012*rough)/w;
-        float side=x>0.?1.:.5,whole=smoothstep(.12,.2,how.x),n=moonWash(ground*19.+3.);
+      }else if(how.z<1.5){ // a trench. Wide ones are whole and keep to their line, narrow ones are broken. More crumbs lie to one side.
+        float whole=smoothstep(.12,.2,how.x);
+        w=max(min(how.x*.45,mix(.036,.055,whole)),texel*.7);deep*=min(1.,how.x*.45/w);x+=mix(.09,.02,whole)*(moonWash(ground*4.+1.)-.5);r=(length(vec2(x,past))+.02*(a+b)+.012*rough)/w;
+        float side=x>0.?1.:.5,n=moonWash(ground*19.+3.);
         dug=deep*(1.-smoothstep(.3,1.05,r))*(1.-.7*lump)*mix(1.1*smoothstep(.45,.7,n),.7+.5*smoothstep(.35,.6,n),whole);
         heap=smoothstep(.7,1.2,r)*((1.-smoothstep(1.2,2.8,r))*.01*whole*max(0.,.7+a+b)+(1.-smoothstep(2.,5.,r))*.014*crumbs);
         heap+=mix(.005+.012*c.z,.003+.009*c.z,whole)*lump*smoothstep(.6,1.,r)*step(smoothstep(.9,3.4,r),c.w);

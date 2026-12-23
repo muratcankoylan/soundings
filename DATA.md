@@ -89,11 +89,11 @@ Every row has its own `sure`, in metres or in seconds, and a `source` in plain w
 
 ### How it was made
 
-The seconds come from NASA’s transcript, the Mission Control tapes and the photograph times of [Apollo in Real Time](https://apolloinrealtime.org/11). The places come from the photographs. What several of them show fixes the cameras and the things together. Eagle gives the scale, because its size is known from the drawings. The scale may be one or two percent off. The Earth in two pictures and the photographers’ own shadows in seven others give north. Where a man was between two photographs was read from the words, the television picture and the film from Eagle’s window. The last two were read through the notes of the Lunar Surface Journal.
+The seconds come from NASA’s transcript, the Mission Control tapes and the photograph times of [Apollo in Real Time](https://apolloinrealtime.org/11). The places come from the photographs. What several of them show fixes the cameras and the things together. Eagle gives the scale, because its size is known from the drawings. The scale may be 4 percent off. Known lengths in the photographs come out between 0.92 and 1.04 of their true size. The Earth in two pictures and the photographers’ own shadows in seven others give north. Where a man was between two photographs was read from the words, the television picture and the film from Eagle’s window. The last two were read through the notes of the Lunar Surface Journal.
 
-Then the place was rebuilt from these numbers, drawn from all 118 cameras, each at its own second, and laid over the photographs. Eighteen cameras stood a little askew and were moved, by 2 to 24 centimetres. Their `source` says so. Now the horizon is right to 0.1 degrees in half of the photographs. Eagle’s outlines lie within 4 pixels of the scan in half of them, which is 3 centimetres at a distance of ten metres. Chance alone would give 19 pixels.
+Then the place was rebuilt from these numbers, drawn from all 118 cameras, each at its own second, and laid over the photographs. Thirteen cameras stood a little askew and were moved, by 3 to 19 centimetres, ten of them together with the neighbours whose points they share. Their `source` says so. Now the horizon is right to 0.1 degrees in half of the photographs. Eagle’s outlines lie within 4 pixels of the scan in half of them, which is 3 centimetres at a distance of ten metres. Chance alone would give 19 pixels.
 
-**An AI model worked this out in December 2026. No person has checked it.** The measurements behind it are not in this repository. This is how it compares with what others found:
+**An AI model worked this out in December 2026. No person has checked it.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs and their single measurements are not in this repository yet. This is how it compares with what others found:
 
 | Distance | Here | Others |
 | --- | ---: | --- |

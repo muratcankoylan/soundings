@@ -117,7 +117,7 @@ export const spots=Object.freeze({
   'reflector-pin':['mirror','the pin that shows how the mirror stands',at(111,0,30)],
   'seismometer':['seismometer','the seismometer',at(111,0)],
   'seismometer-level':['seismometer','the level on the seismometer',at(111,0)],
-  'seismometer-wings':['seismometer','the eastern wing of the seismometer',at(111,6,20)],
+  'seismometer-wings':['seismometer','the eastern wing of the seismometer',at(111,6,25)],
   'seismometer-aerial':['seismometer','the aerial of the seismometer',at(111,0)],
   'seismometer-heaters':['seismometer','the heaters of the seismometer',at(111,0)],
   'seismometer-needle':['seismometer','the trace of your own footsteps',at(111,0),LIFTOFF+86400],

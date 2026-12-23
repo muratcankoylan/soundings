@@ -113,8 +113,8 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   const spots=()=>list('spots').filter(o=>Number.isFinite(o.x+o.z)&&world.clock>=(o.from??0)&&world.clock<(o.until??Infinity))
   // The mission clock brings things and takes them away. Whoever stays past the
   // last of the hours also sees the ground without the upper half of the lander.
-  const now=world.clock,clocks=[...hours.map(h=>h.t),LIFTOFF+60],goals=[]
-  for(const t of clocks){world.time(t);goals.push(...[...solids(),...spots()].map(o=>[...where(o),o.r??0]))}
+  const now=world.clock,clocks=[...hours.map(h=>h.t),LIFTOFF+60],goals=[],ever=new Map(),same=o=>[o.part,...where(o),o.r].join()
+  for(const t of clocks){world.time(t);for(const o of solids())ever.set(same(o),o);goals.push(...[...solids(),...spots()].map(o=>[...where(o),o.r??0]))}
   world.time(hour=now)
   // The flood covers the ground round the lander, and a lane to whatever stands
   // or can be looked at farther out at any hour, with room to walk round it.
@@ -157,8 +157,12 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
     gap,
     // Is somebody at (x,z) inside an obstacle, by more than a hair?
     inside(){const list=solids();return (x,z)=>list.some(o=>gap(o,x,z)<-.015)},
-    // Whoever has leapt onto something low is allowed to be there.
-    niche:(x,z)=>solids().some(o=>o.top!==undefined&&gap(o,x,z)<0),
+    // Whoever has leapt onto something low is allowed to be there. So is whoever walks
+    // where something stands at another hour, like the bag beside Eagle's belly.
+    niche(x,z){
+      const list=solids(),here=new Set(list.map(same))
+      return list.some(o=>o.top!==undefined&&gap(o,x,z)<0)||[...ever].some(([k,o])=>!here.has(k)&&gap(o,x,z)<0)
+    },
     // There is one gait. Whoever asks it a question puts the visitor back.
     keep(){const {x,y,z,vx,vz}=s;return ()=>gait.place(x,z,{y,vx,vz})},
     // Whose feet are they? The doorway carries this body from side to side.

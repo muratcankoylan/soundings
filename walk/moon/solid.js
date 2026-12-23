@@ -6,6 +6,9 @@ export const GIRTH=.24 // half the width of a visitor in a suit
 // like. If they stand still they slide off, by this much in a step of the gait, which
 // is about a metre a second.
 const SLIDE=.008,TOUCH=.01
+// Things no higher than a knee, this close and all round somebody who came down between
+// them, can shut a pocket with no way out. There one steps over them.
+const KNEE=.45,CLOSE=.25
 
 // Where boots end up that are set down at (x,z): there, or beside what stands in the way.
 export function setDown(block,x,z,y){
@@ -27,9 +30,12 @@ export function blocker(list,height){
   }
   const over=(s,x,z,last)=>s.top!==undefined&&last[2]-height(x,z)>=s.top
   function free(x,z,last,slide){
-    // Whoever is on something low may walk off it whichever way they like. Between
-    // three things that stand close together, no way leads away from all of them.
-    const all=list(last[0],last[1]).filter(s=>slide||s.top===undefined||reach(s,last[0],last[1])>=s.r+GIRTH-.03)
+    // Whoever is on something low may walk off it whichever way they like.
+    const near=list(last[0],last[1]),far=s=>reach(s,last[0],last[1])-s.r-GIRTH,low=s=>s.top<=KNEE
+    // The bearings of the low ones. Where a half circle is free of them, there is a way out.
+    const bearings=near.filter(s=>low(s)&&far(s)<CLOSE).map(s=>{reach(s,last[0],last[1]);return Math.atan2(mz-last[1],mx-last[0])}).sort((a,b)=>a-b)
+    const shut=bearings.length>2&&bearings.every((a,i)=>(i?a-bearings[i-1]:a-bearings.at(-1)+Math.PI*2)<Math.PI)
+    const all=near.filter(s=>slide||s.top===undefined||far(s)>=-.03&&!(shut&&low(s)))
     // Twice, because leaving one obstacle can lead into its neighbour.
     for(let round=0;round<2;round++)for(const s of all){
       const full=s.r+GIRTH
