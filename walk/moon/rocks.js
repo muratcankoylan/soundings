@@ -20,6 +20,12 @@ const BESIDE=[2.5,3.]
 // whatever lies less than a hand in front of it does not hide it. The stone itself is drawn later.
 const ONTOP='vec4 at0=viewMatrix*vec4(world,1.),at1=projectionMatrix*at0;at0.z+=min(.10+.012*length(at0.xyz),-.5*at0.z);vec4 at2=projectionMatrix*at0;gl_Position=vec4(at1.xy,at2.z/at2.w*at1.w,at1.w);'
 
+// Light that only grazes a rough side falls on its grains and leaves the pits between them dark. The law of the soil (moonSoil) knows no
+// grains, it goes from black to bright within a degree. Under a high Sun and under the Earth every side of a stone is grazed like that,
+// and it had a net of hard black cracks. This is what grains that lean by up to seventeen degrees catch together.
+export const sideCode=`
+float moonSide(float toSun){return toSun>.3?toSun:pow(max(0.,toSun+.3),2.)/1.2;}`
+
 // Where a stone lies: on the soil as it is drawn, with its prints, small craters and crumbs (field.js). On the bare land it would hang a
 // finger over a hollow, with a strip of light between its foot and its shadow. wide: of the stone, or nought for a bare point. h: the land there.
 const seatCode=`
@@ -247,7 +253,7 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         #endif
       }`,
     fragmentShader:`uniform vec3 eye,moonSun,soil,sunLight,earth,earthLight;uniform sampler2D shapeB;varying vec3 world,face;varying float tone,foot,above,dark,soft,cut;
-      ${shadowCode}${soilCode}${witnessCode}
+      ${shadowCode}${soilCode}${sideCode}${witnessCode}
       #ifdef AWAY
       ${shadeCode}
       #endif
@@ -270,7 +276,7 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         n=normalize(n-mix(mix(vec3(s,0.),vec3(0.,s.yx),side),vec3(s.x,0.,s.y),top)*.9);
         #endif
         float sunlit=smoothstep(-.02,.02,above),far=smoothstep(8.,36.,off);
-        float g=acos(clamp(dot(moonSun,toEye),-1.,1.)),sunny=dot(n,moonSun);
+        float g=acos(clamp(dot(moonSun,toEye),-1.,1.)),high=smoothstep(.4,.9,moonSun.y),sunny=dot(n,moonSun);sunny=mix(sunny,moonSide(sunny),high);
         float lit=sunny>0.&&sunlit>0.?sunlit*moonEclipse(world,n,moonSun):0.;
         // Bare rock is a little brighter than the dust, and dust lies on top of it: less on a block ('dark' says how large it is).
         #ifdef SOIL
@@ -284,13 +290,13 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         #endif
         float bounce=(mix(.0105,mix(.016,.045*(1.+.7*smoothstep(50.,110.,off)),soft),far)+.011*max(0.,-dot(n.xz,normalize(moonSun.xz)))+.006*max(0.,-n.y))*smoothstep(-.6,.1,foot);
         // Under a high light the ground is bright all round a stone and close up to it.
-        bounce=mix(bounce,.0085+.0095*max(0.,-n.y),smoothstep(.4,.9,moonSun.y));
+        bounce=mix(bounce,.012+.0095*max(0.,-n.y),high);
         // With the Sun on the horizon little of the ground is lit, and it lights nothing.
         float low=min(1.,4.2*moonSun.y);bounce*=mix(low,low*low,far);
         // Far soil shows the eye the sides of its clods and not how flat it lies. So does whatever lies on it.
         float turned=max(dot(n,toEye),mix(.05,.35,far));
         vec3 c=sunLight*(moonSoil(sunny,turned,g)*lit+bounce*2.6);
-        if(earthLight.g>0.)c+=earthLight*moonSoil(dot(n,earth),max(dot(n,toEye),.05),acos(clamp(dot(earth,toEye),-1.,1.)));
+        if(earthLight.g>0.)c+=earthLight*(moonSoil(moonSide(dot(n,earth)),max(dot(n,toEye),.05),acos(clamp(dot(earth,toEye),-1.,1.)))+.03);
         gl_FragColor=witness(stuff*c,world);
         #ifdef AWAY
         gl_FragColor.a=1.;
@@ -352,9 +358,12 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
     const t=sun.tangent,h=Math.hypot(sunAt.x,sunAt.z),a=sunAt.x/h,b=sunAt.z/h,y=s.y??=ground.height(s.x,s.z)
     // The shadow of the land: how high above the foot of the stone it passes. The land begins where the stone ends,
     // or its own foot would lie in the shade.
-    let up=-99
+    let up=-1e5
     if(t<1.2){
-      for(let r=Math.max(.3,s.d*.6);r<120;r*=1.22)up=Math.max(up,ground.height(s.x+a*r,s.z+b*r)-y-r*t)
+      const over=r=>{up=Math.max(up,ground.height(s.x+a*r,s.z+b*r)-y-r*t)}
+      // In a crater less than a step wide the rim is near.
+      if(s.d<.13)over(.08);if(s.d<.26)over(.16)
+      for(let r=Math.max(.3,s.d*.6);r<120;r*=1.22)over(r)
     }
     // Its own shadow ends where the line from the Sun over the stone meets the ground: sooner on
     // rising land than on a level, later on land that falls away.

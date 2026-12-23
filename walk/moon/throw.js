@@ -15,6 +15,7 @@
 import {GRAVITY,GONE,clamp,dice,smooth} from './frame.js'
 import {stoneShape} from './stones.js'
 import {soilCode} from './regolith.js'
+import {sideCode} from './rocks.js'
 import {shadowCode} from './sun.js'
 import {kinds} from './prints.js'
 import {toSite} from './lander.js'
@@ -145,7 +146,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
   // own: brightness, height of the soil line, how much of a pixel it fills, size.
   // more: how far to the side its shade is looked up, and 1 for lava with bubbles.
   const u=regolith.uniforms,own={value:new T.Vector4(1,0,1,.1)},more={value:new T.Vector4(0,0,0,1)}
-  const uniforms={...sun.uniforms,eye:u.eye,soil:u.soil,sunLight:u.sunLight,own,more}
+  const uniforms={...sun.uniforms,eye:u.eye,soil:u.soil,sunLight:u.sunLight,earth:u.earth,earthLight:u.earthLight,own,more}
   // The same light as on the stones that lie about, with what a hand can see.
   const material=new T.ShaderMaterial({
     uniforms,defines:{SEARCH:4,TAPS:quality==='low'?4:8},transparent:true,
@@ -156,8 +157,8 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
         body=position*size;skin=normal/size;world=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
-    fragmentShader:`uniform vec3 eye,moonSun,soil,sunLight;uniform vec4 own,more;uniform mat4 modelMatrix;varying vec3 world,skin,body;
-      ${shadowCode}${soilCode}
+    fragmentShader:`uniform vec3 eye,moonSun,soil,sunLight,earth,earthLight;uniform vec4 own,more;uniform mat4 modelMatrix;varying vec3 world,skin,body;
+      ${shadowCode}${soilCode}${sideCode}
       float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float cloud(vec3 p){
         vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -208,7 +209,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
           float a,b,c=splinter(q*105.,.8,a),d=splinter(q*230.+3.,.85,b)*near;
           tone=mix(mix(tone*.92,b>.66?1.35+.45*fine:.42+.55*b+.3*fine,d*.9),a>.72?1.25+.35*fine:.45+.55*a+.3*fine,c*.9);
         }
-        float g=acos(clamp(dot(moonSun,toEye),-1.,1.)),sunny=min(dot(m,moonSun),dot(n,moonSun)*1.5+.2);
+        float g=acos(clamp(dot(moonSun,toEye),-1.,1.)),sunny=min(dot(m,moonSun),dot(n,moonSun)*1.5+.2);sunny=mix(sunny,moonSide(sunny),smoothstep(.4,.9,moonSun.y));
         // Past its own size, or the coarse map would lay steps on its dark side.
         float lit=dot(n,moonSun)>-.2?moonEclipse(world+more.xyz+moonSun*own.w,moonSun,moonSun):0.;
         vec3 stuff=soil*own.x*mix(1.42*tone,1.02+(fine-.5)*.2,dusty)
@@ -218,7 +219,10 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
         // A crystal face here and there throws the Sun straight back.
         vec3 k=floor(q*1200.);
         float flash=hash(k)>.965?pow(max(dot(normalize(m+(vec3(hash(k+7.),hash(k+13.),hash(k+19.))-.5)*1.4),normalize(moonSun+toEye)),0.),260.)*near*(1.-dusty)*.5:0.;
-        gl_FragColor=vec4(stuff*sunLight*(moonSoil(sunny,max(dot(m,toEye),.05),g)*lit+bounce*2.6)+sunLight*flash*lit*step(0.,sunny),own.z);
+        vec3 light=sunLight*(moonSoil(sunny,max(dot(m,toEye),.05),g)*lit+bounce*2.6);
+        // Without this a stone in the hand was black at night.
+        if(earthLight.g>0.)light+=earthLight*(moonSoil(moonSide(dot(m,earth)),max(dot(m,toEye),.05),acos(clamp(dot(earth,toEye),-1.,1.)))+.03);
+        gl_FragColor=vec4(stuff*light+sunLight*flash*lit*step(0.,sunny),own.z);
       }`
   })
   const forms=[],spare=[]
@@ -428,9 +432,12 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
       if(!best)return null
       const {s,y}=best,weight=kilos(s),grams=k=>k<.1?Math.max(1,Math.round(k*1e3)):Math.round(k*100)*10
       form(s.shape%4)
-      return {id:s.id,x:s.x,y,z:s.z,r:s.d/2,d:s.d,kilos:weight,stone:s,name:lava(s)?'A piece of lava':'A breccia',kind:'reconstructed',
+      // Where a stone lies and how large it is may be measured. What it is made of never is.
+      const real=s.id.startsWith('photographed')
+      return {id:s.id,x:s.x,y,z:s.z,r:s.d/2,d:s.d,kilos:weight,stone:s,name:lava(s)?'A piece of lava':'A breccia',kind:real?'measured':'reconstructed',
         line:`${lava(s)?'Gas left the holes while it was still liquid.':'Soil and splinters, pressed together by an impact.'} ${grams(weight)} g, and in the hand as light as ${grams(weight*GRAVITY/9.80665)} g at home.`,
-        source:'Sizes and numbers of stones follow the counts made from the pictures of Surveyor, and five of the twelve larger rocks in the first bag were lava. This one is made up.'}
+        source:real?'Place, width and height come from the crew’s photographs. What it is made of, and so its weight, is a guess: five of the twelve larger rocks in the first bag were lava.'
+          :'Sizes and numbers of stones follow the counts made from the pictures of Surveyor, and five of the twelve larger rocks in the first bag were lava. This one is made up.'}
     },
     take(target){
       const s=target?.stone??target

@@ -69,8 +69,9 @@ export function createHelmet(ctx,{to=ctx.destination}={}){
     // A boot comes down. The suit carries it up to the ear.
     step({impact=.4,leap=false}={}){
       if(dead||level<=0||plain||ctx.state!=='running')return
-      // Two boots never come down in the same moment, and no two steps are the same.
-      const now=ctx.currentTime,t=leap&&now-fell<.05?now+.03+.03*some():now,k=1.2*clamp(impact,.1,1.3)**.75*(1+.12*some()),tone=1+.07*some()
+      // Two boots never come down in the same moment, and no two steps are the same. The clock
+      // is already past when an order arrives, and a step that begins "now" begins with a tick.
+      const now=ctx.currentTime+.025,t=leap&&now-fell<.05?now+.03+.03*some():now,k=1.2*clamp(impact,.1,1.3)**.75*(1+.12*some()),tone=1+.07*some()
       fell=now
       const o=ctx.createOscillator(),g=gain(0,suit),n=gain(0,suit)
       o.frequency.setValueAtTime((leap?66:78)*tone,t);o.frequency.exponentialRampToValueAtTime((leap?34:46)*tone,t+.11)

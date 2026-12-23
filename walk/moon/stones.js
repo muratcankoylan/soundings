@@ -73,15 +73,16 @@ const narrow=mapped.filter(c=>c.d<SMALLEST),hollow=(x,z)=>{
 const LUMPY=2.6
 const layers=[ // side of a cell, smallest and largest stone, how far they are drawn, all in metres
   {cell:1,least:.024,most:.06,see:14,few:.6},
-  {cell:2,least:.06,most:.11,see:24,few:.75},
+  {cell:2,least:.06,most:.11,see:24,few:.5},
   {cell:6,least:.11,most:.25,see:120},
   {cell:16,least:.25,most:.9,see:160},
   {cell:64,least:.9,most:7,see:760,few:.012}
 ]
 // Fragments per square metre that are larger than d. The counts from Surveyor's
 // pictures fall off with a power between 1.8 and 2.6; above three centimetres
-// the photographs of this site agree with the steeper end. Counted one by one in 94 of them, round Eagle, there are as many
-// of eleven to forty centimetres, three quarters of that from six to eleven, and a little more than half from three to six.
+// the photographs of this site agree with the steeper end. Counted one by one on the ground that they show best, there are
+// half as many from six to eleven centimetres. Of those from three to six only a third can be told from clods for sure, but the
+// photographs have at least as many dark dots of that size as we draw with a little more than half.
 export const count=(d,rate=1)=>rate*(d<.03?3.82*(d/.03)**-2.11:3.82*(d/.03)**-2.45)
 
 const key=(i,j,l)=>(Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(l+1,83492791))>>>0
