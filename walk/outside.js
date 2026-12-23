@@ -27,6 +27,13 @@ export function carried(hash){
   }
   return found
 }
+// The page of the public museum names all its scripts: see name_by_content in site/build.py. Some browsers
+// never ask again for a script that was refused once, and the Moon has eighty of them. So they are fetched
+// first, which can be tried again, and the browser finds them in its own store when they have to run.
+const scripts=()=>{
+  try{return Object.entries(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).filter(([name])=>name.startsWith('./moon/')).map(([,file])=>file)}catch{return []}
+}
+const bring=()=>Promise.all(scripts().map(async file=>(await fetch(file)).arrayBuffer())).catch(()=>{})
 // Whatever stands behind the question mark is the sender's own: how the Moon is drawn on
 // their computer, or the number that another site gave them.
 const address=parts=>new URL('#'+Object.entries(parts).filter(([,v])=>v).map(([k,v])=>k+'='+v).join('&'),location.href.split(/[?#]/)[0]).href
@@ -81,7 +88,7 @@ export function wayOut(kit){
     state='loading'
     // A phone gives back the pictures of the far rooms first: see crossing.js.
     kit.wings.spare?.()
-    return coming=import('./moon/index.js').catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
+    return coming=bring().then(()=>import('./moon/index.js')).catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
       .then(async m=>{await spell();return m.openMoon({...kit,device:own,quality,tape,flat,guest,landed,card,from,tour,mark})}).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
         if(state==='loading')state='failed'

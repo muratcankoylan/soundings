@@ -46,6 +46,15 @@ test('a line that stays down is given up after four tries, and the visitor reads
   // A button that somebody presses asks at once.
   d.net=works;await d.out.call();assert.equal(d.out.ready,false);await d.out.call(true);assert.ok(d.out.ready);assert.equal(d.asked.length,5)
 })
+test('the scripts of the Moon are fetched before they run, and one that does not come only costs its own try',async()=>{
+  const {querySelector}=document,order=[];document.querySelector=()=>({textContent:JSON.stringify({imports:{'./walk.js':'./walk.js?v=1','./moon/index.js':'./moon/index.js?v=2','./moon/ground.js':'./moon/ground.js?v=3'}})})
+  let answer=async()=>new Response('here');globalThis.fetch=file=>{order.push(file);return answer()}
+  try{
+    const d=door();d.net=()=>{order.push('runs');return works()};await d.run(5)
+    assert.ok(d.out.ready);assert.deepEqual(order,['./moon/index.js?v=2','./moon/ground.js?v=3','runs'])
+    answer=async()=>{throw new TypeError('Failed to fetch')};const e=door();e.net=works;await e.run(5);assert.ok(e.out.ready)
+  }finally{document.querySelector=querySelector;delete globalThis.fetch}
+})
 test('an error in the files themselves would only come back',async()=>{
   const d=door();d.net=()=>Promise.resolve({openMoon:async()=>{throw Error('no such thing')}});await d.run(60)
   assert.equal(d.asked.length,1);assert.equal(d.out.snapshot().state,'failed');assert.match(d.told[0],/Reload the museum/)
@@ -57,7 +66,7 @@ test('the pictures of an earlier visit are there before the Moon is, but only wh
   assert.deepEqual(d.out.prints,list.filter(whole));assert.equal(d.out.prints.length,2);assert.deepEqual(d.out.shots,[])
   // A new film before that throws away also what the Moon has only just found.
   let come,thrown=0;d.net=()=>new Promise(done=>{come=done});const wait=d.out.call();d.out.fresh();assert.deepEqual(d.out.prints,[]);assert.deepEqual(kept,{})
-  come({openMoon:async()=>({...here,fresh(){++thrown}})});await wait;await d.run(.2);assert.equal(thrown,1)
+  await new Promise(setImmediate);come({openMoon:async()=>({...here,fresh(){++thrown}})});await wait;await d.run(.2);assert.equal(thrown,1)
 })
 test('the crew’s photographs for the ground come from beside the map page, with their digests, and only when the Moon asks',async()=>{
   // The map stands in for its page wherever the museum lies, also in a copy at another address.

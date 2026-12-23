@@ -258,7 +258,8 @@ async function start(){
   const state={t:+ruler.value,chosen:null,playing:false,real:false}
   const view={k:0,x:0,z:0,w:0,h:0}
   let out=null // the photograph that lies flat on the chart
-  root.classList.add('live');map.removeAttribute('viewBox') // From here on one unit is one pixel.
+  // Where this file came only at the second try, the page has gone back to paper in the meantime: see patience.js.
+  root.classList.add('js','live');map.removeAttribute('viewBox') // From here on one unit is one pixel.
   const make=(tag,props={},parent)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in props)e.setAttribute(k,props[k]);parent?.append(e);return e}
   const say=(id,text)=>{const e=$(id);if(e.textContent!==text)e.textContent=text}
 
@@ -683,8 +684,10 @@ async function start(){
   const picture=shot=>{
     const image=$('picture'),src=`../museum/media/record-${shot.id}.jpg`
     const again=()=>{if(performance.now()-lifted<3000)reveal()} // The card has grown.
-    image.alt=shot.title;image.onload=()=>{$('print').hidden=false;again()}
-    image.onerror=()=>{say('facts','The photograph did not come through. '+$('facts').textContent);again()}
+    // The page asks for it again: see patience.js. When it comes after all, nobody reads any more that it did not.
+    const lost='The photograph did not come through. ',facts=()=>$('facts').textContent.replace(lost,'')
+    image.alt=shot.title;image.onload=()=>{say('facts',facts());$('print').hidden=false;again()}
+    image.onerror=()=>{say('facts',lost+facts());again()}
     if(image.getAttribute('src')===src&&image.complete&&image.naturalWidth)$('print').hidden=false
     else image.src=src
   }

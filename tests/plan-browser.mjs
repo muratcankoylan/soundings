@@ -36,14 +36,16 @@ const near=(a,b,far)=>Math.abs(a-b)<=far
 
 const browser=await chromium.launch()
 // 'spoilt': a file that arrives broken. Then the browser may complain, and the page must not.
-async function visit(name,{spoilt,...options},steps,hash=''){
+// 'refused': files that the host refuses once, as GitHub does when too many are asked for.
+async function visit(name,{spoilt,refused=[],...options},steps,hash=''){
   where=name;console.log(name)
   const context=await browser.newContext({permissions:['clipboard-read','clipboard-write'],...options}),page=await context.newPage(),asked=[]
-  page.on('console',m=>{if(!spoilt&&['error','warning'].includes(m.type()))ok(false,`${m.type()} in the console: ${m.text()}`)})
+  page.on('console',m=>{if(!spoilt&&!refused.length&&['error','warning'].includes(m.type()))ok(false,`${m.type()} in the console: ${m.text()}`)})
   page.on('pageerror',e=>spoilt||ok(false,'an exception: '+e.message))
   // Nothing leaves the site. What would is written down.
   await context.route(u=>!u.href.startsWith(url.replace('tranquility/','')),r=>{asked.push(r.request().url());return r.abort()})
   if(spoilt)await context.route('**/tranquility/'+spoilt+'*',r=>r.fulfill({body:'const a=',contentType:TYPES[extname(spoilt)]}))
+  for(const file of refused){let n=0;await context.route('**/'+file+'*',r=>n++?r.continue():r.fulfill({status:503,body:'busy'}))}
   page.on('request',r=>asked.push(r.url()))
   try{await page.goto(url+hash);if(options.javaScriptEnabled!==false&&!spoilt)await page.waitForSelector('html.ready',{timeout:8000});await steps(page,asked)}
   catch(e){ok(false,e.message.split('\n')[0])}
@@ -317,6 +319,12 @@ await visit('without its script',{viewport:{width:1280,height:800},javaScriptEna
 await visit('without its script on a phone',{viewport:{width:360,height:640},javaScriptEnabled:false,hasTouch:true,isMobile:true},bare)
 await visit('a script that the browser cannot read',{viewport:{width:1280,height:800},spoilt:'plan.js'},printed)
 await visit('numbers that do not arrive',{viewport:{width:1280,height:800},spoilt:'tranquility.json'},printed)
+await visit('files that the host refuses once',{viewport:{width:1280,height:800},refused:['plan.js','plan.css','tranquility.json','frame.js','record-as11-40-5874.jpg']},async page=>{
+  ok(await page.evaluate(()=>['js','live','ready'].every(c=>document.documentElement.classList.contains(c))),'the page has stayed on paper')
+  ok(await page.evaluate(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(l=>l.sheet))&&await page.isVisible('#time')&&await page.isVisible('#play'),'the style or the keys are missing')
+  await page.focus('#time');const t=await now(page);await page.keyboard.press('ArrowRight');ok(near(await now(page),t+10,1),'the time does not turn')
+  await page.evaluate(()=>{const s=document.querySelector('#pick');s.value='as11-40-5874';s.dispatchEvent(new Event('change'))});await page.waitForSelector('#print:not([hidden])',{timeout:8000});ok(!/did not come/.test(await page.textContent('#facts')),'the photograph is there, and the page says that it is not')
+})
 await visit('with less motion',{viewport:{width:1280,height:800},reducedMotion:'reduce'},async page=>{
   const a=await now(page);await page.click('#play');await page.waitForTimeout(2300);await page.click('#play');const b=await now(page);ok((b-a)%60===0&&b-a>=60&&b-a<=180,`time went on by ${b-a} seconds and not by whole minutes`)
   await page.click('#real');await real(page);ok(await page.$eval('.bed img',e=>getComputedStyle(e).animationName)==='none','the photographs fade in for somebody who wants no motion')

@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
-    from build import name_by_content
+    from build import ask_again, name_by_content
     from installation import CHECKSUMS, lean_scans, module, pack_light, preload
 
 
@@ -48,6 +48,25 @@ class Loading(unittest.TestCase):
             text = module(name, source, {})
             self.assertIn(f"from '{up}vendor/three.module.js'", text)
             self.assertIn(f"import {{archiveFetch as fetch}} from '{here}archive.js'", text)
+
+    def test_every_page_is_patient_before_it_asks_for_anything(self):
+        head = b'<head><meta charset="utf-8"><title>Soundings</title>'
+        site = {'museum/index.html': head+b'<link rel="modulepreload" href="walk.js"></head>',
+                'credits/index.html': b'<link rel="icon" href="data:,">'+head+b'</head>',
+                'museum/walk.js': b"document.title='<title></title>'"}
+        assets = dict(site)
+        ask_again(assets)
+        for name in ('museum/index.html', 'credits/index.html'):
+            page = assets[name].decode()
+            self.assertEqual(page.count('window.fetch ='), 1)
+            self.assertLess(page.index('charset'), page.index('window.fetch ='))
+            self.assertTrue(page.endswith(site[name].decode().split('</title>')[1]))
+        self.assertLess(assets['museum/index.html'].index(b'window.fetch ='), assets['museum/index.html'].index(b'modulepreload'))
+        self.assertEqual(assets['museum/walk.js'], site['museum/walk.js'])
+        # A page that asks for something above its title would ask without patience.
+        for wrong in (b'<head><link rel="stylesheet" href="a.css"><title>A</title></head>', b'<head></head>'):
+            with self.assertRaises(ValueError):
+                ask_again({'index.html': wrong})
 
     def test_nobody_runs_half_of_one_release_and_half_of_the_next(self):
         site = {
