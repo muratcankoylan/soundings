@@ -218,11 +218,14 @@ test('in the evening the hills stand in the way on the other side',()=>{
   for(let j=0;j<CELLS;j++)near[(j*CELLS+wall)*4]=half(1)
   const tiles=[0,1].map(()=>{const shape=flat(16,4);for(let j=0;j<16;j++)shape[(j*16+5)*4]=half(.1);return {size:16,span:1.6,shape,shade:flat(16,2)}}),{sun}=stage()
   const {face,textures}=createRegolith({T,maps:{near,wide:flat(WIDECELLS,4),far:flat(FARCELLS,4),tiles},sun,quality:'low'})
-  const rise=i=>f(textures.near.image.data[(500*CELLS+i)*4+1]),step=SPAN/CELLS,small=(i,k)=>f(tiles[0].shade[(3*16+i)*2+k])
+  const at=(t,i,k)=>f(t.image.data[i+k]),rise=i=>at(textures.near,(500*CELLS+i)*4,1),step=SPAN/CELLS,small=(i,k)=>at(textures.maps[0].shade,(3*16+i)*2,k)
+  const all=[textures.near,textures.wide,textures.far,...textures.maps.map(m=>m.shade)],now=()=>all.map(t=>t.image.data),morning=now(),as=morning.map(d=>d.slice())
   assert.equal(face(false),false);assert.equal(face(true),true);assert.equal(face(true),false)
-  // For the last sunlight from the west the shadow lies east of the wall, in the morning west of it.
-  assert.ok(Math.abs(rise(wall+8)-1/(8*step))<.01);assert.equal(rise(wall-8),0)
+  // For the last sunlight from the west the shadow lies east of the wall.
+  assert.ok(Math.abs(rise(wall+8)-1/(8*step))<.01);assert.equal(rise(wall-8),0);assert.equal(at(textures.near,(500*CELLS+wall)*4,0),1)
   assert.ok(Math.abs(small(7,0)-.5)<.01&&Math.abs(small(7,1)-.25)<.01,`${small(7,0)}`);assert.ok(small(3,0)<.1)
-  assert.equal(face(false),true);assert.ok(Math.abs(rise(wall-8)-1/(8*step))<.01);assert.equal(rise(wall+8),0)
-  assert.ok(Math.abs(small(3,0)-.5)<.01);assert.ok(small(7,0)<.1)
+  // 1969 comes back to the last bit, and neither side is worked out a second time.
+  const evening=now(),sent=all.map(t=>t.version)
+  assert.equal(face(false),true);now().forEach((d,i)=>{assert.equal(d,morning[i]);assert.deepEqual(d,as[i])})
+  assert.equal(face(true),true);now().forEach((d,i)=>assert.equal(d,evening[i]));all.forEach((t,i)=>assert.equal(t.version,sent[i]+2))
 })

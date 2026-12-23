@@ -285,15 +285,22 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
   }
   // The maps say how high the ground stands to the east of every point, because the
   // Sun was there while the crew was. For an evening they are made again, in a mirror.
-  let west=false
+  // That holds up the picture, so it is done once and both are kept: in the museum the
+  // photograph may show a walk of 1969 while the clock outside stands at this evening.
+  const sides=[near,wide,far,...maps.map(m=>m.shade)]
+  let west=false,kept=null
   function face(to){
     if(to===west)return false
     west=to
+    const made=kept
+    kept=sides.map(t=>t.image.data)
+    sides.forEach((t,i)=>{t.image.data=made?.[i]??kept[i].slice();t.needsUpdate=true})
+    if(made)return true
     const each=(texture,heights,cell,wrap,write)=>{
       const n=texture.image.width,line=new Float32Array(n*n),there=(j,i)=>j*n+(west?n-1-i:i)
       for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)line[there(j,i)]=T.DataUtils.fromHalfFloat(heights[k*4])
       const rise=horizon(line,n,cell,{wrap})
-      write(texture.image.data,half(rise),there,n,rise);texture.needsUpdate=true
+      write(texture.image.data,half(rise),there,n,rise)
     }
     for(const [t,cell] of [[near,SPAN/CELLS],[wide,WIDE/WIDECELLS],[far,FAR/FARCELLS]])each(t,t.image.data,cell,false,(data,rise,there,n)=>{
       for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++)data[k*4+1]=rise[there(j,i)]
