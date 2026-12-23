@@ -4,15 +4,6 @@
 import * as T from 'three'
 import {patina,wear} from './patina.js'
 
-// The marks of use for this room. They are soft, so they are read straight and not
-// drawn out along the slant of a floor. Without a graphics card that cost a view of
-// the floor 15 % of its time.
-let soft
-export function marks(){
-  if(!soft){soft=patina().clone();soft.anisotropy=1}
-  return soft
-}
-
 // A box with bevelled edges. Its corners look the same way whatever its size, so
 // that is worked out once, and each box only has to be drawn out to its measures.
 let pattern
@@ -69,7 +60,7 @@ export function ware(scan){
   const skin=new T.MeshStandardMaterial({normalMap:scan.nor_gl,roughnessMap:scan.arm,metalness:1,roughness:1})
   skin.normalScale.set(.25,.25)
   skin.onBeforeCompile=shader=>{
-    shader.uniforms.patinaMap={value:marks()}
+    shader.uniforms.patinaMap={value:patina()}
     shader.vertexShader='attribute vec3 ink;attribute vec4 finish;varying vec3 tone,seat,facing;varying vec4 made;\n'
       +shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       // In the frame of the piece itself, so that marks move with what they are on.

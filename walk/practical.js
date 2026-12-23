@@ -1,8 +1,7 @@
 import {visibility,company} from './light.js'
 import {housings,sleeves} from './sleeves.js'
 import {fixtures} from './shadow-lamps.js'
-import {wear} from './patina.js'
-import {marks} from './shadow-ware.js'
+import {patina,wear} from './patina.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // The same ceiling and wall strips illuminate both the moving view of the
 // timber floor and the metal fittings at hand. Geometry in m, linear RGB.
@@ -380,7 +379,7 @@ ${wear}
     #include <colorspace_fragment>
   }`
 function surface(T,mat,light){
-  const props={albedo:mat.map||mat.normalMap,micro:mat.normalMap,tint:mat.color,patinaMap:marks(),
+  const props={albedo:mat.map||mat.normalMap,micro:mat.normalMap,tint:mat.color,patinaMap:patina(),
     textureAmount:mat.map?1:0,metalness:mat.metalness,stockRoughness:mat.roughness}
   return new T.ShaderMaterial({
     uniforms:{...light,...Object.fromEntries(Object.entries(props).map(([name,value])=>[name,{value}]))},

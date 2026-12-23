@@ -1,7 +1,6 @@
 import {visibility,returnLight,company} from './light.js'
 import {grounds} from './practical.js'
-import {wear} from './patina.js'
-import {marks} from './shadow-ware.js'
+import {patina,wear} from './patina.js'
 import {ways,waysAt} from './shadow-ways.js'
 import * as T from 'three'
 
@@ -182,7 +181,7 @@ export function finish(scene,description,media,control) {
     geometry.setIndex(corners)
     for(const [k,a,n] of [['position',points,3],['uv',uv,2],['metres',physical,2],['across',across,3],['along',along,3]])
       geometry.setAttribute(k,new T.Float32BufferAttribute(a,n))
-    const properties={albedo:skin.diff,scanARM:skin.arm,normalScan:skin.nor_gl,patinaMap:marks(),
+    const properties={albedo:skin.diff,scanARM:skin.arm,normalScan:skin.nor_gl,patinaMap:patina(),
       directLight:media.direct,bounceLight:media.bounce,plate:media.portrait,film:media.video,
       repeatM:pitch,dye:new T.Vector3(...dye),polish,grey,alone:0,
       // The boards lie along x and against z.

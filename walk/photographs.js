@@ -124,7 +124,7 @@ export async function photographs(T,{reduced=false,credits={}}={}){
   const stats={printed:0,groups:groups.length,pressed:0,paired:0,failures:0,active:null,detail:0}
   const contacts=batch(T),ribbon=batch(T),inscriptions=batch(T),places=[],cast=[],barriers=[]
   // Under the cornice a line for each bay, in two columns, then the signs over the way in.
-  const signs=bays(rows),paint=paper(T,2048,17*64+5*208)
+  const signs=bays(rows),paint=paper(T,2048,17*64+5*208+16)
   const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.05,1.28,1.34),high=new T.Color(.96,1.17,1.22)
   const bronze=0x806341,gun=0x474f52,brown=0x4a3224,black=0x18191b,brass=0xb28e5e,card=new T.Color(-1,0,0)
   // Each depth and radius also locates its pool of light on the floor.
@@ -262,7 +262,7 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     }else ctx.fillText(line(labels),124,46,735)
     ctx.font='30px monospace';ctx.fillText(String(k+1).padStart(4,'0'),898,44)
     ctx.restore()
-    inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[left,top,1024,64],2048,2128)
+    inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[left,top,1024,64],2048,2144)
     const x=bank(s,j),z=depth(j)
     span(V(x,4.29,z),V(5.2*s,6.04,z),.12,.16,gun)
     block(V(x,4.51,z),X,.17,.56,.184,gun)
@@ -282,7 +282,7 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     block(V(x,y,z),X,SIGN.width+.016,SIGN.height+.016,.016,bronze)
     for(const face of [1,-1]){
       const i=(face>0?j:Math.max(0,j-1))+(s>0?BAYS:0)
-      inscriptions.quad(V(x,y,z+face*.0095),V(face*SIGN.width),V(0,SIGN.height),[i%8*256,1088+Math.floor(i/8)*208,256,208],2048,2128,.54)
+      inscriptions.quad(V(x,y,z+face*.0095),V(face*SIGN.width),V(0,SIGN.height),[i%8*256,1088+Math.floor(i/8)*208,256,208],2048,2144,.54)
     }
   }
   fittings.push({rail:[],posts:[]})
@@ -313,16 +313,17 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     block(mid.setY(.123),u,w,.246,.11,gun)
     block(mid.setY(1.18),u,w,.022,.09,bronze)
     if(s>0)continue
-    // The left one says what hangs there, in the words of the catalogue.
+    // The left one says what hangs there, in the words of the catalogue. Its cream card
+    // lies apart from the signs, or from afar they would get a pale edge from it.
     const n=u.clone().cross(Y),c=paint.ctx,when=hours([large])
     block(mid.setY(1.56).addScaledVector(n,.037),u,1.34,.292,.012,bronze)
-    inscriptions.quad(mid.addScaledVector(n,.0075),u.clone().multiplyScalar(1.31),V(0,.266,0),[512,1920,1024,208],2048,2128,.8)
-    c.fillStyle='#e6d4ab';c.fillRect(512,1920,1024,208)
-    c.fillStyle='#3a261b';c.font='bold 46px monospace';c.fillText(large.frame,548,1974,400)
-    c.font='bold 28px monospace';c.textAlign='right';c.fillText(when.hours+' '+when.from+'–'+when.to,1500,1970,520);c.textAlign='left'
-    c.font='41px Georgia';c.fillText(large.label,548,2029,952)
-    c.fillStyle='#643d24';c.font='25px monospace';c.fillText(large.note,548,2072,952)
-    c.font='19px monospace';c.fillText(large.credit||credits[large.id],548,2104,952)
+    inscriptions.quad(mid.addScaledVector(n,.0075),u.clone().multiplyScalar(1.31),V(0,.266,0),[768,1936,1024,208],2048,2144,.8)
+    c.fillStyle='#e6d4ab';c.fillRect(768,1936,1024,208)
+    c.fillStyle='#3a261b';c.font='bold 46px monospace';c.fillText(large.frame,804,1990,400)
+    c.font='bold 28px monospace';c.textAlign='right';c.fillText(when.hours+' '+when.from+'–'+when.to,1756,1986,520);c.textAlign='left'
+    c.font='41px Georgia';c.fillText(large.label,804,2045,952)
+    c.fillStyle='#643d24';c.font='25px monospace';c.fillText(large.note,804,2088,952)
+    c.font='19px monospace';c.fillText(large.credit||credits[large.id],804,2120,952)
   }
   block(V(0,(ceiling+3.2)/2,-.16),X,3.2,ceiling-3.2,.153,0x4a4542)
   block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)

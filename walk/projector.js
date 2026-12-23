@@ -1,7 +1,7 @@
 import {visibility,particles,company} from './light.js'
-import {wear} from './patina.js'
+import {patina,wear} from './patina.js'
 import {merge} from './merge.js'
-import {box,marks} from './shadow-ware.js'
+import {box} from './shadow-ware.js'
 // Original mechanical exhibit. Coordinates in metres, Y up, print faces +Z.
 // The viewer supplies the video and retains exclusive ownership of playback.
 const PI=Math.PI, tau=2*PI, speed=.00762*24
@@ -696,7 +696,7 @@ export function projector(T,videoTexture,options={}){
   group.add(machine)
   const uniforms={film:options.gate.texture,fit:options.gate.fit,inverseRig:{value:new T.Matrix4()},live:{value:1},
     advance:{value:0},size:{value:new T.Vector2(w,h)},centre:{value:new T.Vector3(0,y,-d)},
-    airTime:{value:0},turns:{value:new Float32Array(9)},patinaMap:{value:marks()},...company,haze:{value:haze},bounce:{value:bounce},exposure:{value:exposure}}
+    airTime:{value:0},turns:{value:new Float32Array(9)},patinaMap:{value:patina()},...company,haze:{value:haze},bounce:{value:bounce},exposure:{value:exposure}}
   const mat=casting(T,uniforms)
   const housing=batch(T,machine,mat,'Optical bench and cabinet')
   stand(housing);mechanism(housing)

@@ -20,9 +20,9 @@ const light=`
     return max(0.,dot(N,L)/d*.88+.12)/((d+size)*(1.+d/wide));
   }
   // The lamp along the foot is there for the sill and the floor. Its light does not
-  // reach the height of a face.
+  // reach the height of a face, and the lamp is no longer than the row of cases.
   vec3 foot(vec3 P,vec3 N,float x){
-    vec3 L=vec3(x-P.x,.105-P.y,0.);
+    vec3 L=vec3(x-P.x,.105-P.y,clamp(P.z,-45.19,-1.27)-P.z);
     return WARM*1.5*reach(L,N,.8,.045)*mix(.25,1.,smoothstep(-.03,.02,L.y));
   }
   vec3 shine(vec3 P,vec3 N,vec3 V,float hard,out float glint){
