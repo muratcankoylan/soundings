@@ -22,6 +22,10 @@
 
 ### The five rooms
 
+- In each room the brightest thing is now the one to look at: the film in *Shadow*, the sentence on paper in *The Descent*, the red dial in *The First Step*, the prints in *The Photographs*.
+- Every mark has a cause. Floors are bare where people walk, metal shines where hands reach, and dust lies where nobody does. Tables stand on real feet, and lamps hang in holders.
+- In *The First Step* every dial has two hands now. The red one is the second. The dark one says how loud that tape is there. Evening light falls through old panes, and a white lamp stands over the one dial to hear first.
+- *The Photographs* has a sign over every bay, with the film magazine and the hours of the mission.
 - Lamps glow, and corners are dark where things meet. Words and photographs keep their colours. [From light to a picture](ARCHITECTURE.md#from-light-to-a-picture)
 - *Investigations* and the passage have real boards, worn where people walk, and a floor that mirrors the screens.
 

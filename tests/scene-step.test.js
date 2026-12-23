@@ -189,6 +189,8 @@ test('the room can answer for itself, and asks which when two dials share a name
   for(const s of ['play it','Play this dial.','Let me hear it','Hear Armstrong','again','I missed it'])assert.equal(ask(s),'step.replay',s)
   assert.equal(ask('When was this?'),'step.when');assert.equal(ask('Why are there 52 dials?'),'step.fifty')
   assert.equal(ask('What do the numbers mean?'),'step.numbers');assert.equal(ask('Did he say “a man”?'),'step.aman')
+  for(const text of ['What is the dark hand?','Why are there two hands?','What does the red needle show?','What does level mean?'])assert.equal(ask(text),'step.hands',text)
+  for(const text of ['Did they shake hands?','What was in his hands?'])assert.notEqual(ask(text),'step.hands',text)
   assert.equal(ask('Who is speaking?'),'step.who');assert.equal(ask('Which dials are empty?'),'step.empty')
   assert.equal(ask('What did he say?'),'step.said');assert.equal(ask('How many seconds?'),'step.seconds')
   assert.equal(ask('Take me to CAPCOM'),'step.which.capcom');assert.equal(ask('take me to CAPCOM L'),'step.find.36')

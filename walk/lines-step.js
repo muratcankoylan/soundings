@@ -57,6 +57,7 @@ const answers=[
   {ask:/\bwalk (?:the|those|these) seconds\b|\bwalk (?:from one (?:line )?to the other|the gap|the minute|that again|it again)\b/,id:'step.walk',room},
   {ask:/\b(?:two|both|same) (?:lines|times?|stamps?|seconds?)\b/,id:'step.stamps',room},
   {ask:/^(?:what|why) (?:is|are|do|does)\b.*\b(?:lights?|circles?|rings?|spots?|discs?)\b(?:.*\bfloor\b|(?: mean| for)?$)/,id:'step.lights',room},
+  {ask:/^(?!.*\b(?:he|his|him|their|they|your|my|neil|armstrong|buzz|aldrin|astronauts?|shake|shook)\b)(?:what|why|how|which)\b.*\b(?:hands?|needles?|pointers?)\b|^what (?:is|does|are) (?:the |this |that )?levels?(?: (?:mean|for|scale))*$/,id:'step.hands',room},
   ...finds,...pairs
 ]
 
@@ -94,6 +95,7 @@ export default {
     'step.when':{text:'The page says 109:24:48 into the flight. This tape says 109:24:24, give or take 2.5 seconds. Neither one gives the moment of the foot.',source:page+'. HR1.03'},
     'step.fifty':{text:'The archive has 52 channels for this minute. Each dial is one of them.',source:minute},
     'step.numbers':{text:'They count dials from the red one. Plus is to the right, minus is to the left.',source:order},
+    'step.hands':{text:'Red is the second on the clock. The dark one says how loud the tape is there.',source:'firststep.json, marks per quarter of a second, and walk/firststep-needles.js'},
     'step.said':{text:'The page prints “That’s one small step for man, one giant leap for mankind.” Compare it with your own ears.',source:page},
     'step.aman':{text:'The page prints “for man”. No machine caption in this minute has an “a” there. Listen, and decide for yourself.',source:page+'. '+tapes},
     'step.stamps':{text:'The page gives both lines the same second. On this tape they’re more than twenty seconds apart.',source:page+'. HR1.03'},

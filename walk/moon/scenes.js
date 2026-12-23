@@ -177,9 +177,9 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     const turn=Math.atan2(x,-z)-Math.atan2(forward.x,-forward.z)
     return {metres:Math.hypot(x,z),turn:Math.atan2(Math.sin(turn),Math.cos(turn))}
   }
-  // The same for a thing by its name. Null while it is not there.
   // The crater and the way home carry no label, but somebody may ask for them.
   const unlabelled=new Map([['crater',east],['way-back',kit.gate&&{x:kit.gate[0],z:kit.gate[2]}]])
+  // The same for a thing by its name. Null while it is not there.
   function where(id){
     for(const p of world.parts)for(const s of p.spots??[])
       if(s.id===id&&!(s.from!==undefined&&clock<s.from||s.until!==undefined&&clock>=s.until))return toward(s)
