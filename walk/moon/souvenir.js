@@ -25,18 +25,24 @@ export function createSouvenir({wide,high,rate=10,address='',onReady=()=>{}}){
     c.fillStyle='#ffe2b0';c.font='600 30px Menlo,Consolas,monospace';c.fillText(title,22,H+37,W-44)
     c.fillStyle='#b9ae98';c.font='19px Menlo,Consolas,monospace';c.fillText(note,22,H+70,W-44)
     if(address){c.textAlign='right';c.fillText(address,W-22,H+37,430);c.textAlign='left'}
-    const stream=canvas.captureStream(rate)
-    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:3.2e6});parts=[]
-    const mine=recorder
-    mine.ondataavailable=e=>{if(mine===recorder&&e.data.size)parts.push(e.data)}
-    mine.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop())
-      if(mine!==recorder)return
-      recorder=null
-      if(count>=rate*5){file=new Blob(parts,{type:type.split(';')[0]});onReady(file)}
-      parts=[]
+    let stream=null
+    try{
+      stream=canvas.captureStream(rate)
+      const mine=recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:3.2e6});parts=[]
+      mine.ondataavailable=e=>{if(mine===recorder&&e.data.size)parts.push(e.data)}
+      mine.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop())
+        if(mine!==recorder)return
+        recorder=null
+        if(count>=rate*5){file=new Blob(parts,{type:type.split(';')[0]});onReady(file)}
+        parts=[]
+      }
+      mine.start(1000)
+    }catch{
+      // Some browsers name a recorder and then refuse it. The walk is shown all the
+      // same, and there is no film to take home.
+      recorder=null;stream?.getTracks().forEach(t=>t.stop())
     }
-    mine.start(1000)
   }
   function add(pixels){
     if(!recorder)return

@@ -65,3 +65,13 @@ test('the console at the end of The Descent leads into the landing',async()=>{
   for(let i=0;i<60;i++)step.update(.05,3);assert.equal(log.filter(v=>v==='board').length,1)
   stand(0,-24.05-7);step.update(.05,0);assert.equal(slip.visible,false)
 })
+test('a photograph that does not come opens the view again, and is asked for once more only by a new push',async()=>{
+  for(const how of ['throws','says no']){
+    const r=room(),told=[];r.stand(-.4)
+    const step=stepIn({T,vault:r.vault,camera:r.camera,issue:t=>told.push(t),shutter:k=>r.log.push('shutter '+k),outside:{...r.outside,leads:()=>true,async into(id){r.log.push('into '+id);if(how==='throws')throw Error('offline');return false}}})
+    const push=async(seconds,from=0)=>{for(let i=0;i<seconds*20;i++){step.update(.05,from+i*.05);await new Promise(setImmediate)}},seen=()=>r.log.filter(v=>/^(?:into|shutter)/.test(v))
+    await push(6);assert.deepEqual(seen(),['shutter 1','into a','shutter 0'],how+': it must not close again and again')
+    await push(.3,-1);await push(3);assert.deepEqual(seen().slice(3),['shutter 1','into a','shutter 0'])
+    assert.equal(told.length,how==='throws'?2:0)
+  }
+})

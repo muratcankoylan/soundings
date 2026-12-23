@@ -17,15 +17,16 @@
   <span id="opening" role="status">Opening the archive…</span>
   <progress id="arriving" max="1" aria-label="Opening the museum"></progress>
   <span id="meanwhile">Put your headphones on if you have them. A small green light is waiting for you inside, by the projector.</span>
-  <span id="recovery" hidden><a href="./">Retry</a></span>
+  <span id="recovery" hidden onclick="if(location.hash&&event.target.getAttribute('href')==='./'){event.preventDefault();location.reload()}"><a href="./">Retry</a></span>
 </span></div>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
 <p id="walked"></p>
-<p class="figures"><button type="button" id="start-guide">Explore with a guide</button> · Press G during your visit</p>
+<p class="figures"><button type="button" id="start-guide">Explore with a guide</button><span class="desk"> · Press G during your visit</span></p>
 <p id="errands" class="figures" hidden></p>
 <p id="beyond" class="figures" hidden><button type="button" id="home">Back to the museum</button> <button type="button" id="send">Copy a link to my footprints</button> <button type="button" id="film">Save my pictures</button> <button type="button" id="tvfilm">Save my television film</button> <button type="button" id="smooth">Smooth out my footprints on the Moon</button></p>
 <div id="shots" hidden><p class="figures">Your pictures of the Moon. Choose one to copy a link. Whoever opens it can walk into your picture.</p><div></div><p class="figures"><button type="button" id="fresh"></button></p></div>
+<p id="reason" role="status"></p>
 <div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
 <label><input type="checkbox" id="alone">Walk alone, without the companion</label>
 <p class="figures">The companion is a program, not a person. What it says was written in advance, with an AI’s help.</p>
@@ -35,7 +36,7 @@
 <p>In The Photographs, press / and type a word, or hold V and say it. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away, or press X, to send them home.</p>
 <p>The big photograph in Shadow is also a door. Walk into it, and you stand where it was taken. Out there Space jumps, holding F raises your camera, E does what the screen offers, [ and ] turn the mission clock, and Q shows the list on your left cuff. Press G and type, and your companion answers from home, as late as light brings it. Step up to a pin to lay a photograph over the place it shows. Where one of the crew turned on the spot, all his photographs come up round you. P shows only the ground that the photographs know, and leaves the rest dark. The Moon is rebuilt from photographs, maps and measurements. Walk back through the frame to return.</p>
 <p>A print in The Photographs is a door too when a slip on its easel says so. Walk on against it. The console at the end of The Descent leads to Eagle’s window: you come down with the crew’s own words, and with E you take the stick and land it yourself. There S leans back and slows the flight, W speeds it up, A and D go sideways, Space sinks slower and E faster.</p>
-<p class="touch">In Eagle, drag down on the left to slow the flight and up to speed it up. A tap sinks slower. Out there a short tap jumps, and holding still raises your camera. The Guide button calls your companion at home.</p>
+<p class="touch">In Eagle, drag down on the left to slow the flight and up to speed it up. A tap sinks slower. Out there a short tap jumps, and holding still raises your camera. Then a tap of the other thumb takes the picture. The Guide button calls your companion at home, and there you can also type a word for the photographs: photographs of shadow.</p>
 <p>Stand by a print in The Photographs. The picture beside it changes twice, six seconds apart. Carry your print through Shadow to Investigations, between the two banks of receivers. Move along the right wall to compare searches. Press I for sources, / to ask about a record or R to trace a walk there.</p>
 <pre id="evidence" hidden></pre>
 <form id="ask"><label for="question">Ask the archive, then press Return</label>
@@ -49,14 +50,14 @@
 <label><input type="checkbox" id="quiet">Silence generated footsteps and machinery</label>
 <label><input type="checkbox" id="dry">Listen to the original channel without room effects</label>
 <div id="kept" hidden><span id="tally"></span> <button type="button" id="keep">Save them</button> <button type="button" id="forget">Forget them</button></div>
-<p id="reason" role="status"></p>
 <p>Escape or a tap outside this page resumes the walk.</p>
 </dialog>
+<p id="told" role="status"></p>
 <aside id="dispatch" hidden><div><b id="chapter"></b> <span id="source"></span></div><p id="line"></p></aside>
 <div id="caption" hidden></div>
 <i id="shutter" aria-hidden="true"></i>
-<nav id="hours" hidden aria-label="Mission time"><button type="button" id="earlier" aria-label="Earlier hour" aria-keyshortcuts="["><kbd>[</kbd></button><output id="hour"></output><button type="button" id="later" aria-label="Later hour" aria-keyshortcuts="]"><kbd>]</kbd></button><button type="button" id="seen" aria-keyshortcuts="P" aria-pressed="false" title="Only what a photograph shows">Seen</button><button type="button" id="cuff" aria-keyshortcuts="Q">List</button></nav>
-<button type="button" id="act" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
+<nav id="hours" hidden aria-label="Mission time"><button type="button" id="earlier" aria-label="Earlier hour" aria-keyshortcuts="["><kbd>[</kbd></button><output id="hour" aria-live="off"></output><button type="button" id="later" aria-label="Later hour" aria-keyshortcuts="]"><kbd>]</kbd></button><button type="button" id="seen" aria-keyshortcuts="P" aria-pressed="false" title="Only what a photograph shows">Seen</button><button type="button" id="cuff" aria-keyshortcuts="Q">List</button></nav>
+<button type="button" id="act" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
 <p id="aside" hidden></p>
 <div id="finder" hidden aria-hidden="true"></div>
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>

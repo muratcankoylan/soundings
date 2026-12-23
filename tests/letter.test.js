@@ -43,3 +43,11 @@ test('nobody walks through the easel, and nobody is caught on it',()=>{
     }
   }
 })
+test('a number that the archive does not have is no fault of the visitor’s line',async()=>{
+  const {easel}=make({id:'as11-40-5899',scan:true,from:'',state:'ready'},{photo:async()=>{throw Error('no such record')},title:()=>({})})
+  for(let i=0;i<30;i++){easel.update(.1);await rest()}
+  assert.equal(easel.ready,false);assert.match(written.join(' '),/The archive here has no photograph with this number\./);assert.doesNotMatch(written.join(' '),/connection|could not/)
+})
+test('a picture of our own time comes as more than twenty letters',()=>{
+  const {easel}=make({id:'for-you',from:'',state:'waiting'});easel.update(1);assert.match(written.join(' '),/It came as a few letters/);assert.doesNotMatch(written.join(' '),/twenty/)
+})

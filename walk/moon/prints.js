@@ -37,19 +37,21 @@ export function unpackPrints(text){
 // A trail that fits into a link: the first place in centimetres, then two bytes
 // for each step after it, in units of four centimetres. A step too long for a
 // byte lifts the pen. Which boot it was and where it pointed follow from the walk.
-const UNIT=.04,LIFT=-128
+const UNIT=.04,LIFT=-128,ROOM=6750 // bytes, or nine thousand letters: outside.js reads no more
 export const LONGEST=3000
-export function packTrail(list){
-  const bytes=[],whole=v=>Math.round(v/UNIT)
+export function packTrail(list,most=LONGEST){
+  const bytes=[],kept=list.filter(p=>p.kind!==kinds.pit).slice(-most),whole=v=>Math.round(v/UNIT)
   const word=v=>{const n=Math.round(v*100)&0xffff;bytes.push(n>>8,n&255)}
   let x=0,z=0,begun=false
-  for(const p of list.filter(p=>p.kind!==kinds.pit).slice(-LONGEST)){
+  for(const p of kept){
     const a=whole(p.x)-x,b=whole(p.z)-z
     if(!begun||Math.abs(a)>126||Math.abs(b)>126){
       if(begun)bytes.push(LIFT&255)
       word(p.x);word(p.z);x=whole(p.x);z=whole(p.z);begun=true
     }else if(a||b){bytes.push(a&255,b&255);x+=a;z+=b}
   }
+  // Leaps take more room than paces do. Then the oldest steps stay behind.
+  if(bytes.length>ROOM)return packTrail(kept,Math.floor(kept.length*ROOM/bytes.length))
   let text='';for(const b of bytes)text+=String.fromCharCode(b)
   return btoa(text).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 }
@@ -174,6 +176,11 @@ export function createPrints({T,renderer,regolith,quality='high'}){
       if(!stale&&far.x!==undefined)draw(list,false)
     },
     load(text){all=unpackPrints(text);stale=whole=true},save:()=>packPrints(all),
+    // What somebody walked meanwhile in another window of the museum comes first.
+    join(text){
+      const key=p=>[Math.round(p.x*100),Math.round(p.z*100),p.side>0,p.kind??0].join(),known=new Set(all.map(key)),more=unpackPrints(text).filter(p=>!known.has(key(p)))
+      if(more.length){all=[...more,...all];stale=whole=true}
+    },
     clear(){all=[];stale=whole=true},
     // New prints since the last call, or null when the ground must be redone.
     take(){const list=whole?null:fresh;fresh=[];whole=false;return list},

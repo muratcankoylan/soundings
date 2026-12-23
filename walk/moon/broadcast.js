@@ -204,6 +204,8 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
     // The screen goes dark. What was walked stays on the tape until the next walk.
     stop(){if(cut){cut=null;souvenir?.finish();world.suit?.look?.(false)}},
     clear(){api.stop();souvenir?.clear();tape.clear()},
+    // The museum pauses: so does the film.
+    wait(){souvenir?.wait()},
     // The film as a file, once it has run: {name, file}, or null.
     get kept(){return souvenir?.file?{name:souvenir.name,file:souvenir.file}:null},
     dispose(){

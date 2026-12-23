@@ -10,10 +10,15 @@ const STORE='soundings.landing',RADIUS=4.9,HIGH=1.1
 // a second down and across, seconds to spare, and whether it stood.
 const SHAPE=/^(-?\d{1,6})_(-?\d{1,6})_(\d{1,5})_(\d{1,5})_(\d{1,3})_([01])$/
 export const pack=r=>[r.x*100,r.z*100,r.down*100,r.over*100,r.left,r.good?1:0].map(v=>Math.round(v)).join('_')
+// What the ride can do at its worst, in metres a second and seconds, and what the legs
+// can bear: see LIMITS in pilot.js, which is loaded only with the ride. A link that
+// claims more was not flown.
+const WORST={down:10,over:120,left:160},LEGS={down:10*FEET+.01,over:4*FEET+.01}
 export function unpack(text){
   const m=SHAPE.exec(String(text??''));if(!m)return null
-  const [x,z,down,over,left,good]=m.slice(1).map(Number)
-  return {x:x/100,z:z/100,down:down/100,over:over/100,left,good:!!good}
+  const [x,z,down,over,left,good]=m.slice(1).map(Number),r={x:x/100,z:z/100,down:down/100,over:over/100,left,good:!!good}
+  const {down:sink,over:drift}=good?LEGS:WORST
+  return r.down<=sink&&r.over<=drift&&left<=WORST.left?r:null
 }
 const some=(n,one)=>n+' '+one+(n===1?'':'s')
 // The same words for the visitor's own and for that of somebody who sent a link.

@@ -51,3 +51,7 @@ test('a sure one stands still, a doubtful one trembles, and nobody trembles wher
     assert.equal(span>1e-4,moves,`${reduced} ${chance} ${span}`)
   }
 })
+test('at home nothing moves the prints any more, so they go at once',()=>{
+  const seek=createSeek({T,parent:new T.Group(),film});seek.show([{place:place('a',0,-8),chance:1}],()=>{});seek.update(1/60,{x:0,z:0})
+  seek.clear(true);assert.equal(seek.mesh.visible,false);assert.deepEqual(seek.shown,[])
+})

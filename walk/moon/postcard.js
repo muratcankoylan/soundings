@@ -34,6 +34,8 @@ export function pack({clock,position:[x,y,z],quaternion},ground){
   view.setInt16(o+6,whole(yaw/Math.PI*32767,32767));view.setInt16(o+8,whole(tilt/quarter*32767,32767));view.setInt16(o+10,whole(roll/Math.PI*32767,32767))
   return btoa(String.fromCharCode(...new Uint8Array(view.buffer))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 }
+// A link can name no place farther out than this. Nobody stops who walks on.
+export const reaches=([x,,z])=>Math.max(Math.abs(x),Math.abs(z))<=FAR
 // Where that camera stood, like one of the crew's in poses.js. Null for anything
 // that is not as many such letters.
 export function unpack(text,ground){

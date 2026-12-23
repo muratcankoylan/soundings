@@ -5,7 +5,8 @@ import {clamp} from './frame.js'
 export const KINDS={photographed:'In the photographs',measured:'Measured',reconstructed:'Reconstructed'}
 // The first part of a source, without addresses, for one line on the screen.
 export function short(source='',most=84){
-  const text=source.replace(/\s*:?\s*https?:\/\/\S+/g,'').replace(/\s+([.,;])/g,'$1').trim()
+  // The stop after an address belongs to the sentence, and '.07' is a number.
+  const text=source.replace(/\s*:?\s*https?:\/\/\S*?(?=[.,;]?(?:\s|$))/g,'').replace(/\s+([.,;])(?=\s|$)/g,'$1').replace(/[.,;](?=[.,;])/g,'').trim()
   if(text.length<=most)return text.replace(/[.,;:]$/,'')
   const cut=text.slice(0,most),end=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('; '))
   return (end>24?cut.slice(0,end):cut.slice(0,cut.lastIndexOf(' '))+' …').replace(/[.,;:]$/,'')

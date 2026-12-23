@@ -13,3 +13,16 @@ test('it takes the first kind of film that the browser can write, and no browser
   assert.equal(kindOf({isTypeSupported:()=>false}),null);assert.equal(kindOf(undefined),null)
   assert.equal(createSouvenir({wide:4,high:4}),null)
 })
+test('a browser that names a recorder and then refuses it still shows the walk',()=>{
+  const pen=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]??(()=>{}),set:()=>true}),before=[globalThis.document,globalThis.HTMLCanvasElement,globalThis.MediaRecorder]
+  let stopped=0;class Canvas{getContext(){return pen}captureStream(){return {getTracks:()=>[{stop(){++stopped}}]}}}
+  Object.assign(globalThis,{HTMLCanvasElement:Canvas,document:{createElement:()=>new Canvas()}})
+  try{
+    for(const how of ['constructor','start']){
+      globalThis.MediaRecorder=class{static isTypeSupported=()=>true;constructor(){if(how==='constructor')throw Error('refused')}start(){throw Error('refused')}}
+      const s=createSouvenir({wide:4,high:4}),was=stopped
+      s.begin('ME','a note');s.add(new Uint8Array(64));s.wait();s.finish()
+      assert.equal(s.recording,false,how);assert.equal(s.file,null);assert.equal(stopped,was+1,'the canvas is let go')
+    }
+  }finally{Object.assign(globalThis,{document:before[0],HTMLCanvasElement:before[1],MediaRecorder:before[2]})}
+})

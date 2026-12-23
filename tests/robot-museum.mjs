@@ -21,7 +21,7 @@ export function browser(){
     const o=Object.assign(new EventTarget(),{width:1,height:1,offsetWidth:1,style:{setProperty(){}},dataset:{},checked:false,hidden:false,textContent:'',
       classList:{add(){},remove(){},toggle(){},contains:()=>false},append(){},replaceChildren(){},remove(){},focus(){},blur(){},
       setAttribute(){},removeAttribute(){},toggleAttribute(){},getAttribute:()=>null,hasAttribute:()=>false,querySelector:()=>null,querySelectorAll:()=>[],
-      getBoundingClientRect:()=>({left:0,top:0,right:1,bottom:1,width:1,height:1}),getContext:()=>pen,toDataURL:()=>'data:image/jpeg;base64,',toBlob:done=>done(null)})
+      getBoundingClientRect:()=>({left:0,top:0,right:1,bottom:1,width:1,height:1}),getContext:()=>pen,toDataURL:()=>'data:image/jpeg;base64,',toBlob:done=>done(null),captureStream:()=>({getTracks:()=>[]})})
     let last=null
     return Object.defineProperty(o,'lastElementChild',{get:()=>last??=element()})
   }

@@ -18,7 +18,8 @@ const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){
-    const at=part.indexOf('='),name=part.slice(0,at),value=part.slice(at+1)
+    // A letter puts its own full stop behind a link, or a sign that nobody sees.
+    const at=part.indexOf('='),name=part.slice(0,at),value=part.slice(at+1).replace(/(?:%[0-9a-f]{2}|[^\w-])+$/i,'')
     if(Object.hasOwn(PARTS,name)&&PARTS[name].test(value))found[name]=value
   }
   return found
@@ -34,28 +35,45 @@ export function wayOut(kit){
   // for pictures gets it only when they ask for it with their feet.
   const wait=navigator.connection?.saveData?4:own.drawn?2.6:own.coarse||own.memory<=4?7:0
   const {walk:guest='',eagle:landed='',photo:card='',frame:chosen='',from=''}=carried(location.hash)
-  let moon=null,state='cold',calm=0,failure='',words=true,kept=null
-  // The pictures of an earlier visit, as moon/magazine.js left them in this browser.
+  let moon=null,state='cold',calm=0,failure='',words=true,kept=null,coming=null,tries=0,idle=0,told=''
+  // The pictures of an earlier visit, as moon/magazine.js left them in this browser. The
+  // same ones as there, or their numbers would lead to others: see 'whole' there.
+  const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
+  const whole=s=>/^data:image\/jpeg;base64,/.test(s?.image)&&Number.isFinite(s.clock)&&(!s.position||numbers(s.position,3)&&numbers(s.quaternion,4))
   function earlier(){
-    try{const list=JSON.parse(kit.storage?.getItem('soundings.magazine')??'[]');return Array.isArray(list)?list.filter(s=>/^data:image\/jpeg;base64,/.test(s?.image)).slice(0,12):[]}catch{return []}
+    try{const list=JSON.parse(kit.storage?.getItem('soundings.magazine')??'[]');return Array.isArray(list)?list.filter(whole).slice(0,12):[]}catch{return []}
   }
   // The real radio, for the helmet.
   function tape(output){
     const head=shuttle(read)
     return {head,player:pickup(head,{output,issue}),reel:reel(head,{output})}
   }
+  // The Moon comes in some sixty files, and one lost request keeps all of it away. So the
+  // museum asks again, three times, and waits longer each time. An error in the files
+  // themselves would only come back. Resolves when it is known how that went.
+  const lost=()=>state==='failed'||idle===Infinity
   function load(){
+    if(state!=='cold'||idle>0)return coming
     state='loading'
     // A phone gives back the pictures of the far rooms first: see crossing.js.
     kit.wings.spare?.()
-    import('./moon/index.js').then(m=>m.openMoon({...kit,device:own,quality,tape,guest,landed,card,from})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
+    return coming=import('./moon/index.js').catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
+      .then(m=>m.openMoon({...kit,device:own,quality,tape,guest,landed,card,from})).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
-        state='failed';failure=String(error?.message||error)
+        if(state==='loading')state='failed'
+        failure=String(error?.message||error)
         console.warn('Soundings: the photograph stays closed.',error)
       })
   }
+  // Whoever walks up to the closed photograph reads why it stays closed.
+  function explain({x,z}){
+    const line=moon||!failure||!kit.inside()||Math.abs(x-X)>2.2||z>Z+1.1?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
+      'This photograph has not opened yet. The museum is loading it once more.'
+    if(line!==told){told=line;if(line)kit.tell?.(line)}
+  }
   return {
     step(dt){
+      idle=Math.max(0,idle-dt);if(kit.running())explain(camera.position)
       if(state==='cold'&&kit.running()){
         const {x,z}=camera.position,near=kit.inside()&&Math.hypot(x-X,z-Z)
         calm=kit.calm()?calm+dt:0
@@ -79,14 +97,15 @@ export function wayOut(kit){
     leads:id=>!!moon&&!moon.active&&moon.leads(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
     // The last minutes of the landing: see moon/ride.js. False while nothing is loaded.
     board:()=>moon?.board()??Promise.resolve(false),get riding(){return moon?.riding??''},
-    call(){if(state==='cold')load()},
-    wake(id){if(state==='cold'&&/^as11-40-5(8[5-9]|9)/.test(frame(id)))load()},
+    // Loads the Moon for whoever asks for it with their feet, or with a button: 'now'.
+    call(now){if(now)idle=0;return load()},
+    wake(id){if(/^as11-40-5(8[5-9]|9)/.test(frame(id)))load()},
     home(){moon?.home()},rest(){moon?.rest()},forget(){moon?.forget()},
     guest:!!guest,
     // A photograph came with the link: null, 'waiting', 'ready' or 'failed'.
     // One that was chosen on the plan is a scan of the archive, and is there at once.
     get letter(){
-      if(card)return {id:'for-you',from,state:moon?.letter?'ready':moon||state==='failed'?'failed':'waiting',...moon?.letter}
+      if(card)return {id:'for-you',from,state:moon?.letter?'ready':moon||lost()?'failed':'waiting',...moon?.letter}
       return chosen?{id:chosen,from,scan:true,state:'ready'}:null
     },
     // The address of this museum with the visitor's own trail in it.
@@ -94,11 +113,17 @@ export function wayOut(kit){
     // The visitor's own pictures, and the address that leads into one of them. 'prints'
     // also knows those of an earlier visit, before the Moon is loaded: see drying.js.
     get shots(){return moon?.shots()??[]},get prints(){return moon?.shots()??(kept??=earlier())},
-    // A new film. The pictures on the old one are thrown away.
-    fresh(){moon?.fresh()},card(i){const c=moon?.card(i);return c?address({...c,eagle:moon.landed()}):''},
+    // A new film. The pictures on the old one are thrown away, also those that the Moon
+    // would only just have found.
+    fresh(){
+      if(moon)return moon.fresh()
+      kept=[];try{kit.storage?.removeItem('soundings.magazine')}catch{}
+      coming?.then(()=>moon?.fresh())
+    },
+    card(i){const c=moon?.card(i);return c?address({...c,eagle:moon.landed()}):''},
     sheet:async()=>moon?.sheet()??null,film:()=>moon?.film()??null,
-    // What the visitor has done out there, in a sentence.
-    get done(){return moon?.done()??''},
+    // Whether they put Eagle down themselves, and what they have done, in a sentence.
+    get landed(){return !!moon?.landed()},get done(){return moon?.done()??''},
     // The same as ids and numbers: trips, prints, matched, hours, labels, calls,
     // pictures, done, best. What nobody has loaded yet has no story.
     get story(){return moon?.story()??null},

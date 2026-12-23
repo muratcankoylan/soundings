@@ -12,6 +12,7 @@ export const LEAST=4,MOST=12
 // Its corners are round.
 const MID=[.4804,.507],HALF=[.4428,.4195],CORNER=.53
 const ACROSS=4,DOWN=3,EACH=.3 // seconds between one print and the next
+const PATIENCE=20 // seconds for one print to arrive. Three at a time need as long on a slow line
 // Where a look falls on one print: 0 to 1 across it and up, or null behind it.
 export function onPrint({focal,centre:[cx,cy],width,height},[x,y,z]){
   return z<0?[cx/width-x/z*focal/width,1-cy/height-y/z*focal/height]:null
@@ -74,7 +75,7 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
     void main(){gl_FragColor=vec4(scan(texture2D(image,at).rgb),1.);}`}))
   quad.frustumCulled=false
   const press=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);press.add(quad)
-  let sheet=null,stand=null,job=null,ready=[],laid=0,time=0
+  let sheet=null,stand=null,job=null,ready=[],due=[],laid=0,time=0
   function print(texture,i){
     const auto=renderer.autoClear,x=i%ACROSS*wide,y=(i/ACROSS|0)*high
     quad.material.uniforms.image.value=texture
@@ -85,7 +86,7 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
   }
   function clear(){
     job?.abort();job=null;for(const t of ready)t?.dispose?.()
-    ready=[];laid=0;time=0;stand=null;uniforms.up.value=uniforms.show.value=0;all.visible=hole.visible=false
+    ready=[];due=[];laid=0;time=0;stand=null;uniforms.up.value=uniforms.show.value=0;all.visible=hole.visible=false
     sheet?.dispose();sheet=uniforms.sheet.value=null
   }
   return {
@@ -103,17 +104,25 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
       uniforms.sheet.value=sheet.texture
       all.position.copy(next.p);hole.position.copy(next.p)
       let at=0
-      const work=async()=>{while(at<list.length&&!mine.signal.aborted){
-        const i=at++,t=await photo(list[i].pose.id,mine.signal).catch(()=>null)
-        if(mine.signal.aborted)return t?.dispose()
-        ready[i]=t??false;if(!t)onTrouble(list[i])
-      }}
-      for(let k=0;k<3;k++)void work()
+      const work=()=>{
+        if(at>=list.length||mine.signal.aborted)return
+        const i=at++
+        // Once for every print. What comes after its time is thrown away.
+        const come=t=>{
+          if(mine.signal.aborted||!due[i])return void t?.dispose()
+          due[i]=null;ready[i]=t??false;if(!t)onTrouble(list[i])
+          work()
+        }
+        due[i]={left:PATIENCE,come}
+        photo(list[i].pose.id,mine.signal).then(come,()=>come(null))
+      }
+      for(let k=0;k<3;k++)work()
     },
     // 'show' is how much of the prints there is, 0 to 1. 'start' lets them open.
     update(dt,{show=1,start=true,still=false,fine=0}={}){
       if(!stand)return
       if(show<=0&&!start)return clear()
+      for(const d of due)if(d&&(d.left-=dt)<=0)d.come(null)
       // One print a frame goes on the sheet, in their order. A missing one leaves a gap.
       if(laid<stand.places.length&&ready[laid]!==undefined){
         if(ready[laid])print(ready[laid],laid)
@@ -122,7 +131,8 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
       }
       if(start)time+=dt
       const most=laid
-      uniforms.up.value=still?(laid===stand.places.length?laid:0):Math.min(most,start?Math.max(uniforms.up.value,uniforms.up.value+dt/EACH):uniforms.up.value)
+      // Without motion they come up together, or after two seconds as many as there are.
+      uniforms.up.value=still?(laid===stand.places.length||time>2?laid:0):Math.min(most,start?Math.max(uniforms.up.value,uniforms.up.value+dt/EACH):uniforms.up.value)
       uniforms.show.value=clamp(show,0,1);uniforms.fine.value=fine
       all.visible=hole.visible=uniforms.up.value>0&&show>0
     },

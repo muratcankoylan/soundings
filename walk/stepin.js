@@ -41,10 +41,10 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     busy=done=true
     shutter?.(1)
     try{
-      // The picture is fetched, or Eagle made ready, while the shutter is closed.
+      // The picture is fetched, or Eagle made ready, while the shutter is closed. When that
+      // fails it opens again, and does not close on the same push for another try.
       if(await(id==='eagle'?outside.board():outside.into(id))){stats.entered++;record('outside/into',id)}
-      else done=false
-    }catch{issue(id==='eagle'?'Eagle could not be boarded.':'This photograph could not be opened.');done=false}
+    }catch{issue(id==='eagle'?'Eagle could not be boarded.':'This photograph could not be opened.')}
     finally{busy=false;push=0;shutter?.(0)}
   }
   // Where the visitor is, and where they look, in an object's own metres.

@@ -15,10 +15,11 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 // Photographs from one spot share a pin. A panorama has one, however wide the small
 // circle was in which he turned. First to last, as they were taken. What was taken
-// from Eagle's window has none: nobody can stand there.
+// from Eagle's window has none: nobody can stand there. A visitor may well have stood
+// outside before the hatch was opened.
 export function spots(poses){
   const list=[]
-  for(const pose of poses.filter(p=>!(p.t<HATCH)).sort((a,b)=>(a.t??0)-(b.t??0))){
+  for(const pose of poses.filter(p=>p.own||!(p.t<HATCH)).sort((a,b)=>(a.t??0)-(b.t??0))){
     const [x,,z]=pose.position
     const spot=list.find(s=>pose.ring?s.ring===pose.ring:!s.ring&&s.poses.some(p=>Math.hypot(p.position[0]-x,p.position[2]-z)<STEP))
     if(spot)spot.poses.push(pose)
@@ -134,13 +135,16 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
     taken=Math.floor(clock);let n=0;while(n<stands.length&&stands[n].t<=clock)n++
     rods.count=n;faces.setDrawRange(0,n*round);pins.visible=n>0
   }
+  // Somebody had taken it by then, or it answers a word. A panorama begins with its first.
+  const due=({pose,stand},clock)=>stand.asked||!((stand.ring?stand.t:pose.t)>clock)
   // Of the photographs from one spot the one that was not seen yet, and among
-  // those the one that looks the visitor's way. In a panorama only that counts.
-  function facing(s,yaw){
+  // those the one that looks the visitor's way. In a panorama only that counts. Some
+  // spots were used twice, and what was taken later there comes later.
+  function facing(s,yaw,clock){
     let best=null,least=99
     s.places.forEach((p,i)=>{
       const far=Math.abs(wrap(p.yaw-yaw))+(!s.ring&&seen.has(p.pose.id)?9:0)+i*.01-(p===near?.15:0)
-      if(!p.failed&&far<least){least=far;best=p}
+      if(!p.failed&&due(p,clock)&&far<least){least=far;best=p}
     })
     return best
   }
@@ -158,6 +162,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       for(const s of stands){
         if(s.t>clock&&!s.asked)continue
         const d=Math.hypot(s.p.x-x,s.p.z-z)-(s===near?.stand?.5:0)
+        // Whoever comes back may ask once more for what did not arrive.
+        if(d>SEEN+1)for(const p of s.places)p.failed=false
         // Whoever has just come out sees the place first. The photographs that were
         // taken where they stand come up when they return.
         if(fresh&&d<SEEN)home.add(s)
@@ -165,10 +171,12 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
         if(d<least&&s.places.some(p=>!p.failed)){least=d;best=s}
       }
       fresh=false
-      best&&=facing(best,yaw)
+      best&&=facing(best,yaw,clock)
       if(lock&&moving&&time>(entering?1.6:.4))leave()
       // Whoever only walks past, or turns round quickly, loads nothing.
       if(best!==idea||Math.abs(yaw-turned)>dt*1.2){idea=best;rest=0}else rest+=dt
+      // One that is only taken later goes at once, even while the visitor looks round.
+      if(!lock&&glide<=0&&near&&!due(near,clock))choose(null)
       if(!lock&&glide<=0&&best!==near&&(!best||rest>REST))choose(best)
       const spot=near&&(near.stand.ring?near.stand.p:near.p),d=away=near?Math.hypot(spot.x-x,spot.z-z):9
       const whole=!!lock?.stand.ring&&!entering
@@ -183,7 +191,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
         if(entering){
           edge=reduced()?+(time<1.8):1-smooth(1.3,3.9,time)
           if(time>4.2)leave()
-        }else if(t<5.2)edge=t<.5?0:t<2.7?smooth(.5,2.7,t):t<4.1?1:1-.5*smooth(4.1,5.2,t)
+        }else if(t<5.2)edge=reduced()?t<.5?0:t<4.1?1:.5:t<.5?0:t<2.7?smooth(.5,2.7,t):t<4.1?1:1-.5*smooth(4.1,5.2,t)
         else edge=clamp(edge-(yaw-turned)*1.1,0,1)
       }else edge=1
       turned=yaw
@@ -231,8 +239,9 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       onMatch(near.pose,first)
       return true
     },
-    // The visitor has gone home, perhaps with a photograph still before their eyes.
-    shut(){leave();glide=ghost=0;edge=1;hole.visible=false;ring.close()},
+    // The visitor has gone home, perhaps with a photograph still before their eyes. One
+    // that is on its way is not wanted any more.
+    shut(){if(!image)choose(null);leave();glide=ghost=0;edge=1;hole.visible=false;ring.close()},
     // The walker has placed the eye. While a view is held it is moved on to the
     // camera's place and back again.
     hold(eye){

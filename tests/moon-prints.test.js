@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {packPrints,unpackPrints,packTrail,unpackTrail,LONGEST} from '../walk/moon/prints.js'
+import * as T from 'three'
+import {packPrints,unpackPrints,packTrail,unpackTrail,createPrints,LONGEST} from '../walk/moon/prints.js'
+import {carried} from '../walk/outside.js'
 import {dice} from '../walk/moon/frame.js'
 
 function wander(n,seed=7){
@@ -42,4 +44,17 @@ test('a damaged link does no harm',()=>{
     assert.ok(Array.isArray(list)&&list.length<=LONGEST&&list.every(p=>Math.abs(p.x)<130&&Math.abs(p.z)<130&&Number.isFinite(p.yaw)))
   }
   assert.deepEqual(unpackPrints('not base64 !'),[])
+})
+test('however far somebody leaps, the trail stays short enough for the museum that opens it',()=>{
+  // Two leaps in a row land farther apart than one step of the trail can say.
+  const leaps=Array.from({length:LONGEST},(_,i)=>({x:i%2*7-3,z:Math.sin(i)*60,yaw:0,side:1,deep:.9,kind:1})),text=packTrail(leaps),back=unpackTrail(text)
+  assert.ok(text.length<=9000,String(text.length));assert.deepEqual(carried('#walk='+text),{walk:text})
+  assert.ok(back.length>900);assert.ok(Math.hypot(back.at(-1).x-leaps.at(-1).x,back.at(-1).z-leaps.at(-1).z)<.03,'its end is kept')
+})
+test('footprints from another window are added once, before the newer ones',()=>{
+  const quiet=new Proxy({},{get:(o,k)=>o[k]??(k==='getClearAlpha'?()=>1:k==='getRenderTarget'?()=>null:()=>{}),set:(o,k,v)=>(o[k]=v,true)})
+  const make=()=>createPrints({T,renderer:quiet,regolith:{uniforms:{trails:{value:null},trailsAt:{value:new T.Vector4()}}},quality:'low'})
+  const list=wander(30),a=make(),b=make();for(const p of list.slice(0,20))a.add(p);b.load(a.save());for(const p of list.slice(20))b.add(p)
+  a.add({...list[0],x:9.5});a.join(b.save());assert.equal(a.count,31);assert.ok(Math.abs(a.list.at(-1).x-9.5)<1e-9)
+  a.join(b.save());a.join('damaged !');assert.equal(a.count,31)
 })

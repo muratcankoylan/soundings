@@ -66,7 +66,8 @@ export function createSeek({T,parent,film,reduced=()=>false}){
       }
       shape.setDrawRange(0,shown.length*12);mesh.visible=!!shown.length
     },
-    clear(){if(shown.length&&!gone)gone=time||1e-3},
+    // They fade, or go at once with whoever goes home: nothing moves them there.
+    clear(now=false){if(now){shown=[];mesh.visible=false;shape.setDrawRange(0,0)}else if(shown.length&&!gone)gone=time||1e-3},
     // Moves the prints for an eye at x, y, z.
     update(dt,{x,y=1.64,z}){
       if(!shown.length)return

@@ -31,3 +31,8 @@ test('a label comes after a moment of rest, once, and goes when the eye leaves',
   view.z=-1;run(2);assert.equal(said.length,1,'not again at once')
   run(26);assert.equal(said.length,2)
 })
+test('a source keeps its sentences apart when the addresses go',()=>{
+  assert.equal(short('AS11-40-5948: https://a.example/x.html. A round thing lies on the lid'),'AS11-40-5948. A round thing lies on the lid')
+  assert.equal(short('Power https://a.example/p.pdf. Size, 7.6 cm https://b.example/s.pdf. Two cans'),'Power. Size, 7.6 cm. Two cans')
+  assert.equal(short('It rings between .07 and 1 Hz: https://a.example/q'),'It rings between .07 and 1 Hz')
+})

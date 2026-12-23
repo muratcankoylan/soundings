@@ -33,7 +33,7 @@ import {guide} from './guide.js'
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
 const mark=performance.now(),arriving=arrivals(el)
-if(carried(location.hash).photo)el('meanwhile').textContent='Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
+if(carried(location.hash).photo)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The view you chose is waiting inside, on an easel.':'Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
 let received=0
 
 async function read(url,expected,signal){
@@ -227,6 +227,12 @@ async function main(){
     el('caption').hidden=!spoken&&!(el('notes').checked&&caption)
   }
   function interrupted(message){record('unavailable',message);el('reason').textContent=message}
+  // The same for whoever stands there and waits: nobody opens the pause page to look.
+  function tell(message){
+    interrupted(message)
+    if(spoken)return
+    spoken=message;captions();setTimeout(()=>{if(spoken===message){spoken='';captions()}},7000)
+  }
   function play(i,source){
     if(!stock)return
     if(source==='tape')i=nextTape
@@ -364,7 +370,7 @@ async function main(){
     // Nobody is listening to anything, and every picture has arrived.
     calm:()=>arrived&&beyond.inside()&&!sounding(),
     allowed:()=>running&&beyond.inside()&&!friend?.asking&&!escort?.moving&&!annex.replay&&!el('dry').checked,
-    issue:message=>record('unavailable',message),
+    issue:message=>record('unavailable',message),tell,
     // One frame of the Moon took this many milliseconds.
     heavy(ms){afar.begin(Math.max(grain,Math.min(1,Math.sqrt(13/ms))));record('outside/frame',Math.round(ms))},
     // The archive's own pictures and tapes, for whoever is outside.
@@ -393,6 +399,11 @@ async function main(){
   }
   let arrived=false,unhung=6
   outside=wayOut(beyond)
+  // Somebody opens another link while the museum stands in this window.
+  addEventListener('hashchange',()=>{
+    const link=window.location
+    if(Object.keys(carried(link.hash)).length){outside.rest();link.reload()}
+  })
   // The easel of a photograph that came with the link: see letter.js.
   const rooms=boundary(wings.constrain)
   let letter=null,drying=null
@@ -405,7 +416,7 @@ async function main(){
     onAddress:value=>{if(!value||(!annex.active&&!escort?.active&&!outside.active))questions.held(value)},
     onPause:rest
   })
-  const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:interrupted,
+  const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:tell,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
   const posted=outside.letter?import('./letter.js').then(async m=>{
     const easel=m.createLetter({T,outside,photo:beyond.photo,title:beyond.title,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
@@ -566,7 +577,7 @@ async function main(){
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
-    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.shots.length;el('tvfilm').hidden=!outside.film()
+    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.prints.length;el('tvfilm').hidden=!outside.film()
     tidy()
     pictures()
     annex.pause();wish.pause();pause.showModal()
@@ -643,7 +654,9 @@ async function main(){
         musicSettings()
       }).catch(()=>record('unavailable','Background music'))
     }
-    annex.resume();if(pause.open)pause.close()
+    annex.resume()
+    // Whoever goes on has read what stands on this page.
+    if(pause.open){pause.close();el('reason').textContent=''}
     canvas.tabIndex=0
     canvas.focus({preventScroll:true})
     settings()
@@ -660,12 +673,14 @@ async function main(){
   })
   pause.oncancel=e=>{e.preventDefault();enter()}
   el('home').onclick=()=>{outside.home();enter()}
+  // What came of a button on this page. In a small window that stands below the edge.
+  function answer(text){const p=el('reason');p.textContent=text;if(text)p.scrollIntoView({block:'nearest'})}
   async function hand(link,done){
     if(!link)return
     // A telephone passes things on in its own way.
     if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({url:link})}catch(error){if(error?.name==='AbortError')return}
-    try{await navigator.clipboard.writeText(link);el('reason').textContent=done}
-    catch{el('reason').textContent='Your browser did not allow copying. '+link}
+    try{await navigator.clipboard.writeText(link);answer(done)}
+    catch{answer('Your browser did not allow copying. '+link)}
   }
   el('send').onclick=()=>hand(outside.link(),'The link is copied. Whoever opens it finds your footprints behind the big photograph.')
   // Buttons that no longer apply are gone. Returns the one that takes their place.
@@ -674,16 +689,31 @@ async function main(){
     el('beyond').hidden=!left
     return left??el('start-guide')
   }
+  // The pictures of an earlier visit lie here before the Moon is loaded. Whatever is done
+  // with them needs it.
+  async function loaded(){
+    if(outside.ready)return true
+    answer('One moment. The Moon is loading.')
+    await outside.call(true)
+    answer(outside.ready?'':'The Moon could not be loaded. Check the connection, and try once more.')
+    return outside.ready
+  }
   // The visitor's own pictures of the Moon. Each is also a link into itself.
   function pictures(){
-    const shots=outside.shots
+    const shots=outside.prints
     el('shots').hidden=!shots.length
     el('fresh').textContent='Put in a new film';el('fresh').value=''
+    el('smooth').textContent='Smooth out my footprints on the Moon';el('smooth').value=''
     el('shots').querySelector('div').replaceChildren(...shots.map((shot,i)=>{
       const b=document.createElement('button'),p=document.createElement('img')
       b.type='button';p.src=shot.image;p.alt='';b.append(p)
       b.setAttribute('aria-label',`Copy a link that leads into picture ${i+1}`)
-      b.onclick=()=>hand(outside.card(i),`The link is copied. Whoever opens it finds picture ${i+1} on an easel, and can walk into it.`)
+      b.onclick=async()=>{
+        if(!await loaded())return
+        const link=outside.card(outside.prints.findIndex(p=>p.image===shot.image))
+        if(link)hand(link,`The link is copied. Whoever opens it finds picture ${i+1} on an easel, and can walk into it.`)
+        else answer(`Picture ${i+1} has no link. A link reaches 300 metres from Eagle, and no farther.`)
+      }
       return b
     }))
   }
@@ -691,16 +721,28 @@ async function main(){
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),4000)
   }
-  el('film').onclick=async()=>{const sheet=await outside.sheet();if(sheet)keep(sheet,'soundings-moon-pictures.jpg')}
+  el('film').onclick=async()=>{
+    if(!await loaded())return
+    const sheet=await outside.sheet().catch(()=>null)
+    if(sheet)keep(sheet,'soundings-moon-pictures.jpg');else answer('This browser could not save the pictures.')
+  }
   // Nobody loses twelve pictures to one click.
   el('fresh').onclick=e=>{
-    const n=outside.shots.length
+    const n=outside.prints.length
     if(!e.target.value)return void(e.target.value='sure',e.target.textContent=n>1?`Throw these ${n} pictures away`:'Throw this picture away')
     outside.fresh();pictures();el('film').hidden=true;tidy().focus()
   }
   el('tvfilm').onclick=()=>{const film=outside.film();if(film)keep(film.file,film.name)}
-  // The friend forgets the outing together with the footprints.
-  el('smooth').onclick=()=>{outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??'';el('send').hidden=el('smooth').hidden=true;el('tvfilm').hidden=!outside.film();tidy().focus()}
+  // More than footprints goes, so the button says first what that is. The friend forgets
+  // the outing together with them.
+  el('smooth').onclick=e=>{
+    if(!e.target.value){
+      const all=[outside.snapshot().prints&&'my footprints',outside.done&&'my list',outside.landed&&'my own landing',outside.film()&&'the television film'].filter(Boolean)
+      return void(e.target.value='sure',e.target.textContent='Erase '+all.join(', ').replace(/, (?=[^,]*$)/,' and '))
+    }
+    outside.forget();friend?.smooth();el('walked').textContent=friend?.recap()??''
+    el('send').hidden=el('smooth').hidden=el('errands').hidden=true;el('tvfilm').hidden=!outside.film();tidy().focus()
+  }
   pause.onchange=settings
   el('ask').onsubmit=e=>{
     e.preventDefault()

@@ -14,6 +14,10 @@ const FILL=.9
 
 // What the view must be multiplied by, so that the square plate just fits.
 export const raise=(fov,aspect)=>clamp(Math.tan(fov*Math.PI/360)*Math.min(1,aspect)*FILL/Math.tan(ANGLE*Math.PI/360),.7,2)
+// What this browser kept can be shown and walked into only while it is whole. The same
+// test stands in outside.js, which hangs the pictures up before the Moon is loaded.
+const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
+export const whole=s=>/^data:image\/jpeg;base64,/.test(s?.image)&&Number.isFinite(s.clock)&&(!s.position||numbers(s.position,3)&&numbers(s.quaternion,4))
 // Side of that square in a picture 'height' pixels high.
 export const square=(camera,height)=>height*Math.tan(ANGLE*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)*camera.zoom
 
@@ -22,11 +26,19 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
   const side=quality==='low'?640:960
   const target=new T.WebGLRenderTarget(side,side,{colorSpace:T.SRGBColorSpace,depthBuffer:false,generateMipmaps:false})
   const lens=new T.PerspectiveCamera(ANGLE,1,.06,9000),pixels=new Uint8Array(side*side*4)
-  let shots=[],waiting=0
-  try{const kept=JSON.parse(storage?.getItem(STORE)??'[]');if(Array.isArray(kept))shots=kept.filter(s=>/^data:image\/jpeg;base64,/.test(s?.image)).slice(0,MOST)}catch{}
+  // 'known' is the text that this window has read or written last, and 'lost' says how
+  // many pictures this browser had no room for.
+  let known=null,waiting=0,lost=0
+  const stored=()=>{try{return storage?.getItem(STORE)??null}catch{return null}},same=s=>[s.clock,s.position,s.image].join()
+  const unfold=text=>{try{const list=JSON.parse(text??'[]');return Array.isArray(list)?list.filter(whole):[]}catch{return []}}
+  let shots=unfold(known=stored()).slice(0,MOST)
+  // The museum may be open in another window as well. The pictures that were taken there
+  // are on the same film. They go to its end, so that every number stays what it was.
+  const others=()=>{const mine=new Set(shots.map(same));return unfold(stored()).filter(s=>!mine.has(same(s)))}
+  function join(){if(stored()!==known){shots=[...shots,...others()].slice(0,MOST);known=stored()}}
   function keep(){
     // The oldest gives way when the browser has no more room.
-    for(let i=0;i<=shots.length;i++)try{storage?.setItem(STORE,JSON.stringify(shots.slice(i)));return}catch{}
+    for(lost=0;lost<shots.length;lost++)try{const text=JSON.stringify(shots.slice(lost));storage.setItem(STORE,text);known=text;return}catch{}
   }
   // The picture is what the eye has in the square, at the exposure of the eye, but
   // without the museum's pins and rings. A camera that nobody looks through finds
@@ -51,13 +63,18 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
   }
   async function develop(shot){
     const canvas=sheet()
-    shot.image=await new Promise(done=>setTimeout(()=>done(canvas.toDataURL('image/jpeg',.82))))
+    shot.image=await new Promise((done,fail)=>setTimeout(()=>{
+      // A browser that is short of memory throws here, or hands out an empty page.
+      try{const image=canvas.toDataURL('image/jpeg',.82);if(whole({...shot,image}))done(image);else fail(Error('No picture'))}catch(error){fail(error)}
+    }))
   }
   return {
-    get shots(){return shots},get left(){return MOST-shots.length-waiting},
+    get shots(){return shots},get left(){return MOST-shots.length-waiting},get lost(){return lost},
     // The picture that a camera with this lens would take from there, on a canvas.
     from(camera){expose(camera,true);return sheet()},
+    // Null when the film is full.
     async take(eye,details={}){
+      if(!waiting)join()
       if(shots.length+waiting>=MOST)return null
       ++waiting
       const shot={clock:world.clock,position:eye.position.toArray().map(v=>+v.toFixed(2)),quaternion:eye.quaternion.toArray().map(v=>+v.toFixed(5)),...details}
@@ -71,18 +88,23 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
       const cell=420,gap=26,canvas=document.createElement('canvas');canvas.width=4*cell+5*gap;canvas.height=3*(cell+44)+4*gap+70
       const pen=canvas.getContext('2d');pen.fillStyle='#0b0a09';pen.fillRect(0,0,canvas.width,canvas.height)
       for(const [i,s] of shots.entries()){
-        const image=new Image();image.src=s.image;await image.decode()
-        const x=gap+i%4*(cell+gap),y=gap+(i/4|0)*(cell+44+gap)
-        pen.drawImage(image,x,y,cell,cell)
+        const image=new Image(),x=gap+i%4*(cell+gap),y=gap+(i/4|0)*(cell+44+gap);image.src=s.image
+        // One that cannot be read any more leaves its place empty.
+        try{await image.decode();pen.drawImage(image,x,y,cell,cell)}catch{}
         pen.fillStyle='#e8c283';pen.font='600 17px Menlo,Consolas,monospace';pen.fillText(String(i+1).padStart(2,'0')+'   '+print(s.clock),x,y+cell+26)
       }
       pen.fillStyle='#cfc6b4';pen.font='18px Menlo,Consolas,monospace'
       pen.fillText('Taken by a visitor of Soundings, in a reconstruction of Tranquility Base. These are not NASA photographs.',gap,canvas.height-32,canvas.width-2*gap)
       return new Promise(done=>canvas.toBlob(done,'image/jpeg',.9))
     },
-    clear(){shots=[];try{storage?.removeItem(STORE)}catch{}},
+    // What another window has taken since was not among the pictures that were thrown away.
+    clear(){
+      shots=stored()===known?[]:others().slice(0,MOST);lost=0
+      if(shots.length)return void keep()
+      known=null;try{storage?.removeItem(STORE)}catch{}
+    },
     // The pictures stay, without the footprints that led to them.
-    forget(){for(const s of shots)delete s.way;if(shots.length)keep()},
+    forget(){join();for(const s of shots)delete s.way;if(shots.length)keep()},
     dispose(){target.dispose()}
   }
 }

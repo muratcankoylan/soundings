@@ -4,6 +4,7 @@
 import {stretches as moonwalk} from './voices.js'
 
 const AHEAD=1.2 // seconds in which a cut may still be joined at its own start
+const PATIENCE=8 // seconds without the tape that is due, until the visitor is told
 // The table of voices.js, spread out: when each stretch begins on the one clock.
 export function unfold(table=moonwalk){
   return table.map(([title,code,segment,shift,seconds,first,words])=>{
@@ -17,7 +18,12 @@ export function unfold(table=moonwalk){
 // moonwalk the stretches are known one by one. In every other hour the 'desks'
 // are asked in turn, and the first with a voice is heard.
 export function createRadio({head,player,reel=null,desks,kept,table=[],record=()=>{},issue=()=>{}}){
-  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null
+  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null,late=0,lost=false,silent=0
+  // A tape did not come. Minutes that nobody recorded are something else.
+  function miss(error){
+    if(lost||error.name==='AbortError'||error instanceof RangeError)return
+    lost=true;issue('The radio could not be tuned.')
+  }
   const covered=t=>kept.some(([a,b])=>t>=a&&t<b)
   const plan=reel?table:[],blocks=[]
   // The plan is whole within its own hours: the landing, and the walk.
@@ -38,7 +44,7 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     try{
       let best=null
       for(const code of desks){
-        const r=await find(code,t).catch(error=>{if(error.name==='AbortError')throw error;return null})
+        const r=await find(code,t).catch(error=>{if(error.name==='AbortError')throw error;miss(error);return null})
         if(mine!==job)return
         // A desk further down the list needs a clear lead to be chosen.
         if(r&&(!best||r.start<best.start-3))best=r
@@ -48,18 +54,19 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     }catch{if(mine===job)rest=4}
     finally{if(mine===job)busy=false}
   }
-  async function sound(r){
-    const mine=++job;busy=true;next=null
+  async function sound(r,until=r.start+AHEAD*2){
+    const mine=++job;busy=true;next=null;late=until
     try{
       const same=await head.seek(r.code,r.start+.001)
       if(mine!==job)return
       if(same.id!==r.id)throw Error('The tape moved')
-      heard={id:r.id,desk:r.desk,code:r.code,at:r.start,seconds:r.clipSeconds,caption:r.caption,playing:true}
-      record('outside/radio',r.id)
       const ok=await player.play()
       if(mine!==job)return
-      if(!ok){heard=null;rest=3}
-    }catch(error){if(mine===job){heard=null;rest=6;if(error.name!=='AbortError')issue('The radio could not be tuned.')}}
+      if(!ok){rest=3;lost||=!!player.stats.error;return}
+      lost=false
+      heard={id:r.id,desk:r.desk,code:r.code,at:r.start,seconds:r.clipSeconds,caption:r.caption,playing:true}
+      record('outside/radio',r.id)
+    }catch(error){if(mine===job){rest=6;miss(error)}}
     finally{if(mine===job)busy=false}
   }
   // A whole stretch, from its cut number 'from'.
@@ -69,11 +76,12 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
       const ok=await reel.play(s,from)
       if(mine!==job)return false
       if(ok){
+        lost=false;silent=0
         heard={id:s.cuts[from].id,stretch:s,title:s.title,desk:s.code,code:s.code,at:s.at+s.cuts[from].at,seconds:s.seconds-s.cuts[from].at,caption:null,playing:true}
         record('outside/radio',s.cuts[from].id)
       }else rest=2
       return ok
-    }catch(error){if(mine===job){heard=null;rest=5;if(error.name!=='AbortError')issue('The radio could not be tuned.')}return false}
+    }catch(error){if(mine===job){heard=null;rest=5;miss(error)}return false}
     finally{if(mine===job)busy=false}
   }
   function stop(){++job;busy=false;next=null;heard=null;free=0;ready=null;player.halt();reel?.halt();head.stop()}
@@ -91,6 +99,8 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     get heard(){return heard},get next(){return next},
     // The stretch that comes next in the plan lies ready.
     get set(){return !!ready?.ok},
+    // The tape of this minute exists and has not arrived.
+    get lost(){return lost},
     // The second of the mission that is on the tape just now, or null.
     get clock(){return heard?.stretch&&reel.playing?heard.stretch.at+reel.seconds:null},
     // The words of this second: {who, page, text}, or null between two sentences.
@@ -101,17 +111,19 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     },
     enable(flag){if(flag===on)return;on=flag;if(!on)stop();else rest=0},
     // The clock may have been moved by hand: then everything is looked up anew.
-    moved(){if(on){stop();rest=.4}},
+    moved(){if(on){stop();lost=false;silent=0;rest=.4}},
     // One chosen moment, whatever the clock says.
     async play({code,met}){
       stop()
       const s=plan.find(s=>s.code===code&&Math.abs(s.start-met)<.6)
       if(s)return run(s)
       const mine=job,r=await head.seek(code,met).catch(()=>null)
-      if(mine===job&&r?.playable){await sound(r);return true}
+      if(mine===job&&r?.playable){await sound(r,Infinity);return true}
       return false
     },
     update(dt,clock){
+      // A cut that is still on its way when its second is long over stays unheard.
+      if(player.stats.pending&&!player.stats.playing&&clock>late){stop();rest=1}
       const now=sounding()
       if(heard?.playing&&!now&&!busy){heard={...heard,playing:false};free=6}
       if(heard&&!heard.playing&&(free-=dt)<=0)heard=null
@@ -123,9 +135,11 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
         // at its next cut.
         if(d.at-clock<20&&ready?.s!==d.s){
           const mine=ready={s:d.s,ok:false}
-          reel.load(d.s).then(()=>{mine.ok=true},()=>{if(ready===mine){ready=null;rest=5}})
+          reel.load(d.s).then(()=>{mine.ok=true},error=>{if(ready===mine){ready=null;rest=5;miss(error)}})
         }
-        if(clock>=d.at-.04&&ready?.s===d.s&&ready.ok)run(d.s,d.from)
+        if(ready?.s!==d.s)return
+        if(ready.ok){if(clock>=d.at-.04)run(d.s,d.from)}
+        else if(clock>=d.s.at&&(silent+=dt)>PATIENCE)lost=true
         return
       }
       if(next){

@@ -1,0 +1,79 @@
+// The way out of the museum before the Moon is there: lost requests, links, the
+// pictures of an earlier visit, and the page that all the words are written on.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {PerspectiveCamera} from 'three'
+import {whole} from '../walk/moon/magazine.js'
+
+const read=name=>readFileSync(new URL('../walk/'+name,import.meta.url),'utf8')
+Object.assign(globalThis,{location:{hash:'',search:'',href:'http://localhost/museum/'},matchMedia:()=>({matches:false}),document:{body:{classList:{toggle(){}}}}})
+console.warn=()=>{}
+// outside.js as it is. Only the request for the Moon is answered here.
+const {wayOut,carried}=await import('data:text/javascript,'+encodeURIComponent(read('outside.js').replace(/from '\.\//g,`from '${new URL('../walk/',import.meta.url)}`).replace("import('./moon/index.js')",'globalThis.fetchMoon()')))
+const lost=()=>Promise.reject(new TypeError('Failed to fetch dynamically imported module')),here={active:false,open:0,step(){},live(){},snapshot:()=>({}),shots:()=>[],landed:()=>''}
+function door(more={}){
+  const told=[],asked=[],camera=new PerspectiveCamera(),d={told,asked,camera,net:lost}
+  camera.position.set(4.38,1.64,-5.6)
+  globalThis.fetchMoon=()=>{asked.push(1);return d.net()}
+  d.out=wayOut({camera,renderer:{getContext:()=>({getExtension:()=>null,getParameter:()=>'a card'})},wings:{},record(){},read:async()=>new ArrayBuffer(0),issue(){},tell:t=>told.push(t),
+    running:()=>true,inside:()=>true,calm:()=>true,storage:null,...more})
+  d.run=async seconds=>{for(let t=0;t<seconds;t+=.1){d.out.step(.1);await new Promise(setImmediate)}}
+  return d
+}
+const works=()=>Promise.resolve({openMoon:async()=>here})
+
+test('one lost request does not keep the photograph closed, and whoever stands there reads that it is on its way',async()=>{
+  const d=door();await d.run(5);assert.equal(d.asked.length,1);assert.equal(d.out.ready,false);assert.deepEqual(d.told,['This photograph has not opened yet. The museum is loading it once more.'])
+  d.net=works;await d.run(5);assert.equal(d.asked.length,2);assert.ok(d.out.ready);assert.equal(d.told.length,1,'and is not told so again and again')
+})
+test('a line that stays down is given up after four tries, and the visitor reads what helps',async()=>{
+  const d=door();await d.run(90);assert.equal(d.asked.length,4);assert.match(d.told.at(-1),/could not be opened. Reload the museum/);assert.equal(d.told.length,2)
+  // A button that somebody presses asks at once.
+  d.net=works;await d.out.call();assert.equal(d.out.ready,false);await d.out.call(true);assert.ok(d.out.ready);assert.equal(d.asked.length,5)
+})
+test('an error in the files themselves would only come back',async()=>{
+  const d=door();d.net=()=>Promise.resolve({openMoon:async()=>{throw Error('no such thing')}});await d.run(60)
+  assert.equal(d.asked.length,1);assert.equal(d.out.snapshot().state,'failed');assert.match(d.told[0],/Reload the museum/)
+})
+test('the pictures of an earlier visit are there before the Moon is, but only what the Moon will show as well',async()=>{
+  const good={clock:398580,position:[1,1.7,-9],quaternion:[0,0,0,1],image:'data:image/jpeg;base64,AAAA'}
+  const list=[good,null,7,{...good,clock:null},{...good,position:[1,2]},{...good,quaternion:[0,0,0,'1']},{...good,image:'data:text/html,x'},{clock:1,image:good.image}],kept={'soundings.magazine':JSON.stringify(list)}
+  const storage={getItem:k=>kept[k]??null,removeItem(k){delete kept[k]}},d=door({storage})
+  assert.deepEqual(d.out.prints,list.filter(whole));assert.equal(d.out.prints.length,2);assert.deepEqual(d.out.shots,[])
+  // A new film before that throws away also what the Moon has only just found.
+  let come,thrown=0;d.net=()=>new Promise(done=>{come=done});const wait=d.out.call();d.out.fresh();assert.deepEqual(d.out.prints,[]);assert.deepEqual(kept,{})
+  come({openMoon:async()=>({...here,fresh(){++thrown}})});await wait;await d.run(.2);assert.equal(thrown,1)
+})
+test('a link is read although a letter put something behind it',()=>{
+  const photo='A'.repeat(20),walk='AbC_-9123'
+  for(const end of ['.',',',')','>','”','%E2%80%8B','.%C2%A0','…'])assert.deepEqual(carried(`#photo=${photo}&walk=${walk}${end}`),{photo,walk},end)
+  assert.deepEqual(carried('#frame=as11-40-5874.'),{frame:'as11-40-5874'});assert.deepEqual(carried('#photo='+photo.slice(3)),{},'one that lost letters opens the museum as usual')
+})
+test('every place that the words are written into stands on the page, and a screen reader hears the words and not the clock',()=>{
+  const page=read('index.html'),ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]),files=['walk.js','outside.js',...readdirSync(new URL('../walk/moon/',import.meta.url)).filter(n=>n.endsWith('.js')).map(n=>'moon/'+n)]
+  assert.equal(new Set(ids).size,ids.length)
+  for(const file of files)for(const [,id] of read(file).matchAll(/\bel\('([\w-]+)'\)/g))assert.ok(ids.includes(id),file+' writes into #'+id)
+  assert.match(page,/<output id="hour" aria-live="off">/);assert.match(page,/<p id="told" role="status">/);assert.doesNotMatch(page,/id="dispatch"[^>]*role/)
+  // The answer to a button of the pause page stands right below the buttons.
+  assert.deepEqual(ids.slice(ids.indexOf('fresh'),ids.indexOf('fresh')+2),['fresh','reason'])
+})
+// The next two carry out the very lines of walk.js.
+const code=read('walk.js')
+test('one click on the pause page throws nothing away, and the button says first what would go',()=>{
+  const from=code.indexOf("  el('fresh').onclick="),to=code.indexOf('  pause.onchange',from);assert.ok(from>0&&to>from)
+  const page=new Map(),el=id=>page.get(id)??page.set(id,{value:'',textContent:'',focus(){}}).get(id),gone=[]
+  const outside={prints:[1,2],done:'Done outside: jump.',landed:true,snapshot:()=>({prints:12}),film:()=>({name:'film.mp4'}),fresh(){gone.push('pictures')},forget(){gone.push('footprints')}}
+  new Function('el','outside','friend','tidy','pictures','keep',code.slice(from,to))(el,outside,null,()=>el('start-guide'),()=>{},()=>{})
+  for(const [id,said,what] of [['fresh','Throw these 2 pictures away','pictures'],['smooth','Erase my footprints, my list, my own landing and the television film','footprints']]){
+    const b=el(id);b.onclick({target:b});assert.equal(b.textContent,said);assert.deepEqual(gone,[]);b.onclick({target:b});assert.deepEqual(gone.splice(0),[what])
+  }
+  // Only what there is.
+  Object.assign(outside,{done:'',landed:false,film:()=>null});const b=el('smooth');b.value='';b.onclick({target:b});assert.equal(b.textContent,'Erase my footprints')
+})
+test('who comes with a view from the plan is not told that somebody sent it',()=>{
+  const line=code.split('\n').find(l=>l.startsWith('if(carried(location.hash).photo)'));assert.ok(line)
+  for(const [end,said] of [['',/^Somebody took a photograph on the Moon and sent it to you/],['&from=plan',/^The view you chose is waiting/]]){
+    const meanwhile={};new Function('carried','location','el',line)(carried,{hash:'#photo='+'A'.repeat(20)+end},()=>meanwhile);assert.match(meanwhile.textContent,said)
+  }
+})

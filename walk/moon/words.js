@@ -2,29 +2,40 @@
 // of the raised camera. Everything else is in the world itself.
 import {print} from './frame.js'
 
-export function createWords({el,plain=()=>false}){
-  const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder'),below=el('aside')
-  let now=null,left=0,offer='',shown='',side=0,arm=0,rest=0
+// 'plain' is true while the visitor hides the notes. Whoever still asks for captions
+// ('voices') goes on reading the voices.
+export function createWords({el,plain=()=>false,voices=()=>false}){
+  const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder'),below=el('aside'),told=el('told')
+  const hidden=rank=>plain()&&!(rank===2&&voices())
+  let now=null,left=0,offer='',shown='',side=0,arm=0,rest=0,under=0
   function write(words){
-    now=words;box.hidden=!words||plain()
+    now=words;box.hidden=!words||hidden(words.rank)
     if(!words)return
     el('chapter').textContent=words.title??''
     el('source').textContent=words.source??''
     el('line').textContent=words.line??''
+    // For a screen reader. The voices are heard, and would talk into each other.
+    if(words.rank!==2&&!plain())told.textContent=[words.title,words.line].filter(Boolean).join('. ')
   }
   return {
     // Something new replaces what is there, unless that matters more. 'rank' 3 is
-    // what the visitor has just done, 2 is a voice, 1 is a hint.
+    // what the visitor has just done, 2 is a voice, 1 is a hint. What nobody can see
+    // stands in nobody's way. Words with 'only' go as soon as that is no longer true.
     say(words,rank=1,seconds=3.2+.058*(words?.line?.length??0)){
-      if(now&&left>0&&rank<now.rank)return false
+      if(now&&left>0&&rank<now.rank&&(hidden(rank)||!hidden(now.rank)))return false
       write({...words,rank});left=seconds
       return true
     },
     // Keep the words that are there a little longer.
     stay(seconds){left=Math.max(left,seconds)},
     hush(rank=9){if(now&&now.rank<=rank){write(null);left=0}},
-    // A quieter second line, for what goes with the first and for numbers in flight.
-    aside(text='',seconds=5){rest=text?seconds:0;if(below.textContent!==text)below.textContent=text;below.hidden=!text||plain()},
+    // A quieter second line, for what goes with the first, for numbers in flight, and
+    // for a voice while the first line is taken.
+    aside(text='',seconds=5,rank=1){
+      if(text&&rest>0&&rank<under)return
+      rest=text?seconds:0;under=text?rank:0
+      if(below.textContent!==text)below.textContent=text;below.hidden=!text||hidden(rank)
+    },
     // What the E key would do now. Also a button, for a hand on glass.
     prompt(text=''){
       if(text===offer)return
@@ -42,6 +53,6 @@ export function createWords({el,plain=()=>false}){
     },
     flash(){finder.classList.remove('taken');void finder.offsetWidth;finder.classList.add('taken')},
     open(on){clock.hidden=!on;if(!on){write(null);left=0;this.prompt();this.aside();this.frame(0)}},
-    update(dt){if(now&&(left-=dt)<=0)write(null);if(rest>0&&(rest-=dt)<=0)this.aside()}
+    update(dt){if(now&&((left-=dt)<=0||now.only&&!now.only()))write(null);if(rest>0&&(rest-=dt)<=0)this.aside()}
   }
 }

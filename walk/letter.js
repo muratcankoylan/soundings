@@ -1,5 +1,5 @@
 // Somebody took a photograph on the Moon, in here, and sent it as a link. The
-// picture did not come along, only the twenty letters that it is made from. So the
+// picture did not come along, only the few letters that it is made from. So the
 // sheet on this easel is blank until this computer has made it. Then it comes up
 // as in a dish of developer, the dark parts first. Walk on against it, and you
 // stand where it was taken.
@@ -61,10 +61,13 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
   let told='',map=null,scan=null
   const plan=outside.letter.from==='plan'
   function said({id,scan,state,t}){
+    // The plan offers only what is here. Somebody may have typed another number.
+    const named=scan&&title?.(id)
+    if(named&&!named.label)return ['THE PHOTOGRAPH YOU CHOSE','The archive here has no photograph with this number.']
     if(state==='failed')return [plan?'THE VIEW YOU CHOSE':'A PHOTOGRAPH FOR YOU','It could not be shown on this computer. Reload the museum to try again.']
-    if(scan)return ['THE PHOTOGRAPH YOU CHOSE',[id.toUpperCase(),title?.(id)?.label].filter(Boolean).join(' · ')]
+    if(scan)return ['THE PHOTOGRAPH YOU CHOSE',[id.toUpperCase(),named?.label].filter(Boolean).join(' · ')]
     if(state==='ready')return plan?['THE VIEW YOU CHOSE',print(t)+' mission time, in this museum’s reconstruction.']:['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']
-    return plan?['THE VIEW YOU CHOSE','This computer is making the picture.']:['SOMEBODY SENT YOU A PHOTOGRAPH','It came as twenty letters. This computer is making the picture.']
+    return plan?['THE VIEW YOU CHOSE','This computer is making the picture.']:['SOMEBODY SENT YOU A PHOTOGRAPH','It came as a few letters. This computer is making the picture.']
   }
   function write(letter){
     if(told===letter.state)return

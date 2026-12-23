@@ -12,7 +12,7 @@ import {LIMITS,paces} from './robot-body.mjs'
 function silent(T){
   const o={coordinateSystem:T.WebGLCoordinateSystem,capabilities:{isWebGL2:true,maxTextureSize:8192,maxTextures:16,maxSamples:4,getMaxAnisotropy:()=>8},
     extensions:{has:()=>true,get:()=>({})},info:{render:{},memory:{},programs:[]},shadowMap:{},properties:{get:()=>({})},autoClear:true,
-    getContext:()=>new Proxy({},{get:()=>()=>0}),getPixelRatio:()=>1,getClearAlpha:()=>1,getScissorTest:()=>false,compileAsync:async()=>{},
+    getContext:()=>new Proxy({},{get:()=>()=>0}),getPixelRatio:()=>1,getClearAlpha:()=>1,getScissorTest:()=>false,compileAsync:async()=>{},readRenderTargetPixelsAsync:async()=>{},
     getRenderTarget:()=>null,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,getClearColor:c=>c,getViewport:v=>v,getScissor:v=>v,
     getDrawingBufferSize:v=>v.set(1280,720),getSize:v=>v.set(1280,720),domElement:{clientWidth:1280,clientHeight:720,focus(){}}}
   return new Proxy(o,{get:(o,k)=>k in o?o[k]:k==='then'?undefined:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
@@ -41,6 +41,7 @@ const standins=[257,347,77,167].flatMap(deg=>{
 // The installed Moon when the site has one, otherwise the one in walk/, or the
 // one in another copy of that folder.
 // 'link' is what the address of the museum has brought along: see walk/outside.js.
+// A test may put anything else of the museum in there as well.
 export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   const built=!walk&&existsSync(resolve(site,'museum','moon','index.js')),home=built?resolve(site,'museum'):walk?resolve(walk):fileURLToPath(new URL('../walk',import.meta.url))
   const from=file=>import(pathToFileURL(resolve(home,file)))
@@ -66,8 +67,8 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   const kit={T,renderer:silent(T),camera,scene,quality:'low',device:{},issue,wings:{show(){}},room:{objects:{portrait:{mesh:print,withdraw(){}}}},
     picture:{target:null,info:{},lean:false,render(){},prime:async()=>{}},
     walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
-    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',card:'',...link,
-    el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){}}
+    running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',card:'',
+    el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){},...link}
   const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})
   globalThis.Worker=Hand
   const outside=await openMoon(new Proxy(kit,{get:(o,k)=>k in o||typeof k==='symbol'?o[k]:nothing}))

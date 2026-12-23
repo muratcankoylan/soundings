@@ -28,8 +28,10 @@ const tidy=v=>Number.isFinite(v)&&v>0?Math.min(9999,v):0
 // 'of' says how many there are of something, by id.
 export function createList({storage=null,of={},record=()=>{}}={}){
   let best={}
-  try{for(const [id,v] of Object.entries(JSON.parse(storage?.getItem(STORE)??'{}')??{}))if(known.has(id)&&tidy(v))best[id]=tidy(v)}catch{}
-  const keep=()=>{try{storage?.setItem(STORE,JSON.stringify(best))}catch{}}
+  // The museum may be open in another window as well. The better of the two counts.
+  function read(){try{for(const [id,v] of Object.entries(JSON.parse(storage?.getItem(STORE)??'{}')??{}))if(known.has(id)&&tidy(v)>(best[id]??0))best[id]=tidy(v)}catch{}}
+  const keep=()=>{read();try{storage?.setItem(STORE,JSON.stringify(best))}catch{}}
+  read()
   const most=t=>of[t.id]??t.of??0
   const done=t=>(best[t.id]??0)>=(most(t)&&t.id==='label'?most(t):t.unit||most(t)?1e-9:1)
   const value=t=>{

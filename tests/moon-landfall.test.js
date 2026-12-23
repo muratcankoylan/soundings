@@ -36,3 +36,9 @@ test('the line says it in the words of the ride',()=>{
   assert.equal(line(unpack(pack(GOOD))),'You put Eagle down 44 metres from where Eagle stood: 4.0 feet a second down and 1.3 across, with 17 seconds to spare.')
   assert.match(line({...GOOD,x:2,z:1,left:1}),/right where Eagle stood.*with 1 second to spare/)
 })
+test('a link cannot claim a landing that nobody can fly',()=>{
+  assert.ok(unpack('987654_0_900_11400_130_0'),'the worst that the stick can do')
+  for(const text of ['0_0_9999_10_3_0','0_0_300_99999_3_0','0_0_300_40_999_0','0_0_400_40_3_1','0_0_100_200_3_1'])assert.equal(unpack(text),null,text)
+  // The legs bear ten feet a second down and four across.
+  assert.ok(unpack('0_0_305_122_3_1'))
+})

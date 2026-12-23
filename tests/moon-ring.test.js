@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {onPrint,pick} from '../walk/moon/ring.js'
+import {onPrint,pick,createRing} from '../walk/moon/ring.js'
 import {spots,named} from '../walk/moon/views.js'
 
 const camera=(id,x,z,bearing,pitch=0,more={})=>({id:'as11-40-'+id,position:[x,1.6,z],focal:1280,centre:[588,646],width:1224,height:1280,t:393000+ +id,
@@ -35,4 +35,23 @@ test('photographs from one spot share a pin, in the order in which they were tak
 })
 test('a photograph from the window has no pin on the ground',()=>{
   assert.deepEqual(spots([camera('5847',1,1,30,0,{t:375250}),camera('5850',4,1,30,0,{t:394300})]).map(named),['5850'])
+})
+// Nine prints of one panorama. 'photo' brings them, or does not.
+function rig(photo){
+  const places=Array.from({length:9},(_,i)=>camera(String(5905+i),0,0,i*40,0,{ring:3})).map(pose=>({pose,q:new T.Quaternion(...pose.quaternion)})),missing=[]
+  const ring=createRing({T,renderer:{autoClear:true,setRenderTarget(){},render(){}},parent:new T.Group(),layer:new T.Scene(),photo,quality:'low'})
+  ring.open({places,p:new T.Vector3()},{onTrouble:p=>missing.push(p.pose.id)})
+  return {ring,missing,async run(seconds,more){for(let t=0;t<seconds;t+=.05){ring.update(.05,more);await new Promise(setImmediate)}}}
+}
+test('one print that never comes leaves a gap, and does not hold up the others',async()=>{
+  let late=null,thrown=0
+  const r=rig(id=>id==='as11-40-5906'?new Promise(done=>{late=done}):Promise.resolve(new T.Texture()))
+  await r.run(10);assert.ok(r.ring.up<=1);await r.run(16);assert.ok(r.ring.full);assert.deepEqual(r.missing,['as11-40-5906'])
+  // What comes after all has no place any more.
+  const t=new T.Texture();t.addEventListener('dispose',()=>{++thrown});late(t);await r.run(.2);assert.equal(thrown,1)
+})
+test('without motion a slow line shows what has arrived, and nobody waits before an empty sky',async()=>{
+  const r=rig(id=>+id.slice(-4)<5908?Promise.resolve(new T.Texture()):new Promise(()=>{}))
+  await r.run(1,{still:true});assert.equal(r.ring.up,0);await r.run(1.5,{still:true});assert.equal(r.ring.up,3)
+  const all=rig(()=>Promise.resolve(new T.Texture()));await all.run(.6,{still:true});assert.ok(all.ring.full,'and all of them together when they are there')
 })

@@ -24,6 +24,10 @@ const STORE='soundings.prints'
 // Where a visitor stands who has come down in Eagle and climbs out of it: in front
 // of the ladder, a little to the north, with the sunlit side and the way home in view.
 const ASHORE=[-12.5,-4.5]
+// The shutter is closed while something is fetched. A line may hang, and nobody is kept in
+// the dark for longer than this, in milliseconds. What arrives later is there next time.
+const PATIENCE=8000
+const soon=work=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),PATIENCE);work.then(done,fail).finally(()=>clearTimeout(late))})
 
 export function choose({card='',drawn=false,coarse=false,memory=8}={}){
   if(coarse||memory<=4||drawn)return 'low'
@@ -71,11 +75,16 @@ export async function openMoon(kit){
   let active=false,blend=0,warm=1,since=9,saved=0,steps=0,came=0,trips=0,pressed=false,scenes=null,waiting=false,aired=false
   const here={},beside=[0,0,0]
 
-  try{world.prints.load(window.localStorage.getItem(STORE)??'')}catch{}
+  // What this window has read or written last. Somebody may walk in another one as well.
+  let known=''
+  try{world.prints.load(known=window.localStorage.getItem(STORE)??'')}catch{}
   if(kit.guest)world.prints.guest(unpackTrail(kit.guest))
   function keep(){
     saved=steps
-    try{window.localStorage.setItem(STORE,world.prints.save())}catch{}
+    try{
+      const there=window.localStorage.getItem(STORE)??'';if(there!==known)world.prints.join(there)
+      window.localStorage.setItem(STORE,known=world.prints.save())
+    }catch{}
   }
 
   // The posts of the frame stand in the way like everything else. From behind,
@@ -108,7 +117,7 @@ export async function openMoon(kit){
   })
   const ground={
     get keys(){return scenes.keys},get magnify(){return scenes.magnify},get flying(){return !!ride?.on},
-    key:code=>scenes.key(code),up:code=>scenes.up(code),tap:kind=>scenes.tap(kind),
+    key:code=>scenes.key(code),up:(code,lost)=>scenes.up(code,lost),tap:kind=>scenes.tap(kind),
     place:(x,z,o)=>gait.place(x,z,o),
     update(dt,input){
       // In Eagle the hands fly, and the feet stand still.
@@ -123,25 +132,37 @@ export async function openMoon(kit){
   }
   scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
 
+  // A key that is let go in another window is never heard here. The arm comes down, and
+  // the stone stays in the hand.
+  const lower=()=>scenes.up('KeyE',true)
+  window.addEventListener?.('blur',lower)
+  // Where the visitor is just now, they read it.
+  const tell=(title,line)=>{active?scenes.words.say({title,line},3):kit.tell?.(line)}
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
   async function board(){
     if(ride?.on||!kit.running())return false
-    const was=active
+    const was=active,turn=scenes.turns
     try{
-      const m=await(boarding??=import('./ride.js'))
+      const m=await soon(boarding??=import('./ride.js'))
       seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
       ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
         stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,landed:r=>scenes.eagle(r),out:ashore})
-      if(ride.on||!kit.running()||active!==was)return false
+      // Whoever has turned the clock on in the meantime wants to be there.
+      if(ride.on||!kit.running()||active!==was||scenes.turns!==turn)return false
       if(active)walker.cross({camera:eye,ground,x:ASHORE[0],y:world.ground.height(...ASHORE),z:ASHORE[1],turn:m.WEST+.17-walker.pose().yaw,tilt:-.36,still:true})
       else goOut(null,m.WEST+.17)
       scenes.views.shut();ride.begin();return true
-    }catch(error){boarding=null;ride?.leave();issue('Eagle could not be boarded.');console.warn('Soundings: no ride.',error);return false}
+    }catch(error){
+      boarding=null;ride?.leave();issue('Eagle could not be boarded.');console.warn('Soundings: no ride.',error)
+      tell('The last minutes','Eagle’s window could not be opened. Check the connection, and try once more.');return false
+    }
   }
   // Out of the hatch, the easy way: the clock goes on to the first hour on the ground.
   function ashore(){
     const [x,z]=ASHORE
     walker.cross({camera:eye,ground,x,y:world.ground.height(x,z),z,turn:Math.atan2(x,z)-walker.pose().yaw,tilt:.02,still:true})
+    // The feet are on the ground now, and no longer where Eagle flew.
+    Object.assign(here,gait.state)
     // The film of the walk before the flight does not go on after it.
     broadcast.clear();scenes.place.turn('landed');scenes.ashore()
   }
@@ -162,6 +183,13 @@ export async function openMoon(kit){
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
     scenes.enter(place)
+    // A link may name a place inside something that stands there at its hour. Its visitor
+    // is set down beside it.
+    if(place?.pose.own){
+      let {x,z,y}=gait.state
+      for(let i=0;i<600;i++){const [a,b]=world.block(x,z,[x,z,y]);if(a===x&&b===z)break;x=a;z=b}
+      if(x!==mx||z!==mz){Object.assign(here,gait.place(x,z));beside.splice(0,3,...near(x,z))}
+    }
     if(flown===null)record('outside/step',place?.pose.id??portrait.id)
   }
   function comeIn(x,z,turn,still=false){
@@ -311,7 +339,7 @@ export async function openMoon(kit){
     // way in through one of them.
     places,leads:id=>places.has(id)||!!scenes.mine(id),
     async into(id){
-      const place=!active&&await scenes.views.bring(id)
+      const place=!active&&await soon(scenes.views.bring(id)).catch(()=>void tell('Photograph','This photograph is still on its way. Walk on against it once more.'))
       if(!place||active||!kit.running())return false
       goOut(place);return true
     },
@@ -319,23 +347,24 @@ export async function openMoon(kit){
     board,get riding(){return ride?.on?ride.phase:''},
     // From anywhere outside straight back to the kerb, facing the room.
     home(){if(active)comeIn(PRINT.x,STOP+.35,Math.PI-walker.pose().yaw,true)},
-    rest(){if(steps>saved)keep()},
+    // The museum pauses, and the film of the walk with it.
+    rest(){lower();broadcast.wait();if(steps>saved)keep()},
     // The visitor's own trail, short enough for a link, and where they landed by hand.
     trail:()=>packTrail(world.prints.list),landed:()=>scenes.landfall.link(),
     // The visitor's pictures on one sheet, or null.
     sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
     // Each of them, and what a link needs to lead into it. The other way round,
     // the photograph that a link brought.
-    shots:()=>scenes.magazine.shots,fresh(){scenes.magazine.clear()},card:i=>scenes.card(i),get letter(){return letter},
+    shots:()=>scenes.magazine.shots,fresh(){scenes.fresh()},card:i=>scenes.card(i),get letter(){return letter},
     // The visitor's television film, when it has run once.
     film:()=>broadcast.kept,
     // What has been done out there, in a sentence.
     done:()=>scenes.list.done?scenes.list.sentence():'',
-    forget(){scenes.forget();scenes.landfall.forget();broadcast.clear();world.prints.clear();steps=saved=0;try{window.localStorage.removeItem(STORE)}catch{}},
+    forget(){scenes.forget();scenes.landfall.forget();broadcast.clear();world.prints.clear();steps=saved=0;known='';try{window.localStorage.removeItem(STORE)}catch{}},
     snapshot:()=>({open:way.value,blend,active,quality,
       pose:active?eye.position.toArray():null,yaw:active?here.yaw:null,air:!!gait.state.air,clock:world.clock,
       stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot(),
       ride:ride?.on?{phase:ride.phase,clock:ride.clock,above:ride.state.above,x:ride.state.x,z:ride.state.z,result:ride.result}:null}),
-    dispose(){seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
+    dispose(){window.removeEventListener?.('blur',lower);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
   }
 }

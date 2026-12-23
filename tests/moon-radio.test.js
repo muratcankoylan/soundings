@@ -113,3 +113,28 @@ test('whoever turns the clock into the middle of a sentence hears it from the ne
   const [now,,from]=d.deck.calls[0];assert.ok(Math.abs(s.at+s.cuts[from].at-now)<.35)
   radio.moved();assert.equal(d.deck.playing,false);assert.equal(radio.heard,null)
 })
+// The same tape on a slow line: every cut takes so many seconds to arrive.
+function slow(seconds){
+  const s=tape(),{player,clock}=s;let wait=null
+  player.play=()=>{player.stats.pending=true;return new Promise(done=>{wait={at:clock.now+seconds,done}})}
+  player.halt=()=>{player.stats.playing=player.stats.pending=false;wait?.done(false);wait=null}
+  Object.defineProperty(player.stats,'pending',{writable:true,value:false})
+  return {...s,arrive(){if(wait&&clock.now>=wait.at){player.stats.pending=false;player.stats.playing=true;player.left=3;s.at.push([clock.now,s.head.current.id,s.head.current.start]);wait.done(true);wait=null}}}
+}
+test('a cut that comes too late stays unheard, and does not count as heard',async()=>{
+  for(const [seconds,some] of [[1,true],[6,false]]){
+    const s=slow(seconds),told=[],radio=createRadio({...s,desks:['A'],kept:[[100,200]],record:(what,id)=>told.push(id)});s.clock.now=100;radio.enable(true)
+    for(let t=0;t<70;t+=.1){
+      await run(radio,s,.1);if(s.player.stats.pending)assert.equal(radio.heard,null,'nothing is heard yet');s.arrive()
+    }
+    assert.equal(s.at.length>2,some,seconds+' s');assert.equal(told.length>2,some)
+    for(const [now,id,start] of s.at)assert.ok(now-start<2.6,`${id} sounded ${(now-start).toFixed(1)} s late`)
+  }
+})
+test('a tape that does not come is something else than a minute that nobody recorded',async()=>{
+  const s=tape(),told=[],radio=createRadio({...s,head:{...s.head,seek:async()=>{throw Error('offline')}},desks:['A','B'],kept:[[100,200]],issue:t=>told.push(t)})
+  s.clock.now=100;radio.enable(true);await run(radio,s,30);assert.equal(radio.lost,true);assert.equal(told.length,1,'told once')
+  radio.moved();assert.equal(radio.lost,false);s.clock.now=250;await run(radio,s,20);assert.equal(radio.lost,false)
+  const d=deck();d.deck.load=()=>new Promise(()=>{});const walk=createRadio({head:d.head,player:d.idle,reel:d.deck,desks:[],kept,table})
+  d.clock.now=393811;walk.enable(true);await drive(walk,d,8);assert.equal(walk.lost,false);await drive(walk,d,20);assert.equal(walk.lost,true);assert.equal(walk.heard,null)
+})

@@ -67,3 +67,10 @@ test('the sums can be done in small helpings',()=>{
   let n=0;while(!w.ready){const t=performance.now();w.work(1);n++;assert.ok(performance.now()-t<60);assert.ok(n<5000)}
   assert.ok(n>=1,String(n))
 })
+test('the light of pictures that were thrown away goes with them',()=>{
+  const uniforms=rules(),w=createWitness({T,level:()=>0,uniforms,poses:[{...camera(0,1.6,0,270,-8),t:100}]})
+  while(!w.ready)w.work(50)
+  w.show(true);w.update(1,200);w.add(camera(0,1.6,0,90,-8));const lit=()=>uniforms.seenGround.value.image.data.filter((v,i)=>i&1&&v).length
+  assert.ok(lit()>20);w.forget();assert.equal(lit(),0);assert.ok(uniforms.seenGround.value.image.data.some(v=>v>200),'that of the crew stays')
+  assert.ok(w.add(camera(0,1.6,0,90,-8))>25,'and the next picture there counts again')
+})

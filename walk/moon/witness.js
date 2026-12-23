@@ -126,6 +126,8 @@ export function createWitness({T,level,poses,uniforms}){
       if(on)turn()
       return count*CELL*CELL
     },
+    // The visitor has thrown their pictures away.
+    forget(){own.forEach((on,cell)=>{if(on)light(cell,-1,1)});own.fill(0);if(on)turn()},
     // How much of the ground round the lander the photographs know by now, 0 to 1.
     share(radius=30){
       let all=0,lit=0;const m=Math.ceil(radius/CELL)

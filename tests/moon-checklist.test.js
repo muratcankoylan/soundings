@@ -26,3 +26,8 @@ test('a list that was damaged, or is not there, starts empty',()=>{
   assert.equal(shut.mark('call'),true);assert.equal(shut.done,1);shut.clear();assert.equal(shut.done,0)
   assert.equal(shut.mark('nothing'),false);assert.equal(shut.mark('leap',NaN),false)
 })
+test('two windows of the museum keep one list, and the better of the two counts',()=>{
+  const storage=box(),a=createList({storage}),b=createList({storage})
+  a.mark('leap',2.4);b.mark('leap',1.9);b.mark('call');a.mark('stone',12)
+  const later=createList({storage});assert.deepEqual(later.story().done,['leap','stone','call']);assert.equal(later.story().best.leap,2.4)
+})

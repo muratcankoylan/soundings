@@ -7,7 +7,7 @@ const at=(id,h,m,s,title,line)=>({id,t:time(h,m,s),title,line})
 // The one hour before there is anything to walk on: see ride.js.
 export const coming=at('coming',102,42,56,'Coming down','The last minutes of the landing, at Eagle’s window.')
 export const hours=[
-  at('landed',102,50,0,'Eagle has just landed','Nobody has opened the hatch. The only footprints here are yours.'),
+  at('landed',102,50,0,'Eagle has just landed','Nobody has opened the hatch. None of the crew’s footprints are here yet.'),
   at('step',109,23,31,'The first step','Neil Armstrong stands at the foot of the ladder. Listen.'),
   at('camera',109,57,24,'The camera is carried out','The television camera leaves the lander, as far as its cable goes.'),
   at('flag',110,10,1,'The flag','It is up. Houston is watching on television.'),
@@ -15,8 +15,8 @@ export const hours=[
   at('washington',110,16,6,'A call from Washington','Both of them stand still in front of the camera.'),
   at('door',110,43,0,'The big photograph in Shadow','This is the minute of the picture on the museum’s wall. No tape of it was kept.'),
   at('instruments',110,55,38,'The instruments','A seismometer and a mirror for lasers are ready to be carried out to the south.'),
-  at('wish',111,24,32,'One jump, please','The walk is over in a minute. In Houston somebody has a wish.'),
-  at('inside',111,37,28,'Back inside','The stones go up, and the hatch is about to close. The footprints stay.'),
+  at('wish',111,24,32,'One jump, please','The walk is nearly over. In Houston somebody has a wish.'),
+  at('inside',111,37,28,'Back inside','The stones are up, and the hatch is about to close. The footprints stay.'),
   at('before',124,20,0,'Before liftoff','The Sun has climbed to twenty-two degrees. The shadows are half as long as on arrival.')
 ]
 // The clock that started with the rocket was never stopped. This is what it says now,
