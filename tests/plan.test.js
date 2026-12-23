@@ -7,7 +7,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
-import {EYE,VIEW,NAMES,address,ahead,away,bearing,beside,cast,clear,clock,compass,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
 import {unpack,turned} from '../walk/moon/postcard.js'
 import {ANGLE} from '../walk/moon/magazine.js'
 import {carried} from '../walk/outside.js'
@@ -31,6 +31,7 @@ const same=JSON.parse(python(`print(json.dumps(dict(solids=plan.solids(data),
   says=[[t,[plan.doing(data['paths'][who],t) for who in plan.MEN]] for t in range(int(data['from']),int(data['to']),61)],
   origin=[[doors[c['id']],plan.origin(c,doors[c['id']])] for c in data['cameras']],
   after=[[w,plan.follows(w)] for w in ['On his way. Next: takes a stone.','Still inside Eagle.','Inside Eagle again.','Takes a stone.','Is inside.','On the porch.',*(s['what'] for who in plan.MEN for s in data['paths'][who])]],
+  since=plan.SINCE,
   text=[[v,plan.metres(v),plan.away(v*7-9,3-v*5)] for v in (.02,.3,.994,.996,1,1.3,2.55,9.96,12,40.4)])))`))
 const digits=path=>path.match(/-?\d+(?:\.\d+)?/g).map(Number)
 // Two sets of letters for the same camera. The last bit of a number may fall to either side of a half.
@@ -66,6 +67,8 @@ test('there is a sentence for each of them at every second, with a place and its
   // Without its script the page says it in the same words.
   assert.deepEqual(same.after.slice(0,6).map(([,after])=>after),[' is on his way. Next: takes a stone.',' is still inside Eagle.',' is inside Eagle again.',' takes a stone.',' is inside.',': On the porch.'])
   for(const [text,after] of same.after)assert.equal(follows(text),after)
+  // The bay and the plaque came with Eagle. They were not 'there from' the second they were opened.
+  assert.deepEqual(SINCE,same.since);for(const id in SINCE)assert.ok(things.some(r=>r.id===id&&r.from),id)
   for(const [t,said] of same.says)assert.deepEqual(said,Object.keys(NAMES).map(who=>{const {what,note}=doing(paths[who],t);return [what,note]}),clock(t))
 })
 test('a photograph is on the chart from its second on',()=>{
@@ -109,6 +112,20 @@ test('a place that somebody chooses is free, near, and at the height of an eye',
     return n
   }
   assert.ok(leaps(true)*2<leaps(false))
+})
+test('the names of two men who stand close together can both be read',()=>{
+  // The chart of a phone, with the names as wide as they are there. At most the rim of a mark is lost, four pixels of it.
+  const frame=[6,6,354,272],mark=([a,b])=>[a-8,b-8,a+8,b+8],lay=(a,b,more=[],was=[])=>settle([a,b].map((at,i)=>({at,wide:[69,46][i],first:1,was:was[i]})),[mark(a),mark(b),...more],frame)
+  for(let x=10;x<=350;x+=10)for(let y=10;y<=268;y+=6)for(const [dx,dy] of [[0,0],[5,3],[-14,0],[20,-8],[40,6],[-60,-4],[90,0],[0,120]]){
+    const a=[x,y],b=[x+dx,y+dy];if(b[0]<10||b[0]>350||b[1]<10||b[1]>268)continue
+    const [p,q]=lay(a,b),lost=cover(p.box,q.box)+[p,q].reduce((n,{box:c})=>n+cover(c,mark(a))+cover(c,mark(b))+(c[2]-c[0])*(c[3]-c[1])-cover(c,frame),0);assert.ok(lost<50,`${a} and ${b}: ${lost}`)
+  }
+  const at=([p,q])=>[p,q].map(({side,dx,dy})=>[side,dx,dy])
+  assert.deepEqual(at(lay([60,60],[200,140])),[[1,0,0],[1,0,0]]);assert.deepEqual(at(lay([100,60],[112,60])),[[-1,0,0],[1,0,0]]);assert.deepEqual(at(lay([112,60],[100,60])),[[1,0,0],[-1,0,0]])
+  // A name that had to go to the other side stays there. One that went a line lower comes back.
+  assert.deepEqual(at(lay([160,60],[200,140],[],[{side:-1,dx:0,dy:0},{side:1,dx:0,dy:17}])),[[-1,0,0],[1,0,0]])
+  // A sign at the edge gives way to what is fixed there, with its arrow.
+  const [sign]=settle([{at:[346,66],wide:90,first:-1,sign:'Armstrong, 33 m'},{at:[60,60],wide:46,first:1}],[[322,18,348,83],[284,78,350,134]],frame);assert.ok(!cover(sign.box,[322,18,348,83])&&!cover(sign.box,[284,78,350,134]))
 })
 test('what lies ahead is in front, the nearest first',()=>{
   const flag=things.find(r=>r.id==='flag'),view={east:flag.east,south:flag.south+6,heading:0}

@@ -28,6 +28,7 @@ export default {
     'shadow.door':{text:'That big photograph goes further back than the wall. Walk into it. I’ll wait here.',source:'host'},
     'shadow.letter':{text:'Somebody sent you a photograph. Let it come up. Then walk into it.',source:'the address of this page, #photo'},
     'shadow.plan':{text:'There’s the view you chose on the plan. Walk into it.',source:'the address of this page, #from=plan'},
+    'shadow.chosen':{text:'There’s the photograph you chose, on the easel.',source:'the address of this page, #frame'},
     'shadow.guest':{text:'Somebody left you a trail of footprints. It’s behind that big photograph.',source:'the address of this page, #walk'},
     'shadow.dust':{text:'You’re back. And you brought some of it in on your boots.',source:'host'},
     'shadow.air':{text:'Turn round. The photograph is showing your walk, the way a television in 1969 would have.',source:'moon/broadcast.js'},

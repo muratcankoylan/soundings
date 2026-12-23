@@ -148,6 +148,23 @@ await visit('the words on the keys',{viewport:{width:1280,height:800}},async pag
     await page.setViewportSize({width,height});await page.waitForTimeout(150);const out=await page.evaluate(spills);ok(!out.length,`in a window of ${width} pixels the words run out of ${out}`);ok(await free(page)<=0,`the page is wider than a window of ${width} pixels`)
   }
 })
+// The chart of a phone, as it opens and closer. Every five minutes of the walk nothing lies over the names of the two men.
+await visit('names on a small chart',{viewport:{width:360,height:640},hasTouch:true,isMobile:true},async page=>{
+  await page.evaluate(()=>document.querySelector('#shut').click())
+  for(const closer of [0,1,2]){
+    if(closer){await page.evaluate(()=>document.querySelector('#closer').click());await page.waitForTimeout(500)}
+    const [men,over]=await page.evaluate(()=>{
+      const time=document.querySelector('#time'),glass=document.querySelector('#stage').getBoundingClientRect(),over=[];let men=0
+      const words=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length&&!e.classList.contains('waits')).map(e=>{const b=e.getBoundingClientRect(),d=b.height*.18;return {text:e.textContent,l:b.left,r:b.right,t:b.top+d,b:b.bottom-d}}).filter(b=>b.r>glass.left+3&&b.l<glass.right-3&&b.b>glass.top+3&&b.t<glass.bottom-3)
+      for(let t=+time.min;t<=+time.max;t+=300){
+        time.value=t;time.dispatchEvent(new Event('input'));const names=words('#men .name,#rim .off text'),all=[...names,...words('#rim .numbers text,#rim .light text,#rim .north text,.names text')];men+=names.length
+        names.forEach((a,i)=>all.slice(i+1).forEach(b=>{if(Math.min(a.r,b.r)-Math.max(a.l,b.l)>1.5&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1.5)over.push(`${a.text} over ${b.text} at ${t}`)}))
+      }
+      return [men,over]
+    })
+    ok(men===62,`${men} names of the two men are on the chart in 31 views`);ok(!over.length,`${closer} steps closer: ${over.slice(0,4).join(', ')}`)
+  }
+})
 await visit('what nobody expects',{viewport:{width:1280,height:800}},async page=>{
   await page.route('**/soundings/museum/',r=>r.fulfill({body:'<title>The museum</title>',contentType:TYPES['.html']}))
   const open=async hash=>{await page.goto('about:blank');await page.goto(url+hash);await page.waitForSelector('html.ready',{timeout:8000})},line=()=>page.$eval('#line',e=>e.textContent)
@@ -186,9 +203,13 @@ for(const [width,height] of [[640,360],[844,390]])await visit(`a phone on its si
 const printed=async page=>{
   await page.waitForTimeout(500);const b=await page.locator('.stage').boundingBox();ok(b.width>300&&b.height>300,`of the printed chart ${Math.round(b.width)} by ${Math.round(b.height)} pixels can be seen`)
   ok(await page.isVisible('#map')&&await page.isVisible('#walk')&&await page.isVisible('#door')&&await page.isVisible('#aldrin'),'the chart, the list, a man or the door is missing');ok(!await page.isVisible('#play')&&!await page.isVisible('#time')&&!await page.isVisible('#hear'),'keys that do nothing are shown')
+  // Nobody can choose here, so every photograph has a link of its own. Only without any script the first one is on the page as well.
+  const [see]=await page.$$eval('.ten[open] .bare',l=>l.filter(e=>e.getClientRects().length).map(e=>e.href)),r=see&&await page.request.get(see);ok(r?.ok()&&/^image/.test(r.headers()['content-type']),`the photograph behind ${see} cannot be seen`)
+  return page
 }
-await visit('without its script',{viewport:{width:1280,height:800},javaScriptEnabled:false},printed)
-await visit('without its script on a phone',{viewport:{width:360,height:640},javaScriptEnabled:false,hasTouch:true,isMobile:true},printed)
+const bare=async page=>{await printed(page);ok(await page.locator('noscript img').evaluate(async e=>{await e.decode().catch(()=>{});return e.naturalWidth>1000&&e.getBoundingClientRect().width>120}),'the first photograph is not on the page')}
+await visit('without its script',{viewport:{width:1280,height:800},javaScriptEnabled:false},bare)
+await visit('without its script on a phone',{viewport:{width:360,height:640},javaScriptEnabled:false,hasTouch:true,isMobile:true},bare)
 await visit('a script that the browser cannot read',{viewport:{width:1280,height:800},spoilt:'plan.js'},printed)
 await visit('numbers that do not arrive',{viewport:{width:1280,height:800},spoilt:'tranquility.json'},printed)
 await visit('with less motion',{viewport:{width:1280,height:800},reducedMotion:'reduce'},async page=>{

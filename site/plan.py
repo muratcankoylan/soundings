@@ -725,6 +725,10 @@ def houston(data, t):
     return f'{then.hour % 12 or 12}:{then.minute:02} {"am" if then.hour < 12 else "pm"} on {then.day} {then:%B}'
 
 
+def scan(name):
+    return f'../museum/media/record-{attr(name)}.jpg'
+
+
 def told(data, words, doors, minute):
     """Every moment, every sentence and every photograph in the order of time, ten minutes to a chapter."""
     rows = []
@@ -749,7 +753,9 @@ def told(data, words, doors, minute):
         else:
             runs.append([c])
     for run in runs:
-        items = ''.join(f'<li id="{attr(c["id"])}"><a href="{attr(doors[c["id"]])}"><span>{attr(digits(c))}</span> {html(c["title"])}</a></li>' for c in run)
+        # The chart shows a photograph to whoever chooses it. Without the script this link does.
+        items = ''.join(f'<li id="{attr(c["id"])}"><a href="{attr(doors[c["id"]])}"><span>{attr(digits(c))}</span> {html(c["title"])}</a>'
+                        f' <a class="bare" href="{scan(c["id"])}" aria-label="See photograph {attr(digits(c))}">See it</a></li>' for c in run)
         a, b = run[0], run[-1]
         many = f'{len(run)} photographs' if len(run) > 1 else 'A photograph'
         rows.append((a['t'], 2, f'''<li class="shot"><a class="time" href="#{attr(a['id'])}">{clock(a['t'])}</a>
@@ -783,6 +789,10 @@ def origin(camera, way):
         ' Inside hangs the museum’s own picture of this view, with nobody in it.' if '#photo=' in way else '')
 
 
+# Two things came with Eagle and were opened or uncovered later: the word before their time.
+SINCE = {'eagle-bay': 'Open', 'eagle-plaque': 'In sight'}
+
+
 def stands(data):
     rows, eagle = [], thing(data, 'eagle')
     for row in data['things']:
@@ -793,7 +803,7 @@ def stands(data):
         t = min(start + 60, (start + (row.get('until') or data['to'])) / 2)
         spot = on_site(eagle['heading'])(0, 5.4) if row is eagle else (x, z)
         rows.append(f'''<tr><th scope="row" id="thing-{attr(row['id'])}">{html(row['name'])}</th>
-<td>{html(row['line'])}{f' <small>There {" ".join(filter(None, when))}.</small>' if any(when) else ''}</td>
+<td>{html(row['line'])}{f' <small>{SINCE.get(row["id"], "There")} {" ".join(filter(None, when))}.</small>' if any(when) else ''}</td>
 <td>{'the middle of the plan' if hypot(x, z) < .5 else away(x, z)}</td><td>{metres(row['sure'])}</td>
 <td>{link(row['source'], row['url'])}<small>{upper(KINDS.get(row['kind'], row['kind']))}.</small></td>
 <td><a class="in" href="{attr(beside(data, t, spot))}" aria-label="Walk in beside: {attr(row['name'])}">Walk in</a></td></tr>''')
@@ -1002,6 +1012,7 @@ def render(data, words, doors, size):
       <p class="tip" id="tip" hidden></p>
     </figure>
     <section class="chosen" id="chosen" aria-label="What you chose">
+      <noscript><a class="print" href="{scan(first['id'])}"><img src="{scan(first['id'])}" alt="{attr(first['title'])}" width="1224" height="1280"></a><p>The museum behind this door needs JavaScript. Everything below can be read without it.</p></noscript>
       <button class="print" id="print" type="button" aria-haspopup="dialog" aria-label="Show the photograph larger" hidden><img id="picture" src="data:," alt="" width="1224" height="1280" decoding="async"></button>
       <div>
         <h2 id="name">{html(first['id'].upper())}</h2>

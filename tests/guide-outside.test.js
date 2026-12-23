@@ -407,6 +407,7 @@ tell_rude: fuck you | you suck | you are stupid | who cares | nobody asked you |
 tell_shadow: why are the shadows so dark | why are the shadows so long | why is the shadow black | too dark | turn on the light | where does the light come from
 tell_lead: come with me | will you come with me | walk with me | show me around | lead the way | give me a tour | can you come here | why don't you come | follow me | take me around | come outside | can you turn me around | can we go together | do you want to come here
 tell_delay: why does it take so long | why are you so slow | why is there a delay | how long does it take for a message to arrive | why do you answer so late
+tell_word: how do i ask the photographs a word | ask the photographs a word | can i ask the photos something | so how do i ask the pictures
 tell_museum: go to the photo room | take me to the descent | show me the projector | show me the big screen | take me to investigations | go to the first step room
 home: bring me home | take me home | I want to go home | I want to go back | go home | let's go home | back to the museum | take me back | bring me back to the museum | home | I'm done here take me home | get me out of here | I want to go back to Earth | beam me up | return to Earth | take me back inside | let me out | I want to leave | leave the moon | can we go back now | time to go home | I'd like to come home now | bring me back | I'm finished here
 stay: don't bring me home | I don't want to go home | no | not now | never mind | don't turn the clock | don't go back

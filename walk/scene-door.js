@@ -6,7 +6,7 @@ import {notice} from './lines-outside.js'
 // comes home is met there. It has noticed one thing, lets the photograph have
 // its turn, and may ask one question.
 const print={x:4.38,z:-6.36},post={x:2.05,z:-5.1},pause=90
-export const invitations=['shadow.letter','shadow.plan','shadow.guest','shadow.door','door.stood','door.again','door.prints']
+export const invitations=['shadow.letter','shadow.plan','shadow.chosen','shadow.guest','shadow.door','door.stood','door.again','door.prints']
 
 export function door(kit){
   const {friend,outside}=kit,{said,trip}=friend.walk

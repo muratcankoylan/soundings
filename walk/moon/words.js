@@ -28,7 +28,8 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
     },
     // Keep the words that are there a little longer.
     stay(seconds){left=Math.max(left,seconds)},
-    hush(rank=9){if(now&&now.rank<=rank){write(null);left=0}},
+    // What a voice said goes with it, also from the second line.
+    hush(rank=9){if(now&&now.rank<=rank){write(null);left=0}if(under===2&&rank>=2)this.aside()},
     // A quieter second line, for what goes with the first, for numbers in flight, and
     // for a voice while the first line is taken.
     aside(text='',seconds=5,rank=1){

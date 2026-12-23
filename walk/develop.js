@@ -14,6 +14,9 @@ export const facing=renderer=>(renderer.getRenderTarget?.()??null)===(own.get(re
 export const LAMP=1.8
 // Whatever writes this as its alpha is a finished picture and stays as it is.
 const FINISHED=1000
+// Whatever writes this has its shade in its own colours and gets none from here.
+// It still glows and takes the tone of the room.
+export const PAINTED=50
 
 const triangle=new T.BufferGeometry()
 triangle.setAttribute('position',new T.Float32BufferAttribute([-1,3,0,-1,-1,0,3,-1,0],3))
@@ -179,7 +182,8 @@ export function developer(renderer,{lean=false}={}){
           // A lamp and a lit sheet are in nobody's shade, and light that gets
           // into a corner has touched wood on its way.
           float m=max(c.r,max(c.g,c.b));vec2 here=near(p);
-          c*=pow(vec3(mix(1.,here.x,shade*(1.-smoothstep(.42,1.,m)))),vec3(1.,1.05,1.09));
+          float some=shade*(1.-smoothstep(.42,1.,m))*(1.-smoothstep(5.,${PAINTED.toFixed(1)},s.a));
+          c*=pow(vec3(mix(1.,here.x,some)),vec3(1.,1.05,1.09));
           c+=(c*1.5+.006)*here.y*vec3(.25,.80,.60)*(1.-smoothstep(.2,.8,m));
         }
         c=shoulder(c+texture2D(halo,at).rgb*glow);

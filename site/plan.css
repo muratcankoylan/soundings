@@ -195,6 +195,8 @@ b.armstrong::before,b.aldrin::before{content:"";display:inline-block;width:.62em
 .chosen #facts{font-size:12.5px;line-height:1.45;color:var(--quiet)}
 .print{display:block;align-self:start;justify-self:start;padding:6px;background:#fff;box-shadow:0 1px 3px #14201f59;cursor:zoom-in;line-height:0}
 .print img{width:100%;height:auto;object-fit:contain;aspect-ratio:1224/1280}
+.chosen noscript{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr);gap:14px}
+.chosen noscript p{align-self:end;font-size:12.5px;line-height:1.45;color:var(--quiet)}
 @media(min-width:1700px) and (min-height:1000px){
  .chosen{grid-template-columns:minmax(0,1fr)}
  .chosen .print{grid-row:auto}
@@ -299,6 +301,8 @@ a.in{align-self:start;font-size:14px;font-weight:600;white-space:nowrap;line-hei
 .shot ol li{break-inside:avoid;padding:3px 0}
 .shot ol a{text-decoration:none}
 .shot ol a:hover,.shot ol a:focus{text-decoration:underline}
+.shot ol .bare{text-decoration:underline;white-space:nowrap;color:var(--quiet)}
+.js .bare{display:none}
 .shot ol span{font:13px var(--mono);text-decoration:underline;text-underline-offset:.2em}
 .ten li:target{background:#f2d3a666}
 .scroll{position:relative;overflow-x:auto;margin-top:20px}

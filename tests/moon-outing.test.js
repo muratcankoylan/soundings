@@ -73,6 +73,7 @@ test('whoever asks for captions reads every voice, even beside other words and w
   el('notes').checked=true
   for(const plain of [false,true]){
     el('unmarked').checked=plain;words.aside();seen.clear();await turn('step');words.say({title:'Your stone',line:'It is in your hand.'},3,60);await run(30,()=>{look();return seen.size===spoken.length});assert.deepEqual([...seen],spoken,'notes hidden: '+plain)
+    scenes.place.turn('camera');assert.ok(el('aside').hidden||!spoken.some(s=>el('aside').textContent.includes(s)),'what was said goes with the voice when the clock turns')
   }
   el('notes').checked=el('unmarked').checked=false
 })

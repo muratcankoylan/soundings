@@ -207,7 +207,7 @@ counts whole seconds and has twenty-two letters.
 
 The visitor's own pictures need no link. They hang on two cords in Shadow (`walk/drying.js`),
 twelve at most, and each knows its second and its place. The browser keeps them until the
-visitor smooths out the footprints.
+visitor puts in a new film.
 
 A link that is damaged, or that claims a place or a time outside the site and the mission, opens
 the museum as usual.

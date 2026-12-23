@@ -223,7 +223,9 @@ input{width:18px;height:18px;accent-color:#e4a466}
 body:has(#companion:not([hidden])) #walkhelp{display:none}
 #walked{color:#c9e9dd;font:17px/1.4 Georgia,serif}
 #walked:empty{display:none}
-@media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#friend-ask kbd,#friend-ask .how{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
+@media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#guide-open kbd,#friend-ask kbd,#friend-ask .how{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
+/* A fingertip needs 44 pixels. */
+@media(any-pointer:coarse){#companion button,#start-guide{min-width:44px;min-height:44px}}
 @media(max-width:700px){#friend{left:18px;right:18px;max-width:none;bottom:max(24vh,env(safe-area-inset-bottom))}}
 /* Above the guide until there is room beside it. In a low window, such as a phone
    on its side, the top is the only free place. */

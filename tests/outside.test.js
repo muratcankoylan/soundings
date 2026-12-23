@@ -60,8 +60,19 @@ test('every place that the words are written into stands on the page, and a scre
   // The answer to a button of the pause page stands right below the buttons.
   assert.deepEqual(ids.slice(ids.indexOf('fresh'),ids.indexOf('fresh')+2),['fresh','reason'])
 })
-// The next three carry out the very lines of walk.js and of the page.
+// The next four carry out the very lines of walk.js and of the page.
 const code=read('walk.js')
+test('the finger that opens the pause page from the corner does not close it again',()=>{
+  const from=code.indexOf("addEventListener('pointerdown',e=>{pressed"),begin=code.lastIndexOf('\n',from)+1,to=code.indexOf('\n  })',from)+5;assert.ok(from>0)
+  const on={},page={addEventListener:(type,run)=>{on[type]=run},getBoundingClientRect:()=>({left:22,right:338,top:60,bottom:580})},canvas={},words={};let left=0
+  new Function('addEventListener','pause','enter',code.slice(begin,to))((type,run)=>{on[type]=run},page,()=>left++)
+  // A browser sends the click of a finger after the page has opened over the picture.
+  const finger=(down,up,clientX,clientY)=>{on.pointerdown({target:down});on.click({target:up,clientX,clientY})}
+  finger(canvas,page,30,30);assert.equal(left,0)
+  finger(words,page,30,30);assert.equal(left,0,'nor does somebody who draws the mouse out of it over the words')
+  finger(page,page,180,300);assert.equal(left,0)
+  finger(page,page,30,30);assert.equal(left,1,'a press beside the page leaves it')
+})
 test('a link that is opened in the window of a running museum is followed, and Retry does not lose it',()=>{
   const from=code.indexOf("  addEventListener('hashchange'"),to=code.indexOf('\n  })',from)+5;assert.ok(from>0)
   const did=[],link={hash:'',reload(){did.push('reload')}};let turned

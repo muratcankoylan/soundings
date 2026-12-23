@@ -130,7 +130,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   function halt(){goal=null;if(leap){leap=0;dim(0)}}
   function to(t){
     halt();++turns
-    from=clock;goal=t;turned=0;radio?.moved()
+    from=clock;goal=t;turned=0;radio?.moved();words.hush(2)
     // From the mission to our own time the Sun rose more than seven hundred times.
     // Nobody wants to see that in two seconds. The picture goes dark, the digits run.
     leap=Math.abs(goal-from)>2*86400?1:0

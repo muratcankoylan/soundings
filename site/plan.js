@@ -179,6 +179,25 @@ export function ahead(data,t,{east,south,heading,across=VIEW}){
     .filter(r=>r.far>.6&&r.far<90&&r.off<across/2).sort((a,b)=>a.far-b.far).map(r=>r.name)
 }
 export const NAMES={armstrong:'Neil Armstrong',aldrin:'Buzz Aldrin'}
+// Two things came with Eagle and were opened or uncovered later: the word before their time.
+export const SINCE={'eagle-bay':'Open','eagle-plaque':'In sight'}
+
+// Two words settle beside their marks, each on the side 'first' if it can: where they cover the least of each other
+// and of what is taken, and stay in the frame. To go a line lower or higher costs something too. A sign at the edge
+// takes its arrow with it, so it may slide farther. 'was' is where a word stood last: it does not jump for a trifle.
+// A box is left, top, right, bottom.
+export const cover=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]))
+export function settle(words,taken,frame){
+  const lines=[0,17,-17,34,-34].map(dy=>[0,dy]),more=[[0,51],[0,-51],[66,0],[66,17],[66,-17]]
+  const [p,q]=words.map(({at:[x,y],wide,first,sign,was})=>[...lines,...(sign?more:[])].flatMap(([into,dy])=>[first,-first].map(side=>{
+    const dx=into*first,ends=[sign?-7:9,10+wide].map(l=>x+dx+side*l),box=[Math.min(...ends),y+dy-7,Math.max(...ends),y+dy+7]
+    const dear=(side!==first)*4+(into+Math.abs(dy))*3+(dy<0)-(was?.side===side&&was.dx===dx&&was.dy===dy)*40
+    return {side,dx,dy,box,lost:dear+taken.reduce((sum,t)=>sum+cover(box,t),0)+9*((box[2]-box[0])*14-cover(box,frame))}
+  })))
+  let best,least=Infinity
+  for(const a of p)for(const b of q){const lost=a.lost+b.lost+cover(a.box,b.box);if(lost<least){least=lost;best=[a,b]}}
+  return best
+}
 
 // The stretches of tape: as unfold() in walk/moon/radio.js.
 export const unfold=table=>table.map(([title,desk,segment,shift,seconds,first,words])=>{
@@ -259,16 +278,19 @@ async function start(){
   // A word at the edge for what has a name and lies off the chart. The sign for the Sun goes first.
   const beyond=light=>data.ground.filter(g=>g.name&&g.east>=200).map(g=>{
     const at=((view.x+view.w/view.k)*g.south/g.east-view.z)*view.k,y=Math.abs(at-light)<46?light+46:at
-    return view.w<600||at<100||y>view.h-card()-40?'':`<g class="beyond" transform="translate(${view.w-14} ${y.toFixed(1)})"><path d="M-9 -4L0 0L-9 4Z"/><text x="-14" y="4" text-anchor="end">${g.name}, ${Math.round(Math.hypot(g.east,g.south)/10)*10} m</text></g>`
+    if(view.w<600||at<100||y>view.h-card()-40)return ''
+    signs.push([view.w-120,y-8,view.w,y+8])
+    return `<g class="beyond" transform="translate(${view.w-14} ${y.toFixed(1)})"><path d="M-9 -4L0 0L-9 4Z"/><text x="-14" y="4" text-anchor="end">${g.name}, ${Math.round(Math.hypot(g.east,g.south)/10)*10} m</text></g>`
   }).join('')
   const STEPS=[.5,1,2,5,10,20,50]
-  let signs=[],corner=[],mine=null // where the edge and the keys have something to say, and where the visitor would stand
+  // Where the edge and the keys have something to say, the numbers along the edge, and where the visitor would stand.
+  let signs=[],corner=[],numbers=[],mine=null
   // The edge of a printed chart, the numbers along it, north, the Sun and the scale.
   function edge(){
     const {k,x,z,w,h}=view,foot=card(),bar=STEPS.find(s=>s*k>=30)??100,each=STEPS.find(s=>s*k>=66)??100
     // The Sun stands between north and the keys, on the line through Eagle. Where that is too low, it stands beside north.
     const under=h-foot-80,low=under<106,y=low?46:clamp(-z*k,106,under),aside=low?62:0
-    let bars='',words=''
+    let bars='';numbers=[]
     for(const [size,start,flat] of [[w,x,true],[h,z,false]]){
       for(let i=Math.floor(start/bar/2)*2;i*bar<start+size/k;i+=2){
         const a=clamp((i*bar-start)*k,0,size),b=clamp(((i+1)*bar-start)*k,0,size)
@@ -276,16 +298,17 @@ async function start(){
       }
       for(let v=Math.ceil(start/each)*each;v<start+size/k;v+=each){
         const at=(v-start)*k,text=Math.abs(v)<1e-6?'0':number(Math.abs(v))+' '+(flat?v<0?'W':'E':v<0?'N':'S')
-        if(flat&&at>44&&at<w-(low?150:54))words+=`<text x="${at.toFixed(1)}" y="17" text-anchor="middle">${text}</text>`
-        if(!flat&&at>40&&at<h-foot-44)words+=`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`
+        if(flat&&at>44&&at<w-(low?150:54))numbers.push([[at-text.length*3,9,at+text.length*3,19],`<text x="${at.toFixed(1)}" y="17" text-anchor="middle">${text}</text>`])
+        if(!flat&&at>40&&at<h-foot-44)numbers.push([[10,at-5,10+text.length*6,at+5],`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`])
       }
     }
     const size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3))??.5,l=size*k
-    signs=[[w-90-aside,y-32,w-aside,y+32],[w-48,0,w,88],[0,h-foot-34,l+110,h],...corner]
-    return `<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers">${words}</g>
+    const long=size===1?'1 metre':size+' metres'
+    signs=[[w-76-aside,y-28,w-10-aside,y+28],[w-38,18,w-12,83],[16,h-foot-25,l+30+long.length*6,h-foot-11],...corner]
+    return `<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
       <g class="north" transform="translate(${w-26} 24)"><path transform="rotate(${data.turned??0} 0 20)" d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
       <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
-      <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${l+8}" y="4">${size===1?'1 metre':size+' metres'}</text></g>`
+      <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${l+8}" y="4">${long}</text></g>`
   }
   let last=0
   function show(){
@@ -331,7 +354,7 @@ async function start(){
   }
   const names=[...map.querySelectorAll('.names>g')].map(g=>{
     const text=g.querySelector('text'),[x,z]=g.getAttribute('transform').match(/-?[\d.]+/g).map(Number),land=text.classList.contains('land')
-    return {text,x,z,off:+g.dataset.off||0,way:1,level:g.parentNode.classList[1],dx:+text.getAttribute('x'),dy:+text.getAttribute('y'),side:['end','middle','start'].indexOf(text.getAttribute('text-anchor'))-1,wide:text.textContent.length*(land?6.6:6)}
+    return {text,x,z,off:+g.dataset.off||0,way:1,level:g.parentNode.classList[1],dx:+text.getAttribute('x'),dy:+text.getAttribute('y'),side:['end','middle','start'].indexOf(text.getAttribute('text-anchor'))-1,wide:text.textContent.length*(land?6.6:g.classList.contains('lander')?9.6:6)}
   })
   const east=(n,way)=>way<0?n.x-2*n.off:n.x
   function hang(n,way){
@@ -341,34 +364,39 @@ async function start(){
   // On paper every name stands where the printed chart has it.
   addEventListener('beforeprint',()=>{for(const n of names)hang(n,1)});addEventListener('afterprint',()=>show())
   function labels(){
-    const {k,x,z,w,h}=view,[p,q]=Object.values(men)
-    if(!p.at)return
-    // At the lower edge the scale has the left corner and the keys have the right one.
-    const seen=m=>{const at=clamp((m.at[0]-x)*k,14,w-14);return [at,clamp((m.at[1]-z)*k,28,h-card()-(at>w-(narrow.matches?170:330)?68:44))]},[a,b]=[seen(p),seen(q)]
-    const near=Math.abs(a[1]-b[1])<15&&Math.abs(a[0]-b[0])<110
-    const taken=[...signs],cover=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));let out=''
-    for(const m of [p,q]){
-      const other=m===p?q:p,px=(m.at[0]-x)*k,py=(m.at[1]-z)*k,left=near?m.at[0]<other.at[0]||m.at[0]===other.at[0]&&m===p:px>w-80
-      const wide=m.name.textContent.length*7.6+10,end=left?px+6:px+wide;taken.push([end-wide-(left?0:6),py-9,end,py+9])
-      m.name.setAttribute('x',left?-10:10);m.name.setAttribute('y',4);m.name.setAttribute('text-anchor',left?'end':'start')
-      // Outside the frame a small arrow points to him.
-      let [ex,ey]=seen(m)
-      if(near&&m===q&&(ex<=120||ex>=w-120))ey+=ey>h/2?-17:17
-      if(px<6||py<6||px>w-6||py>h-card()-6){
-        // Two arrows side by side carry their words away from each other.
-        const turn=bearing(px-ex,py-ey),far=Math.round(Math.hypot(px-ex,py-ey)/k),end=near&&ex>120&&ex<w-120?left:ex>w/2
-        out+=`<g class="off ${m===p?Object.keys(men)[0]:Object.keys(men)[1]}" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)})"><path transform="rotate(${turn.toFixed(0)})" d="M-5 5L0 -5L5 5Z"/><text x="${end?-11:11}" y="4" text-anchor="${end?'end':'start'}">${m.name.textContent}, ${far} m</text></g>`
-      }
+    const {k,x,z,w,h}=view,low=h-card(),frame=[6,6,w-6,low-6],around=([a,b],r)=>[a-r,b-r,a+r,b+r]
+    if(!Object.values(men)[0].at)return
+    const taken=[...signs],spots=Object.entries(men).map(([who,m])=>{const at=[(m.at[0]-x)*k,(m.at[1]-z)*k];return {who,m,at,off:at[0]<6||at[1]<6||at[0]>w-6||at[1]>low-6}})
+    for(const s of spots)if(!s.off)taken.push(around(s.at,8))
+    let arrow=[],out=''
+    if(mine){
+      const px=(mine.east-x)*k,py=(mine.south-z)*k;taken.push(around([px,py],8))
+      arrow=[14,30,46].map(l=>around([px+l*Math.sin(mine.heading*RAD),py-l*Math.cos(mine.heading*RAD)],5))
     }
+    // Outside the frame a small arrow at the edge points to him, with his name and how far it is.
+    const words=spots.map(({m,at,off})=>{
+      const name=m.name.textContent;m.name.classList.toggle('waits',off);if(off!==m.off){m.off=off;m.was=null}
+      if(!off)return {at,wide:name.length*7.6,first:1,was:m.was}
+      // At the lower edge the scale has the left corner and the keys have the right one.
+      const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?170:330)?68:44)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
+      return {at:[ex,ey],wide:text.length*6.4,first:ex>w/2?-1:1,sign:text,was:m.was}
+    })
+    settle(words,[...taken,...arrow],frame).forEach((put,i)=>{
+      const {side,dx,dy,box}=put,{who,m,at}=spots[i],{at:[a,b],sign}=words[i],[ex,ey]=[a+dx,b+dy],end=side<0?'end':'start';taken.push(box);m.was=put
+      if(sign)out+=`<g class="off ${who}" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)})"><path transform="rotate(${bearing(at[0]-ex,at[1]-ey).toFixed(0)})" d="M-5 5L0 -5L5 5Z"/><text x="${side*11}" y="4" text-anchor="${end}">${sign}</text></g>`
+      else{m.name.setAttribute('x',side*10);m.name.setAttribute('y',4+dy);m.name.setAttribute('text-anchor',end)}
+    })
     $('rim').insertAdjacentHTML('beforeend',out)
     // The visitor's own word stands on the side where it is least in the way of the arrow and of the men's names.
     if(mine){
-      const px=(mine.east-x)*k,py=(mine.south-z)*k,arrow=[14,30,46].map(l=>[px+l*Math.sin(mine.heading*RAD),py-l*Math.cos(mine.heading*RAD)]).map(([a,b])=>[a-5,b-5,a+5,b+5])
+      const px=(mine.east-x)*k,py=(mine.south-z)*k
       const box=([dx,dy,side])=>[px+dx-(side+1)*13,py+dy-10,px+dx+(1-side)*13,py+dy+3],sides=[[0,20,0],[0,-11,0],[-11,4,1],[11,4,-1]]
       const lost=s=>[...taken,...arrow].reduce((sum,b)=>sum+cover(box(s),b),0),best=sides.reduce((a,b)=>lost(b)<lost(a)?b:a),word=pin.lastChild
       word.setAttribute('x',best[0]);word.setAttribute('y',best[1]);word.setAttribute('text-anchor',['start','middle','end'][best[2]+1])
-      taken.push(box(best),[px-9,py-9,px+9,py+9])
+      taken.push(box(best))
     }
+    // A number at the edge gives way to all of them.
+    $('rim').querySelector('.numbers').innerHTML=numbers.filter(([b])=>!taken.slice(signs.length).some(t=>cover(b,t))).map(([,text])=>text).join('')
     // The names were set for three scales. At the edge a name changes sides. Under a sign, a man or his name it waits.
     for(const n of names){
       if(n.level!==map.dataset.level)continue
@@ -436,7 +464,7 @@ async function start(){
       name=row.name;text=row.line??(row.radius?`A ${row.kind}, ${metres(row.radius*2)} across.`:'')
       const when=[row.from&&'from '+clock(row.from),row.until&&'until '+clock(row.until)].filter(Boolean).join(' ')
       const how={measured:'Measured in several photographs',photographed:'Read off a picture',reconstructed:'Worked out from other things'}[row.kind]
-      facts=`${upper(away(row.east,row.south))}, good to ${metres(row.sure)}.${when?` There ${when}.`:''}${t===state.t?'':` The way in leads to ${clock(t)}.`} ${how?how+'. ':''}${row.source??''}`
+      facts=`${upper(away(row.east,row.south))}, good to ${metres(row.sure)}.${when?` ${SINCE[row.id]??'There'} ${when}.`:''}${t===state.t?'':` The way in leads to ${clock(t)}.`} ${how?how+'. ':''}${row.source??''}`
     }
     say('name',name);say('line',text);say('facts',facts)
     $('door').href=way

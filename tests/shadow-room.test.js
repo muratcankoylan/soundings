@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
-import {LAMP,developer} from '../walk/develop.js'
+import {LAMP,PAINTED,developer} from '../walk/develop.js'
 import {atlas,finish} from '../walk/finish.js'
 import {opening} from '../walk/moon/gate.js'
 import {merge} from '../walk/merge.js'
@@ -11,7 +11,7 @@ import {grounds} from '../walk/practical.js'
 import {worktops} from '../walk/reading.js'
 import {burn,glow,row} from '../walk/shadow-lamps.js'
 import {box,joined,ware} from '../walk/shadow-ware.js'
-import {field} from '../walk/shadow-ways.js'
+import {field,ways,waysAt} from '../walk/shadow-ways.js'
 import {gates} from '../walk/view.js'
 
 const {parts,emitters}=worktops(JSON.parse(readFileSync(new URL('../museum/room/room.json',import.meta.url))).layout)
@@ -28,6 +28,20 @@ test('the floor is worn before every door and table, and dull where nobody goes'
     assert.ok(at(x,z)<0,'under the '+name)
   }
   for(const x of [-7.6,7.6])for(const z of [-5.9,7.2])assert.ok(at(x,z)<-.6,`the corner at ${x} ${z}`)
+  // From door to door there is no board that nobody ever walked on.
+  for(let k=-28;k<=28;k++)assert.ok(at(0,k/4)>.5&&at(k/4,3.6)>.5,`the ways ${k/4} m from their middle`)
+})
+
+test('the floor reads its wear where it was written',()=>{
+  const texture=atlas(new Uint8Array(4*1024**2)),{data,width}=texture.image,used=field()
+  ways(texture)
+  const [per,left,top,side]=waysAt.match(/\*(\d+)\.\+vec2\((\d+\.\d+),(\.\d+)\)\)\/(\d+)\./).slice(1).map(Number)
+  assert.equal(side,width)
+  for(const [x,z] of [[0,0],[0,-7],[7.5,3.5],[-7.5,7],[2.25,1.25]]){
+    // In the middle of a texel stands exactly what was written there.
+    const i=(x+8)*per+left-.5,j=(z+8)*per+top-.5
+    assert.ok(Math.abs(data[4*(j*width+i)+3]/127.5-1-used[(z+8)*4*65+(x+8)*4])<.01,`${x} ${z}`)
+  }
 })
 
 // The shader knows the tables by number. Whoever moves one in room.json has to move its shade.
@@ -65,7 +79,8 @@ test('a tube burns in its middle, is dark in its holders, and nothing beside it 
       const light=Math.max(color.getX(i),color.getY(i),color.getZ(i)),c=p.toArray()
       const seat=kind?.seats.find(s=>Math.abs(c[u]-s[u])<kind.length/2+1e-6&&Math.hypot(...c.map((v,k)=>k===u?0:v-s[k]))<kind.r*1.01)
       // The mark that develop.js knows takes the glow away, so no tube may have it.
-      assert.equal(color.getW(i),lamp.name==='Floor wash'?finished:1,lamp.name)
+      // The trays beside the tubes have their shade in their colours.
+      assert.equal(color.getW(i),lamp.name==='Floor wash'?finished:seat?1:PAINTED,lamp.name)
       if(!seat){assert.ok(light<1,lamp.name+' beside its tubes');continue}
       const end=.5-Math.abs(c[u]-seat[u])/kind.length
       assert.ok(light<=LAMP)

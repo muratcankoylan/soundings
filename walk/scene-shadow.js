@@ -81,7 +81,7 @@ export function scene(kit){
   const beside=me=>({x:me.x+side*(agree?.62:.4),z:agree?me.z-.06:Math.max(me.z+.62,-1.35)})
 
   // What it says about a link that somebody came with.
-  const sent=()=>kit.outside?.letter&&(kit.outside.letter.from==='plan'?'shadow.plan':'shadow.letter')
+  const sent=()=>kit.outside?.letter&&(kit.outside.letter.scan?'shadow.chosen':kit.outside.letter.from==='plan'?'shadow.plan':'shadow.letter')
 
   return {rooms:['Shadow'],
     enter(again){

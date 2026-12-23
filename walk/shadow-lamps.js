@@ -2,7 +2,7 @@
 // that hides them from whoever does not stand below, and a pipe for the cable.
 // Metres. The parts in room.json say where a lamp is and what it lights.
 import * as T from 'three'
-import {LAMP} from './develop.js'
+import {LAMP,PAINTED} from './develop.js'
 
 const AXES={x:[1,0,0],y:[0,1,0],z:[0,0,1]}
 // row: tubes in a line. down: how far below the lamp's own place they hang.
@@ -34,8 +34,8 @@ export const shining=()=>new T.MeshBasicMaterial({vertexColors:true,side:T.Doubl
 export function brush(){
   const at=[],ink=[]
   const corner=(p,c,mark)=>{at.push(...p);ink.push(...c,mark)}
-  // Four corners in a round, each with its own light.
-  function leaf(points,light,mark=1){
+  // Four corners in a round, each with its own light. Its shade is in there already.
+  function leaf(points,light,mark=PAINTED){
     for(const i of [0,1,2,0,2,3])corner(points[i],light[i],mark)
   }
   function tube(centre,axis,length,r,rgb,level=1){
@@ -48,7 +48,7 @@ export function brush(){
     const light=t=>mix(rgb.map(q=>q*.32),hot(rgb).map(q=>q*LAMP),burn(t)).map(q=>q*level)
     for(let i=1;i<steps.length;i++){
       const a=steps[i-1],b=steps[i],A=light(a),B=light(b)
-      for(let k=0;k<sides;k++)leaf([point(a,k),point(b,k),point(b,k+1),point(a,k+1)],[A,B,B,A])
+      for(let k=0;k<sides;k++)leaf([point(a,k),point(b,k),point(b,k+1),point(a,k+1)],[A,B,B,A],1)
     }
   }
   function finish(){

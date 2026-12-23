@@ -63,12 +63,19 @@ const surface=grounds+`
     bump.xy*=1.-.4*way;
     vec3 normal=normalize(N+(.13+.21*(1.-polish))*(bump.x*U+bump.y*V));
     vec3 diff=mix(grain,vec3(dot(grain,vec3(.2126,.7152,.0722))),grey)*dye*mix(1.,age.x,.8);
-    // Soft wood gives way first and the grain last, so a way has a ragged edge.
-    float fibre=dot(grain,vec3(.3,.56,.14));
-    float bare=smoothstep(.02,.25,way)*smoothstep(.36,.74,way+1.3*(age.x-.75)+6.*(fibre-.072));
-    // Bare boards are walked smooth. Their grain is faint, and they are lighter.
-    vec3 pale=mix(dot(diff,vec3(.3,.6,.1)),.036,.75)*vec3(1.16,1.,.82);
-    diff=mix(diff,pale*2.6+.003,.9*bare);
+    // Soft wood gives way first and the grain last. The varnish goes in long marks, on
+    // one board sooner than on the next. Nine boards of the scan lie on two metres.
+    float fibre=dot(grain,vec3(.3,.56,.14)),bare=0.;
+    if(polish>.5){
+      float board=metric.y*4.5-.525,own=fract(sin(floor(board)*12.9898)*43758.5453)-.5;
+      // They are alike at a joint, and far off, where a board is thinner than a pixel.
+      own*=smoothstep(.05,.16,.5-abs(fract(board)-.5))*(1.-smoothstep(.25,.8,fwidth(board)));
+      float mark=texture2D(patinaMap,vec2(world.x*.25,world.z*6.)).r-.31;
+      bare=smoothstep(0.,.3,way)*smoothstep(.1,.9,way+.6*(age.x-.75)+.45*own+.6*mark+3.*(fibre-.072));
+    }
+    // Bare boards are walked smooth. Their grain is fainter, and they are lighter.
+    vec3 pale=mix(dot(diff,vec3(.3,.6,.1)),.036,.45)*vec3(1.16,1.,.82);
+    diff=mix(diff,pale*2.7+.003,.9*bare);
     diff*=1.+.08*age.w*(1.+way);
     diff=mix(diff,vec3(.115,.102,.084),.42*lie);
     float rough=clamp(.27+.62*orm.y-.3*polish+.34*age.y-.12*way+.3*lie,.12,.92);

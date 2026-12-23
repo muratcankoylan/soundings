@@ -666,8 +666,11 @@ async function main(){
     projector()
     record('enter',location)
   }
+  // A press beside the page leaves it. The finger that has just opened it from the corner
+  // came down on the picture, and the click that follows such a finger closes nothing.
+  let pressed;addEventListener('pointerdown',e=>{pressed=e.target},true)
   pause.addEventListener('click',event=>{
-    if(event.target!==pause)return
+    if(event.target!==pause||pressed!==pause)return
     const r=pause.getBoundingClientRect()
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)enter()
   })

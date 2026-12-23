@@ -700,6 +700,8 @@ export const topics=Object.freeze({
     'Look round as long as you like.','host'),
   lead:topic(/^(?:(?:take|lead|guide|walk|bring) (?:me|us)(?: (?:around|there|somewhere|along|with you|over there|further|on|for a walk))*|(?:come|walk|go|run)(?: (?:with me|here|along|outside|out|out here|over here|to me|too|there|over there|and (?:see|join me|help me).*))+|(?:will |are |why (?:dont|cant|arent|wont) )?(?:you )(?:com\w*|join\w*|walk\w*|be here)\b.*|(?:come|follow me|join me|join us|help me|(?:do|would) you (?:want|like) to (?:come|join|be)\b.*|(?:can|could|shall) we go together|(?:we )?(?:can )?go together)|(?:lead|show me) the way|lead on|(?:give me )?(?:a |the )?tour|show me around|guide me|(?:turn|look|go|walk|move|face|step)(?: me)? (?:around|round|left|right|up|down|forward|straight|closer|back|there)|take me closer)$/,
     'You walk alone out there. I can only talk.','host'),
+  word:topic(/^(?:(?:and|so|but) )*(?:(?:how (?:do|can|could)|can|could|may) (?:i|we) )?(?:ask|question) (?:(?:the|all|all the|these) )?(?:photographs?|photos?|pictures?)(?: (?:for )?(?:(?:a|one|another|some) )?(?:words?|something|questions?))?$/,
+    ({touch})=>'Tell me what to look for. Say “photographs of shadow”, for example.'+(touch?'':' Or press the slash key and type one word.')+' The prints that answer come up where they were taken.','walk/moon/scenes.js, find() and ask(). walk/moon/seek.js'),
   museum:topic(/\b(?:descent|investigations|(?:photo(?:graphs?)?|picture|step|other|next|first step) rooms?|the photographs|gallery|missing voice|twenty three seconds|beyond the photograph|projector|film|movie|video|museum|red dial|reel|tape deck|screen|desks?)\b/,
     'That’s here in the museum. Come home first, and we’ll go together.','host'),
   break:topic(/^(?:can|could|may|what if) i (?:break|touch|move|push) (?:it|this|that|something|anything|things)\b/,
@@ -843,6 +845,7 @@ const sentences=[
   ['about_plaque',whole('(?:did|have) (?:they|the (?:crew|astronauts)|neil|buzz) (?:leave|left|write|written)(?: (?:us|behind))?(?: (?:a|any|some))? (?:messages?|notes?|letters?|words)(?: .*)?','(?:is|was) there (?:a|any) (?:message|writing|inscription)(?: .*)?')],
   ['about_seismometer',whole('(?:are|were|is|did|have|has)\\b.*\\b(?:moon ?|earth ?)quakes?(?: .*)?')],
   // The camera brings closer what it looks at.
+  ['tell_word',topics.word.words],
   ['tell_pictures',whole('(?:(?:how (?:do|can|could) i|can i|i want to) )?zoom(?: in)?(?: (?:closer|on (?:it|this|that)|here))?','how (?:do|can|could) i (?:look|see)(?: (?:it|this|that|things))? (?:closer|closely)')],
   ['help',whole('how (?:does|do i play|do i use|can i play) (?:this|the) (?:game|website|site|page|museum|thing)(?: work)?')],
   ['todo',whole('what (?:do i have|do we have|am i supposed|are we supposed|am i meant) to do(?: here| now| out here)?')],

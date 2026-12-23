@@ -129,7 +129,7 @@ test('what stands on the plan stands in the museum at the same place',()=>{
   // Eagle's own frame has x to the south leg and z to the ladder.
   const [e,s]=toward(HEADING),eagle=(x,z)=>({x:s*x+e*z,z:s*z-e*x})
   const lander=read('walk/moon/lander-lower.js'),label=id=>{const m=lander.match(new RegExp(`see\\('${id}',([-\\d.]+),[-\\d.]+,([-\\d.]+),`));assert.ok(m,id);return eagle(+m[1],+m[2])}
-  const packet=read('walk/moon/left.js').match(/packet:at\(([-\d.]+),([-\d.]+)\)/),table=kept('television','TABLE'),course=kept('television','COURSE')
+  const left=read('walk/moon/left.js'),packet=left.match(/packet:at\(([-\d.]+),([-\d.]+)\)/),dropped=left.match(/DROPPED=parse\('([\d:]+)'\)/),table=kept('television','TABLE'),course=kept('television','COURSE')
   const here={
     eagle:{x:0,z:0},'eagle-engine':label('bell'),'eagle-plaque':label('plaque'),table:label('table'),
     'eagle-pad-north':label('pad'),'eagle-pad-west':label('bare-leg'),'eagle-pad-south':eagle(4.23,0),'eagle-pad-east':eagle(0,-4.23),
@@ -138,7 +138,7 @@ test('what stands on the plan stands in the museum at the same place',()=>{
     seismometer:SEISMOMETER,reflector:REFLECTOR,
     'stereo-camera-1':TOOLS.camera[0],'stereo-camera-2':TOOLS.camera[1],'stereo-camera-3':TOOLS.camera[2],'stereo-camera-4':TOOLS.camera[3],
     'jettison-bag':TOOLS.bag,'sampler-ring':TOOLS.ring,boom:TOOLS.boom,strip:TOOLS.strip,'core-tube':TOOLS.core,
-    packet:eagle(+packet[1],+packet[2])
+    packet:{...eagle(+packet[1],+packet[2]),from:parse(dropped[1])}
   }
   for(const [id,p] of Object.entries(here)){
     const o=things.find(o=>o.id===id);assert.ok(o,id)

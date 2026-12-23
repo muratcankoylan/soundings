@@ -103,7 +103,7 @@ export function createRide({view,words,names={},radio=()=>null,ear=()=>null,heig
   function edge(name,now,what){if(now&&!held[name])what();held[name]=now}
   function speak([,who,page,text]){
     const line=page||captions()?'“'+text+'”':'Talk in the control room. The crew could not hear it.'
-    if(who==='C'){const heard=captions()?(names.C??'Houston')+'. A machine wrote: '+line:line;words.aside(heard,Math.max(5,1+heard.length/15))}
+    if(who==='C'){const heard=captions()?(names.C??'Houston')+'. A machine wrote: '+line:line;words.aside(heard,Math.max(5,1+heard.length/15),2)}
     else words.say({title:names[who]??who,source:print(clock)+'  ±2.5 s · NASA’s transcript, page '+page,line},2,3+.07*text.length)
   }
   // As it was.
