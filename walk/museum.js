@@ -246,7 +246,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     else if(trail.recording)hint='RECORDING    /    R   finish     •     '+hint
     else if(!to)hint+=innerWidth>740?'          I  where this comes from':''
     if(touch&&!to&&!trail.playing){
-      hint='Slide left thumb to move   ·   Drag right to turn   ·   Hold upper left to pause'
+      hint='Left side walks   ·   Right side looks round   ·   Pause shows the sources'
       if(s.mode==='reset')line='Move forward and the tapes start.'
     }
     if(el('detail').textContent!==line)el('detail').textContent=line

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
-import {level,lean,swing,scale,blade,engraved} from '../walk/firststep-needles.js'
+import {level,lean,swing,scale,blade,engraved,rim} from '../walk/firststep-needles.js'
 import {cut} from '../walk/firststep.js'
 import {held} from '../walk/sentence.js'
 
@@ -80,6 +80,26 @@ test('the engraved scale and the hand agree about every level',()=>{
   const numbers=named.filter(([text])=>typeof text==='number')
   assert.deepEqual(numbers.map(([n])=>n),[0,10,20])
   for(const [n,a] of numbers)assert.ok(Math.abs(Math.sin((a-lean(n))/2))<1e-9,'the number '+n)
+})
+
+test('round the dial stands one bar for each second, as loud as the hand says',()=>{
+  // Two hundred and forty fine marks were a grey ring from where a visitor stands.
+  const marks=[...Array(48).fill(0),-9,-9,-9,-9,...tapes[0][2],...Array(100).fill(28),...Array(76).fill(4)],bars=[]
+  let now=0,ink='';const kept=[]
+  const pen={save(){kept.push([now,ink])},restore(){[now,ink]=kept.pop()},rotate(a){now+=a},set fillStyle(v){ink=v},fillRect(x,y,w,h){if(w>2)bars.push({at:now/degree/6-.5,left:x,wide:w,top:y,long:h,ink})}}
+  rim(pen,marks)
+  const loud=[...Array(60).keys()].map(k=>level(marks,k)),spoken=bars.filter(b=>loud[Math.round(b.at)]===20)
+  assert.deepEqual(bars.map(b=>Math.round(b.at)),loud.flatMap((n,k)=>n?[k]:[]),'none where the archive kept nothing')
+  for(const b of bars){
+    const k=Math.round(b.at),room=Math.PI*2*-b.top/60
+    assert.ok(Math.abs(b.at-k)<1e-9&&b.left===-b.wide/2,'in the middle of its second')
+    assert.ok(room-b.wide>.4*room&&b.wide>.4*room,'a gap as wide as the bar')
+    assert.ok(Math.abs(b.long-2-.7*loud[k])<1e-9,'as long as its loudest mark')
+    assert.ok(b.top+b.long< -88,'and it ends before the numbers')
+  }
+  // A minus in the archive says that no speech was found there. It is no silence.
+  assert.ok(spoken.length&&spoken.every(b=>b.ink===spoken[0].ink))
+  assert.notEqual(bars.find(b=>Math.round(b.at)===12).ink,spoken[0].ink)
 })
 
 test('no tab says that there is no sample while its tape is about to speak',()=>{

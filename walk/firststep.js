@@ -5,7 +5,8 @@ import {spent} from './spent.js'
 import {choir,held,lane,span} from './sentence.js'
 import {patina,wear} from './patina.js'
 import {sky,around,crystals,bezel} from './firststep-glass.js'
-import {swing,engraved,blade} from './firststep-needles.js'
+import {rim,swing,engraved,blade} from './firststep-needles.js'
+import {seam,unaided} from './light.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const tau=2*Math.PI, Z=-9.6, N=52, R=4.8, H=1.42
@@ -73,14 +74,7 @@ function engrave(T,channels){
       c.strokeStyle='#6b492c';c.lineWidth=r===88?.7:.36
       c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
     }
-    for(let k=0;k<240;k++){
-      c.save();c.rotate(k*tau/240)
-      const n=marks[k]
-      c.fillStyle=n>0?'#482411':n<0?'#705f49':'#ab9d88'
-      if(n)c.fillRect(-.98,-111,1.96,2+Math.abs(n)*.59)
-      if(k%4===0)c.fillRect(-.77,-121,1.54,k%20?4:8)
-      c.restore()
-    }
+    rim(c,marks)
     for(let k=0;k<60;k+=5){
       const a=k*tau/60
       c.save();c.translate(Math.sin(a)*81,-Math.cos(a)*81)
@@ -161,7 +155,7 @@ const fragment=`
   float bell(float x){return exp(-x*x);}
   float aof(float x,float width){return smoothstep(.0,width,x);}
   float low(float x,float mid,float width){return bell((x-mid)/width);}
-  ${wear}${sky}${around}
+  ${wear}${sky}${around}${seam}
   // A line of light gets weaker with the distance, and not with its square. 'to'
   // is the way to it across the line, and 'n' the face in the same plane.
   float tube(vec2 n,vec2 to){float d=max(.05,length(to));return max(0.,.10+.90*dot(n,to)/d)/d;}
@@ -260,6 +254,10 @@ const fragment=`
     float ambient=.22+.39*spot+.38*lit;
     float castShadow=.34+.66*pow(max(0.,.5+.5*cos(13.*a-.65*h)),3.);
     vec3 localLamp=lamp*(max(turn*.7,voice*1.9)+focus*.72+lit*.38)*nearCenter;
+    // The lamp along the foot of the drum is a row of tubes. It is strongest before the
+    // red dial and falls to 60 percent on the way round.
+    float footLamp=mix(.6,1.,bell(a*1.15))*(.90+.10*cos(6.2831853*.25*line));
+    const vec3 ORANGE=vec3(.90,.19,.035);
     float lampGlow=low(h,1.83,.18)*low(localX,0.,.136);
     // The white light over the red dial. Everything else in the house is amber.
     float chosen=1.-smoothstep(.44,.60,abs(line));
@@ -329,6 +327,8 @@ const fragment=`
         float brassLine=low(r,5.17,.021)+low(r,5.035,.014)+low(r,7.8,.033);
         C*=max(.13,1.-seam*.69);
         C+=lamp*brassLine*(.164+.09*gloss)*pow(.72+.28*cos(a*26.),2.);
+        // A little of the lamp at the foot spills over the ring onto the floor.
+        C+=ORANGE*footLamp*(.03+.40*tint)*smoothstep(4.80,5.02,r)*bell(max(0.,r-5.02)/.24);
         C+=lamp*.09*low(r,5.57,.275)*low(a,.168,.29)*gloss;
         C+=lamp*voice*(.34*low(r,5.18,.42)+.15*low(r,5.75,.62))*(.4+.6*gloss);
         C+=sky*.1*field*slit*pow(max(.0,dot(H,L)),3.);
@@ -339,6 +339,8 @@ const fragment=`
         vec2 slab=vec2(floor(a*4.138),floor((r-5.02)*.8126));
         vec2 off=fract(sin(vec2(dot(slab,vec2(12.99,78.23)),dot(slab,vec2(39.35,11.14))))*43758.5453)-.5;
         C*=(1.+.44*off.x)*(.60+.40*lane);
+        // The wall stands on a plinth, but for the way in.
+        C*=heavy(length(vec2(8.27*max(0.,.19-abs(a)),max(0.,8.19-r))));
         vec3 M=normalize(vec3(bump.x*.03+(age.x-.75)*.05+off.x*.022,1.,bump.y*.03+(age.w-.05)*.05+off.y*.022));
         float graze=pow(1.-clamp(V.y,0.,1.),4.);
         C+=mirrored(Q,reflect(-V,M))*(.07+.9*graze)*(.22+.78*lane)*(1.-.5*seam)*(.55+.6*gloss);
@@ -406,6 +408,8 @@ const fragment=`
         vec3 shaded=tint*(direct+indirect)*(.5+.5*ambient);
         shaded+=shine*specColor*polish*(.038+.29*gloss+.29*rim)*(.42+.58*ambient);
         C=shaded*under*occlusion;
+        // So does the ring right under that lamp, most of all along its upper edge.
+        if(h<.32&&r>4.79&&r<4.9)C+=ORANGE*footLamp*.24*(.35+.65*smoothstep(.215,.279,h));
         C+=localLamp*lampGlow*.19;
         C+=lamp*(low(h,2.4,.094)+low(h,3.79,.127))*.052*nearCenter;
         if(r<5.1&&abs(a)<.187&&h>2.413&&h<3.47){
@@ -439,6 +443,7 @@ const fragment=`
         +.6*step(abs(line),.6)*step(r,4.8)*step(abs(h-1.368),.52);
       if(abs(h-2.388)<.03)C=mix(C,vec3(1.8,1.49,1.14),white);
       float full=abs(h-1.839)<.03?1.2+.6*min(1.,2.*voice):mix(.82,1.8,min(1.,white));
+      if(abs(h-.302)<.03&&r<5.)full*=footLamp;
       C*=min(1.,full/max(C.r,max(C.g,C.b)));
     }
     float dist=distance(cameraPosition,P);
@@ -472,7 +477,7 @@ function hall(T,root,channels,maps,simplified){
         scan:{value:maps.diff},normals:{value:maps.nor_gl},arm:{value:maps.arm},
         grade:{value:typeof mode==='string'?3:mode},face:{value:mode==='clock'?atlas:caption},
         toLocal:{value:localOrientation},currentSlot:active,selected:selectedSlot,glow:level,flatMode:{value:Number(simplified)},
-        turns,patinaMap:{value:patina()}
+        turns,patinaMap:{value:patina()},alone:{value:0}
       }
       materials.set(mode,new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms}))
     }
@@ -728,6 +733,7 @@ function hall(T,root,channels,maps,simplified){
     for(const [i,[m,color]] of list.entries()){
       mesh.setMatrixAt(i,m);mesh.setColorAt(i,color)
     }
+    if(mode===2)mesh.onBeforeRender=unaided(mesh.material.uniforms)
     // What stands in front is drawn first, so that nobody has to shade what it
     // hides: the faces, the castings round them and the drum. Then the room.
     mesh.renderOrder=typeof mode==='string'?-3:mode!==1?0:geo===bead||geo===casting?-2:geo.type==='CylinderGeometry'?-1:0

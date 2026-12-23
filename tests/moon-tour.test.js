@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {MOST,NAME,TITLE,WORDS,read,tidy,write} from '../walk/moon/tour.js'
 import {pack,unpack} from '../walk/moon/postcard.js'
 import {signed} from '../walk/moon/walks.js'
@@ -32,6 +33,11 @@ test('signs that nobody sees are taken out, and words stay plain words',()=>{
   assert.equal(tidy('half of a sign \ud83d'),'half of a sign \ufffd')
   assert.equal(tidy(null),'');assert.equal(tidy({}),'[object Object]');assert.equal(tidy('👩🏽‍🚀'),'👩🏽‍🚀')
 })
+test('a text without one sign that shows is none, so no empty card stands under anybody’s name',()=>{
+  for(const blank of ['\u3164\u3164','\uffa0','\u115f\u1160','\u2800\u2800','\u200d','\u200c','\u034f','\u17b4\u17b5','\ufe0f','\u180b','\u{1d159}','\u{13441}\u{13442}','\ufffc','\ue000','\u0301','\u3164'.repeat(200)+'x','\u00a0\u2003'])
+    {assert.equal(tidy(blank),'',JSON.stringify(blank));const back=read(write({title:blank,by:blank,stops:[{at:letters,words:blank}]}));assert.deepEqual([back.title,back.by,back.stops[0].words],['','','']);assert.equal(signed(back,'Chosen'),'Chosen by a visitor')}
+  for(const seen of ['.','?','1','…','→','ㄱ','ᄀ','a\u3164b','❤️','1️⃣','👩🏽‍🚀','🇹🇷','é','ा क','字'])assert.equal(tidy(seen),seen.normalize('NFC'))
+})
 test('a pile of marks stays low, also with joiners in it, and no script loses one that it needs',()=>{
   const marks=text=>Array.from(text).filter(sign=>/\p{M}/u.test(sign)).length
   for(const between of ['','\u200c','\u200d','\u200c\u200d'])for(const row of [1,2,3])
@@ -48,6 +54,9 @@ test('a place that cannot even be made into text takes only itself away',()=>{
   const pack=v=>'1'+Buffer.from(JSON.stringify(v)).toString('base64url')
   for(const odd of [{toString:1},{toString:null,valueOf:null},[[{toString:1}]],{at:'5903'},null,true,5])
     assert.deepEqual(read(pack(['t','b',['5872','hello'],[odd,'x']]))?.stops,[{at:'as11-40-5872',words:'hello'}],JSON.stringify(odd))
+})
+test('a phone makes no link of the digits in a stranger’s words',()=>{
+  for(const page of ['../walk/index.html','../site/plan.py'])assert.match(readFileSync(new URL(page,import.meta.url),'utf8'),/<meta name="format-detection" content="telephone=no">/,page)
 })
 test('no place, no walk',()=>{
   assert.equal(write(),null);assert.equal(write({stops:[]}),null);assert.equal(write({stops:[{at:'5903',words:'x'},{words:'x'},null]}),null)

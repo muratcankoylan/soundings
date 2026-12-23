@@ -4,6 +4,7 @@
 // shows those lamps again.
 import * as T from 'three'
 import {patina,wear} from '../patina.js'
+import {seam,unaided} from '../light.js'
 
 // The hall in the museum's metres. Three study walls stand side by side at the
 // far end, 13 m apart, and the passage comes in opposite the middle one.
@@ -63,13 +64,24 @@ const code=`
     }
     return c;
   }`
+// How far a place on the floor is from the nearest wall. The three study walls stand on
+// plinths, a narrow pier between each two, and the wall behind them lies .43 m deeper.
+export const toe=`
+  float toe(vec3 P){
+    float x=abs(P.x),z=24.28-P.z;
+    if(P.z<13.35)return 1.506-x;
+    float m=abs(P.x-bay(P.x)),foot=length(vec2(max(0.,min(m-5.9,6.37-m)),max(0.,z)));
+    return min(min(foot,z+.43),min(19.49-x,length(vec2(max(0.,1.55-x),P.z-13.35))));
+  }`
 const turn='float turnOver(float n){return fract(sin(n*91.345)*47453.5453);}'
 
 // 'pitch' is how many metres one scan covers. The boxes in this room are all one
 // unit box, drawn out, so their edges can be found and rubbed bright.
 function aged(material,{pitch,floor=false,edge=.5,relief=null,polish=null,shine=0}){
+  const alone={value:0}
+  if(floor)material.onBeforeRender=unaided({alone})
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{patinaMap:{value:patina()},reliefMap:{value:relief},polishMap:{value:polish}})
+    Object.assign(shader.uniforms,{patinaMap:{value:patina()},reliefMap:{value:relief},polishMap:{value:polish},alone})
     shader.vertexShader='varying vec3 seat,face,cube,span;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       mat4 put=modelMatrix;
       #ifdef USE_INSTANCING
@@ -78,7 +90,7 @@ function aged(material,{pitch,floor=false,edge=.5,relief=null,polish=null,shine=
       seat=(put*vec4(position,1.)).xyz;
       span=vec3(length(put[0].xyz),length(put[1].xyz),length(put[2].xyz));
       face=normalize(mat3(put)*(normal/(span*span)));cube=position;`)
-    shader.fragmentShader='varying vec3 seat,face,cube,span;\nuniform sampler2D reliefMap,polishMap;\n'+turn+wear+code+'\n'+shader.fragmentShader
+    shader.fragmentShader='varying vec3 seat,face,cube,span;\nuniform sampler2D reliefMap,polishMap;\n'+turn+wear+code+(floor?toe+seam:'')+'\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         float hall=inside(seat);
         vec3 way=abs(face);
@@ -119,6 +131,7 @@ function aged(material,{pitch,floor=false,edge=.5,relief=null,polish=null,shine=
           float graze=pow(1.-max(0.,V.y),5.);
           totalEmissiveRadiance+=polished(seat,reflect(-V,up),roughnessFactor)*(.03+.8*graze)*${shine.toFixed(2)}*(1.-.75*roughnessFactor);
         }`:''}`)
+      .replace('#include <opaque_fragment>',floor?'outgoingLight*=heavy(max(0.,toe(seat)));\n#include <opaque_fragment>':'#include <opaque_fragment>')
   }
   material.customProgramCacheKey=()=>['aged',pitch,floor,edge,!!relief,!!polish,shine].join()
   return material

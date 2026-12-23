@@ -128,7 +128,7 @@ export async function openMoon(kit){
   })
   const ground={
     get keys(){return scenes.keys},get magnify(){return scenes.magnify},get flying(){return !!ride?.on},
-    key:code=>scenes.key(code),up:(code,lost)=>scenes.up(code,lost),tap:kind=>scenes.tap(kind),
+    key:code=>scenes.key(code),up:(code,lost)=>scenes.up(code,lost),tap:kind=>scenes.tap(kind),read:(x,y)=>scenes.read(x,y),
     place:(x,z,o)=>gait.place(x,z,o),
     update(dt,input){
       // In Eagle the hands fly, and the feet stand still.
@@ -162,6 +162,8 @@ export async function openMoon(kit){
   // the stone stays in the hand.
   const lower=()=>scenes.up('KeyE',true)
   window.addEventListener?.('blur',lower)
+  const stir=e=>{if(active)scenes.stir(e)}
+  for(const kind of ['keydown','pointerdown'])window.addEventListener?.(kind,stir,true)
   // Where the visitor is just now, they read it.
   const tell=(title,line)=>{active?scenes.words.say({title,line},3):kit.tell?.(line)}
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
@@ -290,9 +292,13 @@ export async function openMoon(kit){
     eye.fov=camera.fov;eye.aspect=camera.aspect;eye.updateProjectionMatrix()
   }
   // The room behind the way back, for any camera out there, on the screen or on 'to'.
-  // True when some of it can be seen.
-  function behind(from,[wide,,away],w,h,to=null){
-    pane.outside(away,grown(Math.hypot(Math.max(0,Math.abs(wide)-PRINT.width/2),away)))
+  // True when some of it can be seen. 'gone' takes the door out of the way, from 0 to 1, for
+  // whoever compares a photograph. In a visitor's own picture it does not hide what stood there.
+  function behind(from,[wide,,away],w,h,to=null,gone=0){
+    let size=grown(Math.hypot(Math.max(0,Math.abs(wide)-PRINT.width/2),away))
+    if(to&&scenes.covers(from.position,apply(door.outside,[0,PRINT.y*size,0]),PRINT.width/2*size))gone=1
+    size*=1-smooth(0,1,gone);pane.outside(away,Math.max(.02,size))
+    if(size<.02){pane.frame.visible=false;return false}
     const box=away<=0&&away>-60?door.box(pane.museum(from,glance,camera).matrixWorld.elements,from.projectionMatrix.elements,w,h,pane.area):null
     if(!box)return false
     wings.show(glance,'Shadow')
@@ -332,7 +338,7 @@ export async function openMoon(kit){
     get airing(){return broadcast.playing},
     // After the visitor's own step. Opens and closes the photograph, and
     // carries a visitor who has passed through it to the other side.
-    step(dt){
+    step(dt,real=dt){
       since+=dt
       if(active){
         fit()
@@ -349,18 +355,19 @@ export async function openMoon(kit){
       const aside=Math.max(0,Math.abs(x-PRINT.x)-1.3)
       // Nobody is shut in the wall: once somebody stands in it, it stays open.
       const was=way.value
-      way.update(dt,Math.hypot(z-PRINT.z,aside*1.4),deep||kit.allowed(),kit.reduced())
+      way.update(real,Math.hypot(z-PRINT.z,aside*1.4),deep||kit.allowed(),kit.reduced())
       const goal=smooth(0,.18,way.value)
-      blend+=clamp(goal-blend,-dt/.3,dt/.3)
+      blend+=clamp(goal-blend,-real/.3,real/.3)
       if(!was&&way.value){kit.opening();record('outside/open',portrait.id)}
       if(was||way.value)print.withdraw(smooth(0,.25,way.value))
       if(deep&&z<=PRINT.z)goOut()
     },
-    // What goes on outside while somebody is there, or looks in.
-    live(dt){
+    // What goes on outside while somebody is there, or looks in. 'real' is how long that somebody
+    // waits for the next picture, and 'dt' how far things move until then.
+    live(dt,real=dt){
       if(active){const down=!ride?.on;world.update(dt,{camera:eye,here:down?here:null});if(down&&world.clock<GONE)broadcast.note(here,world.clock,dt)}
       else if(way.value>0)world.update(dt,{camera:eye,here:null})
-      scenes.update(dt,{here,open:way.value,active})
+      scenes.update(dt,{here,open:way.value,active,real})
       if(active&&steps>saved+40&&!here.air)keep()
     },
     // True when it has drawn the whole picture.
@@ -372,13 +379,15 @@ export async function openMoon(kit){
         renderer.setRenderTarget(null)
       }
       if(active&&ride?.on){
+        // In the black nobody sees a picture of the ground, and each would keep it from getting ready.
+        if(ride.blank){seat.black();return true}
         seat.hold(eye,walker.pose());eye.updateMatrixWorld()
         world.render(eye,null,{seconds:dt})
         return true
       }
       if(active){
         scenes.hold(eye);eye.updateMatrixWorld()
-        const room=behind(eye,beside,size.x,size.y),picture=scenes.views.behind(renderer,eye,room)
+        const room=behind(eye,beside,size.x,size.y,null,scenes.views.held),picture=scenes.views.behind(renderer,eye,room)
         world.render(eye,null,{seconds:dt,hole:room||picture})
         return true
       }
@@ -443,7 +452,7 @@ export async function openMoon(kit){
       pose:active?eye.position.toArray():null,yaw:active?here.yaw:null,air:!!gait.state.air,clock:world.clock,
       stats:{...world.stats},prints:world.prints.count,parts:world.parts.map(p=>p.name),airing:broadcast.playing,scenes:scenes.snapshot(),
       ride:ride?.on?{phase:ride.phase,clock:ride.clock,above:ride.state.above,x:ride.state.x,z:ride.state.z,result:ride.result}:null}),
-    dispose(){window.removeEventListener?.('blur',lower);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
+    dispose(){window.removeEventListener?.('blur',lower);for(const kind of ['keydown','pointerdown'])window.removeEventListener?.(kind,stir,true);seat?.dispose();scenes.dispose();broadcast.dispose();pane.dispose();trail.dispose();world.dispose()}
   }
 }
 // How long a picture takes, in milliseconds. A card that rests may need a few of them to wake up. So the

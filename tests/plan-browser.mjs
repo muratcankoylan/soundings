@@ -10,7 +10,7 @@ import {createServer} from 'node:http'
 import {createRequire} from 'node:module'
 import {existsSync,readFileSync,statSync} from 'node:fs'
 import {extname,join,resolve} from 'node:path'
-import {unpack} from '../walk/moon/postcard.js'
+import {pack,unpack} from '../walk/moon/postcard.js'
 import {read as opened,write} from '../walk/moon/tour.js'
 import {carried} from '../walk/outside.js'
 import {best,clock,parse,whereabouts} from '../site/plan.js'
@@ -127,7 +127,8 @@ await visit('the tape of a minute',{viewport:{width:1280,height:800}},async(page
   ok(/desk HR/.test(await page.$eval('#tape',e=>e.textContent)),'the tape has no label');await page.click('#hear');ok(await page.$eval('#hear',e=>e.getAttribute('aria-pressed'))==='false','the tape does not stop')
   // Where nothing was kept, nothing is played.
   const silent=data.radio[0].until+400;await page.evaluate(t=>{const r=document.querySelector('#time');r.value=t;r.dispatchEvent(new Event('input'))},silent);await page.waitForTimeout(300)
-  ok(await page.$eval('#hear',e=>e.disabled),'a minute without tape can be played');ok(/No tape/.test(await page.$eval('#tape',e=>e.textContent)),'nobody says that no tape was kept')
+  ok(await page.$eval('#hear',e=>e.disabled),'a minute without tape can be played');const none=await page.$eval('#tape',e=>e.textContent);ok(/The museum has no tape of this minute/.test(none),'nobody says that the museum has no tape: '+none)
+  ok(await page.$eval('#tape a',a=>a.href)==='https://apolloinrealtime.org/11/?t='+clock(await now(page)),'the way to other people’s tapes is '+await page.$eval('#tape a',a=>a.href))
 })
 await visit('a link that was sent',{viewport:{width:1280,height:800}},async page=>{
   ok(near(await now(page),parse('110:12:00'),1),'the link opens at another second');const {photo}=await door(page),p=unpack(photo,()=>0);ok(near(p.position[0],-14,.02)&&near(p.position[2],-3,.02)&&near(p.t,parse('110:12:00'),1),'the link opens at another place')
@@ -346,6 +347,58 @@ const owns=walk=>({storageState:{cookies:[],origins:[{origin:new URL(url).origin
 const words=page=>page.$$eval('.stop',l=>l.map(e=>(e.querySelector('textarea')?.value??e.querySelector('.words').textContent))),discs=page=>page.$$eval('#numbers text',l=>l.map(e=>e.textContent).join())
 const focus=page=>page.evaluate(()=>{const e=document.activeElement;return e.id||e.getAttribute('aria-label')||e.textContent.trim()}),said=async page=>{await page.waitForTimeout(120);return page.$eval('#live',e=>e.textContent)},text=(page,s)=>page.$eval(s,e=>e.innerText.replace(/\s+/g,' ').trim())
 const place=page=>door(page).then(d=>d.frame??d.photo),key=(page,name)=>page.getByRole('button',{name,exact:true}).click(),there=(page,hash)=>page.evaluate(h=>{location.hash=h},hash).then(()=>page.waitForTimeout(200))
+// A photograph keeps its own second. When the clock leaves it the way in says so, and the place can be had at the time on the clock.
+await visit('the clock leaves a photograph',{viewport:{width:1280,height:800}},async page=>{
+  const step=data.events.find(e=>e.id==='first-step').t,first=await place(page),shot=data.cameras.find(c=>c.id===first);ok(await text(page,'#door')==='Walk in here →'&&!await page.isVisible('#then'),'at the second of the photograph the way in says '+await text(page,'#door'))
+  await page.evaluate(t=>{const r=document.querySelector('#time');r.value=t;r.dispatchEvent(new Event('input'))},step);await page.waitForTimeout(150)
+  ok(await text(page,'#door')==='Walk in at '+clock(shot.t).slice(0,-3)&&await place(page)===first&&await text(page,'#then')==='This place at '+clock(step),'at the first step the page says '+await text(page,'#door')+', '+await text(page,'#then'))
+  await page.click('#copy');await page.waitForTimeout(150);ok((await text(page,'#sent')).includes('leads to '+clock(shot.t)),'whoever copies the link is not told where it leads: '+await text(page,'#sent'))
+  // The moment itself has a way in as well, beside its words.
+  ok(await page.$eval('#just a',a=>a.href)===await page.$eval(`#t-${step} .in`,a=>a.href),'the moment on the clock has no way in')
+  await page.click('#meanwhile');await page.waitForTimeout(100);const p=unpack(await place(page),()=>0);ok(near(p.t,step,1)&&near(await now(page),step,1)&&Math.hypot(p.position[0]-shot.east,p.position[2]-shot.south)<1.5,`the place at the first step is ${p.position} at ${clock(p.t)}`)
+  ok(await text(page,'#door')==='Walk in here →'&&!await page.isVisible('#then')&&await focus(page)==='door','then the way in says '+await text(page,'#door')+', and the focus is on '+await focus(page))
+  // The link that is copied leads there too, and what comes next stands below it.
+  await page.click('#copy');await page.waitForTimeout(150);ok(carried(new URL(await page.evaluate(()=>navigator.clipboard.readText())).hash).photo===await place(page)&&/paste it into a message/.test(await text(page,'#sent')),'nobody says what to do with the copied link');await page.waitForTimeout(2500);ok(await page.isVisible('#sent'),'the sentence about the link goes away')
+})
+// While time runs, the sentences about the two men grow and shrink. Nothing around them hops.
+await visit('time that runs in a low window',{viewport:{width:1280,height:640}},async page=>{
+  const tops=s=>page.$$eval(s,l=>l.map(e=>Math.round(e.getBoundingClientRect().top+scrollY)).join()),still=await tops('#ruler,#closer'),seen=new Set(),ruler=new Set(),card=new Set()
+  await page.click('#play');for(let i=0;i<80&&seen.size<5;i++){await page.waitForTimeout(100);seen.add(await page.$$eval('.men p',l=>l.map(e=>e.innerText).join().replace(/For \w+ minutes?/g,'')));ruler.add(await tops('#ruler,#closer'));card.add(await tops('#chosen,#door'))}
+  await page.click('#play');ruler.add(await tops('#ruler,#closer'));ok(seen.size>2,'nothing happens on the way');ok(ruler.size===1&&ruler.has(still),`the ruler and the keys of the chart hop from ${still} to ${[...ruler].join(' and ')}`);ok(card.size===1,`the card and the way in hop: ${[...card].join(' and ')}`)
+  ok(await page.$$eval('.men p',l=>l.every(e=>!e.style.minHeight)),'when time stands still, there is empty room between the sentences')
+  const holes=await page.evaluate(()=>{const l=['.when','.men','.chosen'].map(s=>document.querySelector(s)),r=l.map(e=>e.getBoundingClientRect()),s=l.map(e=>getComputedStyle(e));return [1,2].map(i=>Math.round(r[i].top-parseFloat(s[i].marginTop)-r[i-1].bottom-parseFloat(s[i-1].marginBottom)))});ok(holes.every(h=>h===0),`beside the chart there are holes of ${holes} pixels`)
+},'#at=109:50:00&photo=as11-40-5875')
+// In a narrow window the chart is out of sight above the key that lays a photograph on it. And no key takes the focus away with it.
+await visit('keys that keep the focus',{viewport:{width:800,height:700}},async page=>{
+  await page.focus('#unroll');await page.keyboard.press('Enter');await page.waitForSelector('.roll img');await page.waitForTimeout(900)
+  const part=await page.$eval('#stage',e=>{const r=e.getBoundingClientRect();return (Math.min(innerHeight,r.bottom)-Math.max(0,r.top))/r.height});ok(part>.9,`of the chart with the photograph ${(part*100).toFixed()} percent can be seen`)
+  ok(await focus(page)==='unroll','after “Lay it flat” the focus is on '+await focus(page));await page.keyboard.press('Enter');await page.waitForTimeout(200);ok(!await page.$('.roll'),'the same key does not take it off')
+  await page.evaluate(t=>{const r=document.querySelector('#time');r.value=t;r.dispatchEvent(new Event('input'))},data.radio[0].until+400);await page.waitForTimeout(300);await page.focus('#tape button');await page.keyboard.press('Enter');await page.waitForTimeout(100)
+  ok(await focus(page)==='hear'&&await page.isEnabled('#hear'),'after “Next voices” the focus is on '+await focus(page))
+},'#photo=as11-40-5903')
+// A telephone hands a link on itself. Where it cannot, the page copies it.
+await visit('a link from a telephone',{viewport:{width:390,height:844},hasTouch:true,isMobile:true,...owns(tale(2))},async page=>{
+  await page.addInitScript(()=>{window.sent=[];navigator.share=async({url})=>{window.sent.push(url);if(window.fault)throw new DOMException('',window.fault)}});await page.reload();await page.waitForSelector('.stop')
+  const link=(await page.$eval('#door',e=>e.href)).replace('&from=plan',''),sent=()=>page.evaluate(()=>window.sent.splice(0).join()),tap=async(s,fault)=>{await page.evaluate(f=>{window.fault=f;window.sent=[];return navigator.clipboard.writeText('nothing')},fault);await page.locator(s).scrollIntoViewIfNeeded();await page.tap(s);await page.waitForTimeout(150);return page.evaluate(()=>navigator.clipboard.readText())}
+  ok(/^Send (the )?link$/.test(await text(page,'#copy')),'the key says '+await text(page,'#copy'));let copied=await tap('#copy');ok(await sent()===link&&copied==='nothing'&&!await page.isVisible('#sent'),'the telephone does not get the link')
+  copied=await tap('#copy','AbortError');ok(await sent()===link&&copied==='nothing'&&!await page.isVisible('#sent'),'whoever puts the sheet away finds the link copied');copied=await tap('#copy','NotAllowedError');ok(copied===link&&/paste it/.test(await text(page,'#sent')),'where the telephone refuses, the link is lost')
+  ok(await free(page)<=0,'the page is wider than the window');const walk=()=>sent().then(l=>opened(carried(new URL(l).hash).tour)?.stops.length);ok(await text(page,'#tour-sheet .door')==='Send the link'&&await tap('#tour-sheet .door')==='nothing'&&await walk()===2&&!await page.$('.sent'),'the telephone does not get the walk')
+  await tap('#tour-sheet .door','NotAllowedError');ok(/paste it into a message/.test(await text(page,'.sent')),'nobody says what to do with the walk')
+})
+// A thumb comes down anywhere to move the page, also on the ruler. And on a tablet that stands upright the answer to a press on the chart can be seen.
+for(const [width,height] of [[390,844],[820,1106],[810,1006],[768,954]])await visit(`a thumb on glass, ${width}`,{viewport:{width,height},hasTouch:true,isMobile:true},async page=>{
+  const cdp=await page.context().newCDPSession(page),touch=(type,...l)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:l.map(([x,y],id)=>({x,y,id}))}),top=()=>page.evaluate(()=>scrollTo(0,0)).then(()=>page.waitForTimeout(150))
+  const draw=async(x,y,dx,dy)=>{await touch('touchStart',[x,y]);for(let i=1;i<=10;i++){await touch('touchMove',[x+dx*i/10,y+dy*i/10]);await page.waitForTimeout(30)}await touch('touchEnd');await page.waitForTimeout(500)}
+  const b=await page.locator('#time').boundingBox(),y=b.y+b.height/2,t=await now(page);await draw(width*.7,y,-8,-300);ok(await now(page)===t&&await page.evaluate(()=>scrollY)>150,`a thumb that wants the page to move turns the clock from ${clock(t)} to ${clock(await now(page))}`)
+  await top();await draw(width*.5,y,width*.25,4);ok(await now(page)>t+600,'along the ruler the thumb turns nothing');await top()
+  const tiny=await page.$$eval('#map text',l=>l.filter(e=>e.getClientRects().length&&!e.closest('.numbers,.bar,.fixed')).map(e=>[e.textContent,parseFloat(getComputedStyle(e).fontSize)]).filter(([,s])=>s<12));ok(!tiny.length,'too small for glass: '+tiny)
+  const g=await page.locator('#stage').boundingBox();await page.touchscreen.tap(g.x+g.width*.25,g.y+g.height*.75);await page.waitForTimeout(1300);const d=await page.locator('.doors').boundingBox(),v=await page.locator('#stage').boundingBox()
+  ok(!await page.$eval('#chosen',e=>e.hidden)&&d.y>=0&&d.y+d.height<=height+1,`the way in ends ${Math.round(d.y+d.height-height)} pixels below the glass`);ok(v.y+v.height>height*.3,'the chart has gone away');ok(await free(page)<=0,'the page is wider than the window')
+})
+// A school's laptop, and what its browser leaves of the glass.
+for(const [width,height] of [[1280,720],[1366,657]])await visit(`a low window, ${width}`,{viewport:{width,height}},async page=>{
+  const low=await page.$$eval('#door,#add',l=>l.map(e=>Math.round(e.getBoundingClientRect().bottom-innerHeight)));ok(low.length===2&&low.every(b=>b<=0),`“Walk in here” and “Add to a walk” lie ${low} pixels below the window`)
+})
 await visit('a walk that somebody makes',{viewport:{width:1280,height:800}},async(page,asked)=>{
   const title=await page.title();ok(!await page.isVisible('#tour-sheet')&&!await page.$('#numbers'),'a list is there before anybody asks for it')
   // The photograph of the first view, with the keys alone. The same key then leads to the field for its sentence.
@@ -356,9 +409,13 @@ await visit('a walk that somebody makes',{viewport:{width:1280,height:800}},asyn
   await there(page,'#at=110:12:00&spot=-14,-3,95');await page.click('#add');const spot=await place(page);await there(page,'#photo=as11-40-5961');await page.click('#add');await page.waitForTimeout(100)
   ok(await discs(page)==='1,2,3'&&(await page.$eval('#steps path:last-child',e=>e.getAttribute('d'))).split('L').length===3,'the chart does not show three numbers and the way between them')
   const v=await view(page),c=data.cameras.find(c=>c.id==='as11-40-5961'),[px,py]=pixel(v,c.east,c.south),b=await page.locator('#numbers circle').nth(2).boundingBox();ok(Math.hypot(b.x+b.width/2-px,b.y+b.height/2-py)<60,'number 3 is not beside its camera')
-  // The room for the words. It is said when it comes to its end, and no sign goes in after that.
+  // The room for the words. It is said when it comes to its end.
   const field=page.locator('.stop textarea').nth(2),rest=page.locator('.stop>small').nth(2);await field.fill('w'.repeat(139));ok(!await rest.isVisible(),'the page counts the words too early');await field.press('End');await field.pressSequentially('w')
-  ok(await rest.isVisible()&&await rest.textContent()==='20 characters left','at 140 characters the page says '+await rest.textContent());await field.fill('w'.repeat(200));ok((await field.inputValue()).length===160&&await rest.textContent()==='No characters left','more goes into the field than into the link')
+  ok(await rest.isVisible()&&await rest.textContent()==='20 characters left','at 140 characters the page says '+await rest.textContent());await field.fill('w'.repeat(160));ok(await rest.textContent()==='No characters left','at 160 characters the page says '+await rest.textContent())
+  // Too long: nothing is cut off, and no link leaves with half a sentence.
+  await field.fill('w'.repeat(184));ok((await field.inputValue()).length===184&&await rest.textContent()==='24 characters too many','of 184 characters stay '+(await field.inputValue()).length+', and the page says '+await rest.textContent())
+  await page.evaluate(()=>navigator.clipboard.writeText('nothing'));await page.click('#tour-sheet .door');await page.waitForTimeout(150);ok(await page.evaluate(()=>navigator.clipboard.readText())==='nothing'&&await page.evaluate(()=>{const e=document.activeElement;return e.value.slice(e.selectionStart,e.selectionEnd).length})===24&&/^24 characters too many\. The link waits/.test(await said(page)),'a sentence that is too long goes into the link')
+  await page.click('#tour-sheet .tour-go');ok(page.url().startsWith(url),'“Try it” leads away with half a sentence')
   await field.fill('<b>Look</b> back\nto Eagle.');ok(await field.inputValue()==='<b>Look</b> back to Eagle.','the field holds '+await field.inputValue())
   // Order. The focus goes along with the place.
   await key(page,'Place 1 later');ok((await words(page)).join('|')==='|Who took this picture?|<b>Look</b> back to Eagle.'&&await focus(page)==='Place 2 later','after “Later” the list is '+await words(page)+', and the focus is on '+await focus(page));await key(page,'Place 2 earlier');ok(await focus(page)==='Place 1 later','the focus is on '+await focus(page))
@@ -376,6 +433,30 @@ await visit('a walk that somebody makes',{viewport:{width:1280,height:800}},asyn
   await key(page,'Start again');await key(page,'Yes, throw them away');ok(!await page.isVisible('.stop')&&await kept(page)===null&&!await page.$('#numbers g')&&await page.isVisible('#tour-hint')&&await text(page,'#add')==='Add to a walk','something is left of the list')
   ok(asked.filter(a=>a.endsWith('prints.webp')).length===2,'the small pictures were loaded '+asked.filter(a=>a.endsWith('prints.webp')).length+' times on two pages')
 })
+// Whoever turns the arrow of a place in their walk turns that place: on the chart, in the list and in the link.
+await visit('the arrow of a place in the walk',{viewport:{width:1280,height:800},...owns(tale(1))},async page=>{
+  await page.waitForSelector('.stop');await there(page,'#at=110:12:00&spot=12,6,270');await page.click('#add');await page.waitForTimeout(500)
+  const before=await place(page),at=()=>text(page,'.stop:nth-child(2) .at'),was=await at(),middle=async s=>{const b=await page.locator(s).boundingBox();return [b.x+b.width/2,b.y+b.height/2]},turn=async(dx,dy)=>{await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);await page.mouse.move(...await middle('#you .grip'));await page.mouse.down();const [x,y]=await middle('#you .here');await page.mouse.move(x+dx,y+dy,{steps:6})}
+  await turn(80,0);await page.mouse.up();const turned=await place(page),[p,q]=[before,turned].map(s=>unpack(s,()=>0));ok(/^110:12:00.*looking west/.test(was)&&/^110:12:00.*looking east/.test(await at()),`the list says ${was} and then ${await at()}`)
+  ok(turned!==before&&(await kept(page)).stops[1].at===turned&&p.t===q.t&&Math.hypot(p.position[0]-q.position[0],p.position[2]-q.position[2])<.02,'the turned place is kept as '+JSON.stringify((await kept(page)).stops[1]))
+  ok(await text(page,'#add')==='Place 2 Write a sentence'&&await discs(page)==='1,2','the key says '+await text(page,'#add'));await page.waitForTimeout(400);ok(/^Place 2 of your walk\. .*looking east/.test(await said(page)),'nobody hears that the place was turned: '+await said(page))
+  await page.click('#tour-sheet .door');await page.waitForTimeout(150);ok(opened(carried(new URL(await page.evaluate(()=>navigator.clipboard.readText())).hash).tour).stops[1].at===turned,'the link leads the old way')
+  // Escape, with the arrow still in the hand.
+  await turn(0,-80);await page.keyboard.press('Escape');await page.mouse.up();ok(/looking north/.test(await at())&&(await kept(page)).stops[1].at!==turned,'after Escape the list says '+await at())
+  // A place that is in no walk is turned as always, and joins none.
+  await there(page,'#at=110:12:00&spot=-9,8,90');await page.waitForTimeout(400);await turn(-80,0);await page.mouse.up();ok((await words(page)).length===2&&await text(page,'#add')==='Add to a walk'&&/looking west/.test(await text(page,'#line')),'a place outside the walk says '+await text(page,'#line'))
+})
+// The keys cannot point at a slice of the chart. A list can, and it is near.
+await visit('a walk made with the keys alone',{viewport:{width:1280,height:800}},async page=>{
+  const press=k=>page.keyboard.press(k),to=async(name,most)=>{for(let i=0;i<most;i++){await press('Tab');if(await focus(page)===name)return}ok(false,`“${name}” is more than ${most} steps away, and the focus is on ${await focus(page)}`)}
+  await page.focus('#add');await press('Enter');await page.waitForSelector('.stop');await press('Enter');await page.keyboard.type('Sentence 1')
+  for(const n of [2,3]){
+    await to('Choose from a list',6);await press('Enter');ok(await focus(page)==='pick','the key leads to '+await focus(page));for(let i=0;i<n;i++)await press('ArrowDown')
+    const chosen=await place(page);await to('add-too',8);await press('Enter');ok((await words(page)).length===n&&(await kept(page)).stops[n-1].at===chosen,`place ${n} is not in the list`);ok(new RegExp(`^Place ${n} of your walk`).test(await said(page)),'nobody hears of place '+n)
+    if(!/^Your sentence/.test(await focus(page)))await press('Enter');ok((await focus(page)).startsWith('Your sentence for place '+n),'then the focus is on '+await focus(page));await page.keyboard.type('Sentence '+n)
+  }
+  ok((await words(page)).join('|')==='Sentence 1|Sentence 2|Sentence 3','the list is '+await words(page))
+})
 await visit('a ninth place',{viewport:{width:1280,height:800},...owns(tale(8))},async page=>{
   await page.waitForSelector('.stop');await there(page,'#photo=as11-40-5872');ok(await text(page,'#add')==='Walk is full Eight at most'&&await page.$eval('#add',e=>e.getAttribute('aria-disabled'))==='true','the key says '+await text(page,'#add'))
   await page.click('#add',{force:true});await page.waitForTimeout(50);ok(/Your walk is full\. It has eight places/.test(await said(page))&&(await words(page)).length===8,'nobody hears why no ninth place goes in');ok(!await page.isVisible('.more'),'the list still asks for a place')
@@ -392,7 +473,9 @@ await visit('a walk that somebody was sent',{viewport:{width:1280,height:800}},a
   // From place to place. The chart, the clock and the way in go along.
   const slip=()=>text(page,'#slip .head').then(async t=>t+' '+await text(page,'#slip .words .on')+' '+await text(page,'#slip button')),at=n=>data.cameras.find(c=>c.id===tour.stops[n-1].at)
   ok(await slip()===`1 of 3 ${clock(at(1).t)} Sentence 1 On to 2`&&await place(page)===at(1).id,'at first the slip says '+await slip());const low=(await page.locator('#slip button').boundingBox()).y
-  await key(page,'On to 2');ok((await slip()).includes(live)&&near(await now(page),at(2).t,1)&&await place(page)===at(2).id&&await page.$eval('#numbers .on text',e=>e.textContent)==='2','at place 2 the slip says '+await slip());ok(/^2 of 3\. /.test(await said(page).then(()=>page.waitForTimeout(300)).then(()=>said(page))),'nobody hears the words of place 2')
+  await key(page,'On to 2');ok((await slip()).includes(live)&&near(await now(page),at(2).t,1)&&await place(page)===at(2).id&&await page.$eval('#numbers .on text',e=>e.textContent)==='2','at place 2 the slip says '+await slip());const heard=await said(page).then(()=>page.waitForTimeout(300)).then(()=>said(page));ok(/^2 of 3\. <img.*\. Written by a visitor, signed “/.test(heard),'at place 2 somebody hears '+heard)
+  // Far below the slip the same sentences stand in a list. There as well it is said who wrote them.
+  ok(/^Written by a visitor, signed “/.test(await text(page,'#tour-sheet .note')),'the list does not say who wrote the sentences')
   ok(near((await page.locator('#slip button').boundingBox()).y,low,1),'the key to the next place slides away under the hand');await key(page,'On to 3');await key(page,'Back to 1');ok(/^1 of 3/.test(await slip()),'from the last place no way leads back')
   // The address holds it. So a reload, and whoever gets the address, sees the same.
   await key(page,'On to 2');await page.waitForTimeout(600);ok(carried(await page.evaluate(()=>location.hash)).tour===letters,'the address does not keep the walk');await page.reload();await page.waitForSelector('html.given');ok(/^2 of 3/.test(await slip()),'after a reload the slip says '+await slip())
@@ -401,6 +484,10 @@ await visit('a walk that somebody was sent',{viewport:{width:1280,height:800}},a
   // One's own walk, as the museum's page behind Escape gives it back, is still one's own. A link can end with a full stop.
   const mine=write(await kept(page));await page.evaluate(h=>{location.hash=h},'#tour='+mine);await page.waitForTimeout(300);ok(!await page.isVisible('#tour-band')&&await page.isVisible('textarea'),'one’s own walk comes back as somebody else’s');await open(write(WALK)+'.');ok(await text(page,'#tour-band h2')===WALK.title,'a full stop behind the link breaks it')
 })
+await visit('a walk that leads to our own years',{viewport:{width:1280,height:800}},async page=>{
+  await page.waitForSelector('html.given');const card=()=>text(page,'#name').then(async n=>n+' | '+await text(page,'#facts')),day='16 April 2096'
+  ok((await card()).startsWith('A place on this walk | '+day+', with your eye')&&await text(page,'#slip .hour')===day,'the page says '+await card());ok(!await page.isVisible('#add-too'),'the list below adds a place to a walk of somebody else’s')
+},'#tour='+write({stops:[{at:pack({clock:4e9,position:[-9,1.64,4],quaternion:[0,0,0,1]},()=>0),words:'Is anybody there?'}]}))
 await visit('a walk that comes to somebody who has one',{viewport:{width:1280,height:800},...owns(tale(3))},async page=>{
   await page.waitForSelector('html.given');ok(await discs(page)==='1,2,3,4,5'&&(await words(page))[0]===WALK.stops[0].words,'the chart shows '+await discs(page));await key(page,'Change it')
   ok(await focus(page)==='No, keep mine'&&/You have a walk of your own here, with three places/.test(await text(page,'#tour-band .ask')),'one list takes the place of the other and nobody is asked');await page.keyboard.press('Enter');ok(await page.isVisible('#tour-band')&&(await kept(page)).stops.length===3,'“No” changes the list')
@@ -416,6 +503,9 @@ await visit('a walk that lost some letters',{viewport:{width:1280,height:800}},a
     await page.goto('about:blank');await page.goto(url+hash);await page.waitForSelector('#tour-band:not([hidden])',{timeout:8000});ok(/^This link is not complete/.test(await text(page,'#tour-band'))&&!await page.$('#numbers g'),hash.slice(0,12)+' shows '+await text(page,'#tour-band'));ok(await page.isVisible('#door')&&near(await now(page),parse('110:42:33'),1),'the page does not come up as always')
   }
   await key(page,'Close');ok(await page.isVisible('.title>p')&&!await page.isVisible('#tour-band'),'the page does not go back to its own words')
+  // Two walks in one link: the same one as in the museum. And nobody can hold the page up with a long row of odd signs.
+  const twice='#tour='+write(tale(2))+'&tour='+write(WALK)+'&tour=1abc',odd='#tour='+write(WALK)+'.'.repeat(60000);ok(opened(carried(twice).tour).title===WALK.title,'the museum reads another walk')
+  for(const hash of [twice,odd]){const t=Date.now();await page.goto('about:blank');await page.goto(url+hash);await page.waitForSelector('html.given',{timeout:8000});ok(await text(page,'#tour-band h2')===WALK.title,hash.slice(-9)+' shows '+await text(page,'#tour-band h2'));ok(Date.now()-t<6000,hash.slice(-9)+' takes '+(Date.now()-t)+' ms')}
 })
 await visit('a browser that keeps nothing',{viewport:{width:1280,height:800}},async page=>{
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('no','SecurityError')}}));await page.reload();await page.waitForSelector('html.ready')
@@ -425,7 +515,7 @@ await visit('a list that does not come through',{viewport:{width:1280,height:800
   await page.waitForSelector('html.ready');await page.click('#add');await page.waitForTimeout(500);ok(/did not come through/.test(await said(page)),'nobody says that the list does not come');const t=await now(page);await page.focus('#time');await page.keyboard.press('ArrowRight');ok(near(await now(page),t+10,1),'the rest of the page stops working')
 })
 await visit('a walk on a phone',{viewport:{width:360,height:640},hasTouch:true,isMobile:true},async page=>{
-  await page.tap('#add');await page.waitForSelector('.stop');await page.tap('#add');await page.waitForTimeout(700);const box=await page.locator('.stop textarea').boundingBox();ok(box.y>0&&box.y+box.height<640&&await page.evaluate(()=>document.activeElement.tagName)==='TEXTAREA','the key does not lead to the field');await page.keyboard.type('Look into his visor.')
+  await page.tap('#add');await page.waitForSelector('.stop');await page.waitForTimeout(700);const box=await page.locator('.stop textarea').boundingBox();ok(box.y>0&&box.y+box.height<640&&await page.evaluate(()=>document.activeElement.tagName)==='TEXTAREA','the key does not lead to the field');await page.keyboard.type('Look into his visor.')
   await there(page,'#photo=as11-40-5875');await page.locator('#add').scrollIntoViewIfNeeded();await page.tap('#add');await page.waitForTimeout(300)
   // A finger on a number chooses that place.
   await page.locator('#stage').scrollIntoViewIfNeeded();const b=await page.locator('#numbers circle').first().boundingBox();await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await page.waitForTimeout(300);ok(await place(page)==='as11-40-5903'&&/^Place 1/.test(await text(page,'#add')),'a finger on number 1 chooses '+await place(page))
@@ -439,6 +529,7 @@ const SIZES=[[320,568],[360,640],[600,900],[640,360],[844,390],[1021,768],[1180,
   const words=document.createRange(),a=b.getBoundingClientRect();words.selectNodeContents(b);const c=words.getBoundingClientRect();return c.width&&Math.max(a.left-c.left,c.right-a.right,a.top-c.top,c.bottom-a.bottom)>.5}).map(b=>b.id||b.textContent.trim())
 await visit('the keys of a walk',{viewport:{width:1280,height:800},...owns(long)},async page=>{
   const all=async what=>{for(const [width,height] of SIZES){await page.setViewportSize({width,height});await page.waitForTimeout(150);const out=await page.evaluate(spills);ok(!out.length,`${what}: in a window of ${width} pixels the words run out of ${out}`);ok(await free(page)<=0,`${what}: the page is wider than a window of ${width} pixels`)
+    ok(await page.evaluate(()=>{const line=document.createRange(),note=document.querySelector('.given #tour-sheet .note'),keys=[...document.querySelectorAll('.given #tour-sheet .keys-of button')].map(b=>b.getBoundingClientRect());if(!note)return true;line.selectNodeContents(note);return ![...line.getClientRects()].some(a=>keys.some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3))}),`${what}: in a window of ${width} pixels the line about the writer lies under a key`)
     ok(await page.evaluate(()=>document.querySelector('.zoom').getBoundingClientRect().bottom<document.querySelector('#stage').getBoundingClientRect().bottom-8),`${what}: in a window of ${width} pixels the keys hang over the edge of the chart`)}}
   await page.waitForSelector('.stop');await all('the list');await key(page,'Start again');await all('the question');await page.keyboard.press('Enter');await there(page,'#tour='+write({...long,title:'M'.repeat(60)}));await page.waitForSelector('html.given');await all('a walk that was sent');await key(page,'Change it');await all('the other question')
 })
@@ -457,6 +548,8 @@ await visit('a walk on paper',{viewport:{width:1280,height:800},...owns(long)},a
   for(const format of ['Letter','A4'])ok(await sheets('walk-on-paper-'+format,{format})===2,`eight long sentences take ${await sheets('x',{format})} sheets of ${format} with the chart`)
   await page.emulateMedia({media:'print'});await page.evaluate(()=>dispatchEvent(new Event('beforeprint')));ok(!await page.locator('.tour :is(textarea,input,button:not(.see)):visible').count()&&await page.locator('.stop .words:visible').count()===8,'the sheet has fields and keys, and not the sentences');ok(await page.isVisible('.title .tour-paper')&&await page.isVisible('.tour .tour-paper'),'no title stands on the sheets')
   // Every number is on the printed chart, none on another.
+  // Whoever has only this sheet finds the way into the walk on it. In a file it can be pressed.
+  ok(await page.isVisible('#tour-open')&&JSON.stringify(opened(carried(await page.$eval('#tour-open',a=>new URL(a.href).hash)).tour))===JSON.stringify(long),'no way leads from the sheet into the walk')
   const lost=await page.evaluate(()=>{const glass=document.querySelector('.stage').getBoundingClientRect(),l=[...document.querySelectorAll('#numbers circle')].map(e=>e.getBoundingClientRect());return l.flatMap((a,i)=>[a.left<glass.left||a.right>glass.right||a.top<glass.top||a.bottom>glass.bottom?`${i+1} is off the paper`:'',...l.slice(0,i).map((b,j)=>Math.hypot(a.x-b.x,a.y-b.y)<a.width*.9?`${j+1} on ${i+1}`:'')]).filter(Boolean)});ok(!lost.length,'on paper: '+lost)
   await page.emulateMedia({media:'screen'});await page.evaluate(()=>dispatchEvent(new Event('afterprint')))
   const at=()=>page.$$eval('#numbers circle',l=>l.map(e=>Math.round(e.getBoundingClientRect().x)).join()),was=await at();await page.reload();await page.waitForSelector('.stop');await page.waitForTimeout(300);ok(await at()===was,'after printing the numbers lie somewhere else')

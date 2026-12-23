@@ -225,7 +225,9 @@ export function create(kit){
     skin.customProgramCacheKey=()=>'solar wind sheet'+(mirror===dim?'':'|sunlit')
     const m=new T.Mesh(g,skin);sheet.add(m);return m
   }
-  foil(back,gold+marks,{color:new T.Color().setRGB(.71,.79,.83),roughness:.28,normalScale:new T.Vector2(2,1)})
+  // Matched to 5916, where the film still holds it: 189 of 255 on average, and 28 from fold
+  // to fold. As bright as new aluminium it was one white bar with a glow round it.
+  foil(back,gold+marks,{color:new T.Color().setRGB(.51,.555,.58),roughness:.28,normalScale:new T.Vector2(3,1.6)})
   const matt=foil(index,dim,{map:words,roughness:.62,normalScale:new T.Vector2(.2,.1)})
   matt.userData.clear=true
   // The staff and the arm are too thin for the shadow map of the site.

@@ -1,6 +1,7 @@
 // The crew's footprints. The archive knows where the two of them were and when.
-// Nobody has measured every print, so the prints between those places are made
-// here, and the label on them says so. The same prints appear for everybody.
+// Only the prints that a photograph shows could be measured (bootprints.js). Those
+// between them are made here, and the label on them says so. The same prints
+// appear for everybody.
 import {dice} from './frame.js'
 import {kinds} from './prints.js'
 
@@ -45,17 +46,23 @@ export function whereabouts(stops,time,{speed=.75}={}){
   }
 }
 
+// Who sees a stone sets his foot beside it: so far across his way and along it.
+const BESIDE=[[0,.08],[0,-.08],[.07,0],[-.07,0],[0,.16],[0,-.16],[.07,.12],[-.07,.12],[.07,-.12],[-.07,-.12]]
+
 // 'stops' are places in the order of time: t in mission seconds, x and z, how
 // far the work there spread (wide), and how fast and with what stride somebody
 // came to it. Between two stops they walk, and at a stop they shuffle about.
-export function tracks(stops,{seed=1,speed=.75,pace=.62,every=6.5,free=()=>true}={}){
+// 'free' says whether anybody can have stepped there at that second, and 'even'
+// whether a sole finds no stone there.
+export function tracks(stops,{seed=1,speed=.75,pace=.62,every=6.5,free=()=>true,even=()=>true}={}){
   const roll=dice(seed),bell=()=>(roll()+roll()+roll())/1.5-1,out=[]
   let side=1
   const put=(x,z,yaw,time,deep=.45,going=0)=>{
     side=-side
     const c=Math.cos(yaw),n=Math.sin(yaw),wide=side*(.10+.025*bell())
     const p={x:x+c*wide,z:z-n*wide,yaw:yaw+.09*bell()-side*.10,side,deep:Math.max(.15,Math.min(1,deep+.16*bell())),kind:kinds.crew,time,going}
-    if(free(p.x,p.z,time))out.push(p)
+    const foot=even(p)?p:BESIDE.map(([a,b])=>({...p,x:p.x+c*a-n*b,z:p.z-n*a-c*b})).find(even)
+    if(foot&&free(foot))out.push(foot)
   }
   stops.forEach((stop,i)=>{
     const next=stops[i+1],points=next&&route(stop,next),length=next?long(points):0

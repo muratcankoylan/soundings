@@ -2,12 +2,17 @@
 from collections import Counter
 import json
 from pathlib import Path
+import sys
 import unittest
 
 import numpy as np
 
 from gallery import case, rank, unit, PHASES
 from geometry import centre
+
+ROOT = Path(__file__).parent
+sys.path.append(str(ROOT/'site'))
+from gallery_install import CORONA, EVENTS, TITLES
 
 
 class Gallery(unittest.TestCase):
@@ -55,3 +60,16 @@ class Gallery(unittest.TestCase):
         self.assertEqual(sum(i is not None for i in plan['preferred']), 131)
         self.assertEqual(plan['access']['case']['pairs'], 246)
         self.assertEqual(plan['access']['next+case']['pairs'], 317)
+
+    def test_corrected_titles(self):
+        # One photograph has one title, on the wall, at its pin outside and on the map.
+        shots = {c['id'].upper(): c for c in json.loads((ROOT/'site/tranquility.json').read_bytes())['cameras']}
+        for frame in TITLES.keys() & shots.keys():
+            self.assertEqual(shots[frame]['title'], TITLES[frame], frame)
+        self.assertLessEqual({'AS11-40-5927', 'AS11-40-5929', 'AS11-40-5957', 'AS11-40-5959'}, TITLES.keys() & shots.keys())
+        # What was photographed on the way there is no picture from lunar orbit.
+        self.assertLessEqual(set(EVENTS.values()), set(PHASES))
+        self.assertEqual({EVENTS[f] for f in CORONA}, {'Outbound flight'})
+        for frame in ('AS11-40-5847', 'AS11-40-5848'):
+            self.assertEqual(EVENTS[frame], 'Tranquility Base')
+            self.assertLess(shots[frame]['t'], 109*3600)

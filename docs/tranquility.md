@@ -13,19 +13,26 @@ the other rooms came from.
 2. Looks. One Sun, half a degree wide, that dazzles. The Earth, where it stood. No stars by day.
    Whoever comes through the large photograph for the first time and stands still has their head
    turned slowly past the Sun to Eagle, who stands five metres to the right and out of sight. Any
-   key, finger or mouse has it back at once, and with reduced motion nothing turns.
+   key, finger or mouse has it back at once, and with reduced motion nothing turns. A second line
+   says where the way home stands. Under a finger the picture turns as far as the finger goes.
 3. Listens. No sound outside, breath and radio inside. The first second holds nothing.
 4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
    among all the prints of a panorama. Walks on the photographs themselves, laid flat, while the
    ground that none of them knows goes dark.
 5. Types a word. All 1,361 photographs weigh it, and those that were taken here
-   answer from the places where their cameras stood.
+   answer from the places where their cameras stood. Those that are not sure tremble. With
+   reduced motion they lean to one side instead.
 6. Takes pictures of their own, with the crosses of the plate, and sends one as a link that
    somebody else can walk into.
 7. Follows a walk that somebody laid out for them, from place to place, and reads what they
    wrote.
 8. Moves the clock. The Sun rises, shadows shorten, the crew's prints appear.
-9. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it.
+9. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it. A list on the
+   left cuff names such things. On the very first visit the arm comes up with it once by itself,
+   for five seconds, as soon as nothing else goes on. Any key takes it down at once, and with
+   reduced motion only a line says where it is. Whoever touches or clicks a line of it reads how
+   that is done, in the words that the guide has for “How do I throw a stone?” (`ways` in
+   `walk/guide-abroad.js`). The same questions have an answer in the museum, before anybody goes out.
 10. Talks with the companion at home, 1.3 seconds away in each direction.
 11. Comes home through the same frame, leaves grey prints on the floor, and sees
     their own walk as a television picture of 1969.
@@ -41,8 +48,8 @@ These rules come before looks.
 | Where a place or a shape is unknown it is left out, or the label says *reconstructed* | The Moon is real, our copy is not |
 | Sounds that no recorder caught are quiet and labelled | There was no microphone outside |
 | In our own time a visitor leaves no footprint, raises no dust and takes no stone | Nobody has stood there since 21 July 1969, and [NASA asks everybody](https://www.nasa.gov/wp-content/uploads/2017/10/617743main_nasa-usg_lunar_historic_sites_reva-508.pdf) to keep 75 metres away |
-| What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper, the sign of a walk | One look tells what is a copy of the Moon and what is a sign |
-| The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Sixty-seven of the walk's 152 minutes are kept. The rest is not filled in |
+| What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper, the sign of a walk. While a photograph hangs before the visitor all of that is out of the way, and so are their own arms. Its words go as soon as they draw it across. In a visitor's own picture nothing of the museum stands before something of 1969 | One look tells what is a copy of the Moon and what is a sign |
+| The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Of the walk's 152 minutes the museum has 67, a selection from tapes that are hours long. The rest is not filled in, and there the museum says that it has no tape, never that none was kept. Where the page prints three stars, nobody could write the words down, and the first caption that has them says so |
 | What a visitor wrote stands on a slip of paper, and under it always who speaks: “Written by a visitor”. It is text and no link. No voice of the museum reads it, and neither the companion nor any service gets it | Anybody can type anything, and also any name |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |
 | No haze, no blue shade, no stars by day | There was none to see. What lies over the picture toward the Sun is light that goes astray in a lens or an eye, and not in a sky |
@@ -81,7 +88,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
-| `tracks.js` | The prints that follow from it, in the order in which they were made, and where somebody was at any second | no |
+| `bootprints.js` | 422 prints where a photograph shows them, and which ground the photographs show without any, and until when. Written by a program, see [the crew](#the-crew) | no |
+| `tracks.js` | The prints that follow from the path where no photograph shows any, in the order in which they were made, and where somebody was at any second | no |
 | `company.js` | The two of them as far as they can be shown: a print and its dust at the second in which it was made, and a label for whoever looks at the place | no |
 | `matter.js`, `foil.js` | The one material that all objects use, and what the lander is wrapped in | yes |
 | `film.js` | From light to a picture on slide film | yes |
@@ -98,7 +106,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `world.js` | All of it together | yes |
 | `poses.js`, `views.js` | Where photographs were taken, by whom and when, and the photographs at those places | views |
 | `ring.js` | All the prints of one panorama round the visitor, on one sheet of the graphics card | `createRing` |
-| `scan.js` | Takes the teal cast out of the museum's scans | yes |
+| `scan.js` | Takes the teal cast out of the museum's scans. The rooms use it for their largest pictures too, the print that opens and the Earth at the end of The Photographs | yes |
 | `witness.js` | How well the photographs know each spot of the ground, which of them lies there by now, and the light that shows it | yes |
 | `underfoot.js` | The photographs laid flat under a visitor's feet, on one sheet of the graphics card | yes |
 | `seek.js` | A typed word and the photographs that answer it | not `answers()` |
@@ -111,7 +119,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `voices.js`, `radio.js` | What the tapes hold of the moonwalk, second by second, and when it is heard | no |
 | `sound.js` | Breath, boots and radio inside the helmet | yes |
 | `hours.js`, `checklist.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, the list on the cuff, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
-| `gate.js`, `pane.js` | The photograph as a door: the sums and the picture | pane |
+| `gate.js`, `pane.js` | The photograph as a door: the sums and the picture. From outside the frame is as large as the print for whoever stands at it, and a seventh of that from 15 metres on. What its step says is paint in the Sun | pane |
 | `landing.js` | The way down: Eagle's path as a smooth curve through what Aldrin read out, and the tape with every printed word | no |
 | `approach.js` | Eagle in the air: its shadow, its dust, and the place of the commander's eye | yes |
 | `cabin.js` | The left window with the marks on its glass, and the instruments beside it | yes |
@@ -126,7 +134,7 @@ These files outside the folder belong to it:
 | File | Does |
 | --- | --- |
 | `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph. Keeps the trail of prints between visits and turns it into a link |
-| `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there |
+| `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there. Nobody slides along its front, from up to forty degrees beside it |
 | `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on |
 | `walk/given.js` | That walk on the pause page: who made it, and every place with its words |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples. Two neighbours lie over each other by two thousandths of a second, because the coder rings around the edges of every cut |
@@ -221,6 +229,7 @@ JavaScript. `site/plan.js` then turns the clock.
 | --- | --- |
 | `#photo=<20 letters>&from=plan` | A place, a direction and a second that somebody chose on the map. Packed by the museum's own `postcard.js` |
 | `#frame=as11-40-5872&from=plan` | A photograph of the list in `poses.js`. Its scan hangs on the easel. The map takes this way for every photograph that it finds there, and letters for all others |
+| `#ride=eagle` | Eagle's window, three minutes before the landing. Also beside a walk or a photograph, which then wait in Shadow. Until the window opens the museum's radio is silent, because it would tell the landing first. The pause page gives this link to whoever has stood at the window, with the place where they landed themselves |
 | `#tour=<letters>&from=plan` | [A walk](#a-walk-for-somebody-else) that somebody laid out or opened on the map. Without `&from=plan` somebody sent it |
 | `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin`. `&laid=flat` behind a photograph lays it on the chart |
 | `/tranquility/#tour=<letters>` | [A walk](#a-walk-for-somebody-else) on the map, with its numbers and its words. The pause page of the museum leads here |
@@ -243,6 +252,22 @@ they no longer fit. No ground out there is even: half of the points lie within 4
 their place, nine of ten within 19, and a few beyond the rim of a crater are off by metres.
 Twelve photographs show no ground from close by and have no such key.
 
+A photograph keeps its own second. When the clock leaves it, the key reads “Walk in at 110:42”, and
+“This place at 109:24:15” gives the same place at the time on the clock. The moment beside the chart
+has a way in of its own.
+
+The tapes play by themselves on this page, without the museum. `pieces()` asks the archive for cuts
+that lie side by side in one request: the President's call is 47 cuts and three requests. Each cut is
+still checked by itself. Where the museum has no tape, a link leads to the same second of Apollo in
+Real Time, which other people made. We could not check how much of the walk can be heard there.
+
+On a telephone “Send the link” opens the telephone's own sheet, as in the museum. Everywhere else
+the link is copied, and a sentence that stays says what to do with it. On a tablet that stands
+upright the way in lies below the chart, so a press on the chart brings it into view. A thumb that
+comes down on the ruler of time and moves the page leaves the clock alone. The ruler stands right
+below the chart, however long the words beside the chart get. While time runs, each of the two men
+keeps the room of his longest sentence, so nothing on the page hops.
+
 `node --test tests/plan.test.js` checks that every way in leads to its place, direction and
 second. `node tests/plan-browser.mjs _site` visits the built page with Chromium.
 
@@ -250,11 +275,19 @@ second. `node tests/plan-browser.mjs _site` visits the built page with Chromium.
 
 “Add to a walk”, beside “Walk in here”, puts what the visitor chose into a list below the chart.
 Each place there has its number, its second, a small picture and a field for a sentence, and it can go
-earlier, later or away. On the chart the places carry the same numbers, joined by a thin dashed line.
+earlier, later or away. Whoever turns the arrow of such a place on the chart turns it in the list and
+in the link too. On the chart the places carry the same numbers, joined by a thin dashed line.
 Eight are the most, and then the button says why no ninth goes in. “Copy the link” gives the walk
 for somebody else, and “Try it” opens it in the museum. The list stays in this browser until the
 visitor starts again. Safari, and every browser on an iPhone, forgets it after a week without a
-visit. On paper the numbers are on the chart, and the sentences on a second sheet.
+visit. On paper the numbers are on the chart, and the sentences on a second sheet, with a link into
+the walk that works in a file. The keys cannot point at a slice of the chart, so “Choose from a list”
+beside the next empty place leads to the list of all photographs, things and craters, and “Add it to
+a walk” stands there as well.
+
+A sentence that is too long for the link is not cut. The field says “24 characters too many”, and
+“Copy the link”, “Try it” and “Print it” lead there until it fits. On a phone the key “Add to walk”
+opens the field for the sentence at once, because there is no room to say what comes next.
 
 `/tranquility/#tour=<letters>` shows a walk that somebody else made, and says who wrote it.
 “Change it” makes a list of the visitor's own out of it. If they have one already, the page asks
@@ -305,14 +338,14 @@ letters, the longest possible one 2,200 in English and up to 7,700 in a script t
 | --- | --- |
 | The easel | The picture of the first place stands in Shadow. The sign under it says that somebody made a walk for you, its title, how many places it has, and who wrote it |
 | A place | The visitor walks into the picture and stands there, at that second. As soon as the picture has been drawn aside, the slip comes up: “1 of 5”, the sentence, and “Written by a visitor” with the name in quotation marks |
-| Going on | **E**, or the button under the slip. The clock turns to the second of the next place, and a sign with its number stands there. The line on the screen says how far it is and which way |
+| Going on | **E**, or the button under the slip. While somebody only stands and reads, the key means nothing else; whoever takes a step or looks round has it back for what is before them. The clock turns to the second of the next place, and a sign with its number stands there. The line on the screen says how far it is and which way |
 | On foot | Whoever comes within 1.5 metres of the sign reads the next slip. If something keeps them off, 2.6 metres and standing still will do. The ring on the ground points where the picture looks, and the slip says so until they have looked there |
 | Without walking | **E** once more. The shutter closes, and they stand before the picture of the next place, which is then drawn aside |
 | The end | A word that this was the last place, and where one can make a walk |
 
 The photograph of a place has its pin as always. A place that nobody photographed gets its
-picture made here, like a photograph from a link. If something stands on a place at that second,
-the visitor is set down beside it, and sign and ring stand there too. The camera of AS11-40-5903
+picture made here, like a photograph from a link. If something stands on a place at that second, or
+no way leads out of it, the visitor is set down beside it, and sign and ring stand there too. The camera of AS11-40-5903
 stood where the frame now leads home. Whoever is taken there stands a step before it, and the line
 on the screen says so when that frame is between them and the next place. Photographs from
 Eagle's window are left out, because nobody can stand there. If letters of the link got lost on the
@@ -320,14 +353,17 @@ way, the sign in Shadow says so, and the museum opens as usual.
 
 Nobody has to follow. Everything else goes on working, and the key serves what the visitor looks at:
 a pin, a label, a stone in the hand, and only then the walk. Whoever goes home finds the picture of
-the place where they were on the easel, and goes on from there. The pause page has the list. A press on
+the place where they were on the easel, and goes on from there. So does whoever loads the page anew in
+the middle, as a tablet does by itself when it is short of room. `walk/outside.js` keeps the number of
+the place for an hour, in this tab alone. The pause page has the list. A press on
 a place leads there, and “Leave this walk” takes the sign away. The words of places where the visitor
 has not been yet are covered there until they ask for them, because a walk can be a riddle. For the
 same reason the museum puts no label of its own beside a slip while somebody reads it. A label comes
 when they look round, or once they had time to read.
 
 Three things keep the words of strangers apart from the museum's own. `tour.js` cleans them: out go
-characters that nobody sees, and marks that climb over other lines. They are only ever set as
+characters that nobody sees, and marks that climb over other lines. A text without one sign that
+shows is no text. They are only ever set as
 `textContent`, on the slip, on the pause page and in the line for screen readers, or painted on the
 sign of the easel. And what the companion, the guide and the notes of the museum get is that there
 is a walk, and numbers. `tests/moon-stops.test.js` looks for every sentence in all of them. “Made by
@@ -344,10 +380,18 @@ television picture and the film from Eagle's window for the movements, and the c
 photographs for the places. Each place says how far off it may be, from ten centimetres on
 the footpad to three metres where nobody filmed them.
 
-`tracks.js` turns the path into about 3,600 prints. The prints between two known places are
-made here, and the labels say *reconstructed*. While the clock runs they appear one at a
-time, each at its own second, and the dust that the boot threw flies again. Whoever looks at
-the place where nobody seems to stand reads who it is and what he does there.
+422 of their prints lie where the photographs show them. `bootprints.js` has the list, with the
+second in which each was probably made. [How they were measured](site-survey.md#the-boot-prints)
+stands in the survey. About 2,600 more follow from the path: `tracks.js` makes them up between the
+known places. These give way beside a measured print, and wherever a photograph taken later shows the
+soil without them. Only where so many boots went that no print can be told from the next do they stay.
+Between measured rows the path bends, so that one leads to the other. The map page still draws it
+without these bends.
+
+While the clock runs, prints appear one at a time, each at its own second, and the dust that the boot
+threw flies again. Whoever looks at the place where nobody seems to stand reads who it is and what
+he does there. Six labels lie on measured prints, one of them on the seventeen that 5903 shows. They
+name nobody, with one exception: a print in 5869 is Armstrong's, because nobody else was outside.
 
 ## Where things stand
 
@@ -372,10 +416,12 @@ there follows the slope, and what was levelled by hand stands level. Only the wh
 height of its own: it lay in a hollow, and its top was measured in seven photographs.
 
 The television cable has two courses. Armstrong's foot was caught in it at 110:22:41, and then
-Aldrin pulled it straight past the flag. Both courses were traced where 5872, 5874, 5905, 5907
-and 5920 show its white pieces, within 0.3 metres. Each point is where that line of sight meets
-our ground, so a new ground asks for new points. In Eagle's shadow, for the first five to six
-metres, the course is a guess.
+Aldrin pulled it straight past the flag. Both courses were traced where 5872 to 5874, 5901, 5905,
+5907 and 5920 show its white pieces, within 0.3 metres. Each point is where that line of sight meets
+our ground, so a new ground asks for new points. Where it lay in Eagle's shadow, at first as far as
+4.8 metres from her middle and later from 4.9 to 6.5, the course is a guess. The furrows that it cut
+in the soil are in `survey/bootprints.json`, but they are not laid: the marks in `field.js` have no
+clock, and would be there before the cable was.
 
 Not built: the handle of the first soil sampler. A straight line of a metre in 5869, from
 (-6.15, -4.18) to (-5.8, -3.3), may be it. No other photograph shows it, and nobody knows where
@@ -386,6 +432,11 @@ it came to lie after Aldrin had kicked it away at 110:04:48.
 Pins stand where a camera stood, each from the second in which it was first used there.
 Whoever looks through a photograph is taken to its second, so that the shadows, the prints
 and everything that was set up fit it. When they step back, their own clock comes back.
+
+Under the title of a photograph stands who took it, how well the place of its camera is known, and
+from how many points: "Good to 7 cm, from 500 points that it shares with other photographs." All
+of it comes from `site/tranquility.json`, by way of `tranquility.py` and `poses.js`, and the guide
+answers from the same rows when somebody asks who took a photograph or how we know.
 
 Five times one of the two turned on the spot and photographed all round. From there all the
 prints of that panorama come up, in his order and in the directions in which he took them.
@@ -405,7 +456,8 @@ black on the film. [How the photographs were measured, and what to doubt](site-s
 
 ### On the photographs
 
-The key P lays the crew's photographs on the ground, and a visitor walks on them. They are the
+The key P, or the button “Real ground” beside the clock, lays the crew's photographs on the ground,
+and a visitor walks on them. The first time one line says so before the numbers come. They are the
 two pictures that the map page shows as well: `site/above.webp` and, for the middle of the site,
 `site/above-near.webp`. Each photograph was carried back through its lens onto the ground that
 visitors walk on, and for every spot the one was kept that looks down on it most steeply and from
@@ -445,8 +497,10 @@ photograph. As a visitor walks away from there it smears, because that is all th
   closes by .8 of a stop in all, and never jumps. A picture that the visitor takes shows our own
   ground, as if P had not been pressed.
 - **What does not fit.** A photograph keeps the shadows of its own second. At another hour they lie
-  beside the ones that Eagle throws. And there are small holes where one of the two stood and turned
-  round with his camera: no picture shows the ground at his own feet well.
+  beside the ones that Eagle throws. The near wall of a small crater hid a part of its floor from the
+  camera. There the picture draws out what was seen right above that wall. And there are small holes
+  where one of the two stood and turned round with his camera: no picture shows the ground at his own
+  feet well.
 - **Loading.** Nothing of it is asked for before somebody presses P for the first time. Then the
   table comes, the coarse picture, and after it the finer one, but not at low quality and not
   when the browser asks to save data. A strip of 128 rows goes to the graphics card in each
@@ -514,10 +568,17 @@ the feet. That place is an estimate.
 
 Where Eagle came to rest is measured, the way to it is not. It stands 15 degrees to the left of
 its way, and nobody wrote down when it turned. Here it turns in the 25 seconds before the probes
-touch. The trench of the northern probe shows that it slid 2.7 metres to the south while it came
+touch. The trench of the northern probe shows that it slid 2.4 metres to the south while it came
 down. `course()` in `pilot.js` is a smooth way through these places and Aldrin's numbers, and it
 goes to the right when he says so (“Drifting to the right a little”). Then the ship tips over onto the
 slope and rests as the photographs show it. Whoever lands by hand comes to rest on the plane through the ground under the four feet.
+
+Whoever waits for something waits in real seconds, and everything that moves goes by the short
+steps of the pictures. So the dark before the window lasts six and a half seconds on a slow
+computer too, and not a minute and a half, and it ends as soon as the ground is ready. After
+three seconds it says “The ground is being made ready.” Nobody stands in silence without a reason
+either: “The tape is being threaded.” A tape begins with its first six seconds, and pieces that lie
+side by side in one file of the archive come in one request: three for the President's call, not 47.
 
 While the tape runs, the clock of the ride is the tape's own. The visitor may take the
 stick at any second. Then the tape ends, because no voice is played at a time that is not
@@ -527,6 +588,16 @@ the program that Armstrong used (P66). The stick is easier than his: in P66 the 
 its lean when the stick was let go, and here it comes upright again. The ring on the ground
 is the museum's: it is where Eagle would come down if nothing were changed, and it is
 broken where it could not stand.
+
+What to do at the stick is said in two sentences, before anybody takes it: hold Space until
+the rate is five feet a second, then S until nothing is left of the forward speed. Space that is
+held clicks three times a second and stops at five feet, because Eagle follows the stick late,
+and whoever goes on clicking hangs in the air until the time is up. Of 84 simulated flights with
+one key at a time 81 came down whole like that; `tests/moon-ride.test.js` flies twelve of them.
+A landing that breaks the legs is one jolt. Within half a second the window is dark and nothing
+sounds any more, and only then the words come, with both speeds in kilometres an hour. With
+reduced motion there is only the dark. Nobody can climb in from outside, so the label on Eagle's
+ladder offers that window instead.
 
 | Fact | Value | Source |
 | --- | --- | --- |

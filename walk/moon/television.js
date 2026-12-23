@@ -263,7 +263,7 @@ export function create(kit){
       {id:'television',x:FOOT.x,y:y+LENS,z:FOOT.z,r:.4,from:PLACED,name:'The television camera',kind:'photographed',
         line:'Most of the moonwalk reached the screens on Earth through this camera.',source:'Photograph AS11-40-5907. Air-to-ground transcript, 109:58:02 to 110:02:53'},
       {id:'television-cable',x:-7.79,y:ground.height(-7.79,-8.66)+.05,z:-8.66,r:.45,from:PLACED,name:'The television cable',kind:'photographed',
-        line:'It kept the curl of its reel, and at 110:22 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Air-to-ground transcript, 110:21:24, printed page 393. Traced on AS11-40-5874, 5905, 5907 and 5920, with three gaps'}
+        line:'It kept the curl of its reel, and at 110:22 Neil Armstrong was told that he stood on it.',source:'"Neil, you\'re on the cable." Air-to-ground transcript, 110:21:24, printed page 393. Traced on AS11-40-5873, 5874, 5901, 5905, 5907 and 5920, with three gaps'}
     ],
     time(t){
       const next=t>=DOWN&&t<LIFTED?'table':t>=PLACED?'tripod':'',moved=next!==stage||next==='tripod'&&aim(t)!==aim(now??0)||now===null

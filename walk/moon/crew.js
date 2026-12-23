@@ -65,7 +65,7 @@ export const armstrong=read([
   [398566,398644,-2.73,-1.73,.5,.46,.42,null,.5,'Gives Aldrin the camera at the table and takes the close-up camera.'],
   [398648,398687,-2.07,-3.15,.5,.35,.42,null,1,'Takes the first close-up picture, between the table and the north foot pad.'],
   [398702,398753,-2.15,-9.45,.5,.45,.46,null,.4,'Takes close-up pictures and passes Aldrin.'],
-  [398762,398933,1.77,-8.65,1.2,.45,.46,null,3,'Takes close-up pictures north-east of the lander and talks about its state.'],
+  [398762,398933,1.77,-8.65,1.2,.45,.46,null,3,'Takes close-up pictures north of the lander and talks about its state.'],
   [398950,399105,6.68,-3.98,1.2,.4,.45,null,2,'Takes close-up pictures on the way round to the east foot pad.'],
   [399118,399144,5.44,1.76,.4,.5,.46,null,1.2,'Takes the camera from Aldrin at the equipment bay.',0,[[7.3,-.6],[6.4,1.3]]],
   [399152,399207,7.67,3.4,.6,.35,.42,null,2,'Takes close-up pictures of a stone, with one knee down for a moment.'],

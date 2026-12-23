@@ -31,13 +31,13 @@ export const asides={
   calm:{ask:/^(?:(?:how|can|could|do|please|i|you|to|its|it|there|is|this|the) )*(?:(?:turn|switch) (?:off|down)|reduce|stop|less|too much) (?:all the |the |all |this )?(?:motion|movements?|shaking|swaying|bobbing|animations?)(?: (?:please|here|now|effects?))*$|\b(?:screen|camera|picture|view|everything|it) (?:is )?(?:moves?|moving|shakes?|shaking|sways?|swaying|spins?|spinning) (?:too|so) (?:much|fast)\b/,
     text:'Press Escape, or hold the top left corner. “Reduce motion” is on that page.'},
   // Parents ask this. What is too much for a child, only they can say.
-  kids:{ask:/^(?!are you\b)(?!.*\b(?:moon|photo\w*|pictures?|films?|tapes?|they|crew|neil|armstrong|buzz|aldrin)\b)(?:(?:is|are|will|would)\b.*\b(?:safe|ok|okay|alright|all right|suitable|appropriate|right|good|bad|allowed|scary|dangerous|made|meant|too \w+|for)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*|(?:is|are|will)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*\b(?:too \w+|old enough|allowed|safe|ok|okay|scared)\b.*|(?:can|may|could|should)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*)$/,
+  kids:{ask:/^(?!.*\b(?:at once|at the same time)\b)(?!are you\b)(?!.*\b(?:moon|photo\w*|pictures?|films?|tapes?|they|crew|neil|armstrong|buzz|aldrin)\b)(?:(?:is|are|will|would)\b.*\b(?:safe|ok|okay|alright|all right|suitable|appropriate|right|good|bad|allowed|scary|dangerous|made|meant|too \w+|for)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*|(?:is|are|will)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*\b(?:too \w+|old enough|allowed|safe|ok|okay|scared)\b.*|(?:can|may|could|should)\b.*\b(?:kids?|child|children|my (?:son|daughter|baby|boy|girl|little (?:one|brother|sister))|toddlers?|years? old)\b.*)$/,
     text:'There are voices, sounds and a picture that moves with you. Stay with them the first time, and stop when they’ve had enough.'},
   // The voice is the only part that wants anything of a visitor.
   free:{ask:/^(?!.*\b(?:moon|fl(?:y|ying|ight)|go|get|land\w*|rocket|mission|apollo|suit|eagle|they|them)\b)(?:(?:and|so) )?(?:(?:is|are) (?:this|it|the museum|everything|you) (?:really |all |completely )?free$|(?:does|do|will) (?:this|it|i|we|the museum)\b.*\b(?:costs?|pay|charge\w*|money|register|sign (?:up|in)|log ?in|account|subscription)\b|(?:how much|what) (?:does|do|will) (?:this|it|i|the museum) (?:cost|pay)\b|(?:must|should) (?:i|we) (?:pay|register|sign up)|(?:are|will) you (?:going to )?(?:charge|bill) me|(?:is there|where is|wheres|do you have)(?: (?:a|the|any))? (?:(?:gift|museum|souvenir) ?)?(?:shop|store|souvenirs?)\b|(?:can|could|where can) (?:i|we) buy (?:some|any)?thing\b|is (?:any|every|some)thing for sale\b)/,
     text:'Nothing here asks for money or an account. Only the live voice wants a code, where there is one.'},
   // Questions about the page and the device, and not about the Moon.
-  game:{ask:/^(?:(?:and|so|wait|ok) )*(?:(?:is|was) (?:this|it|that)|(?:am i|are we) in|(?:this|it) is)(?: (?:just|only|really|like|all|some|kind of))* (?:(?:a|an|the) )?(?:(?:video|computer|online|space|moon) ?)?(?:game|app)$|^what (?:kind|sort|type) of (?:(?:a|an) )?(?:game|app|site|website|place|thing|museum) (?:is|are) (?:this|it|that|we in|i in)$|^what(?:s| is) (?:this|the) (?:(?:video|computer) ?)?(?:game|app|website|site|web ?page)(?: about| for| called)?$|^what (?:game|app|site|website) is (?:this|it)$|^(?:(?:and|so|but) )?(?:how (?:do|can) (?:i|we|you) (?:win|score|beat (?:this|it|the game))|(?:can|do|could) (?:i|we|you) (?:win|lose|score|fail))(?: (?:this|it|the game|here))?$|^(?:is|are) there (?:(?:a|any|some) )?(?:(?:high ?)?score|points?|levels?|goal|rules|prizes?|winner|quests?|achievements?)(?: (?:here|in here|out here|to get|to win))?$|^how many (?:points|levels|lives)(?: (?:do|have|are) (?:i|we|there)(?: have| got| left)?)?$|^what(?:s| is) (?:my (?:mission|(?:high ?)?score|goal|task|quest|job|level)|the (?:goal|aim|objective|(?:high ?)?score|point)(?: of (?:this|it|the game|all this)| here| in here| out here)?)$|^whats? (?:are )?the rules$|^how (?:long|much time) (?:does|do|will|is) (?:this|it|the|a|one|i|we)(?: (?:visit|tour|museum|game|walk|need|take|last|here|for this|for it))*$/,
+  game:{ask:/^(?:(?:and|so|wait|ok) )*(?:(?:is|was) (?:this|it|that)|(?:am i|are we) in|(?:this|it) is)(?: (?:just|only|really|like|all|some|kind of))* (?:(?:a|an|the) )?(?:(?:video|computer|online|space|moon) ?)?(?:game|app)$|^what (?:kind|sort|type) of (?:(?:a|an) )?(?:game|app|site|website|place|thing|museum) (?:is|are) (?:this|it|that|we in|i in)$|^what(?:s| is) (?:this|the) (?:(?:video|computer) ?)?(?:game|app|website|site|web ?page|museum)(?: about| for| called)?$|^what (?:game|app|site|website) is (?:this|it)$|^(?:(?:and|so|but) )?(?:how (?:do|can) (?:i|we|you) (?:win|score|beat (?:this|it|the game))|(?:can|do|could) (?:i|we|you) (?:win|lose|score|fail))(?: (?:this|it|the game|here))?$|^(?:is|are) there (?:(?:a|any|some) )?(?:(?:high ?)?score|points?|levels?|goal|rules|prizes?|winner|quests?|achievements?)(?: (?:here|in here|out here|to get|to win))?$|^how many (?:points|levels|lives)(?: (?:do|have|are) (?:i|we|there)(?: have| got| left)?)?$|^what(?:s| is) (?:my (?:mission|(?:high ?)?score|goal|task|quest|job|level)|the (?:goal|aim|objective|(?:high ?)?score|point)(?: of (?:this|it|the game|all this)| here| in here| out here)?)$|^whats? (?:are )?the rules$|^how (?:long|much time) (?:does|do|will|is) (?:this|it|the|a|one|i|we)(?: (?:visit|tour|museum|game|walk|need|take|last|here|for this|for it))*$/,
     text:'It’s a museum about the first landing on the Moon. There’s nothing to win. Go where you like, and stay as long as you like.'},
   headset:{ask:/^(?!.*\b(?:they|he|them|crew|astronauts?|controllers?|man|men|woman|people)\b)(?:(?:can|could|does|do|will|would|is|how|where|should|may|i (?:have|own|use|want))\b.*\b(?:vr|virtual reality|augmented reality|oculus|meta quest|vive|vision pro)\b|(?:can|could|does|do|will|how|should|may|i want to)\b.*\b(?:use|wear|put on|play|connect|supports?|works?)\b.*\bheadsets?$|vr(?: (?:headset|mode|version))?$)/,
     text:'Not with a headset, it’s all in this one window. A game controller works, if your browser knows it.'},
@@ -55,7 +55,8 @@ export const asides={
   reader:{ask:/\bscreen ?readers?\b|\b(?:im|i am|we are|my \w+ is)(?: (?:almost|nearly|partly|legally|half|totally|completely|a bit))* blind\b|\b(?:visually impaired|low vision|bad (?:eyes|eyesight|vision))\b|^i (?:cant|cannot|can hardly) see (?:well|much|very well|properly)$|^is (?:this|it|the museum|this museum) accessible\b/,
     text:'A screen reader reads what I write. The rest is pictures and sound, and I can take you to them. Say “take me to The Descent”.'},
   bigger:{ask:/\b(?:text|letters?|writing|font|words?|captions?|labels?) (?:is|are|s) (?:(?:way|much|far|so|too|very|really) )+(?:small|tiny|little)\b|^(?!.*\b(?:moon|sun|earth|flag|crater|eagle)\b).*\b(?:make|making)\b.*\b(?:text|letters|writing|font|words|captions|everything|it|this)\b.*\b(?:bigger|larger)\b|\b(?:bigger|larger) (?:text|letters|font|writing|words)\b|\btoo small to read\b|^i (?:cant|cannot|can hardly) read (?:this|it|that|the (?:text|words|labels?|letters|writing)|your (?:text|words)|anything|what you (?:say|write))(?: .*)?$/,
-    text:'Hold Space to see a detail closer. For my words, hold Ctrl, or Command on a Mac, and press plus.'},
+    text:'Hold Space to see a detail closer. For my words, hold Ctrl, or Command on a Mac, and press plus.',
+    touch:'Rest a finger on the picture to see a detail closer. The settings of your browser can make my words bigger.'},
   pointer:{ask:/^(?!.*\b(?:doesnt|does not|isnt) work\b).*\b(?:lost|lose|find|get|free|see|wheres?|release|missing|disappeared|back)\b.*\b(?:mouse|cursor|pointer)\b|\b(?:mouse|cursor|pointer) (?:is |has )?(?:gone|stuck|locked|caught|disappeared|missing|trapped|vanished|hidden)\b/,
     text:'Press Escape, and your pointer is free again.'},
   full:{ask:/^(?:(?:how|can|could|do|does|please|i|you|is|there|a|go|make|it|this|to|in|into|turn|on|switch|have|want|the|use|get|put|show) )*full ?screen(?: (?:mode|view|please|now))*$/,
@@ -101,6 +102,9 @@ const no=/^(?:(?:oh|well|um|uh|ok|okay) )?(?:no|nope|nah|not really|not now|no t
 const unsure=/^(?:(?:i )?(?:dont|do not) know|no idea|not sure|im not sure|i am not sure|maybe|perhaps|i cant tell|cant tell|you decide|who knows|hard to say)(?: really| honestly)?$/
 // A question is meant for the guide, even where words are asked for.
 export const asks=text=>/\?\s*$/.test(text)||/^(?:what|who|where|why|how|when|which|can you|can we|could you|tell me)\b/.test(tidy(text))
+// Whoever has only fingers reads what a finger does: see touch.js. 'touch' is what stands
+// there instead, and the way to the pause page is the same for all of them.
+const inHand=(c,{text,touch=text.replace('Press Escape, or hold the top left corner.','Touch “Pause” at the top left.')})=>({text:c.touch?touch:text})
 export function reply(text){
   const s=tidy(text)
   return yes.test(s)?'yes':no.test(s)?'no':unsure.test(s)?'unsure':null
@@ -116,9 +120,11 @@ export function leaning(text){
 // What a recording says about itself, in one breath. The channel is certain.
 // The words are a machine's and the speaker is unknown.
 export function overheard({text='',now=true}={}){
-  const desk=text.split(/ · | \/ /).find(part=>/^HR\d\.\d\d\b/.test(part)),time=text.match(/\b\d{2,3}:\d\d:\d\d\b/)?.[0]
+  const desk=text.split(/ · | \/ /).find(part=>/^HR\d\.\d\d\b/.test(part)),time=text.split('\n').at(-1).match(/\b\d{2,3}:\d\d:\d\d\b/)?.[0]
   if(!desk)return null
-  const words=text.split('Machine caption · ')[1]?.split(' ').slice(0,9).join(' ').replace(/[“”"]/g,'').trim()
+  // The room radio writes the words first and their source in a line below them.
+  const said=text.includes('\n')?text.split('\n')[0]:text.split('Machine caption · ')[1]
+  const words=said?.split(' ').slice(0,9).join(' ').replace(/[“”"]/g,'').trim()
   return {sure:!words,text:(now?'That’s ':'That was ')+desk+(time?(text.startsWith('Printed')?', printed at ':', tape time ')+time:'')+'. '+
     (words?'The machine wrote “'+words+'”. I wouldn’t swear to it.':'I know the channel, not the person.')}
 }
@@ -133,8 +139,9 @@ export const repeats=text=>missed.test(tidy(text))||again.test(tidy(text))
 export const family=/^(?!(?:is|are|does|do|did|can|could|will|would|has|have|may|should)\b)(?!.*\b(?:asks?|asking|asked|to know|wonders?|wondering|if|whether|where|why|how|what|who|which)\b).*\bmy (?:grand)?(?:father|mother|dad|mom|mum|pa|ma|uncle|aunt|parents|grandpa|grandma|grandad|granddad|granny)\b/
 // How the page is used, at home. Out there other keys count: see guide-outside.js.
 const manual=[
-  [/^(?:(?:and|so|but|ok|hey) )*(?:how (?:do|can|could|should|to)(?: i| we| you)?(?: (?:even|actually|start to))? (?:move|walk|turn|look|go|run|steer|navigate|zoom|get|look closer)(?: (?:around|round|left|right|up|down|here|forwards?|backwards?|in|closer|further|on|about|faster|my head|with the (?:keyboard|mouse)|in here|in this))*|(?:what|which|whats|tell me|explain|where)(?: (?:are|is|do|the|all|me))* (?:keys?|controls?|buttons?)(?: (?:do i (?:use|need|press|have)|are there|here|again|for .*|to (?:walk|move)))*|show me the (?:keys|controls)|(?:i|we) (?:cant|cannot|can not|dont know how to) (?:move|walk|turn|look (?:around|round|up|down))(?: (?:at all|any ?more|now|here|left|right|around|round))*|(?:my |the )?(?:mouse|keyboard|(?:arrow )?keys?|controls?|touch ?pad|track ?pad|touch ?screen) (?:(?:doesnt|does not|dont|do not|isnt|is not|arent|wont) (?:work|working|respond|responding)|(?:is|are) broken)(?: at all| here)?|(?:can|could|do|may|how do) i (?:use|play with|walk with|play) (?:(?:this|it) with )?(?:the |a |my )?(?:keyboard|mouse|fingers?|touch ?screen|track ?pad|arrow keys)|i (?:cant use|dont have|have no|cannot use) (?:a |the |my )?(?:mouse|keyboard)|i (?:only|just) have one hand|what do i press)$/,
-    'W, A, S and D walk, and dragging looks round. Hold Space to see a detail. On a touch screen, drag on the left to walk and on the right to turn.'],
+  [/^(?:(?:and|so|but|ok|hey) )*(?:how (?:do|can|could|should|to)(?: i| we| you)?(?: (?:even|actually|start to))? (?:move|walk|turn|look|go|run|steer|navigate|zoom|get|look closer)(?: (?:around|round|left|right|up|down|here|forwards?|backwards?|in|closer|further|on|about|faster|my head|with the (?:keyboard|mouse)|in here|in this))*|(?:what|which|whats|tell me|explain|where)(?: (?:are|is|do|the|all|me))* (?:keys?|controls?|buttons?)(?: (?:(?:do|can|could|should|must) i (?:use|need|press|push|have)|are there|here|again|for .*|to (?:walk|move|turn|look)|(?:walks?|moves?|turns?)(?: me)?(?: around)?))*|show me the (?:keys|controls)|(?:i|we) (?:cant|cannot|can not|dont know how to) (?:move|walk|turn|look (?:around|round|up|down))(?: (?:at all|any ?more|now|here|left|right|around|round))*|(?:my |the )?(?:mouse|keyboard|(?:arrow )?keys?|controls?|touch ?pad|track ?pad|touch ?screen) (?:(?:doesnt|does not|dont|do not|isnt|is not|arent|wont) (?:work|working|respond|responding)|(?:is|are) broken)(?: at all| here)?|(?:can|could|do|may|how do) i (?:use|play with|walk with|play) (?:(?:this|it) with )?(?:the |a |my )?(?:keyboard|mouse|fingers?|touch ?screen|track ?pad|arrow keys)|i (?:cant use|dont have|have no|cannot use) (?:a |the |my )?(?:mouse|keyboard)|i (?:only|just) have one hand|what (?:do|should|must) i (?:press|push)(?: to (?:walk|move|turn|look|run|go)(?: \w+)?)?)$/,
+    'W, A, S and D walk. The arrow keys turn you left and right, and so does dragging. Hold Space to see a detail. On a touch screen, drag on the left to walk and on the right to turn.',
+    'Drag on the left side to walk, on the right side to look round. Rest a finger to look closer. Touch a thing to go there.'],
   [/\bsubtitles?\b|^(?:(?:please|can|could|you|i|we|do|how|to|where|are|is|the|a|there|have|turn|switch|on|off|hide|need|want|get) )*captions(?: (?:please|on|off|here|now))*$|^(?:im|i am|my \w+ is|we are)(?: (?:a bit|almost|nearly|half|partly))* (?:deaf|hard of hearing)$|^i (?:cant|cannot|can hardly|dont) hear (?:well|much|very well|properly)$|^i (?:cant|cannot|dont|can hardly) (?:understand|make out|follow|hear) (?:them|him|her|(?:the|that|this|these|those) (?:voices?|tapes?|radio|words?|recordings?|m[ae]n))$|^what (?:are|is) (?:they|he|she|the (?:voices?|m[ae]n|people)) (?:saying|talking about)$/,
     'Press Escape, or hold the top left corner. “Show captions” is on that page. Where a machine wrote them, they say so.'],
   [/^(?:(?:why )?(?:is there|there is|theres|i have|i get|i hear) no (?:sounds?|audio)|no (?:sounds?|audio)|(?:i |why (?:cant|dont) i |we )?(?:(?:cant|cannot|dont) )?hear (?:nothing|anything|a thing|any sounds?)|i (?:cant|cannot) hear|(?:the |my )?(?:sound|audio) (?:doesnt|does not|isnt|is not) (?:work|working|on|playing)|(?:does|has|is) (?:this|it|there)(?: have)? (?:any )?(?:sound|audio)|where is the sound|(?:its|it is|why is it) (?:so |too |very )?(?:quiet|silent)(?: in)?(?: here)?)$/,
@@ -150,20 +157,33 @@ const manual=[
     'Your device sets the volume. For the music and the footsteps there are switches on the pause page. Press Escape, or hold the top left corner.'],
   // It was built for both, a desk and a hand.
   [/^(?:can|could|does|do|will|would|is)\b.*\b(?:on|for|with) (?:my |a |an |the )?(?:phones?|tablets?|i ?pads?|i ?phones?|android|mobiles?|smart ?phones?|touch ?screens?)$/,
-    'Yes. On a touch screen, drag on the left to walk and on the right to turn.'],
+    'Yes. On a touch screen, drag on the left side to walk and on the right side to look round.'],
   [/^(?:why is it|its|it is|is it(?: always)?|this is|(?:the|this|these) rooms? (?:is|are)|everything is)(?: (?:so|very|too|really|quite|always|a bit|that))* dark(?: (?:here|in here|for me|now))*$|^(?:(?:please|can|could|you|i|we|how|do) )*(?:(?:turn|switch) (?:on )?(?:the |a |some )?(?:lights?|lamps?)(?: (?:on|up))?|make it (?:brighter|lighter)|(?:more|some) light)(?: (?:please|here|in here|now))*$|^(?:where is|wheres|is there) (?:the |a )?light ?switch$/,
     'There’s no light switch in here. If it’s too dark for you, make your screen brighter.'],
   [/^how (?:do|can|could) (?:i|we) open (?:the |a |this |that )?(?:doors?|doorways?|gates?)$|^(?:is there|where is|wheres) (?:a |the )?door(?: (?:here|in here))?$|^which (?:photo\w*|picture|one) (?:is (?:the|a) door|opens)$|^(?:the |this |that )?door (?:is (?:closed|locked|shut|stuck)|(?:doesnt|does not|wont|will not) open)$/,
     'The big photograph in Shadow is a door. Just walk on into it.'],
   [/^(?:(?:can|could|may|am i allowed to|is it (?:ok|okay|allowed) to) )(?:i |we )?touch(?: (?:it|this|that|them|things|something|anything|everything|(?:the|these|those|this|that) \w+))?(?: (?:here|in here))?$/,
-    'You can’t break anything in here. Walk up to a thing, and hold Space to see it closer.'],
+    'You can’t break anything in here. Walk up to a thing, and hold Space to see it closer.',
+    'You can’t break anything in here. Touch a thing to go there. Then rest a finger to see it closer.'],
   // Whoever wants to take something along finds out where it is from.
-  [/^(?:(?:can|could|may|how (?:do|can)|where can|i want to|do) )(?:i |we |you )?(?:take|make|shoot|have) (?:(?:a|an|some|my|my own|the) )*(?:photo(?:graph)?s?|pictures?|selfies?|screenshots?|camera)(?: (?:here|in here|now|too|myself|please|of (?:this|it|that|me|myself)))*$|^(?:is there|where is|wheres|do i have|do you have) (?:a |the |my )?camera$/,
-    'You have a camera out on the Moon. Walk into the big photograph in Shadow, and hold F to raise it.'],
+  [/^(?:(?:can|could|may|how (?:do|can)|where can|i want to|do) )(?:i |we |you )?(?:take|make|shoot|have) (?:(?:a|an|some|my|my own|the) )*(?:photo(?:graph)?s?|pictures?|selfies?|screenshots?|camera)(?: (?:here|in here|now|too|myself|please|of (?:this|it|that|me|myself)))*$|^(?:is there|where is|wheres|do i have|do you have) (?:a |the |my )?camera$|^(?:(?:which|what)(?: is)?(?: the)? (?:key|button)s?|(?:what|which) (?:do|should|must) i (?:press|push|hold|hit|use))\b.*\b(?:photo(?:graph)?s?|pictures?|selfies?|camera)$/,
+    'You have a camera out on the Moon. Walk into the big photograph in Shadow, and hold F to raise it.',
+    'You have a camera out on the Moon. Walk into the big photograph in Shadow. Out there, rest a finger to raise it.'],
+  [/^(?:can|could|may) (?:i|we|teachers) use (?:this|it|the museum|this museum) (?:in|at|for) (?:my |our |a |the )?(?:school|class|lesson|lessons|teaching)\b.*$/,
+    'Yes. It asks for no money and no account. For the photographs themselves, look at NASA’s rules before you publish one.'],
   [/^(?!how (?:do|can) (?:i|we) use\b)(?:(?:can|could|may|how (?:do|can)|where can|am i allowed to|i want to) )(?:i |we )?(?:use|download|save|copy|print|publish) (?:(?:the|these|those|this|that|your|a|some|one of|any|it|copy of) )*(?:photo\w*|pictures?|images?|scans?|tapes?|recordings?|it|this|that)?(?: (?:for|in|on|at) (?:my |a |an |the )?(?:school|homework|class|report|essay|presentation|website|blog|book|video|project|youtube|poster|work))?(?: home)?$|^(?:are|is) (?:the|these|those|this|that|all the|your) (?:photo\w*|pictures?|images?|scans?|tapes?|recordings?) (?:(?:all|really) )?(?:free|public domain|in the public domain|copyright\w*|protected|licensed)(?: (?:to use|of copyright))?$|\bcopyrights?\b|\bpublic domain\b/,
-    'Stand in front of one and press I for its source. They come from NASA, so look at NASA’s rules before you publish one.'],
+    'Its label says which one it is. They come from NASA, so look at NASA’s rules before you publish one.'],
   [/^who (?:made|built|created|designed|programmed|owns|runs|is behind)(?: all)? (?:this|the|your) (?:museum|website|web ?site|site|web ?page|page|app|game|place|program|project)$/,
-    'I don’t have their names. The tapes and the photographs come from NASA.'],
+    'The Credits page lists them. An AI model built Tranquility Base and wrote most of its labels. The tapes and the photographs come from NASA.'],
+  // A teacher with a class.
+  [/\b(?:class|children|pupils|students|people|visitors|of us)\b.*\b(?:at once|at the same time|together|each)\b/,
+    'Yes. Every browser has a museum of its own, and nobody meets in here. With one big screen you can also walk together.'],
+  [/^(?:what|whats|which)(?: is)?(?: the)? (?:best|coolest|nicest|most (?:interesting|exciting|important)) (?:thing|part|place|room|exhibit)\b.*$/,
+    'For me it’s the big photograph in Shadow. Stay in front of it, and it opens. You can walk out onto the Moon.'],
+  [/^where (?:do|does|did|are|is) (?:all )?(?:the|these|those|your|all these) (?:photos?|photographs?|pictures?|films?|tapes?|voices?|recordings?)\b.*\bfrom$/,
+    'From NASA. Nearly all photographs are scans of the crew’s film, the voices are tapes of Mission Control. The Credits page lists every one.'],
+  [/^(?:what (?:can|should|could|do) (?:i|we) (?:show|do with|teach|tell|ask)|(?:do you have|have you got|is there|are there) (?:anything|something|any ideas?|ideas)|(?:any )?ideas? for|where (?:do|should|can) (?:i|we) (?:start|begin) with)\b.*\b(?:class|pupils|students|school ?(?:children|kids|class)?)\b.*$/,
+    'Ask them who took the big photograph in Shadow, and look into the visor. Then walk out through it, and stand where the camera stood.'],
   [/^(?:am i|are we)(?: (?:really|all))? alone(?: (?:here|in here|now))*$|^who(?: else)? is (?:here|in here)(?: with me| with us| now)*$/,asides.others.text]
 ]
 // What becomes of a visitor’s words.
@@ -197,9 +217,8 @@ const talk=[
   [asides.deep.ask,()=>({text:asides.deep.text})],
   [asides.dream.ask,()=>({text:asides.dream.text})],
   [asides.cheer.ask,()=>({text:asides.cheer.text})],
-  [asides.menu.ask,()=>({text:asides.menu.text})],
-  ...['calm','kids','free','game','headset','pad','slow','blank','code','others','reader','bigger','pointer','full'].map(id=>[asides[id].ask,()=>({text:asides[id].text})]),
-  ...manual.map(([ask,text])=>[ask,()=>({text})]),
+  ...['menu','calm','kids','free','game','headset','pad','slow','blank','code','others','reader','bigger','pointer','full'].map(id=>[asides[id].ask,c=>inHand(c,asides[id])]),
+  ...manual.map(([ask,text,touch])=>[ask,c=>inHand(c,{text,touch})]),
   [asides.doubt.ask,c=>({text:(c.live?'I’m an AI, and I can be wrong.':'What I say was written in advance, with an AI’s help, and it can be wrong.')+' When I’m not sure, my light trembles.'})],
   [asides.birthday.ask,()=>({text:asides.birthday.text})],
   [asides.imitate.ask,()=>({text:asides.imitate.text})],
@@ -238,15 +257,15 @@ const talk=[
     c=>({text:c.alone?'Walk alone is on. You can change it on the pause page.':'Not far away. Look for the small green light.'})],
   [/^(?:are you|you are|youre|why are you|stop)(?: (?:always|still|really))* (?:following|behind|chasing|stalking) (?:me|us)$/,
     c=>({text:c.alone?'Walk alone is on. You can change it on the pause page.':'I walk with you. If you’d rather be alone, say so.'})],
-  [/\bwhere have (?:we|i) (?:been|walked|gone)\b|^where (?:was|were|did) (?:i|we)(?: walk| go| been)?(?: on the moon| outside| out there| before| just now| all this time)?$|\bwhat have (?:we|i) (?:seen|done|heard)\b|\bshow (?:me |us )?(?:our|my|the) (?:footprints|footsteps|steps|path|trail)\b|\bour walk so far\b|\bwhat did (?:we|i) do\b/,
+  [/\bwhere have (?:we|i) (?:been|walked|gone)\b|^where (?:was|were|did) (?:i|we)(?: walk| go| been)?(?: on the moon| outside| out there| before| just now| all this time)?$|\bwhat have (?:we|i) (?:seen|done|heard)\b|\bshow (?:me |us )?(?:our|my) (?:own )?(?:footprints|footsteps|steps|path|trail)\b|\bour walk so far\b|\bwhat did (?:we|i) do\b/,
     c=>({text:c.recap,act:'reveal'})],
   [/^(?:can|may|could|should) (?:i|we) (?:come|visit|be) (?:back|again|here again)\b|^will (?:this|you|it|everything) (?:still |all )?be here (?:tomorrow|next|later|again|when)\b/,
     ()=>({text:'Yes, as often as you like. I’ll be here.'})],
   [new RegExp(asides.rest.ask.source+'|^(?:can|could|may) (?:i|we) sit(?: down)?(?: (?:here|now|somewhere))*$|^(?:is there|where is|wheres|where are)(?: (?:a|the|any))? (?:bench(?:es)?|chairs?|seats?|cafe)(?: (?:here|in here))?$'),
-    ()=>({text:'Press Escape, or hold the top left corner. Everything waits for you.'})],
+    c=>inHand(c,{text:'Press Escape, or hold the top left corner. Everything waits for you.'})],
   [/^(?:good ?bye|bye|bye bye|see you|see you later|i have to go|i need to go|i want to (?:go home|leave|go now)|(?:im |i am |all )?(?:finished|done)|im leaving|good night|farewell|lets finish|im done)(?: friend| guide| now)?$/,
     c=>({text:c.goodbye,act:'goodbye'})],
-  [/\b(?:is|are) (?:this|these|those|it|they|the) ?(?:tapes?|recordings?|voices?|photos?|photographs?|radio|sounds?)? ?(?:real|original|authentic|fake|live|ai generated|made up)\b(?! (?:moon|flag|dust|mirror|crater|door|person|eagle)\b)|^(?:is|are) (?:this|these|those|it|they|that)(?: an?| the)? (?:real|original|authentic|genuine|fake) (?:tapes?|recordings?|voices?|photos?|photographs?|pictures?|films?|videos?|footage|radio|sounds?|ones?)$/,
+  [/\b(?:is|are) (?:this|these|those|it|they|the) ?(?:tapes?|recordings?|voices?|photos?|photographs?|radio|sounds?)? ?(?:real|original|authentic|fake|live|ai generated|made up)\b(?! (?:moon|flag|dust|mirror|crater|door|person|eagle|films?|negatives?|cameras?)\b)|^(?:is|are) (?:this|these|those|it|they|that)(?: an?| the)? (?:real|original|authentic|genuine|fake) (?:tapes?|recordings?|voices?|photos?|photographs?|pictures?|films?|videos?|footage|radio|sounds?|ones?)$/,
     ()=>({text:'The voices are NASA’s mission tapes and the photographs are NASA scans. The music, the projector noise and the footsteps were made for this museum.'})],
   [/^(?:what is this place|where am i really|what is this|what is soundings|what is this museum|why does this (?:place|museum) exist)$/,
     c=>c.facing?null:{text:'It’s a museum of one mission, Apollo 11. The tapes, films and photographs hang by how alike they are. Walk a few steps and the neighbours change.'}],

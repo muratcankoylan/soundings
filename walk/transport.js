@@ -177,7 +177,7 @@ export function register(clock,{read,record,issue,describe}){
     notice='';dirty=true;extension=0
     return advance(true)
   }
-  function update(dt,camera){
+  function update(dt,camera,real=dt){
     const eye=frame.point(camera.getWorldPosition(foot))
     const x=eye.x,y=eye.y,z=eye.z+9.6
     const to=frame.point(camera.localToWorld(ahead.set(0,0,-1)))
@@ -195,7 +195,7 @@ export function register(clock,{read,record,issue,describe}){
       dirty=false
     }
     if(!stats.reading||stats.pending||data.playing||data.pending)return
-    elapsed+=dt
+    elapsed+=real
     // One retained excerpt at a time. Leave a readable interval for silence,
     // deliberately short cuts, and marked discontinuities in mission time.
     const hold=Math.max(.32,(notice?2.5:1.8)-data.duration)

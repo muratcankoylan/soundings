@@ -17,7 +17,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
-    reduced=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
+    reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,calm=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false,tale=-1,part=0
@@ -165,7 +165,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   }
   function context(){
     const act=acts.get(room)
-    return {room,trip:walk.trip,live:live(),alone:!enabled(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
+    return {room,trip:walk.trip,live:live(),touch:touch(),alone:!enabled(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
       hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead),
       // Asked aloud, it is about what the voice said last. The voice knows that.
       last:latest&&!aloud&&clock-latest.at<60?latest.text:null}

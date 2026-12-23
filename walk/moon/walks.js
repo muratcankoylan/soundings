@@ -55,6 +55,10 @@ export const WALKS=[
   ]}
 ]
 export const ours=(tour,list=WALKS)=>{const letters=write(tour??{});return !!letters&&list.some(walk=>write(walk)===letters)}
+// The last slip of the first walk asks a question, and no slip comes after it. So the end
+// of that walk answers. The map shows the slips and not this. Source: the field 'by' of
+// as11-40-5903 in site/tranquility.json, and the title of the photograph.
+export const closing=(tour,list=WALKS)=>ours(tour,list.slice(0,1))?'Neil Armstrong, with the camera, the record says.':''
 // A name is only what somebody typed, and the quotation marks say that. Inside them stand
 // two signs that nobody sees: a name in Arabic or Hebrew turns itself round, and not the
 // line that it stands in.

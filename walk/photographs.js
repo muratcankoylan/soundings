@@ -9,6 +9,9 @@ import {facing} from './develop.js'
 import {patina} from './patina.js'
 import {vertex,stone,traces} from './photographs-surface.js'
 import {SIGN,bays,hours,letter} from './photographs-signs.js'
+import {scanCode} from './moon/scan.js'
+import {greenish} from './teal.js'
+import {unaided} from './light.js'
 const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
@@ -137,15 +140,15 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     {z:-40.6,radius:3.02,tilt: .49,rows:3,start:984,anchor:2}
   ]
   // A tilted rim projects an ellipse, offset from the centre of its drum.
-  const pools=[]
+  const pools=[],chosen=new T.Vector2()
   const silver=new T.Color(.37,1.08,.93)
   const fold=half.map((_,j)=>new T.Vector2(bank(-1,j),bank(1,j))),glow=traces(T,rows),hung={value:0}
   const narrow=Math.min(...fold.flatMap(({x,y})=>[-x,y]))-.01
   const drawing=(kind='')=>new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:stone,
     defines:{REEL_COUNT:reels.length,WIDE:(7.89*large.w/large.h).toFixed(4),NARROW:narrow.toFixed(3),...(kind?{[kind]:1}:{})},
-    uniforms:{inverseRoot:{value:mirror},patinaMap:{value:patina()},fold:{value:fold},reels:{value:pools},
-      ...(kind==='DECK'?{trace:{value:glow.map},earth:{value:enlargement},hung}:{})}
+    uniforms:{inverseRoot:{value:mirror},patinaMap:{value:patina()},fold:{value:fold},reels:{value:pools},chosen:{value:chosen},
+      ...(kind==='DECK'?{trace:{value:glow.map},earth:{value:enlargement},hung,alone:{value:0}}:{})}
   })
   function block(p,u,w,h,d,colour,target=cast){
     scratch.position.copy(p)
@@ -319,11 +322,12 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     block(mid.setY(1.56).addScaledVector(n,.037),u,1.34,.292,.012,bronze)
     inscriptions.quad(mid.addScaledVector(n,.0075),u.clone().multiplyScalar(1.31),V(0,.266,0),[768,1936,1024,208],2048,2144,.8)
     c.fillStyle='#e6d4ab';c.fillRect(768,1936,1024,208)
-    c.fillStyle='#3a261b';c.font='bold 46px monospace';c.fillText(large.frame,804,1990,400)
-    c.font='bold 28px monospace';c.textAlign='right';c.fillText(when.hours+' '+when.from+'–'+when.to,1756,1986,520);c.textAlign='left'
-    c.font='41px Georgia';c.fillText(large.label,804,2045,952)
-    c.fillStyle='#643d24';c.font='25px monospace';c.fillText(large.note,804,2088,952)
-    c.font='19px monospace';c.fillText(large.credit||credits[large.id],804,2120,952)
+    c.fillStyle='#3a261b';c.font='bold 46px monospace';c.fillText(large.frame,804,1983,400)
+    c.font='bold 28px monospace';c.textAlign='right';c.fillText(when.hours+' '+when.from+'–'+when.to,1756,1979,520);c.textAlign='left'
+    c.font='41px Georgia';c.fillText(large.label,804,2028,952)
+    c.fillStyle='#643d24';c.font='25px monospace';c.fillText(large.note,804,2063,952)
+    c.fillText('Teal cast of the scan taken out',804,2094,952)
+    c.font='19px monospace';c.fillText(large.credit||credits[large.id],804,2124,952)
   }
   block(V(0,(ceiling+3.2)/2,-.16),X,3.2,ceiling-3.2,.153,0x4a4542)
   block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)
@@ -449,8 +453,9 @@ export async function photographs(T,{reduced=false,credits={}}={}){
   Object.assign(skeleton.material,{polygonOffset:true,polygonOffsetUnits:4})
   skeleton.name='Gallery structure'
   skeleton.userData.suspension=suspension
-  // Use the existing lamp channels and metal edges. Only update the
-  // instances on a detent. The last relation survives closing the hood.
+  // Use the existing lamp channels. Of the chosen bay only the lamp along its foot
+  // burns red, and its light lands on the floor. Only update the instances on a
+  // detent. The last relation survives closing the hood.
   const ember=new T.Color(1.7,.203,.044), relay=new T.Color()
   const trim=new T.Color(bronze), tab=new T.Color(brass)
   let lastTab=-1
@@ -458,13 +463,14 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     const a=Math.floor(left/40),b=Math.floor(right/40)
     const start=a===34?BAYS:a%BAYS,end=b===34?BAYS:b%BAYS
     const side=Math.floor((b===34?a:b)/BAYS)
+    chosen.set(b===34?0:b<BAYS?-1:1,b%BAYS)
     for(const [k,{rail,posts}] of fittings.entries()){
       const j=k%BAYS
       const along=Math.floor(k/BAYS)===side&&(j-start)*(j-end)<=0
       const t=Math.abs(start-j)/Math.max(1,Math.abs(end-start))
       if(along)relay.setRGB(1.44,.72-.37*t,.285-.18*t)
-      for(const i of rail)skeleton.setColorAt(i,k===b?ember:along?relay:lamp)
-      for(const i of posts)skeleton.setColorAt(i,k===b?ember:k===34?tube:trim)
+      rail.forEach((i,high)=>skeleton.setColorAt(i,k===b&&!high?ember:along&&k!==b?relay:lamp))
+      for(const i of posts)skeleton.setColorAt(i,k!==34?trim:k===b?ember:tube)
     }
     if(lastTab!==-1)skeleton.setColorAt(lastTab,tab)
     lastTab=tabs[right]??-1
@@ -490,12 +496,14 @@ export async function photographs(T,{reduced=false,credits={}}={}){
   end.quad(V(0,4.24,-47.426),V(7.89*large.w/large.h),V(0,7.89),
     [0,0,large.w,large.h],large.w,large.h)
   // The Earth has its own light, and no air of this room between it and the visitor. It
-  // is shown exactly as bright as it is in the file.
+  // is as bright as in the file, but the black round it is black: see teal.js.
   const goal=end.mesh(enlargement)
   goal.material.uniforms.air.value=0
+  goal.material.fragmentShader=scanCode+goal.material.fragmentShader.replace('texture2D(map,at).rgb','scan(texture2D(map,at).rgb)')
   root.add(goal)
   const deck=new T.Mesh(new T.PlaneGeometry(11,47.6,22,95),drawing('DECK'))
   deck.rotation.x=-pi/2;deck.position.z=-23.8
+  deck.onBeforeRender=unaided(deck.material.uniforms)
   root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(spent(paint.texture)),solids,deck)
   // The original sheet never leaves its slide. Two facsimiles rise from
   // an attached, sliding hood. The open instrument stays fixed in the room.
@@ -587,7 +595,9 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     c.fillText(acc,x,y,942)
     c.fillStyle='#643d24';c.font='25px monospace'
     c.fillText(r.note,x,243,940)
-    c.font='19px monospace';c.fillText(r.credit||credits[r.id],x,271,935)
+    const green=greenish((pen,...at)=>drawContact(pen,rows.indexOf(r),...at),r.id)
+    if(y<200)c.fillText(green,x,207,940)
+    c.font='19px monospace';c.fillText((r.credit||credits[r.id])+(y<200||!green?'':'  ·  '+green),x,271,935)
     names.texture.needsUpdate=true
   }
   async function enlarge(m,i,r,session){

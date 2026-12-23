@@ -2,6 +2,7 @@ import * as T from 'three'
 import {clamp,smooth,box,amber,mint,paper,label,screen,studyHeader,ink} from './stage.js'
 import {board as stand} from './board.js'
 import {spent} from '../spent.js'
+import {steps} from '../keys.js'
 
 const ways=['text','clock','sound','collapsed']
 const names=['By caption','By clock','By sound','One voice, maybe']
@@ -132,7 +133,7 @@ export function missing(g,kit,v,audio,baseline){
     const caption=hit.captioned?'it has a caption':'no caption'
     const score=hit.sound==null?'too short to test':hit.match?'sounds like the Earth call':'doesn’t sound like it'
     status.line=hit.channel+'   ·   '+caption+(muted?'':'   ·   '+score)
-    status.hint='Look at another tape     ↓  back to all of them'
+    status.hint=steps('Look at another tape     ↓  back to all of them')
     status.evidence=hit.channel+'   '+hit.duration.toFixed(3)+' s   '+caption+
       '\nTape start '+hit.start.toFixed(3)+' s MET   ±2.5 s. Clock rank '+hit.rank.clock+'.'+
       (muted?'':('\n'+score+(hit.sound==null?'':'. Held-out score '+hit.sound.toFixed(3)+'. '+hit.votes+' of 34 reference templates selected it.')+
@@ -186,7 +187,7 @@ export function missing(g,kit,v,audio,baseline){
     status.mode=s;status.rank=target.rank[s];status.transition=k;status.position=focus.position.toArray()
     status.ids=m===0?[origin.id,'record-line-313-369500-13']:[origin.id,target.id]
     status.line=notes[m]
-    status.hint='←  captions      clocks      sound      one voice, maybe  →'
+    status.hint=steps('←  captions      clocks      sound      one voice, maybe  →')
     status.evidence='“'+v.text+'”   Printed page '+v.printed+'   /   scan page '+v.page+
       '\nReference HR1.15 at +1.120 s. HR2.28 at +1.152 s. Compare 1.568 s from each.\nHR2.28 was retrieved by '+target.votes+' of 34 reference templates. Ten matches lack captions. The cutoff also accepted 15 of 480 displaced controls.\nOne family is a test of dependence. It cannot tell us who heard the call.'
     if(muted)status.evidence='Printed page '+v.printed+'   /   “'+v.text+'”\nHR2.28 has no machine caption. Clock distance ranks it seventh. Audio is excluded.'
@@ -203,7 +204,7 @@ export function missing(g,kit,v,audio,baseline){
       if(current===origin.id)status.line=m===2?'On your left, HR1.15. This one has a caption.':'One tape plays for all 34.'
       else if(current===target.id)status.line=m===2?'On your right, HR2.28. The same words? The machine left it blank.':'HR2.28. No caption, and its clock found it.'
       else if(m===2&&played)status.line='Step right and 34 of them close into one stack.'
-      if(!muted&&z<=7.65)status.hint+='     ↑  hear one alone'
+      if(!muted&&z<=7.65)status.hint+=steps('     ↑  hear one alone')
       status.listening=current??null
     }
     for(const part of [bank,call.mesh,info.mesh,header.mesh])part.visible=!staged

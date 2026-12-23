@@ -14,8 +14,9 @@ const frame=id=>String(id).replace(/^record-photo-/,'')
 // the place where they put Eagle down, and a photograph that they took out there.
 // The plan of the place, a page of its own, sends one of the crew's photographs or a
 // view that somebody chose on it. There somebody also lays out a whole walk for somebody
-// else, with a few words at each place: see moon/tour.js.
-const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\da?$/,tour:/^1[\w-]{8,8000}$/,from:/^plan$/}
+// else, with a few words at each place: see moon/tour.js. And 'ride=eagle' leads straight to
+// Eagle's window, for the last minutes of the landing: see moon/ride.js.
+const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\da?$/,tour:/^1[\w-]{8,8000}$/,ride:/^eagle$/,from:/^plan$/}
 export function carried(hash){
   const found={}
   for(const part of String(hash).slice(1).split('&')){
@@ -38,11 +39,20 @@ export function wayOut(kit){
   // Whoever pays for every byte, draws without a graphics card or has little room
   // for pictures gets it only when they ask for it with their feet.
   const wait=navigator.connection?.saveData?4:own.drawn?2.6:own.coarse||own.memory<=4?7:0
-  const {walk:guest='',eagle:landed='',photo:card='',frame:chosen='',tour:letters='',from=''}=carried(location.hash)
+  const {walk:guest='',eagle:landed='',photo:card='',frame:chosen='',tour:letters='',ride:flight='',from=''}=carried(location.hash)
+  // How often the way to Eagle's window is still tried for whoever came by such a link, whether
+  // it is being opened, seconds until the next try, and whether anybody has stood there today.
+  let ahead=flight?3:0,opening=false,again=0,flown=false
   // The walk in a link: null until its letters are read, and false when they make none.
   let tour=null
   const spell=async()=>{if(letters)tour??=(await import('./moon/tour.js')).read(letters)??false}
   spell().catch(()=>{}) // load() asks once more
+  // Where they are on it. A tablet that is short of room loads this page anew by itself, and
+  // then the walk goes on there. Only in this tab, and for an hour.
+  const mark={
+    get at(){try{const [of,since,...at]=JSON.parse(window.sessionStorage.getItem('soundings.tour'));return of===letters&&Date.now()-since<3_600_000?at:[]}catch{return []}},
+    set at(at){try{window.sessionStorage.setItem('soundings.tour',JSON.stringify([letters,Date.now(),...at]))}catch{}}
+  }
   let moon=null,state='cold',calm=0,failure='',words=true,kept=null,coming=null,tries=0,idle=0,told=''
   // The pictures of an earlier visit, as moon/magazine.js left them in this browser. The
   // same ones as there, or their numbers would lead to others: see 'whole' there.
@@ -72,22 +82,38 @@ export function wayOut(kit){
     // A phone gives back the pictures of the far rooms first: see crossing.js.
     kit.wings.spare?.()
     return coming=import('./moon/index.js').catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
-      .then(async m=>{await spell();return m.openMoon({...kit,device:own,quality,tape,flat,guest,landed,card,from,tour})}).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
+      .then(async m=>{await spell();return m.openMoon({...kit,device:own,quality,tape,flat,guest,landed,card,from,tour,mark})}).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
         if(state==='loading')state='failed'
         failure=String(error?.message||error)
         console.warn('Soundings: the photograph stays closed.',error)
       })
   }
-  // Whoever walks up to the closed photograph reads why it stays closed, as soon as
-  // nobody speaks. While it only takes its time, that is after two seconds.
+  // Whoever walks up to the closed photograph reads why it stays closed. While it only takes
+  // its time, that is after two seconds. The line goes before the words of the tapes, and
+  // stands there until the photograph opens or they walk away. It begins where the photograph
+  // would open, and so also at the stop where the guide sets people down.
   let stood=0
+  // A browser lets nobody hear anything before the first key or finger, and at Eagle's window
+  // there are only voices.
+  const mute=()=>globalThis.navigator?.userActivation?.hasBeenActive===false?own.coarse?' Tap once, and you will hear the voices.':' Click once, and you will hear the voices.':''
   function explain({x,z},dt){
-    const here=!moon&&kit.inside()&&Math.abs(x-X)<=2.2&&z<=Z+1.1;stood=here?stood+dt:0
-    const line=!here?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
+    const here=!moon&&kit.inside()&&Math.abs(x-X)<=2.2&&z<=Z+1.9;stood=here?stood+dt:0
+    const line=ahead?lost()?'Eagle’s window could not be opened. Reload the museum to try again.':
+        failure?'Eagle’s window has not opened yet. The museum is loading it once more.':
+        'You are on the way to Eagle’s window. It opens in a moment.'+mute():
+      !here?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
       failure?'This photograph has not opened yet. The museum is loading it once more.':
       stood>2?'This photograph opens in a moment. The museum is still building what lies behind it.':''
-    if(line!==told&&!(line&&kit.spoken?.())){told=line;if(line)kit.tell?.(line)}
+    if(line!==told){told=line;kit.stand?.(line)}
+  }
+  // Straight to Eagle's window, as soon as the Moon is there. Whoever has gone out by themselves
+  // in the meantime is not called back.
+  function fly(real){
+    if(moon?.active||moon?.riding||lost()&&(again-=real)<-20)return void (ahead=0)
+    if(!moon||opening||(again-=real)>0)return
+    opening=true
+    Promise.resolve(moon.board()).catch(()=>false).then(gone=>{opening=false;again=5;ahead=gone||moon.active?0:ahead-1})
   }
   // The first picture of a walk, before the Moon is there. 'broken' when it leads nowhere.
   function first(){
@@ -95,20 +121,22 @@ export function wayOut(kit){
     return tour===false||moon?{id:'',state:'broken'}:/^as/.test(at)?{id:at,scan:true,state:'ready'}:{id:'',state:lost()?'failed':'waiting'}
   }
   return {
-    step(dt){
-      idle=Math.max(0,idle-dt);if(kit.running())explain(camera.position,dt)
+    // 'dt' moves things, and 'real' is how long the visitor has waited: see frame() in walk.js.
+    step(dt,real=dt){
+      idle=Math.max(0,idle-real);if(kit.running())explain(camera.position,real)
       if(state==='cold'&&kit.running()){
         const {x,z}=camera.position,near=kit.inside()&&Math.hypot(x-X,z-Z)
-        calm=kit.calm()?calm+dt:0
+        calm=kit.calm()?calm+real:0
         // Whoever comes with a photograph in their hands is not kept waiting.
-        if(card||chosen||letters||near&&near<(wait||7)||!wait&&calm>4)load()
+        if(card||chosen||letters||ahead||near&&near<(wait||7)||!wait&&calm>4)load()
       }
-      moon?.step(dt)
+      if(ahead&&kit.running())fly(real)
+      moon?.step(dt,real);flown||=!!moon?.riding
       // Nobody talks over the photograph while it opens.
       const free=!moon||moon.active||moon.open<.1
       if(free!==words){words=free;document.body.classList.toggle('opening',!words)}
     },
-    live(dt){moon?.live(dt)},
+    live(dt,real=dt){moon?.live(dt,real)},
     draw:dt=>moon?.draw(dt)??false,
     // Around the museum's own walls.
     constrain:inner=>(next,last)=>{if(!moon?.constrain(next,last))inner(next,last)},
@@ -120,6 +148,8 @@ export function wayOut(kit){
     leads:id=>!!moon&&!moon.active&&moon.leads(frame(id)),into:id=>moon?.into(frame(id))??Promise.resolve(false),
     // The last minutes of the landing: see moon/ride.js. False while nothing is loaded.
     board:()=>moon?.board()??Promise.resolve(false),get riding(){return moon?.riding??''},
+    // Whether somebody came by the link to it, and still waits.
+    get ahead(){return ahead>0},
     // Loads the Moon for whoever asks for it with their feet, or with a button: 'now'.
     call(now){if(now)idle=0;return load()},
     wake(id){if(/^as11-40-5(8[5-9]|9)/.test(frame(id)))load()},
@@ -129,7 +159,8 @@ export function wayOut(kit){
     // One that was chosen on the plan is a scan of the archive, and is there at once.
     // With a walk it is the picture of the place where the visitor will go on.
     get letter(){
-      if(letters)return {from,tour,...moon?.letter??first()}
+      // A photograph that came in the same link does not stand in for a walk that is broken.
+      if(letters)return {from,tour,...(moon?.tour?moon.letter:null)??first()}
       if(card)return {id:'for-you',from,state:moon?.letter?'ready':moon||lost()?'failed':'waiting',...moon?.letter}
       return chosen?{id:chosen,from,scan:true,state:'ready'}:null
     },
@@ -138,6 +169,9 @@ export function wayOut(kit){
     // None when all of its places are ones where nobody can stand.
     get tour(){return tour&&!(moon&&!moon.tour)?{...tour,letters,...moon?.tour}:null},
     stop:i=>moon?.stop(i)??Promise.resolve(false),unfollow(){moon?.unfollow()},
+    // The address that leads straight to Eagle's window, for whoever has stood there. With it goes
+    // the place where they put Eagle down themselves.
+    flight(){return flown||moon?.riding||moon?.landed()?address({ride:'eagle',eagle:moon?.landed()}):''},
     // The address of this museum with the visitor's own trail in it.
     link(){const walk=moon?.trail();return walk?address({walk,eagle:moon.landed()}):''},
     // The visitor's own pictures, and the address that leads into one of them. 'prints'

@@ -2,6 +2,7 @@
 // it, and whether the page still stands on the ground of the museum.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {css,enough,fall,nearest,onGround,part,reach} from '../site/plan-laid.js'
 import {cameras,ground,met,plane} from '../survey/planes.mjs'
@@ -51,8 +52,37 @@ test('the even ground under each photograph is still that of the museum',()=>{
 test('the photographs that were joined to one picture from above still lie on the ground of the museum',()=>{
   // Visitors walk on them as well (walk/moon/underfoot.js). Where the ground is five centimetres higher than it was when they
   // were laid, a spot that a man photographed three metres before him lies ten centimetres beside its place.
-  const {ground:{west,north,step,millimetres}}=JSON.parse(readFileSync(new URL('../site/above.json',import.meta.url))),height=ground(),off=[]
-  millimetres.forEach((row,j)=>row.forEach((was,i)=>{if(was!==null)off.push([Math.abs(height(west+i*step,north+j*step)*1000-was),west+i*step,north+j*step])}))
-  off.sort((a,b)=>b[0]-a[0]);assert.ok(off.length>300,off.length+'')
+  const {ground:{west,north,step,millimetres,craters}}=JSON.parse(readFileSync(new URL('../site/above.json',import.meta.url))),height=ground(),off=[]
+  const look=(x,z,was)=>{if(was!==null)off.push([Math.abs(height(x,z)*1000-was),x,z])}
+  millimetres.forEach((row,j)=>row.forEach((was,i)=>look(west+i*step,north+j*step,was)));assert.ok(off.length>300,off.length+'')
+  // A crater that was measured anew can lie between those points.
+  assert.ok(craters.length>20);for(const c of craters)look(...c)
+  off.sort((a,b)=>b[0]-a[0])
   assert.ok(off[0][0]<50,`${off[0][0].toFixed(0)} millimetres at ${off[0].slice(1)}: run python3 survey/from_above.py again and look at the new picture`)
+})
+// A camera ten metres north of a bowl, 1.2 metres wide and 30 centimetres deep, and a metre and a half above it.
+const BOWL=`
+import json, re, sys
+try:
+    import numpy as np
+except ImportError:
+    sys.exit(print('null'))
+text = open('survey/from_above.py', encoding='utf-8').read()
+WEST, NORTH, FINE, STEP = 0, 0, 50, .02
+x, z = np.meshgrid(*[np.float32((np.arange(200) + .5) / FINE)] * 2)
+y = np.float32(np.minimum(np.hypot(x - 2, z - 2) ** 2 / .36 - 1, 0) * .3)
+heights, smooth = lambda: (y,), lambda: 0 * y
+exec(text[text.index('def over_the_wall('):text.index('# --- layers')])
+up = over_the_wall(dict(at=(2., 1.5, -8.)), x, y, z)
+print(json.dumps(dict(rows=[[float(v) for v in e[:, 100]] for e in (z, y, up)], outside=float(up[np.hypot(x - 2, z - 2) > .6].max()))))
+`
+test('the floor that the wall of a small crater hides takes what the photograph shows right above that wall',t=>{
+  const told=JSON.parse(execFileSync('python3',['-c',BOWL],{encoding:'utf8',cwd:new URL('..',import.meta.url)}))
+  if(!told)return t.skip('this Python has no numpy')
+  assert.equal(told.outside,0);const [z,y,up]=told.rows,at=v=>z.findIndex(e=>e>v)
+  // Over the near wall, 9.4 metres away, the eye falls by 1.5 metres in 9.4. In the middle, at ten metres, it is .096 under the plain.
+  const line=1.5-1.5*10/9.4;assert.ok(Math.abs(up[at(2)]-(line+.3)-.02)<.01,up[at(2)]+'')
+  assert.ok(up.slice(at(2.5)).every(v=>v===0),'the far wall is in sight')
+  // From its new height nothing of the floor is hidden any more. What lies less than two centimetres deep is left as it is.
+  z.forEach((far,i)=>{for(let j=0;j<i;j++)assert.ok(y[j]<=y[i]+up[i]+(1.5-y[i]-up[i])*(far-z[j])/(far+8)+.02,`${z[j]} hides ${far}`)})
 })

@@ -12,18 +12,18 @@
 // first place stands here, and later that of the place where they left it.
 import {merge} from './merge.js'
 import {LAMP} from './develop.js'
+import {PLACES} from './opening.js'
 import {print} from './moon/frame.js'
 import {ours,signed} from './moon/walks.js'
 
-// Where it stands, and where somebody stands who has just come in: see walk.js. On a
-// narrow screen it has to be further to the left to be seen.
-const PLACES={wide:[-.95,.35,1.4,4.69],narrow:[-2.1,1,-.6,5.1]}
-const SIDE=1,PICTURE=.93,HIGH=1.5
+const SIDE=1,PICTURE=.93
 // How close somebody comes to its front, to its back and round its sides.
 const FRONT=.62,BACK=.72,HALF=.8
 
-export function createLetter({T,outside,photo=null,title=null,narrow=false,reduced=()=>false}){
-  const [X,Z,x,z]=PLACES[narrow?'narrow':'wide'],YAW=Math.atan2(x-X,z-Z)
+// 'cast' has a line about the colour of a scan, where it needs one: see teal.js.
+export function createLetter({T,outside,photo=null,title=null,cast=()=>'',narrow=false,reduced=()=>false}){
+  // It faces whoever has just come in.
+  const {at:[x,,z],easel:[X,HIGH,Z]}=PLACES[narrow?'narrow':'wide'],YAW=Math.atan2(x-X,z-Z)
   const group=new T.Group();group.name='A photograph for you'
   group.position.set(X,0,Z);group.rotation.y=YAW
   const bar=(from,to,r)=>{
@@ -58,11 +58,11 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
         #include <colorspace_fragment>
       }`}))
   // Whoever walks round it finds the back of a sheet. The words about a walk need more room.
-  const walk=outside.letter.tour!==undefined,deep=walk?.244:.155,slip=document.createElement('canvas');slip.width=1024;slip.height=walk?236:150
+  const walk=outside.letter.tour!==undefined,high=(walk?236:150)+(outside.letter.scan?44:0),deep=high*1.06/1024,slip=document.createElement('canvas');slip.width=1024;slip.height=high
   const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=4
   const label=new T.Mesh(new T.PlaneGeometry(1.06,deep).translate(0,HIGH-SIDE/2-.0575-deep/2,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
   group.add(frame,board,lamp,sheet,label);group.updateMatrixWorld(true)
-  let told='',map=null,scan=null,shown=outside.letter.id,turn=0
+  let told='',map=null,scan=null,shown=outside.letter.id,turn=0,green=''
   const plan=outside.letter.from==='plan'
   function said({id,scan,state,t}){
     // The plan offers only what is here. Somebody may have typed another number.
@@ -83,7 +83,7 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
       tour&&(plan||begun||!own)?signed(tour,some?'Written':'Chosen'):'']
   }
   function write(letter){
-    const {state,id,n,begun}=letter,key=walk?[state,id,n,begun,!!letter.tour].join():state
+    const {state,id,n,begun}=letter,key=(walk?[state,id,n,begun,!!letter.tour].join():state)+green
     if(told===key)return
     told=key
     const c=slip.getContext('2d'),line=(text,y,font,wide=984)=>{if(text){c.font=font;c.fillText(text,512,y,wide)}}
@@ -92,11 +92,14 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
     line(first,walk?46:48,'600 38px Menlo,Consolas,monospace',960)
     if(walk){const [title,where,who]=rest;line(title,99,'italic 38px Georgia,serif');line(where,title?150:112,small);line(who,title?195:164,small)}
     else line(rest[0],104,small)
+    if(green&&slip.height>(walk?236:150))line(green,slip.height-(walk?36:42),small)
     words.needsUpdate=true
   }
   const cos=Math.cos(YAW),sin=Math.sin(YAW)
   const into=({x,z})=>[(x-X)*cos-(z-Z)*sin,(x-X)*sin+(z-Z)*cos],from=(u,v)=>[X+u*cos+v*sin,Z-u*sin+v*cos]
   return {group,top:HIGH+SIDE/2+.055,
+    // Where the guide leads whoever touches it: see guide-route.js.
+    stop:Object.freeze({room:'Shadow',stop:'shadow',name:'the photograph on the easel',x:X,y:HIGH,z:Z,at:Object.freeze(from(0,1.3))}),
     // It has come up, and one may walk on into it.
     get ready(){return uniforms.come.value>=1},
     // The easel stands in the way like the furniture of the room.
@@ -112,13 +115,13 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
     update(dt){
       // The walk has gone on out there, and here stands another picture.
       const {id}=outside.letter
-      if(id!==shown){shown=id;++turn;scan=null;map?.dispose();map=uniforms.image.value=null;uniforms.come.value=0;uniforms.wide.value=1}
+      if(id!==shown){shown=id;++turn;scan=null;green='';map?.dispose();map=uniforms.image.value=null;uniforms.come.value=0;uniforms.wide.value=1}
       const letter=scan==='failed'?{...outside.letter,state:'failed'}:outside.letter
       write(letter)
       if(letter.scan){
         if(!scan){
           scan='waiting';const mine=turn,{w,h}=title?.(id)??{};if(w&&h)uniforms.wide.value=w/h
-          photo(id).then(t=>{if(mine!==turn)return t.dispose();map=uniforms.image.value=t;scan='ready'},()=>{if(mine===turn)scan='failed'})
+          photo(id).then(t=>{if(mine!==turn)return t.dispose();map=uniforms.image.value=t;scan='ready';return cast(id)}).then(line=>{if(mine===turn)green=line??''},()=>{if(mine===turn&&scan!=='ready')scan='failed'})
         }
         if(scan!=='ready')return
         // It was developed long ago.

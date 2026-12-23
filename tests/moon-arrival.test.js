@@ -6,6 +6,7 @@ import {moon} from './robot-moon.mjs'
 import {visitor} from './robot-body.mjs'
 import {EYE} from './robot-flood.mjs'
 import {apply} from '../walk/moon/gate.js'
+import {createRoute} from '../walk/guide-route.js'
 
 globalThis.Image??=class{decode(){return Promise.resolve()}}
 console.warn=()=>{}
@@ -36,7 +37,8 @@ test('whoever stands still after the first step is turned round to Eagle, slowly
   // From then on the head is their own.
   fastest=0;await a.run(4,watch);assert.equal(fastest,0);a.v.look(.6);await a.run(1);assert.ok(Math.abs(a.past()-beside+.6)<.05)
   assert.match(a.read[0],/Buzz Aldrin stood in front of you, and nobody stands in for him\. Eagle is to your right\./)
-  assert.ok(a.read.some(line=>/^The ground is rebuilt .* makes a sound\.$/.test(line)))
+  // Whoever sees no way back does not dare to go far. The frame stands beside them by then, or behind.
+  assert.ok(a.read.some(line=>/^The way home stands (?:behind you|to your (?:left|right))\. The ground is rebuilt .* makes a sound\.$/.test(line)),a.read.join('\n'))
   // Whoever comes out once more knows where she is.
   a.outside.home();await a.run(.5);a.out();const yaw=a.pose().yaw;await a.run(8);assert.equal(a.pose().yaw,yaw)
 })
@@ -51,4 +53,22 @@ test('whoever walks on first is turned from where they stop, and nobody is who a
   const b=await arrival({still:true}),yaw=b.pose().yaw;await b.run(9);assert.equal(b.pose().yaw,yaw);assert.match(b.read[0],/Eagle is to your right/)
   // Who wants to go back at once goes back at once.
   const c=await arrival();c.v.hold(['KeyS']);await c.run(3,()=>{});assert.equal(c.outside.active,false)
+})
+
+// Whoever only touches stands before the photograph, and it has opened. One more touch, and
+// they are led through it on foot, so that nothing out there is different for them.
+test('a touch on the open photograph leads through it on foot, and whoever comes like that is greeted like everybody',async()=>{
+  for(const own of [false,true]){
+    const m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname}),{outside}=m,shut=m.print[1]+.5
+    const v=visitor({...m,arrive:body=>m.wear(body),step(next,last){if(!outside.constrain(next,last))next.z=Math.max(next.z,shut)}},{x:4.38,z:-5.2,rate:30,yaw:m.turn}),route=createRoute({body:v.body})
+    for(let t=0;t<4;t+=v.dt)v.step()
+    assert.ok(outside.open>.9&&!outside.active);assert.ok(route.pass(()=>outside.active||outside.open<.5))
+    let t=0;for(;t<6&&!outside.active;t+=v.dt){if(own&&t>.3&&t<.4)v.look(.1);route.update(v.dt);v.step()}
+    // Any hand has the walk back at once, here as everywhere.
+    if(own){assert.equal(outside.active,false);assert.equal(route.snapshot().state,'cancelled');continue}
+    assert.ok(outside.active&&t<4,`outside after ${t} s`);route.update(v.dt);assert.notEqual(route.snapshot().state,'passing')
+    const past=()=>wrap(Math.atan2(m.gait.state.x,m.gait.state.z)-v.body.pose().yaw),begin=past()
+    for(t=0;t<14;t+=v.dt){route.update(v.dt);v.step();outside.live(v.dt);await new Promise(setImmediate)}
+    assert.ok(begin<-1.2&&past()>-.55,`Eagle stood ${begin} beside the view, and then ${past()}`)
+  }
 })

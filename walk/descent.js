@@ -497,7 +497,7 @@ function material(T,metal,uniforms){
             c*=.49+.51*smoothstep(.008,.26,deck);
             // Broad strip reflections wrap around the curved tubes even
             // when the seated visitor looks down past the raised platform.
-            if(peg<.122 && P.y<1.22){
+            if(peg<.122 && P.y<(P.x>.6?1.77:1.22)){
               float pipe=(1.-smoothstep(.077,.122,peg))*(1.-smoothstep(.1,.7,abs(n.y)));
               float lobe=dot(R.xz,normalize(vec2(-.41,.94)));
               float second=dot(R.xz,normalize(vec2(.71,-.68)));
@@ -1025,18 +1025,19 @@ function readingRoom(T,parent,mat,paper,indicator){
   }
   read(lineAt(0))
   flat(T,stand,label(T,['NASA   /   AIR TO GROUND   ·   PDF 313   /   PRINT 311'],.934,.079),0,-.637,.093,.934,.079)
-  const plaques=batch(T)
-  plaques.box(iron,1.163,1.525,-24.928,1.135,.617,.116,.028)
-  for(const s of [-1,1])plaques.round(brass,1.163+s*.372,.63,-24.928,.034,1.29,'y')
+  // The words about the Earth stand above the stands before them, not in one row with them.
+  const plaques=batch(T),eyes=2.075
+  plaques.box(iron,1.163,eyes,-24.928,1.135,.617,.116,.028)
+  for(const s of [-1,1])plaques.round(brass,1.163+s*.372,eyes/2-.1325,-24.928,.034,eyes-.235,'y')
   for(const s of [-1,1]){
-    socket(plaques,1.163,0,-24.928,s,1.2165,.372)
+    socket(plaques,1.163,0,-24.928,s,eyes-.3085,.372)
     for(const t of [-1,1]){
-      plaques.round(brass,1.163+s*.548,1.525+t*.278,-24.866,.011,.014,'z',12)
-      plaques.box(black,1.163+s*.548,1.525+t*.278,-24.858,.013,.003,.003,0,[0,0,.23*s*t])
+      plaques.round(brass,1.163+s*.548,eyes+t*.278,-24.866,.011,.014,'z',12)
+      plaques.box(black,1.163+s*.548,eyes+t*.278,-24.858,.013,.003,.003,0,[0,0,.23*s*t])
     }
   }
   plaques.finish(parent,mat,'Print identification')
-  flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,1.525,-24.865,1.047,.538)
+  flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,eyes,-24.865,1.047,.538)
   return {display,read,stand,bar,monitor}
 }
 

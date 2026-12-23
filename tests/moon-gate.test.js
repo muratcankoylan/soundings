@@ -76,6 +76,28 @@ test('from outside, nothing between the visitor and the sheet is drawn',()=>{
 test('the way back is a picture on an easel from afar, and as large as the print for whoever could touch it',async()=>{
   const {grown}=await import('../walk/moon/pane.js')
   for(const near of [0,.5,1.3])assert.equal(grown(near),1)
-  assert.ok(grown(4.5)<.46&&grown(60)>.44)
-  for(let d=0;d<8;d+=.1)assert.ok(grown(d+.1)<=grown(d))
+  // At half its size it was still the brightest thing at the site, before Eagle and flag.
+  assert.ok(grown(4.5)<.46&&grown(8)<.3&&Math.abs(grown(15)-.15)<.005&&grown(60)>.14)
+  for(let d=0;d<20;d+=.1)assert.ok(grown(d+.1)<=grown(d))
+})
+test('what the way back says about itself is painted, and can be read in the Sun and without it',async()=>{
+  const {createPane}=await import('../walk/moon/pane.js'),before=globalThis.document,said=[],made=[]
+  const pen=()=>new Proxy({},{get:(o,k)=>o[k]??(k==='fillText'?text=>said.push(text):()=>{}),set:(o,k,v)=>(o[k]=v,true)})
+  globalThis.document={createElement:()=>({getContext:pen})}
+  const print=new T.Mesh(new T.PlaneGeometry(4.69,4.904),new T.MeshBasicMaterial({map:new T.Texture()})),parent=new T.Group();parent.add(print)
+  try{createPane({T,print,sheet:pose().sheet,door:{outside:new T.Matrix4().elements},parent,matter:look=>{const m=new T.MeshStandardMaterial(look);made.push(m);return m}})}
+  finally{globalThis.document=before}
+  assert.ok(said.includes('BACK TO THE MUSEUM')&&said.includes('THIS FRAME WAS NEVER HERE. IT THROWS NO SHADOW.'))
+  const light=m=>.2126*m.color.r+.7152*m.color.g+.0722*m.color.b,[step]=made.filter(m=>!m.map&&m.roughness===1),[line]=made.filter(m=>m.map)
+  // The Sun shines on paint and step alike, so only the paint counts there.
+  assert.ok(light(line)>20*light(step),`${light(line)} on ${light(step)}`)
+  assert.equal(step.metalness,1,'the sheen of black paint made it as light as the soil')
+  assert.ok(line.emissiveMap===line.map&&line.emissiveIntensity>=4*light(step)&&line.emissiveIntensity<.1,'and at night it does not shine like a lamp')
+  // The sill hid half of the first line from everybody who came near.
+  const {children}=parent.getObjectByName('The way back'),sign=children.find(o=>o.material===line),metal=children.filter(o=>o.material.metalness===1)
+  const upper=new T.Vector3(0,sign.position.y+.34*sign.geometry.parameters.height,sign.position.z)
+  for(const away of [1.3,2,3]){
+    const eye=new T.Vector3(0,1.64,-away),way=upper.clone().sub(eye),far=way.length()
+    assert.ok(new T.Raycaster(eye,way.normalize()).intersectObjects(metal)[0].distance>far,`hidden from ${away} m`)
+  }
 })

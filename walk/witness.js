@@ -139,7 +139,7 @@ export function witnesses(clock,{read,describe=()=>{}}){
     const w=held(i),note=notes.get(i)
     if(!w)return null
     const foot=deskNames[i]+'  ·  '+stamp(393840+w.from)+' ± 2.5 s'
-    if(w.silent)return {head:'THE ARCHIVE',text:'kept no sound here',all:'kept no sound here',quiet:true,foot}
+    if(w.silent)return {head:'THIS TAPE',text:'has no sound here',all:'has no sound here',quiet:true,foot}
     if(!note)return {head:'THE MACHINE',text:stats.failed?'could not be reached':'',all:stats.failed?'could not be reached':'…',quiet:true,foot}
     if(!note.caption)return {head:'THE MACHINE WROTE',text:'nothing',all:'nothing',quiet:true,foot}
     const share=t===null?1:(t-.12-note.start)/Math.max(.5,note.end-note.start-.3)
@@ -173,7 +173,7 @@ export function witnesses(clock,{read,describe=()=>{}}){
         slips.get(index).draw(text)
         const note=notes.get(index)
         say(deskNames[index]+' · '+stamp(393840+held(index).from)+' ±2.5 s'+
-          (held(index).silent?' · No sound was kept here':note?.caption?' · Machine caption · '+note.caption:note?' · No machine caption':''))
+          (held(index).silent?' · No sound on this tape here':note?.caption?' · Machine caption · '+note.caption:note?' · No machine caption':''))
       }else say('')
     }else say('')
     for(const s of slips.values()){

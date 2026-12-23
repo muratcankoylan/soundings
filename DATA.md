@@ -85,7 +85,7 @@ The switch *Real ground* on that page lays the photographs themselves under the 
 | `cameras` | 118 photographs: the place of the lens, its direction and how much it took in | Half are good to 0.15 m, the weakest to 0.8 m |
 | `things` | 30 things that stood or lay there, and for how long | Half are good to 0.25 m, one only to 1.6 m |
 | `ground` | 215 craters and stones | Half are good to 0.3 m. West Crater, 550 m away, is good to 60 m |
-| `radio`, `sun` | The minutes of which tapes are kept, and the place of the Sun | 2.5 seconds, and a hundredth of a degree |
+| `radio`, `sun` | The minutes of which the museum has a tape, and the place of the Sun | 2.5 seconds, and a hundredth of a degree |
 
 Every row has its own `sure`, in metres or in seconds, and a `source` in plain words. The last part, `fields`, explains every name in the file.
 

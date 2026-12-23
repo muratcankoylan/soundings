@@ -47,7 +47,17 @@ figure{margin:0}
 .names ul{list-style:none;margin:0;padding:0;columns:2;column-gap:6%}
 .names li{break-inside:avoid;margin-bottom:14px;font:15px/1.5 var(--sans)}
 .names li b{display:block;font-weight:600}
-.names li:last-child b,.names strong{font-weight:600}
+.top strong{font-weight:600}
+.list{padding:clamp(28px,3.4vw,48px) 0 clamp(40px,5vw,72px)}
+.list p{max-width:40em;margin:0 0 14px;font:17px/1.55 var(--serif)}
+.list nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin:20px 0}
+.list nav a{padding:6px 0}
+.list h2{margin:36px 0 12px;font-size:clamp(22px,2.1vw,28px)}
+.list ul{list-style:none;margin:0;padding:0}
+.list li{padding:5px 0;border-top:1px solid var(--rule);font:15px/1.55 var(--sans);overflow-wrap:anywhere}
+.list li:has(>a:first-child){display:grid;grid-template-columns:8.6em 1fr}
+.list li b{display:block;font-weight:600}
+.list li a{white-space:nowrap}
 .end{max-width:46em;margin-top:18px;font:15px/1.6 var(--sans)}
 @media(max-width:860px){.names ul{columns:1}.top{grid-template-columns:1fr;gap:18px}}
 @media(max-width:620px){

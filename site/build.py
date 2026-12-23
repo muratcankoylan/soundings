@@ -10,6 +10,7 @@ import re
 from paper import render
 from installation import gallery_plan, install, local_packs
 from plan import publish
+from lists import lists
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -128,6 +129,7 @@ def files():
     install(result, vendor, plan)
     add_voice(result, origin)
     result.update(publish(result))
+    result.update(lists(result))
     rows = json.loads(result['museum/plates.json'])['rows']
     points = json.loads((SITE/'projection.json').read_bytes())
     if len(points) != 1361 or [p[0] for p in points] != [row['frame'] for row in rows]:
@@ -225,7 +227,7 @@ def validate(assets):
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
             # The museum reads these from its own address: walk/outside.js.
-            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000})(?:&from=plan)?', fragment):
+            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?', fragment):
                 continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')

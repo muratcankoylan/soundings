@@ -3,23 +3,23 @@
   "within 10 m": 0.997,
   "within 20 m": 0.962,
   "within 30 m": 0.822,
-  "square metres": 3613,
-  "of these round Little West": 1019,
+  "square metres": 3611,
+  "of these round Little West": 1020,
   "photographs with a camera": 112,
   "photographs that show ground here": 109,
   "photographs in the picture": 99
  },
  "small craters": {
   "asked": 90,
-  "found": 51,
+  "found": 50,
   "asked_beside": 455,
-  "found_beside": 21
+  "found_beside": 20
  },
  "centimetres beside the survey": {
   "all": {
    "middle": 9.0,
-   "nine_of_ten": 28.7,
-   "number": 74
+   "nine_of_ten": 33.0,
+   "number": 73
   },
   "Eagle's foot pads": {
    "middle": 8.0,
@@ -53,8 +53,8 @@
   },
   "craters": {
    "middle": 6.0,
-   "nine_of_ten": 24.0,
-   "number": 51
+   "nine_of_ten": 25.1,
+   "number": 50
   }
  },
  "places": [
@@ -552,11 +552,11 @@
     6.25
    ],
    "read": [
-    -10.24,
-    6.46
+    -10.22,
+    6.47
    ],
    "sure": 0.18,
-   "centimetres": 62
+   "centimetres": 64
   },
   {
    "what": "crater e_c1",
@@ -567,11 +567,26 @@
     0.75
    ],
    "read": [
-    18.91,
-    0.44
+    18.81,
+    0.8
    ],
    "sure": 0.33,
-   "centimetres": 33
+   "centimetres": 5
+  },
+  {
+   "what": "crater n_e4",
+   "kind": "craters",
+   "wide": 0.86,
+   "survey": [
+    4.3,
+    -5.2
+   ],
+   "read": [
+    4.0,
+    -4.97
+   ],
+   "sure": 0.21,
+   "centimetres": 38
   },
   {
    "what": "crater n_east",
@@ -582,11 +597,11 @@
     -6.36
    ],
    "read": [
-    10.33,
-    -6.27
+    9.89,
+    -6.48
    ],
    "sure": 0.69,
-   "centimetres": 9
+   "centimetres": 46
   },
   {
    "what": "crater d_l",
@@ -598,10 +613,10 @@
    ],
    "read": [
     -5.63,
-    18.01
+    18.02
    ],
    "sure": 0.46,
-   "centimetres": 24
+   "centimetres": 25
   },
   {
    "what": "crater e_d1",
@@ -612,11 +627,11 @@
     15.0
    ],
    "read": [
-    23.33,
-    15.18
+    23.31,
+    15.17
    ],
    "sure": 0.71,
-   "centimetres": 28
+   "centimetres": 25
   },
   {
    "what": "crater n_dish",
@@ -642,11 +657,11 @@
     9.76
    ],
    "read": [
-    -12.48,
-    9.78
+    -12.47,
+    9.8
    ],
    "sure": 0.22,
-   "centimetres": 2
+   "centimetres": 4
   },
   {
    "what": "crater m_j",
@@ -672,11 +687,11 @@
     13.82
    ],
    "read": [
-    -7.87,
-    14.02
+    -7.88,
+    14.0
    ],
    "sure": 0.28,
-   "centimetres": 24
+   "centimetres": 22
   },
   {
    "what": "crater d_n1",
@@ -687,11 +702,11 @@
     7.2
    ],
    "read": [
-    -4.96,
-    7.33
+    -5.01,
+    7.29
    ],
    "sure": 0.16,
-   "centimetres": 16
+   "centimetres": 10
   },
   {
    "what": "crater g2",
@@ -717,7 +732,7 @@
     15.76
    ],
    "read": [
-    -8.57,
+    -8.55,
     15.59
    ],
    "sure": 0.32,
@@ -748,10 +763,10 @@
    ],
    "read": [
     -10.72,
-    18.02
+    18.04
    ],
    "sure": 0.39,
-   "centimetres": 11
+   "centimetres": 13
   },
   {
    "what": "crater w_tex",
@@ -762,11 +777,11 @@
     -7.42
    ],
    "read": [
-    -7.94,
+    -7.95,
     -7.58
    ],
    "sure": 0.3,
-   "centimetres": 25
+   "centimetres": 26
   },
   {
    "what": "crater e_i1",
@@ -777,11 +792,11 @@
     15.29
    ],
    "read": [
-    19.66,
-    15.4
+    19.65,
+    15.39
    ],
    "sure": 0.33,
-   "centimetres": 12
+   "centimetres": 10
   },
   {
    "what": "crater n_sharp",
@@ -822,11 +837,11 @@
     8.71
    ],
    "read": [
-    -5.59,
-    8.72
+    -5.63,
+    8.69
    ],
    "sure": 0.23,
-   "centimetres": 6
+   "centimetres": 3
   },
   {
    "what": "crater e_g3",
@@ -882,11 +897,11 @@
     14.13
    ],
    "read": [
-    15.39,
-    14.22
+    15.4,
+    14.21
    ],
    "sure": 0.28,
-   "centimetres": 15
+   "centimetres": 14
   },
   {
    "what": "crater l_a",
@@ -972,11 +987,11 @@
     13.49
    ],
    "read": [
-    23.44,
-    13.63
+    23.42,
+    13.62
    ],
    "sure": 0.61,
-   "centimetres": 21
+   "centimetres": 19
   },
   {
    "what": "crater n_e3",
@@ -1077,11 +1092,11 @@
     11.73
    ],
    "read": [
-    8.18,
-    11.81
+    8.17,
+    11.77
    ],
    "sure": 0.24,
-   "centimetres": 9
+   "centimetres": 6
   },
   {
    "what": "crater m_2",
@@ -1152,7 +1167,7 @@
     11.7
    ],
    "read": [
-    20.07,
+    20.06,
     11.71
    ],
    "sure": 0.29,
@@ -1174,36 +1189,6 @@
    "centimetres": 6
   },
   {
-   "what": "crater d_f",
-   "kind": "craters",
-   "wide": 0.2,
-   "survey": [
-    -11.18,
-    5.43
-   ],
-   "read": [
-    -11.04,
-    5.51
-   ],
-   "sure": 0.18,
-   "centimetres": 16
-  },
-  {
-   "what": "crater d_h",
-   "kind": "craters",
-   "wide": 0.2,
-   "survey": [
-    -10.94,
-    5.12
-   ],
-   "read": [
-    -10.85,
-    5.14
-   ],
-   "sure": 0.18,
-   "centimetres": 9
-  },
-  {
    "what": "crater e_c6",
    "kind": "craters",
    "wide": 0.2,
@@ -1212,11 +1197,11 @@
     6.6
    ],
    "read": [
-    18.57,
-    6.57
+    18.58,
+    6.56
    ],
    "sure": 0.26,
-   "centimetres": 3
+   "centimetres": 4
   },
   {
    "what": "crater m_f",
@@ -1287,11 +1272,11 @@
     4.9
    ],
    "read": [
-    -10.38,
-    4.93
+    -10.36,
+    4.94
    ],
    "sure": 0.18,
-   "centimetres": 12
+   "centimetres": 15
   },
   {
    "what": "crater m_p5",
@@ -1311,39 +1296,39 @@
  ],
  "centimetres between two photographs": {
   "where they meet in the picture": {
-   "places": 282,
+   "places": 289,
    "alike by more than 0.55": {
-    "middle": 3.5,
-    "nine_of_ten": 34.1,
-    "number": 144
+    "middle": 3.2,
+    "nine_of_ten": 32.8,
+    "number": 145
    },
    "alike by more than 0.7": {
     "middle": 2.4,
-    "nine_of_ten": 17.0,
-    "number": 114
+    "nine_of_ten": 19.4,
+    "number": 117
    },
    "alike by more than 0.85": {
     "middle": 1.8,
-    "nine_of_ten": 11.9,
-    "number": 91
+    "nine_of_ten": 12.8,
+    "number": 95
    }
   },
   "anywhere both show the ground": {
-   "places": 677,
+   "places": 639,
    "alike by more than 0.55": {
-    "middle": 16.0,
-    "nine_of_ten": 49.5,
-    "number": 237
+    "middle": 16.7,
+    "nine_of_ten": 49.8,
+    "number": 220
    },
    "alike by more than 0.7": {
-    "middle": 11.0,
-    "nine_of_ten": 41.1,
-    "number": 133
+    "middle": 12.0,
+    "nine_of_ten": 46.6,
+    "number": 126
    },
    "alike by more than 0.85": {
-    "middle": 7.8,
-    "nine_of_ten": 21.1,
-    "number": 44
+    "middle": 8.5,
+    "nine_of_ten": 22.0,
+    "number": 41
    }
   }
  }

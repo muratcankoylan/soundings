@@ -41,7 +41,7 @@ export default {
     'descent.already':{text:'They already are.',source:'host'}
   },
   answers:[
-    {ask:/^what (?:are|were|do|did|is|does) (?:they|he|the (?:voice|voices|man|tape|tapes)|it) (?:say|saying|talking about)$|^what is (?:the|this|that) sentence$|^what (?:am i|are we) hearing$/,id:'descent.what',room:'The Descent'},
+    {ask:/^what (?:are|were|do|did|is|does) (?:they|he|the (?:voice|voices|man|tape|tapes)|it) (?:say|saying|talking about)$|^what is (?:the|this|that) sentence$|^what (?:am i|are we) (?:hearing|listening to)$/,id:'descent.what',room:'The Descent'},
     {ask:/^who (?:is|was) (?:speaking|talking|saying (?:this|that|it)|the voice)$|^whose voice is (?:this|that|it)$/,id:'descent.who',room:'The Descent'},
     {ask:/^why (?:is|are|does|do|did) .*\b(?:blank|empty|no words|without words|no caption|wrote nothing|write nothing)\b/,id:'descent.why',room:'The Descent'},
     {ask:/^why (?:does|is|do) .*\b(?:same|repeat|repeating|loop|looping|again)\b|^how does (?:this|it) work$/,id:'descent.how',room:'The Descent'},

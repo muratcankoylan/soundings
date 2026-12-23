@@ -32,7 +32,7 @@ const RIM={over:.592-GIVE,wide:.75}
 // The way over the ground, as it was. Height and speed are what Aldrin read out loud
 // (landing.js). Three more things are known. ‘Drifting to the right a little’, he said a
 // quarter of a minute before the first probe touched. The trench of that probe shows that
-// Eagle then slid .53 metres to the east and 2.65 to the south (scour.js). And in the
+// Eagle then slid .66 metres to the east and 2.31 to the south (scour.js). And in the
 // photographs it stands 14.6 degrees to the left of its way (lander.js). When it turned,
 // nobody wrote down. So the curves between these numbers are rebuilt.
 const SIDE=369915,BACK=369903,WEST=270,END=STOP+.3

@@ -19,7 +19,7 @@ function stick(x, y, dead) {
 export function body(T, camera, canvas, options = {}) {
   const {
     eye=1.64, speed=1.68, sensitivity=.0026, magnify=2.05,
-    constrain, onAddress, onPause, onStep
+    constrain, onAddress, onPause, onStep, onTap
   } = options
   if (![eye,speed,sensitivity,magnify].every(v => Number.isFinite(v) && v>0) ||
       magnify < 1 || magnify > 8 || !camera.isPerspectiveCamera) throw Error('Invalid walking camera')
@@ -36,6 +36,8 @@ export function body(T, camera, canvas, options = {}) {
   let speaking=false, padVoice=false, padZoom=false, padMenu=false, armPad=true
   let elapsed=0, stride=0, travel=0, pressing=0, low=0, side=-1, right=false
   let lookX=0, lookY=0, touchX=0, touchY=0, pace=false
+  // How far a thumb has walked, and how far a finger has turned the view.
+  const hand={walked:0,looked:0}
   // The eye that is being moved, and the ground under it when that is not the
   // museum's floor. 'world' then moves the feet. Hands and eyes stay here.
   let view=camera, world=null, tapped=0, leapt=false, padJump=false, padTap=false, drop=0, calm=false
@@ -137,12 +139,23 @@ export function body(T, camera, canvas, options = {}) {
     yaw-=dx*gain
     pitch=clamp(pitch-dy*gain,-limit,limit)
   }
+  // On glass the picture stays under the finger: a stroke turns the view by the angle that
+  // it covers in the middle of the picture, and by a quarter more, so that nobody has to
+  // stroke for ever. Up and down by less, or one stroke ends at the floorboards.
+  function draw(dx,dy,width) {
+    const angle=1.25*2*Math.tan(view.fov*Math.PI/360)*view.aspect/(width*view.zoom)
+    if (!Number.isFinite(angle)) return
+    yaw+=dx*angle
+    pitch=clamp(pitch+dy*angle*.6,-limit,limit)
+    hand.looked+=Math.abs(dx*angle)
+  }
   listen(win,'keydown',e=>{
     const code=signs[e.key]??e.code,composed=code!==e.code
     if (!active() || !keys.has(code)&&!world?.keys?.has(code) || e.metaKey || !composed&&(e.ctrlKey || e.altKey) ||
         e.defaultPrevented || e.target?.isContentEditable ||
-        // Outside a button that has the focus keeps only the key that presses it.
-        e.target?.closest?.('input,textarea,select,a,[role=dialog],dialog'+(world&&e.code!=='Space'?'':',button'))) return
+        // A button that has the focus keeps only the key that presses it. Whoever goes round with
+        // Tab can walk on from there, and Escape pauses.
+        e.target?.closest?.('input,textarea,select,[role=dialog],dialog'+(e.code==='Space'?',button':''))) return
     e.preventDefault()
     // Nobody knows which of two keys is let go first, so a composed sign is not held.
     if (composed) return void(e.repeat||world.key(code))
@@ -194,8 +207,13 @@ export function body(T, camera, canvas, options = {}) {
     const touch=e.pointerType==='touch'
     if (e.button===2) {takeOver();right=true;return}
     if (e.button!==0) return
-    if (locked()) {world?.tap?.('mouse');return}
     const r=canvas.getBoundingClientRect()
+    if (locked()) {
+      if (world) world.tap?.('mouse')
+      else if (steering) takeOver()
+      else onTap?.(r.left+r.width/2,r.top+r.height/2,false)
+      return
+    }
     // A corner hold is single-contact only. A second thumb, even one
     // rejected below because its side is occupied, permanently disarms it.
     for (const g of grips.values()) g.solo=false
@@ -204,9 +222,12 @@ export function body(T, camera, canvas, options = {}) {
     if (corner && e.isPrimary) e.preventDefault()
     const move=touch && e.clientX < r.left + r.width*.44
     if ([...grips.values()].some(g=>g.move===move)) return
-    grips.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,
+    // Outside, a hand that points at a line of the list on the arm wants to read about it. It
+    // still turns the head when it moves, but it neither jumps nor raises the camera.
+    const reads=!!world?.read?.((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)
+    grips.set(e.pointerId,{x:e.clientX,y:e.clientY,dx:0,dy:0,reads,
       corner,solo:e.isPrimary && !grips.size,start:e.timeStamp,
-      touch,move,drag:false,age:elapsed,inspect:false})
+      touch,move,drag:false,age:elapsed,inspect:false,width:r.width})
     canvas.setPointerCapture(e.pointerId)
   })
   listen(canvas,'pointermove',e=>{
@@ -218,10 +239,8 @@ export function body(T, camera, canvas, options = {}) {
     g.drag=true
     if (g.move && !g.inspect) {
       ;[touchX,touchY]=stick(dx/62,dy/62,.12)
-    } else {
-      const scale=g.touch?-1.55:1
-      turn((dx-g.dx)*scale,(dy-g.dy)*scale)
-    }
+    } else if (g.touch) draw(dx-g.dx,dy-g.dy,g.width)
+    else turn(dx-g.dx,dy-g.dy)
     g.dx=dx;g.dy=dy
   })
   function release(e) {
@@ -229,7 +248,7 @@ export function body(T, camera, canvas, options = {}) {
     if (!g) return
     grips.delete(e.pointerId)
     if (g.move) touchX=touchY=0
-    if (g.drag || g.inspect || g.spent || e.type!=='pointerup' || !active()) return
+    if (g.reads || g.drag || g.inspect || g.spent || e.type!=='pointerup' || !active()) return
     if (g.corner) {
       const ms=e.timeStamp-g.start
       if (!g.solo || Math.hypot(e.clientX-g.x,e.clientY-g.y)>=9) return
@@ -243,6 +262,11 @@ export function body(T, camera, canvas, options = {}) {
     if (world && e.timeStamp-g.start<260) {
       if (g.touch) tapped=.09
       else world.tap?.('mouse')
+    }
+    // In the rooms it asks for what lies under it, or ends a walk that somebody else leads.
+    if (!world && g.solo) {
+      if (steering) takeOver()
+      else onTap?.(e.clientX,e.clientY,g.touch)
     }
   }
   listen(win,'pointerup',e=>{
@@ -331,7 +355,7 @@ export function body(T, camera, canvas, options = {}) {
     inspecting=right || held.has('KeyF') || padZoom || !world && held.has('Space')
     for(const grip of grips.values()) {
       // A thumb that rests on the stick of Eagle is about to steer.
-      if(grip.touch&&!grip.corner&&!grip.drag&&!grip.spent&&elapsed-grip.age>.36&&!(grip.move&&world?.flying))grip.inspect=true
+      if(grip.touch&&!grip.reads&&!grip.corner&&!grip.drag&&!grip.spent&&elapsed-grip.age>.36&&!(grip.move&&world?.flying))grip.inspect=true
       if(grip.inspect)inspecting=true
     }
     // Each frame needs a fresh intent. Losing the guide cannot leave the
@@ -344,7 +368,9 @@ export function body(T, camera, canvas, options = {}) {
     lens=reduced?target:clamp(lens+(inspecting?dt:-dt)/.32,0,1)
     applyZoom(lens)
     const amount=dt*baseZoom/view.zoom
-    yaw+=(down('ArrowLeft')-down('ArrowRight')-lookX)*amount*1.85
+    // At Eagle's window the arrows fly, as A and D do. The mouse looks round.
+    const beside=down('ArrowRight')-down('ArrowLeft'),flying=!!world?.flying
+    yaw+=((flying?0:-beside)-lookX)*amount*1.85
     pitch=clamp(pitch+(down('PageUp')-down('PageDown')-lookY)*amount*1.55,-limit,limit)
     if(steering) {
       const delta=steering.yaw-rotationY
@@ -358,7 +384,7 @@ export function body(T, camera, canvas, options = {}) {
     rotationX=pitch+(rotationX-pitch)*lag
     rotationY=yaw+(rotationY-yaw)*lag
     view.rotation.set(rotationX,rotationY,0,'YXZ')
-    const across=down('KeyD')-down('KeyA')+padX+touchX
+    const across=down('KeyD')-down('KeyA')+(flying?beside:0)+padX+touchX
     const forward=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-padY-touchY
     const hurry=pace || held.has('ShiftLeft') || held.has('ShiftRight')
     const crouch=down('KeyC')
@@ -389,6 +415,7 @@ export function body(T, camera, canvas, options = {}) {
       const n=Math.ceil(dt*90)
       for(let i=0;i<n;i++)move(dx,dz,dt/n)
     }
+    if(touchX||touchY)hand.walked+=travel
     // For how long the visitor has been walking ahead against something.
     pressing=forward>0&&forward>=Math.abs(across)&&!steering&&travel<.25*Math.hypot(dx,dz)*dt?pressing+dt:0
     // One heel phase for height and alternating weight. Leave navigation untouched.
@@ -445,5 +472,5 @@ export function body(T, camera, canvas, options = {}) {
   return {update,reset,setEnabled,setReduced,dispose,assist,passable,cross,
     pose:()=>({x:view.position.x,y:view.position.y,z:view.position.z,yaw:rotationY,pitch:rotationX,reduced,outside:!!world}),
     get camera(){return view},get pressing(){return world?0:pressing},
-    get inspecting(){return inspecting}}
+    get inspecting(){return inspecting},hand}
 }

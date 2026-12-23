@@ -4,7 +4,7 @@
 // clocks. Each installed cut was cross-correlated with HR1.03, in dial order:
 //   a  the copy that starts at 24.600    b  the copy that starts at 25.978
 //   x  both copies on one tape           o  other talk in the same seconds
-//   n  nothing was kept there            -  no tape for this minute at all
+//   n  no sound on this tape there       -  no tape for this minute at all
 // The cause of the two copies is unknown. Nothing here may explain it.
 export const copies='-bbbnaxanbbbaaabaabbbabaaabbaaaabaabxnobbbbab-nn----'
 export const count=52,red=24

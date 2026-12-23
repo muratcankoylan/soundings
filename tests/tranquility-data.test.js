@@ -178,11 +178,15 @@ test('the museum’s path is the one in the file, and its cameras can be made fr
     lens.poses.forEach((p,i)=>{
       const c=list[i],[x,,z]=p.position,turn=((lens.azimuth(p)-c.heading)%360+540)%360-180
       assert.ok(far(x,z,c.east,c.south)<.002&&Math.abs(turn)<.02&&p.t===c.t&&p.by===(c.by==='armstrong'?'A':'B'),p.id)
+      // The line at its pin says how sure the place is, and from how many points.
+      assert.ok(p.sure===+c.sure.toFixed(2)&&p.shares===+(/from ([\d,]+) points that it shares/.exec(c.source)?.[1].replace(',','')??0),p.id+' '+p.sure+' '+p.shares)
       assert.ok(Math.abs(p.focal-c.focal)<.051&&Math.abs(Math.hypot(...p.quaternion)-1)<1e-5,p.id)
       // The copies show bare film on both sides. What the lens drew is 1126 of their 1224 pixels wide.
       assert.ok(Math.abs(2*Math.atan(1126/2/p.focal)*180/Math.PI-c.across)<.051,p.id)
     })
     assert.equal(lens.portrait,lens.poses.find(p=>p.id==='as11-40-5903'))
+    // And the walk really has the rows that the program writes today.
+    const walked=await import('../walk/moon/poses.js');assert.deepEqual(walked.poses,lens.poses)
   }finally{rmSync(folder,{recursive:true})}
 })
 test('the map for other programs has Eagle where the orbiter saw it',{skip:!python&&'needs python3'},()=>{

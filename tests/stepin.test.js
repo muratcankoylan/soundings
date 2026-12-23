@@ -51,6 +51,22 @@ test('a slip fits into the view of a phone that is held upright',()=>{
     if(aspect===1.6&&away>=.9)assert.equal(slip.scale.x,1)
   }
 })
+// The wall of an aisle stands at 31° to its prints. So whoever walked straight on toward one slid along the wall.
+test('a wall in front of a way in holds whoever walks on toward it, and nobody else',()=>{
+  const r=room({leads:['a','b']}),{easel}=r,step=(from,to,out)=>{
+    const [last,wish,next]=[from,to,out].map(([x,z])=>easel.localToWorld(new T.Vector3(x,0,z))),{x,z}=wish;r.step.hold(next,last,x,z)
+    const p=easel.worldToLocal(next);return [p.x,p.z].map(v=>+v.toFixed(6))
+  }
+  const here=[-.4,.5],on=[-.4,.47],slid=[-.42,.49]
+  assert.deepEqual(step(here,on,slid),slid,'nobody stands before it yet')
+  r.stand(-.4);r.step.update(.05,0)
+  assert.deepEqual(step(here,on,slid),here,'straight on');assert.deepEqual(step(here,[-.42,.475],slid),here,'from the side')
+  assert.deepEqual(step(here,on,on),on,'nothing is in the way');assert.deepEqual(step(here,[-.43,.49],slid),slid,'past it')
+  assert.deepEqual(step(here,[-.43,.5],slid),slid,'sideways');assert.deepEqual(step(here,[-.4,.53],[-.41,.52]),[-.41,.52],'back')
+  r.camera.rotateY(1);r.camera.updateMatrixWorld();r.step.update(.05,0);assert.deepEqual(step(here,on,slid),slid,'whoever looks away is free')
+  // A place that is not ready holds nobody up.
+  r.stand(-.4);r.outside.ready=false;r.step.update(.05,0);assert.deepEqual(step(here,on,slid),slid)
+})
 test('the console at the end of The Descent leads into the landing',async()=>{
   const r=room(),descent=new T.Group();descent.position.set(0,0,-7.7);descent.updateMatrixWorld(true)
   let state='cold';const log=[],outside={leads:()=>false,get ready(){return state==='ready'},call(){log.push('call')},board:async()=>{log.push('board');return true}}

@@ -26,7 +26,7 @@
     <nav aria-label="Main">
       <a href="./tranquility/">Tranquility Base</a>
       <a href="./paper/">Paper</a>
-      <a href="./demo/">Listening room</a>
+      <a href="./demo/" aria-describedby="listen">Listening room</a>
       <a class="repository" href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div>
@@ -39,6 +39,8 @@
       <p class="dek">Soundings is a virtual museum of 1,361 Apollo&nbsp;11 photographs and recordings of the crew talking to Houston. I used two image models to help decide which prints to hang side by side.</p>
       <div id="tour">
         <a class="door" href="./museum/">Enter the museum <span aria-hidden="true">→</span></a>
+        <a class="door moon" href="./museum/#frame=as11-40-5903&amp;from=plan" aria-describedby="there">Walk on the Moon <span aria-hidden="true">→</span></a>
+        <p id="there">On the Moon you can walk, jump, take photographs and <a href="./museum/#ride=eagle">land Eagle yourself</a>.</p>
         <a class="watch" data-film="0" data-research href="https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4">
           <svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg>
           Watch the experiment <span>01:00</span>
@@ -69,7 +71,9 @@
         <h2>Which door leads to the first steps?</h2>
         <p>Open <strong>Guide</strong> or press <kbd>G</kbd>. Type “Go to The First Step” and follow the light to 52 dials, one for each radio channel.</p>
         <p>Now try “Show me the first steps.” Across the hall, three photographs lift off the wall. You’ll see a boot, a ladder and a footprint. None shows the moment Armstrong stepped onto the Moon.</p>
-        <a href="./paper/">Read the interactive paper <span aria-hidden="true">→</span></a>
+        <a href="./paper/">Read the interactive paper <span aria-hidden="true">→</span></a><br>
+        <a href="./demo/">Enter the listening room <span aria-hidden="true">→</span></a>
+        <p id="listen">Three prints and generated notes. For the voices of 1969, open the <a href="./tranquility/">map</a> and press Hear this minute.</p>
       </div>
     </div>
   </section>

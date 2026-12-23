@@ -15,6 +15,7 @@ all of it in December 2026, and no person has checked it.
 | `little_west.json` | 1,400 heights at the crater Armstrong ran to, crossed from seven photographs that he took on its rim. `little_west.py` makes it |
 | `shadows.json`, `shapes.json` | What the shadows and the outlines of the stones added later. Both are made by the programs |
 | `small.json` | 235 stones that one photograph shows, each as a point in that photograph. `make_land.py` lays it where the line of sight meets the ground, so a better ground does not carry it off |
+| `bootprints.json` | The crew's boot prints, each as a point in every photograph that shows it, and the ground that the photographs show without any |
 | `men.json` | Where a man, his shadow or something he carried hides the ground in a photograph |
 | `readings.json`, `proof.json` | How well the picture from above agrees with the survey: what was read off by eye, and the result |
 
@@ -49,6 +50,25 @@ of it together takes a quarter of an hour.
 
 `little_west.py` measures the ground at the crater in the east once more. It takes about four
 minutes and needs the scans as well. Run `make_land.py` afterwards.
+
+## The boot prints
+
+```sh
+python3 survey/make_bootprints.py
+node --test tests/moon-bootprints.test.js
+```
+
+`make_bootprints.py` packs `bootprints.json` into `walk/moon/bootprints.js`. It needs Python alone. Each
+print lies where the lines of sight of its photographs meet the ground. When somebody corrects the
+ground by more than a few centimetres, the test fails, and the prints have to go along with it:
+
+```sh
+node survey/lay_bootprints.mjs write
+python3 survey/make_bootprints.py
+```
+
+Without `write` the first program only says how far they would move. The test also fails when a stone
+comes to lie in one of the prints.
 
 ## The picture from above
 

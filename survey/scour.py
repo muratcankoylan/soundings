@@ -13,9 +13,11 @@ FILE=S+'../walk/moon/scour.js'
 named=lambda l,n:next(q for q in l if n in q['name'])
 poly=lambda q:[(p['x'],p['z']) for p in q['polygon']]
 
-# Laid on the ground as it now stands (NORTH in make_land.py), 5858, 5870, 5902, 5903, 5915 and 5917 agree to 3 cm: beside
-# the end of its probe the trench runs up to 17 cm farther east than in the survey. Both of its ends stay.
-named(E['trenches'],'north rod')['line'][1:-1]=[[-1.31,-4.8],[-1.4,-5.12],[-1.47,-5.42],[-1.55,-5.75]]
+# Laid on the ground as it now stands (NORTH in make_land.py), 5858, 5866, 5870, 5872 and 5873 agree to 5 cm on the trench,
+# from the south-west and from the north-west. In 5886 it still lies open, at 110:32:50. In 5902, at 110:42:21, it is trodden
+# under: Aldrin has just come round this foot. Beside the pad the probe lies in it. FURROW is the part beyond the probe's tip.
+FURROW=[[-1.74,-5.64],[-1.75,-6.],[-1.77,-6.42],[-1.82,-6.66],[-1.86,-6.86]]
+named(E['trenches'],'north rod')['line'][1:]=[[-1.31,-4.8],[-1.4,-5.12],[-1.47,-5.42],FURROW[-1]]
 
 # 1. The slide. The probe of the north leg cut its trench while Eagle still moved: from the far end to the pad.
 t=np.array(named(E['trenches'],'north rod')['line'],float)
@@ -39,7 +41,7 @@ edge+=[(4.5,1.25,.5,0),(8.,2.6,2.,0)]
 c=np.array(poly(E['unswept'][1]));lo,hi=c.min(0),c.max(0);clods=[*(lo+hi)/2,*((hi-lo)/2*1.2)]
 
 # 4. Marks: what, width and depth in millimetres, points.
-CRACK,TRENCH,PLATE,PIT,WALL=range(5)
+CRACK,TRENCH,PLATE,PIT,WALL,DITCH=range(6)
 marks=[]
 add=lambda what,wide,deep,*pts:marks.append((what,wide,deep,[tuple(map(float,p)) for p in pts]))
 def tied(name,x,z):       # my reading follows the mark of the survey
@@ -48,7 +50,12 @@ for q in E['trenches']:
     l=[tuple(v) for v in q['line']]
     # 5918: the second furrow starts as the crack among the grooves below, and its clods lie to the west.
     if 'second' in q['name']: l=[(l[0][0],l[0][1]-.27),*l[1:]][::-1]
+    if 'north rod' in q['name']: l=l[:-1]
     add(TRENCH,1000*q['width'],1000*q['depth'],*l)
+# From rim to rim 24 to 27 cm. The Sun, 13 degrees high, never reached its floor, so it was 5 cm deep at least. It ran out toward
+# the far end. What the probe threw out lies on its west side. Round its near end the soil sank toward it.
+for i,j,wide,d in [(0,3,270,56),(2,4,240,52),(3,5,190,46)]: add(DITCH,wide,d,*FURROW[i:j])
+add(PIT,380,22,(-1.62,-5.66),(-1.3,-5.92))
 n=tied('cracked crust',.15,-1.6)
 for wide,d,pts in [(13,11,[(-.02,-1.51),(.05,-1.58)]),(12,15,[(-.25,-1.57),(-.28,-1.45),(-.2,-1.44),(-.1,-1.45)]),(12,14,[(-.3,-1.42),(-.27,-1.36),(-.3,-1.33)]),
   (11,14,[(-.15,-1.45),(-.17,-1.35)]),(10,12,[(-.1,-1.4),(-.12,-1.36)]),(12,14,[(0,-1.45),(.01,-1.4)]),(13,16,[(.2,-1.55),(.27,-1.58),(.3,-1.56),(.37,-1.59),(.43,-1.65),(.47,-1.71)]),
@@ -64,6 +71,8 @@ p=tied('raised crust',-1.75,-4.7)
 rod=np.array(named(E['trenches'],'north rod')['line'],float);side=lambda z:np.interp(-z,-rod[:,1],rod[:,0])-.055
 add(PLATE,240,30,*[(side(z),z) for z in (-5.35,-5.1,-4.85,-4.6)])
 add(PLATE,200,20,*p((-1.98,-4.98),(-1.78,-4.66)))
+# On the plate stands a lump that throws a shadow of 25 cm to the west, the same in 5858, 5870, 5902 and 5903.
+add(WALL,56,46,(-1.56,-5.09),(-1.53,-4.99))
 for wide,d,pts in [(24,20,[(-1.55,-4.5),(-1.57,-4.59),(-1.6,-4.67),(-1.61,-4.78),(-1.68,-4.95)]),(10,8,[(-1.1,-4.6),(-1.17,-4.68),(-1.2,-4.8),(-1.17,-4.9)])]: add(CRACK,wide,d,*p(*pts))
 w=tied('pushed-up soil',4.3,-1.9)
 # 5925 and 5926 laid on the relief both put the broken crust here, in an arc along the pad, .24 m from the point of the survey.

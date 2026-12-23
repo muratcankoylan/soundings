@@ -7,13 +7,21 @@ import * as T from 'three'
 import {photograph} from './finish.js'
 import {merge} from './merge.js'
 import {box,ware} from './shadow-ware.js'
+import {cleared} from './teal.js'
 const tau=2*Math.PI
 
-// From across the room the film leads. The lamp on the big photograph comes up as
-// somebody walks towards it, and is full before the photograph opens.
+// From across the room the film leads, and the big photograph calls. Its lamp comes up
+// as somebody walks towards it, and is full before the photograph opens.
 export function lamp(metres){
   const t=Math.min(1,Math.max(0,(metres-3.4)/5.1))
-  return 1-.48*t*t*(3-2*t)
+  return 1-.22*t*t*(3-2*t)
+}
+
+// How far the magnifier has to be out of the way: 0 from 2.4 m on, 1 from 2 m on. These are the
+// metres at which the photograph opens (walk/moon/index.js).
+export function beside({x,z}){
+  const metres=Math.hypot(z+6.36,Math.max(0,Math.abs(x-4.38)-1.3)*1.4),t=Math.min(1,Math.max(0,(2.4-metres)/.4))
+  return t*t*(3-2*t)
 }
 
 function write(pen,content,top,tall){
@@ -239,6 +247,7 @@ export function furnish(scene,media,actions){
       }
     }
     const image=active('compare',flat(mount,texture,0,0,.034,.764,.8))
+    cleared(image.material)
     inscription(mount,[i?'AS11–40–5906   /   SHADOW':'AS11–40–5903   /   VISOR'],.72,.052,[0,-.401,.042])
     for(const y of [-.3,.3]){
       cube(mount,pine,0,y,-.031,.77,.055,.011)
@@ -285,14 +294,16 @@ export function furnish(scene,media,actions){
     papers.push(page);sheets.push(leaf)
   }
   const large=active('portrait',flat(panel,media.portrait,4.38,2.858,-6.36,4.69,4.904))
+  cleared(large.material)
   // The paper of the big photograph is thicker than a line.
   for(const s of [-1,1])cube(panel,paper,4.38+s*2.349,2.858,-6.3597,.008,4.9,.0036,.001)
-  // The magnifier leaves when this photograph opens: 0 in use, 1 gone.
-  let away=0
+  // The magnifier leaves when this photograph opens: 0 in use, 1 gone. So close it would fill
+  // the whole view, so it leaves as well while the Moon is still on its way.
+  let away=0,aside=0
   const {map:lettering,pen,slots:[,,,credit,slate]}=signs(panel,[
-    [['CONTACT PRINTS    /    VISOR AND SHADOW'],1.55,.068,[4.97,.882,-1.229]],
+    [['CONTACT PRINTS  /  VISOR AND SHADOW  /  TEAL CAST OF THE SCANS TAKEN OUT'],1.55,.068,[4.97,.882,-1.229]],
     [['AIR-TO-GROUND TRANSCRIPT   /   SCANS 317 + 318   /   PRINT 315 + 316'],1.97,.073,[-4.37,.873,-3.155]],
-    [['AS11–40–5903   /   LATER ON THE SURFACE'],3.82,.118,[4.38,.336,-6.303]],
+    [['AS11–40–5903   /   LATER ON THE SURFACE   /   TEAL CAST OF THE SCAN TAKEN OUT'],3.82,.118,[4.38,.336,-6.303]],
     [media.filmCredit,2.72,.205,[-3.003,.72,-6.29]],
     [[],5.34,.174,[-4.35,3.59,-6.275]]])
   function filmTitle(subject){
@@ -323,7 +334,7 @@ export function furnish(scene,media,actions){
   lensTex.offset.set(resting[0]-part/2,resting[1]-part/2)
   lensTex.needsUpdate=true
   const lens=active('portrait',mount(glass,new T.CircleGeometry(.523,80),
-    new T.MeshBasicMaterial({map:lensTex}),0,0,.019))
+    cleared(new T.MeshBasicMaterial({map:lensTex})),0,0,.019))
   band(glass,black,0,0,0,.553,.048)
   band(glass,brass,0,0,.033,.542,.019)
   band(glass,metal,0,0,.035,.511,.008)
@@ -382,8 +393,10 @@ export function furnish(scene,media,actions){
     const ease=live.reduced?1:1-Math.exp(-dt*8)
     const reading=stand.step(camera.position,target,dt,live.reduced)
     movement.compare+=(target.compare-movement.compare)*ease
-    movement.portrait=reading.lens*(1-away)
-    glass.visible=away<.98
+    aside+=(beside(camera.position)-aside)*(live.reduced?1:1-Math.exp(-dt*9))
+    const gone=Math.max(away,aside)
+    movement.portrait=reading.lens*(1-gone)
+    glass.visible=gone<.98
     wires.visible=glass.visible
     marker.visible=reading.tab!==0||target.paper0+target.paper1>0
     marker.position.x=-4.37+.501*reading.tab

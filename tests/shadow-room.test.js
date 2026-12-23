@@ -6,7 +6,8 @@ import {LAMP,PAINTED,developer} from '../walk/develop.js'
 import {atlas,finish} from '../walk/finish.js'
 import {opening} from '../walk/moon/gate.js'
 import {merge} from '../walk/merge.js'
-import {lamp} from '../walk/objects.js'
+import {beside,lamp} from '../walk/objects.js'
+import {seam} from '../walk/light.js'
 import {grounds} from '../walk/practical.js'
 import {worktops} from '../walk/reading.js'
 import {burn,glow,row} from '../walk/shadow-lamps.js'
@@ -14,7 +15,7 @@ import {box,joined,ware} from '../walk/shadow-ware.js'
 import {field,ways,waysAt} from '../walk/shadow-ways.js'
 import {gates} from '../walk/view.js'
 
-const {parts,emitters}=worktops(JSON.parse(readFileSync(new URL('../museum/room/room.json',import.meta.url))).layout)
+const {layout}=JSON.parse(readFileSync(new URL('../museum/room/room.json',import.meta.url))),{parts,emitters}=worktops(layout)
 const named=end=>parts.filter(b=>b.name.endsWith(end))
 
 test('the floor is worn before every door and table, and dull where nobody goes',()=>{
@@ -53,6 +54,19 @@ test('the shade of a foot lies where the foot stands',()=>{
     for(const {name,p:[x,,z]} of feet)
       assert.ok(seats.some(([a,b,c,d])=>Math.abs(Math.abs(x-a)-c)<.003&&Math.abs(Math.abs(z-b)-d)<.003),`${word}: ${name} at ${x} ${z}`)
   }
+})
+
+test('a slow card paints the seam that a fast one gets from its shade, along the walls that stand there',()=>{
+  const heavy=Function('gap','alone','return '+seam.match(/return (.*?);/)[1].replace('exp','Math.exp').replace(/(\d)\.(?!\d)/g,'$1'))
+  assert.equal(heavy(0,0),1,'nothing twice')
+  assert.ok(heavy(0,1)<.4&&heavy(.15,1)>.8&&heavy(.15,1)<.95&&heavy(.3,1)>.99,'dark at the wall and gone after a hand')
+  const short=n=>n.toFixed(2).replace(/^0/,'').replace(/0+$/,''),{sheets}=layout,at=name=>sheets.find(s=>s.name===name).p[2]
+  const [stop]=named('floor stop'),pier=named('Return pier'),wall=sheets.find(s=>s.name==='Side 1')
+  for(const words of [
+    `max(0.,min(p.y-${short(wall.p[2]+wall.u[2])},${short(at('Pillar 1'))}-p.y))`,
+    `vec2(${short(Math.abs(stop.p[0])-stop.d[0]/2)}-x,p.y+${short(-stop.p[2]-stop.d[2]/2)})`,
+    `abs(x-${short(Math.abs(pier[0].p[0]))}),abs(abs(p.y-${short((pier[0].p[2]+pier[1].p[2])/2)})-${short(Math.abs(pier[1].p[2]-pier[0].p[2])/2)}))-vec2(${short(pier[0].d[0]/2)},${short(pier[0].d[2]/2)})`
+  ])assert.ok(grounds.includes(words),words)
 })
 
 // develop.js shades the corners for a fast card only.
@@ -103,7 +117,23 @@ test('the big photograph has its full light before it opens',()=>{
   const way=opening();let far=12
   while(!way.value&&far>0)way.update(1,far-=.05)
   assert.ok(far>1&&lamp(far)===1,`it opens from ${far} m`)
-  assert.ok(lamp(11)<.6)
+  // From the start it draws the visitor. At half its light it was the weakest picture there.
+  assert.ok(lamp(11)>.7&&lamp(11)<.85)
+})
+
+// The guide leads people right before the photograph, and there they wait for the Moon. The glass
+// is .71 m in radius and hung in front of their whole view, with a dark blur in it.
+test('the magnifier leaves whoever stands right before the photograph, also while the Moon is still on its way',()=>{
+  assert.equal(beside({x:4.38,z:-5.2}),1);assert.equal(beside({x:5.5,z:-4.4}),1)
+  // Whoever looks for the visor stands farther off, and has it.
+  for(const z of [-3.9,-3.4,-2.8])assert.equal(beside({x:4.38,z}),0,`${z}`)
+  assert.equal(beside({x:0,z:-6}),0,'and nobody at the desk beside it takes it away')
+  // It goes where the photograph opens, so the Moon that arrives meanwhile moves nothing.
+  for(let d=1.2;d<3;d+=.05){
+    const way=opening();way.update(1,d,true,true);const t=Math.min(1,way.value/.25)
+    assert.ok(Math.abs(beside({x:4.38,z:-6.36+d})-t*t*(3-2*t))<.3,`${d.toFixed(2)} m`)
+  }
+  assert.match(readFileSync(new URL('../walk/objects.js',import.meta.url),'utf8'),/const gone=Math\.max\(away,aside\)\s+movement\.portrait=reading\.lens\*\(1-gone\)/)
 })
 
 test('pieces that share their corners are the same triangles as loose ones',()=>{

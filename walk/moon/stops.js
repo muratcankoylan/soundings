@@ -7,7 +7,7 @@
 // The words are text on that slip and on the page behind Escape, and nothing else: no
 // link, and no title of a page. The companion is not told them, and no service gets them.
 import {unpack,angles} from './postcard.js'
-import {ours,signed} from './walks.js'
+import {ours,signed,closing} from './walks.js'
 import {side} from './seek.js'
 import {createSign} from './signpost.js'
 import {bearing,HATCH} from './frame.js'
@@ -51,13 +51,15 @@ export function onward(a,b){
 // look, 'foothold' where one can stand there at this hour, and 'between' whether the way back
 // into the museum stands before it. 'take' carries the visitor to a place through its
 // picture, and 'expose' makes the picture of a place that nobody photographed. 'plan' is
-// true for somebody who comes from the map, and has chosen this walk there.
-export function createStops({T,world,el,tour,list,words,views,turn,toward,foothold,between,take,expose,plan=false,page='The page behind Escape',reduced=()=>false,record=()=>{}}){
+// true for somebody who comes from the map, and has chosen this walk there. 'mark.at' holds
+// the place where they were last, and the places that they know, while the page loads anew.
+export function createStops({T,world,el,tour,list,words,views,turn,toward,foothold,between,take,expose,plan=false,mark={at:[]},page='The page behind Escape',reduced=()=>false,record=()=>{}}){
   const sign=createSign({T,parent:world.bare,film:world.film,ground:world.ground,reduced}),all=list.length
   const mine=ours(tour),wrote=signed(tour),chose=signed(tour,'Chosen'),given=!mine&&!plan
   const box=el('stop'),paper=el('stop-paper'),count=el('stop-count'),title=el('stop-title'),text=el('stop-words'),by=el('stop-by'),way=el('stop-way'),on=el('stop-on')
   // On the way to place i, there with its slip up, or off this walk.
-  let i=0,phase='way',out=false,begun=false,back=false,busy=false
+  const [left,...read]=mark.at
+  let i=Math.max(0,list.findIndex(s=>s.n===left)),phase='way',out=false,begun=i>0,back=begun,busy=false
   // The picture through which somebody came still covers the place. For how many seconds
   // the slip has been up, and how long they have stood still.
   let covered=false,since=0,rest=0
@@ -66,7 +68,7 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
   // How they stood when the slip came up, whether they have looked the way that was meant,
   // and the spots whose photographs they have looked through here.
   let still=null,faced=false,shown='',keyed=false,sheet=null
-  const known=new Set(),looked=new Set(),stood={x:0,z:0,yaw:0,pitch:0}
+  const known=new Set(read),looked=new Set(),stood={x:0,z:0,yaw:0,pitch:0}
   // What was written here last. A browser that translates the page puts other words there.
   const laidOut=new Map()
   const put=(node,line)=>{if(laidOut.get(node)!==line){laidOut.set(node,line);node.textContent=line}if(node.hidden!==!line)node.hidden=!line}
@@ -78,7 +80,7 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
   function show(which){if(which!==shown){shown=which;box.hidden=!which;paper.hidden=which!=='here';if(which!=='way')put(way,'')}}
   function here(through=false){
     phase='here';begun=true;back=false;covered=through;since=rest=0;still=null;faced=false;looked.clear()
-    known.add(list[i].n);want();record('outside/stop',list[i].n)
+    known.add(list[i].n);mark.at=[list[i].n,...known];want();record('outside/stop',list[i].n)
   }
   function slip(){
     // Through the photograph of this place the eye looks the right way, wherever the head is.
@@ -104,10 +106,11 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
     busy=true
     try{return await take(list[i].id)}finally{busy=false}
   }
-  function end(){phase='off';show('');sign.hide();want()}
+  function end(){phase='off';mark.at=[];show('');sign.hide();want()}
   function finish(){
     end();record('outside/stop','end')
-    words.say({title:'The end of this walk',source:'',line:`That was the last place. Stay as long as you like. On the map of Tranquility Base you can make a walk for somebody else. ${page} leads there.`},3,14)
+    const answer=closing(tour)
+    words.say({title:'The end of this walk',source:'',line:`${answer&&answer+' '}That was the last place. Stay as long as you like. On the map of Tranquility Base you can make a walk for somebody else. ${page} leads there.`},3,answer?18:14)
   }
   // They stand and look as they did when the slip came up.
   const calm=()=>phase==='here'&&!!still&&off(still)<.5&&Math.abs(wrap(stood.yaw-still.yaw))<.15&&Math.abs(stood.pitch-still.pitch)<.15
@@ -173,7 +176,7 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
         since+=dt
         // Whoever comes on foot still takes a step or two.
         if(!still||since<1.2)still={...stood}
-        if(looked.size&&off(list[i])>BESIDE)looked.clear()
+        if(looked.size&&Math.min(off(free),off(list[i]))>BESIDE)looked.clear()
         if(last()&&off(list[i])>LEFT)return finish()
       }
       show(which)
@@ -195,8 +198,9 @@ export function createStops({T,world,el,tour,list,words,views,turn,toward,footho
     },
     picture(id){if(sheet?.id!==id)sheet={id,canvas:expose(this.pose(id))};return sheet.canvas},
     develop(){if(!list[i].crew)this.picture(list[i].id)},
-    // For that page: how far they are, and the places with their words.
-    get state(){return {n:list[i].n,phase,begun,places:list.map(({n,words,t})=>({n,words,t,known:known.has(n)}))}},
+    // For that page: how far they are, and the places with their words, their seconds and the
+    // numbers of the crew's photographs.
+    get state(){return {n:list[i].n,phase,begun,places:list.map(({n,words,t,id,crew})=>({n,words,t,known:known.has(n),id:crew?id:''}))}},
     // Numbers only.
     snapshot:()=>({n:list[i].n,of:all,phase,shown,key:keyed,at:[(free??list[i]).x,(free??list[i]).z],known:known.size}),
     dispose(){sign.dispose()}

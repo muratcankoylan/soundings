@@ -58,7 +58,7 @@ Walk into the large photograph in *Shadow*. A guide that was open stays open, an
 | What am I looking at? → What can I do here? → What have I done? | The first answer follows your eyes. With a photograph up it names the frame and the minute. The other two come from the list on your left cuff. |
 | Why is the sky black? · How high can I jump? · How far is home? | Reviewed answers with their sources in [guide-outside.js](../walk/guide-outside.js). |
 | Play it again | The hour begins once more, and its tape with it. |
-| Play “Magnificent desolation” | It says that this minute was not kept. |
+| Play “Magnificent desolation” | It says that the museum has no tape of this minute. |
 | Take me to the flag | It cannot. It has only words out there, and says where the flag stands. |
 | Talk until an original tape begins | The tape has the word. The sentence it cut begins again shortly after it. |
 | Show me the last minutes of the landing → Where is the flag? | You sit in Eagle. The guide says that it cannot help you fly, and which key takes you outside. |
@@ -72,7 +72,7 @@ Try “Let’s walk to The Descent.” Partway there, say “Pause our walk.” 
 
 **Radio** lists six short recordings. You can listen from any room, even during a walk. Try “Can we hear the alarm?” followed by “And Houston’s reply?” To visit the source, ask to see the 1202 timeline. The **Room radio** switch controls the background programme separately.
 
-**Auto-walk on** lets the guide steer through doorways. Move to take over. Release the movement keys and say **Continue the walk** to resume from your new position. **Auto-walk off** gives you a bearing and leaves the camera alone. Reduced motion uses directions. Press **G** to put the cursor back in the question field. **Stop** or **X** discards the route. **End** releases the microphone and restores ordinary exhibits. Opening the pause menu or leaving the page also ends voice.
+**Auto-walk on** lets the guide steer through doorways. Move to take over. Release the movement keys and say **Continue the walk** to resume from your new position. **Auto-walk off** gives you a bearing and leaves the camera alone. Reduced motion uses directions, and **Take me there** or **E** sets you down at the stop with a short fade. Press **G** to put the cursor back in the question field. **Stop** or **X** discards the route. **End** releases the microphone and restores ordinary exhibits. Opening the pause menu or leaving the page also ends voice.
 
 When three photographs float in front of you, **the one on the right** selects a print. **What’s on my right?** describes the room. A marker at the edge of the screen points towards something outside your view. You can turn to check. Read about [how the bearings work](../ARCHITECTURE.md#which-way-is-right).
 

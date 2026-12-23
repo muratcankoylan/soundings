@@ -14,7 +14,6 @@ The second form writes every place as longitude and latitude on the Moon, for pr
 that draw maps.
 """
 import argparse
-from collections import Counter
 from datetime import datetime, timedelta
 import json
 from math import cos, degrees, hypot, radians, sin
@@ -91,12 +90,13 @@ def quaternion(heading, tilt, roll):
 
 POSES = '''// The second of the mission in which it was taken, and by whom: A is Neil
 // Armstrong, B is Buzz Aldrin. Photographs of one panorama share a number after that.
-// Before the walk began the camera stood at Eagle's window. The table is made by
-// tranquility.py from site/tranquility.json, which knows how sure each row is.
+// Before the walk began the camera stood at Eagle's window. A row ends with how sure the
+// place is, in metres, and how many points the photograph shares with others. The table is
+// made by tranquility.py from site/tranquility.json.
 //
 // Half of the places are good to %s m, and half of the directions to %s degrees. Weaker are
 %s
-const shot=(id,t,by,position,quaternion,ring=0,focal=%s,centre=[588,646])=>({id,t,by,ring,position,quaternion,focal,centre,width:1224,height:1280})
+const shot=(id,t,by,position,quaternion,ring,focal,centre,sure,shares)=>({id,t,by,ring,position,quaternion,focal,centre,width:1224,height:1280,sure,shares})
 export const poses=[
 %s
 ]
@@ -127,19 +127,19 @@ def poses(data, text):
         if 'scan' in c:
             print(f'{c["id"]} is not in poses.js: the museum has no place yet for a copy of {" by ".join(map(str, c["scan"]))} pixels')
     lens = {c['id']: short(c['focal'], 1) for c in cameras}
-    usual = Counter(lens.values()).most_common(1)[0][0]
     rows = []
     for c in cameras:
         place = ','.join(short(c[k], 3) for k in ('east', 'level', 'south'))
         turn = ','.join(short(v, 6) for v in quaternion(c['heading'], c['tilt'], c['roll']))
         centre = ','.join(short(v, 1) for v in c['centre'])
-        rows.append(f"  shot('{c['id']}',{whole(c['t'])},'{'A' if c['by'] == 'armstrong' else 'B'}',[{place}],[{turn}],{c.get('panorama', 0)},{lens[c['id']]},[{centre}])")
+        shares = re.search(r'from ([\d,]+) points that it shares', c['source'])
+        rows.append(f"  shot('{c['id']}',{whole(c['t'])},'{'A' if c['by'] == 'armstrong' else 'B'}',[{place}],[{turn}],{c.get('panorama', 0)},{lens[c['id']]},[{centre}],{short(c['sure'], 2)},{shares[1].replace(',', '') if shares else 0})")
     # A portrait that was typed in by hand, and the old table with the comment above it.
     text = re.sub(r'export const portrait=\{[\s\S]*?\n\}\n(?=//|export)', '', text)
     head = text[:text.index('\nconst shot=') + 1]
     head = re.sub(r'(?:^//.*\n)+\Z', '', head, flags=re.M)
     half = [short(median(c[k] for c in cameras), 2) for k in ('sure', 'turn')]
-    return head + POSES % (*half, weak(cameras), usual, ',\n'.join(rows))
+    return head + POSES % (*half, weak(cameras), ',\n'.join(rows))
 
 
 # --- the same on the Moon ---

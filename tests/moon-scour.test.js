@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {swept,grain,border,blown,firm,bright,edge,marks,pieces,room,kinds,before,weight,HALO,sweptCode,grainCode,markCode,haloCode} from '../walk/moon/scour.js'
-import {bearing} from '../walk/moon/frame.js'
+import {swept,grain,border,blown,firm,bright,edge,marks,pieces,room,kinds,before,left,weight,HALO,sweptCode,grainCode,markCode,haloCode} from '../walk/moon/scour.js'
+import {bearing,parse} from '../walk/moon/frame.js'
+import {whereabouts} from '../walk/moon/tracks.js'
+import {PEOPLE} from '../walk/moon/company.js'
 import {pieces as made} from '../walk/moon/make.js'
 import {lens,mapped,SMALLEST,SPAN,CELLS} from '../walk/moon/ground.js'
 import {baseCode} from '../walk/moon/field.js'
@@ -35,8 +37,9 @@ test('the grooves point away from the nozzle',()=>{
     assert.ok(off<10,`${x} ${z}: ${off} degrees off`)
   }
   for(const [x,z,az] of ring(3))assert.ok(Math.abs((bearing(...grain(x,z))-az+540)%360-180)<1e-6)
-  // The engine stood 2.7 m farther north when the first probe touched the ground.
-  assert.ok(Math.abs(Math.hypot(...before)-2.7)<.3&&before[1]<-2)
+  // The engine stood 2.4 m farther north when the first probe touched the ground. The flight says the same: .67 m/s
+  // sideways and .55 down with a probe of 1.73 m under the foot make 2.1.
+  assert.ok(Math.abs(Math.hypot(...before)-2.4)<.3&&before[1]<-2)
 })
 test('the marks lie where the survey found them',()=>{
   const some=(kind,x,z,r)=>marks.some(m=>m.kind===kinds[kind]&&m.line.some(p=>Math.hypot(p[0]-x,p[1]-z)<r))
@@ -46,6 +49,27 @@ test('the marks lie where the survey found them',()=>{
     for(const [x,z] of m.line)assert.ok(x>room[0][0]&&x<room[0][1]&&z>room[1][0]&&z<room[1][1])
   }
   assert.ok(pieces.length>=marks.length&&pieces.length<200)
+})
+test('the furrow of the north probe lies where five photographs show it, until Aldrin treads it under',()=>{
+  // East rim, and foot of the bank in the west, for five places from south to north: 5858, 5866, 5870, 5872 and 5873, good to 5 cm.
+  const ditch=marks.filter(m=>m.kind===kinds.ditch)
+  for(const [z,west,east] of [[-5.7,-1.95,-1.62],[-6,-1.93,-1.62],[-6.4,-1.9,-1.65],[-6.65,-1.9,-1.72]]){
+    let w=9,e=-9
+    for(const m of ditch)for(let i=1;i<m.line.length;i++){
+      const [a,b]=[m.line[i-1],m.line[i]],t=(z-a[1])/(b[1]-a[1]);if(t<0||t>1)continue
+      const x=a[0]+t*(b[0]-a[0]);w=Math.min(w,x-m.wide/2);e=Math.max(e,x+m.wide/2)
+    }
+    assert.ok(Math.abs(w-west)<.08&&Math.abs(e-east)<.05,`${z}: from ${w} to ${e}`)
+  }
+  const ends=ditch.flatMap(m=>m.line.map(p=>p[1]));assert.ok(Math.abs(Math.min(...ends)+6.9)<.1&&Math.abs(Math.max(...ends)+5.6)<.1)
+  // So deep that the Sun, 13 to 15 degrees high, never sees the floor under the east rim.
+  assert.ok(ditch.every(m=>m.deep>.04&&m.deep/Math.tan(14*Math.PI/180)>m.wide*.8))
+  // 5886 shows it open, 5902 trodden under. Of the two only Aldrin crosses it in between, by the photographs and the tapes.
+  const open=parse('110:32:50'),gone=parse('110:42:21'),near=who=>{const l=[];for(let t=open;t<=gone;t+=.5){const p=whereabouts(PEOPLE.find(p=>p.id===who).stops,t);if(p&&Math.hypot(p.x+1.77,p.z+6.2)<.8)l.push(t)}return l}
+  assert.equal(left(open),1);assert.equal(left(gone),0)
+  const steps=near('aldrin');assert.ok(steps.length&&!near('armstrong').length,'who crosses it')
+  let half=open;while(left(half)>.5)half+=.5
+  assert.ok(half>=steps[0]-1&&half<=steps.at(-1)+6,`trodden under at ${half}, crossed from ${steps[0]} to ${steps.at(-1)}`)
 })
 test('small stones went with the dust, most of them close to the engine, and large ones stayed',()=>{
   const share=(x0,z0,d)=>{let n=0;for(let i=0;i<2000;i++)n+=blown(x0+.6*(i*.6180339%1),z0+.6*(i*.7548776%1),d);return n/2000}

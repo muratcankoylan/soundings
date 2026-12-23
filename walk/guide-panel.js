@@ -2,10 +2,11 @@ import {createPath} from './guide-path.js'
 import {createVision} from './guide-vision.js'
 import * as T from 'three'
 import {pilotAvailable,liveVisit} from './guide-live.js'
-import {roomFor,rooms,typed,outside as base,points} from './guide-intent.js'
+import {roomFor,rooms,typed,outside as base,points,deeper} from './guide-intent.js'
 import {pressed} from './asking.js'
 import {keepsakes,question} from './friend-voice.js'
 import {converse} from './friend-talk.js'
+import {sideways} from './keys.js'
 
 const el=id=>document.getElementById(id)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
@@ -35,12 +36,19 @@ function pointer(camera,bar){
 }
 
 export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,vault,friend,voiceTransport,
-    door=null,ctx=null,record=()=>{},plain=()=>false,radioFiles=()=>import('./guide-abroad.js')}){
+    door=null,ctx=null,record=()=>{},plain=()=>false,land=()=>{},radioFiles=()=>import('./guide-abroad.js')}){
   const open=el('guide-open'),bar=el('companion'),query=el('guide-query'),mic=el('guide-mic')
   const clock=el('voice-time')
   const consent=el('consent'),access=el('access-code'),theirs=el('voice-line'),mine=el('friend-voice'),switcher=el('guide-mode')
-  const say=text=>write(el('guide-answer'),text)
+  const say=text=>write(el('guide-answer'),text&&sideways(text))
   const focus=()=>el('room').focus({preventScroll:true})
+  // Whoever types goes on typing: Enter on the empty line, Escape or a click into the
+  // picture gives the keys back to the feet. On glass the keyboard would cover the room.
+  const stay=()=>window.matchMedia?.('(pointer: coarse)').matches?focus():query.focus({preventScroll:true})
+  // Then the letters that walk are written into the line, so the line says how to walk on.
+  const next=()=>document.activeElement===query&&!el('guide-asked').hidden?'Ask again, or press Enter to walk':null
+  // The question stands above its answer, until the visitor does something else.
+  const asks=text=>{const line=el('guide-asked');line.hidden=!text;write(line,text.length>96?text.slice(0,95)+'…':text)}
   const draw=createPath(scene,camera,reduced)
   const vision=createVision({camera,room,read,vault,bar})
   const showPoint=pointer(camera,bar)
@@ -62,10 +70,12 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       return end()
     }
     if(place)return moon?moon.execute(action,seq):live?.receipt(seq,'failed',noRadio)
+    // With reduced motion the way is no walk. Whoever asks for more than the arrow is set down.
+    if(action==='walk_on'&&setDown())return void(seq&&live?.receipt(seq,'answer','They stand at the stop now.'))
     if(action==='walk_on'||action==='walk_off'){
       if(action==='walk_off'||!reduced())preferred=action==='walk_on'?'walk':'point'
       updateMode()
-      const message=reduced()?'Reduced motion is on. I’ll point the way.':
+      const message=reduced()?'Reduced motion is on. Name a place. I’ll point the way, and “Take me there” sets you down at its end.':
         mode==='point'?'Auto-walk is off. You control the walk.':'Auto-walk is on. Move to take over.'
       say(message)
       if(seq)live?.receipt(seq,'answer',message)
@@ -75,6 +85,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(action==='recordings')menu(true)
     else if(action.startsWith('go_'))menu(false)
     tour.execute(action,seq)
+    if(action==='there')setDown()
   }
   // Only what the voice needs to know about this second. A question travels as
   // the id of its reviewed line.
@@ -134,7 +145,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(lost&&!again)return
     lost=false
     files??=radioFiles().then(({abroad})=>{
-      moon=abroad({floor,ctx,say,caption,record,plain,reduced,link:()=>live,home:door?.home&&(()=>door.home()),own:()=>door,company:()=>!!friend?.with,
+      moon=abroad({floor,ctx,say,caption:(text,who)=>who==='you'?asks(text):caption(text,who),record,plain,reduced,link:()=>live,home:door?.home&&(()=>door.home()),own:()=>door,company:()=>!!friend?.with,
         touch:()=>!!window.matchMedia?.('(pointer: coarse)').matches})
       if(place&&floor.active)moon.open(place,rang)
     }).catch(()=>{
@@ -155,9 +166,10 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     if(!floor.active)return
     if(place){
       // The walk, the prints and the exhibits stay behind. A call does not end,
-      // and neither does a sentence.
-      if(!was)tour.stop(true,false)
-      draw(null);showPoint(null);vision.draw(null);caption('','you')
+      // and neither does a sentence. Without a voice the panel folds: nothing stands
+      // before the first look round, and G calls from out there as well.
+      if(!was){tour.stop(true,false);if(!live){end();return}}
+      draw(null);showPoint(null);vision.draw(null);caption('','you');asks('')
       if(moon)moon.open(place)
       else say('One moment. I’m switching on my radio.')
     }else if(moon)moon.back()
@@ -165,13 +177,25 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     else say(friend?.with?'':'You’re home again.')
     live?.observe()
   }
+  // With reduced motion nobody is led through the rooms. As on the Moon, a button sets them
+  // down at the stop. It stands there as long as the guide points to one.
+  let calm=null,landing=0
   function updateMode(){
-    mode=reduced()?'point':preferred
-    switcher.disabled=!!reduced()
-    switcher.title=reduced()?'Reduced motion is on':mode==='walk'?'Switch to directions only':'Let the guide walk for you'
-    switcher.setAttribute('aria-pressed',String(mode==='walk'))
-    write(switcher,mode==='point'?'Auto-walk off':'Auto-walk on')
+    calm=!!reduced()
+    mode=calm?'point':preferred
+    switcher.title=calm?'Stand at the stop at once, without a moving view':mode==='walk'?'Switch to directions only':'Let the guide walk for you'
+    if(calm)switcher.removeAttribute('aria-pressed')
+    else switcher.setAttribute('aria-pressed',String(mode==='walk'))
+    write(switcher,calm?'Take me there':mode==='point'?'Auto-walk off':'Auto-walk on')
     tour.mode(mode)
+  }
+  function setDown(){
+    if(!calm||landing||place||!route.snapshot().waypoint)return false
+    const shutter=el('shutter').classList
+    shutter.add('closed')
+    // The rooms, their pictures and the companion settle behind it.
+    landing=setTimeout(()=>{land();landing=setTimeout(()=>{landing=0;shutter.remove('closed')},260)},140)
+    return true
   }
   function begin(){
     if(place)return call()
@@ -184,7 +208,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.enter(mode)
     open.hidden=true;open.setAttribute('aria-expanded','true');bar.hidden=false
     document.body.classList.add('escorted')
-    say(mode==='point'?'I’ll point the way. You control the walk.':
+    say(calm?'Name a place. I’ll point the way, and “Take me there” sets you down at its end.':
+      mode==='point'?'I’ll point the way. You control the walk.':
       'We can look around from here or walk together. Move to take over.')
     query.focus({preventScroll:true})
   }
@@ -216,9 +241,10 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.leave();draw(null);showPoint(null);vision.draw(null)
     open.setAttribute('aria-expanded','false');open.hidden=false;bar.hidden=consent.hidden=true
     document.body.classList.remove('escorted')
-    query.value=access.value='';caption('');caption('','you');focus()
+    query.value=access.value='';asks('');caption('');caption('','you');focus()
   }
   function interrupt(){
+    asks('')
     if(live&&!live.ready)live.close()
     // An order to be quiet has the same long way as every other word.
     if(place){live?.cancel();floor.hush();moon?.stop();focus();return}
@@ -227,22 +253,24 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     tour.execute('stop');focus()
   }
   open.onclick=el('start-guide').onclick=begin
-  switcher.onclick=()=>{execute(mode==='point'?'walk_on':'walk_off');focus()}
+  switcher.onclick=()=>{if(calm)setDown();else execute(mode==='point'?'walk_on':'walk_off');focus()}
   radioButton.onclick=()=>{menu(radio.hidden);focus()}
   roomSound.onclick=()=>{execute(floor.snapshot().background?'radio_off':'radio_on');live?.observe();focus()}
   for(const button of tapes)button.onclick=()=>{
-    execute('hear_'+button.dataset.tape);focus()
+    asks('');execute('hear_'+button.dataset.tape);focus()
   }
   el('guide-end').onclick=end
   el('interrupt').onclick=interrupt
   el('guide-ask').onsubmit=e=>{
     e.preventDefault()
-    const text=query.value.trim()
+    // G leads into the line. Pressed once more in there, it is a letter too many.
+    const text=query.value.trim().replace(/^g(?=[A-Z]|wh|how\b|is\b|are\b|did\b|do(?:es)?\b|can\b|tell\b|show\b)/,'')
     if(!text)return
     live?.cancel();floor.hush()
     if(place){
-      query.value='';focus()
+      query.value='';stay()
       if(!moon){
+        asks(text)
         say(files?'My radio is still warming up. Ask me again in a moment.':noRadio)
         rang=true
         return fetchMoon(true)
@@ -253,27 +281,36 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       return
     }
     caption('')
-    query.value='';focus()
+    query.value='';stay();asks(text)
     // An answer that still waits for the radio's files is not wanted any more.
     const job=++asked
     // Two people talking come first, then the commands of the museum.
     const said=friend?.hear(text)
     // A line the companion already shows is not printed twice.
     if(said!=null){say(friend.saying===said?'':said);live?.observe();return}
-    const action=typed(text,tour.view())
-    const go=()=>{live?.did(action);execute(action)}
+    const seen=tour.view(),action=typed(text,seen)
+    // Where the friend walks ahead or points, the visitor needs the keys.
+    const go=()=>{live?.did(action);execute(action);if(['moving','pointing'].includes(route.snapshot?.()?.state))focus()}
     // The museum knows its exhibits. What is asked about the Moon itself has an
     // answer in the radio's list, and its files come when somebody asks for that.
-    const far=skyward.test(text)
-    if(!far||!moon&&lost||!['clarify','why','detail',...(/^why\b/i.test(text)?['refuse']:[])].includes(action))return go()
+    // “What was the 1202 alarm?” asks for its reason, not for the story of that minute.
+    const frame=/as11-\d\d-\d{4}/.exec([seen.sight?.frame,seen.focus,seen.scene?.name,seen.point?.name].join(' ').toLowerCase())?.[0]??null
+    const question=/^\W*(?:who|whose|whos|what|whats|which|when|where|why|how|is|are|was|were|do|does|did|can|could|will|would|has|have|had|should)\b|\?\s*$/i.test(text)
+    const reason=action==='alarm_story'&&/^\W*(?:what|why|how|explain)\b/i.test(text)&&!/\b(?:what happened|story)\b/i.test(text)
+    // Who is in a picture stands in its title. Without a picture there is no title to read.
+    const inside=/^\W*who\b(?:['’]?s| is| are| was)?(?: (?:(?:this|that|the) )?\w+)? (?:in|on) (?:this|that|the|these)\b/i.test(text)
+    // “How do I take a picture?” is asked with the list on the arm in mind, one step before the Moon.
+    const far=inside?!frame:skyward.test(text)||deeper(text)||(action==='clarify'||action==='why'&&/\bhow (?:do|can|could|to)\b/i.test(text))&&question
+    if(!far||!moon&&lost||!reason&&!['clarify','why','detail',...(/^why\b/i.test(text)?['refuse']:[])].includes(action))return go()
     const tell=()=>{
       if(job!==asked||place||!floor.active)return
-      const known=moon?.known(text,action==='clarify'||/\b(?:now|today|owns?|belongs?)\b/i.test(text)||!points(text))
-      if(!known)return go()
+      const known=moon?.known(text,!reason&&(action==='clarify'||/\b(?:now|today|owns?|belongs?)\b/i.test(text)||!points(text)),frame)
+      if(!known){say('');return go()}
       say(known);live?.observe()
     }
     if(moon)tell()
-    else{fetchMoon();files.then(tell)}
+    // The first of these questions waits for the files, and the line before it is not its answer.
+    else{say('One moment.');fetchMoon();files.then(tell)}
   }
   mic.onclick=()=>{
     if(live?.ready){floor.mute(!floor.snapshot().muted);focus();return}
@@ -316,10 +353,14 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   window.addEventListener('keydown',e=>{
     if(!running()||e.ctrlKey||e.metaKey||e.altKey)return
     if(bar.contains(e.target)){
-      e.stopPropagation()
-      if(e.code==='Escape'){e.preventDefault();end()}
-      if(e.code==='KeyX'&&e.target!==access&&!e.target.value){e.preventDefault();interrupt()}
-      return
+      const field=e.target.closest('input,select')
+      if(e.code==='Escape'||e.code==='KeyX'&&e.target!==access&&!field?.value){
+        e.preventDefault();e.stopPropagation()
+        return e.code==='Escape'?end():interrupt()
+      }
+      if(e.target===query&&e.code==='Enter'&&!query.value.trim()){e.preventDefault();e.stopPropagation();return focus()}
+      // A field keeps what is typed. A button keeps the key that presses it, and the rest walks.
+      if(field||e.code==='Space'||e.code==='Enter')return e.stopPropagation()
     }
     if(wish.typing||e.target.closest?.('input,textarea,dialog'))return
     // Outside, the slash asks the photographs for a word: see moon/scenes.js.
@@ -331,6 +372,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       friend.answer(pressed(e,'y'))
     }else if(place){
       if(floor.active&&e.code==='KeyX'){e.preventDefault();e.stopImmediatePropagation();interrupt()}
+    }else if(floor.active&&e.code==='KeyE'&&!e.repeat&&setDown()){
+      e.preventDefault();e.stopImmediatePropagation()
     }else if(floor.active&&['KeyX','KeyV','KeyR','KeyI'].includes(e.code)){
       if(e.code==='KeyX'){e.preventDefault();interrupt()}
       else if(e.code==='KeyI'){end();return}
@@ -362,14 +405,16 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       else floor.hush()
       // An answer can bring somebody home. The next frame shows the room.
       if(!place)return
-      const prompt=moon?.prompt??'What am I looking at?'
+      const prompt=next()??moon?.prompt??'What am I looking at?'
       if(query.placeholder!==prompt)query.placeholder=prompt
       write(el('where'),base);write(el('distance'),place.way.toFixed(1)+' s')
       el('bearing').hidden=true
       return voiceButton(s)
     }
     if(door?.ready&&!moon)fetchMoon()
-    if(s.active&&switcher.disabled!==!!reduced())updateMode()
+    if(s.active&&calm!==!!reduced())updateMode()
+    const nowhere=!!calm&&!r.waypoint
+    if(switcher.hidden!==nowhere)switcher.hidden=nowhere
     if(!radio.hidden){
       write(roomSound,s.background?'Room radio on':'Room radio off')
       roomSound.setAttribute('aria-pressed',String(!!s.background))
@@ -396,7 +441,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     const view=tour.visual()
     vision.draw(view)
     showPoint(point)
-    const prompt=tour.paused?'Continue the walk':point?'Tell me more · Take me there':r.waypoint?'How far to go?':
+    const prompt=next()??(tour.paused?'Continue the walk':point?'Tell me more · Take me there':r.waypoint?'How far to go?':
       view.links&&view.ranks?'Back to the starting print':
       view.links&&view.relation?'Why that one?':
       view.links?'Take me to the title match':
@@ -404,7 +449,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       view.selected?'Show me the connections':
       room()===rooms.photographs?'Try “loneliness” or “Who is missing?”':
       room()===rooms.descent?'Try “Can I hear what they heard?”':
-      room()===rooms.alarm?'Tell me the story of the alarm':'Show me what you see'
+      room()===rooms.alarm?'Tell me the story of the alarm':'Show me what you see')
     if(query.placeholder!==prompt)query.placeholder=prompt
     draw(r)
     write(el('where'),r.waypoint?roomFor(r.destination):room())
@@ -415,6 +460,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   }
   return {end,update,say,abroad,visible:vision.visible,live:()=>!!live?.ready,
     get away(){return !!place},radio:()=>moon?.snapshot()??null,
+    // How a line of the list on the arm is done, in the words that a question would get.
+    how:(id,facts)=>radioFiles().then(m=>m.way(id,facts)),
     // Reviewed companion lines travel by id. A false answer means write it.
     // The companion never talks over the room's own recording.
     speak:id=>!!live?.ready&&!place&&!friend?.playing&&live.moment(id),

@@ -79,7 +79,7 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   // apart, where one can stand. An obstacle within reach of a step covers one of the
   // points within half a metre. With all of them free, a step ends where it wants to.
   const rule=world.block,nets=new Map(),spare=.53
-  world.block=(x,z,last)=>lively||Math.abs(x-last[0])+Math.abs(z-last[1])>.1||!clear(last[0],last[1])?rule(x,z,last):[x,z]
+  world.block=Object.assign((x,z,last)=>lively||Math.abs(x-last[0])+Math.abs(z-last[1])>.1||!clear(last[0],last[1])?rule(x,z,last):[x,z],{depth:rule.depth})
   function clear(x,z){
     const net=nets.get(world.clock)??nets.set(world.clock,{stand:new Map(),clear:new Map()}).get(world.clock)
     const i=Math.round(x/.3),j=Math.round(z/.3),k=i*1e5+j
@@ -127,7 +127,7 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   const groups=[world.standing,world.moving,world.bare]
   // From outside the frame of the way back is there to be seen.
   for(const g of groups)g.traverse(o=>{if(o.name==='The way back')o.visible=true})
-  return {name:'moon',T,body,camera,outside,world,gait,door,pace,built,early,solids,where,empty,far,turn:door.yaw,window:2,patience:2,apart:.3,most:pace.hurry/120,alone:true,closer:'KeyF',leaps:true,
+  return {name:'moon',T,body,camera,renderer:kit.renderer,outside,world,gait,door,pace,built,early,solids,where,empty,far,turn:door.yaw,window:2,patience:2,apart:.3,most:pace.hurry/120,alone:true,closer:'KeyF',leaps:true,
     print:[px,pz],entrances:[[sx,sz]],level:height,within,room:()=>'Tranquility Base',
     // Thin rods that mark where a camera stood. Nothing on the Moon, and nobody
     // is held up by them.

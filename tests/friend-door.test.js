@@ -12,7 +12,7 @@ import {scene as descent} from '../walk/scene-descent.js'
 import {scene as photographs,terrain} from '../walk/scene-photographs.js'
 import {scene as investigations} from '../walk/scene-investigations.js'
 import {red} from '../walk/sentence.js'
-import {greeting} from '../walk/scene-shadow.js'
+import {greeting,scene as inShadow} from '../walk/scene-shadow.js'
 
 const pen=new Proxy({},{get:(_,k)=>k==='measureText'?s=>({width:String(s).length*20}):()=>({addColorStop(){}}),set:()=>true})
 const empty={trips:0,prints:0,matched:[],hours:[],labels:[],calls:0,pictures:0,done:[],best:{}}
@@ -349,4 +349,22 @@ test('Investigations: the alarm comes first, then one line for somebody who know
   v.friend.answer(false);v.run(40)
   assert.equal(v.spoken.filter(id=>id==='call.there').length,1)
   const other=visit(none);other.run(3);other.friend.answer(false);other.run(60);assert.ok(!other.spoken.includes('call.there'))
+})
+
+// Somebody who was told to walk into it walked past an easel that was not ready, twice.
+test('the companion says “walk into it” when the picture is there and leads somewhere, and not before',()=>{
+  const play=({letter,moving=false})=>{
+    const s=shadow(),escort={moving};let there=false;const {friend}=s,outside=Object.assign(s.outside,{letter,done:'',snapshot:()=>({state:'loading'})})
+    const act=inShadow({T,scene:new T.Group(),friend,audio:{},ctx:{},read:async()=>new ArrayBuffer(0),record(){},outside,escort,easel:()=>there,walker:{pose:()=>s.me},room:{objects:{look:{near:false,found:false}}},wings:{},camera:new T.PerspectiveCamera(),running:()=>true})
+    friend.add(act);return {...s,act,escort,come(){there=true},get said(){return s.said.filter(id=>/^shadow/.test(id))}}
+  }
+  for(const [letter,id] of [[{id:'for-you',from:''},'letter'],[{id:'for-you',from:'plan'},'plan'],[{id:'as11-40-5903',from:'plan',scan:true},'chosen'],[{id:'as11-40-5903',from:'',scan:true,tour:{stops:[]}},'tour']]){
+    const v=play({letter});v.run(12);assert.deepEqual(v.said,[`shadow.${id}.soon`]);assert.equal(v.act.hint(),lines[`shadow.${id}.soon`].text)
+    v.come();v.run(3);assert.deepEqual(v.said,[`shadow.${id}.soon`,'shadow.there']);v.run(20);assert.equal(v.said.filter(t=>t==='shadow.there').length,1);assert.equal(v.act.hint(),lines['shadow.'+id].text)
+    // It is there from the first moment, as on every later visit.
+    const w=play({letter});w.come();w.run(12);assert.deepEqual(w.said,['shadow.'+id])
+  }
+  for(const id of ['letter','plan','chosen','tour'])assert.doesNotMatch(lines[`shadow.${id}.soon`].text,/walk (?:in|on into)|step in/i)
+  // The sign on the easel tells of a picture that will never come.
+  const v=play({letter:{id:'for-you',from:'',state:'failed'}});v.run(12);assert.ok(!v.said.some(id=>/soon|there/.test(id)))
 })

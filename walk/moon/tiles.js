@@ -2,8 +2,9 @@
 // small craters, broken soil and clods, the smaller one the grain underfoot.
 // Counts follow the surveys: a fragment half as wide is four times as common,
 // and so is a crater. The soil between them is no plane: in the photographs its light
-// changes at every size from two centimetres to two metres. It is a crust of lumps that
-// touch, with swells under it and low steps where a piece of the crust stands higher.
+// changes at every size from two centimetres to two metres. It is a carpet of low grains that
+// touch, with swells under it and single clods on it. Waves and creases are kept low: seen from
+// the side they are lines, and soil that is made of them looks combed.
 import {dice} from './frame.js'
 import {horizon,relief} from './ground.js'
 
@@ -64,11 +65,11 @@ const LONG=1024,bowls=[1,0].map(fresh=>Float32Array.from({length:LONG+2},(_,i)=>
 
 export const settings={
   coarse:{size:1024,span:12.8,seed:11,craters:[.08,.4],worn:[.025,.10,1.9,.5],
-    soil:[1.2,.03,.75,.075],crust:[.10,.025,.7,.052],ledge:[.9,.05,.75,.6,.0040],patches:[4,.25,.6,.28],
-    drift:[.5,.05,.4,.45],crumbs:null,pale:[.7,.03,-.4,.0145],stones:[.014,.062],rate:2500},
-  fine:{size:1024,span:2.1,seed:40,craters:[.02,.10],worn:[.02,.05,3,.6],
-    soil:[.04,.006,.3,.17],crust:[.022,.005,.3,.001],ledge:[.16,.010,.7,.6,.0006],patches:[1,.05,.5,.12],
-    drift:[.35,.02,.4,.15],crumbs:[.020,.004,.15,.10],pale:[.08,.0045,-.15,.009],stones:[.005,.022],rate:3000}
+    soil:[1.2,.35,.75,.03],crust:[.05,.025,.7,.0002],ledge:[.9,.05,.75,.6,0],patches:[4,.25,.6,.28],
+    drift:[.5,.05,.4,.45],grain:[.12,.05,.02,.04,.4,.3],crumbs:[.08,.05,.07,.15,1.6,.45],dents:null,pale:[.7,.03,-.4,.0145],stones:[.014,.062],rate:2500},
+  fine:{size:1024,span:1.5,seed:40,craters:[.02,.10],worn:[.02,.05,3,.6],
+    soil:[.025,.004,.3,.12],crust:[.012,.004,.3,.0001],ledge:[.16,.010,.7,.6,0],patches:[.8,.05,.5,.3],
+    drift:[.35,.02,.4,.15],grain:[.018,.004,1.2,.05,.2,.3],crumbs:[.024,.005,.05,.3,2.2,.45],dents:null,pale:[.08,.0045,-.15,.009],stones:[.004,.022],rate:3000}
 }
 // Counts and depths come from surveys, the rest was fitted to photographs.
 //   craters  smallest and largest width in metres; N(>d) = .079 / d² for each m²
@@ -78,10 +79,13 @@ export const settings={
 //   ledge    plates of crust: from, to, the same fall, plates for each bump, height of a step
 //   patches  rougher and calmer ground: from, to, the same fall, how much
 //   drift    where the crumbs lie closer and higher: from, to, the same fall, how much
-//   crumbs   what lies loose on top: widest, narrowest, share of the ground that each size covers, height over width
+//   grain    low lumps that touch and cover the ground: widest, narrowest, the share of the ground that each size is thrown on,
+//            their usual height over width, how closely they keep to the drifts, and how torn their outline is
+//   crumbs   the same for single clods. Most of them are lower than that, a few much higher
+//   dents    the same for small hollows
 //   pale     paler and darker soil: from, to, the same fall, how much
 //   stones   smallest and largest width
-export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,drift,crumbs,pale,stones,rate}){
+export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,drift,grain,crumbs,dents,pale,stones,rate}){
   const cell=span/size,area=span*span,all=size*size,roll=dice(seed)
   const height=new Float32Array(all)
   const [rough,plate]=waves(size,span,[...patches,1],[...ledge.slice(0,4),1],roll),[bumps,lumps]=waves(size,span,soil,crust,roll),[thick,tone]=waves(size,span,[...drift,1],[...pale,1],roll)
@@ -114,15 +118,28 @@ export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,d
     const r=rough[i],q=plate[i]+.12*lumps[i]+100,f=q-Math.floor(q),s=f<.16?f/.16:1
     height[i]+=r*(bumps[i]+Math.abs(lumps[i])*usual+ledge[4]*(s*s*(3-2*s)-f))
   }
-  // Crumbs lie where they fell: of every size, some on top of others, and in no order.
-  if(crumbs)for(let d=crumbs[0];d>crumbs[1];d/=2)for(let n=Math.round(crumbs[2]*area/(.7854*(d*.75)**2));n>0;n--){
-    const wide=d*(.5+.5*roll()),x=roll()*size,z=roll()*size,k=(z|0)*size+(x|0),r=Math.max(wide/2/cell,.75)
-    const high=wide*crumbs[3]*(.35+1.3*roll())*Math.min(2.2,rough[k]*Math.exp(thick[k]))
-    for(let j=Math.ceil(z-r);j<=z+r;j++)for(let i=Math.ceil(x-r);i<=x+r;i++){
-      const e=((i-x)**2+(j-z)**2)/(r*r)
-      if(e<1)height[(j&size-1)*size+(i&size-1)]+=high*Math.sqrt(1-e)
+  // What lies about lies where it fell: every size covers its share of the ground, and more of it where the soil
+  // is loose. A clod is two or three lumps grown together, with a torn outline, and sits in the soil. Dents are pressed into it.
+  function strew([most,least,share,high,heaps,torn],sign,low){
+    for(let d=most;d>least;d/=2)for(let n=Math.round(share*area/(.7854*(d*.75)**2));n>0;n--){
+      const x=roll()*size,z=roll()*size,k=(z|0)*size+(x|0),loose=Math.exp(heaps*thick[k])*rough[k]
+      if(loose<roll()*2.5)continue
+      const wide=d*(.5+.5*roll()),tall=low?high*(.4+1.2*roll()):Math.min(.6,-high*Math.log(1-roll())),parts=sign>0?1+roll()*3|0:1,sill=height[k]
+      for(let q=0;q<parts;q++){
+        const own=wide*(q?.35+.5*roll():parts>1?.8:1),r=Math.max(own/2/cell,.75),long=1+.6*roll(),turn=roll()*Math.PI,c=Math.cos(turn)/r,s=Math.sin(turn)/r,R=r*long*(1+.5*torn)
+        const aside=q?wide/2/cell*(.4+.5*roll()):0,round=roll()*2*Math.PI,u=x+aside*Math.cos(round),v=z+aside*Math.sin(round),rise=own*tall*(q?.7+.6*roll():1)
+        for(let j=Math.ceil(v-R);j<=v+R;j++)for(let i=Math.ceil(u-R);i<=u+R;i++){
+          const a=((i-u)*c+(j-v)*s)/long,b=(j-v)*c-(i-u)*s,o=(j&size-1)*size+(i&size-1),e=(a*a+b*b)*(1+torn*lumps[o])
+          if(e>=1||e<0)continue
+          if(sign>0)height[o]=Math.max(height[o],sill+rise*(low?1-e:Math.sqrt(1-e))*(1+.35*torn*lumps[o]))
+          else height[o]-=rise*(1-e)*(1-e)
+        }
+      }
     }
   }
+  if(grain)strew(grain,1,true)
+  if(dents)strew(dents,-1)
+  if(crumbs)strew(crumbs,1)
   // Fragments per square metre above a size in millimetres.
   const count=([least,most])=>(((least*1e3)**-2.11)-((most*1e3)**-2.11))*rate*area
   function lump(d,x,z,{high,bury,light}){

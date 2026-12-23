@@ -18,7 +18,7 @@ export function unfold(table=moonwalk){
 // moonwalk the stretches are known one by one. In every other hour the 'desks'
 // are asked in turn, and the first with a voice is heard.
 export function createRadio({head,player,reel=null,desks,kept,table=[],record=()=>{},issue=()=>{}}){
-  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null,late=0,lost=false,silent=0,asked=0
+  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null,late=0,lost=false,silent=0,asked=0,coming=0
   // A tape did not come. Minutes that nobody recorded are something else.
   function miss(error){
     if(lost||error.name==='AbortError'||error instanceof RangeError)return
@@ -69,17 +69,17 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     }catch(error){if(mine===job){rest=6;miss(error)}}
     finally{if(mine===job)busy=false}
   }
-  // A whole stretch, from its cut number 'from'.
-  async function run(s,from=0){
+  // A whole stretch, from its cut number 'from', which is due in 'wait' seconds.
+  async function run(s,from=0,wait=null){
     const mine=++job;busy=true;next=null
     try{
-      const ok=await reel.play(s,from)
+      const ok=await reel.play(s,from,wait)
       if(mine!==job)return false
       if(ok){
         lost=false;silent=0
         heard={id:s.cuts[from].id,stretch:s,title:s.title,desk:s.code,code:s.code,at:s.at+s.cuts[from].at,seconds:s.seconds-s.cuts[from].at,caption:null,playing:true}
         record('outside/radio',s.cuts[from].id)
-      }else rest=2
+      }else rest=wait===null?2:.2
       return ok
     }catch(error){if(mine===job){heard=null;rest=5;miss(error)}return false}
     finally{if(mine===job)busy=false}
@@ -101,6 +101,8 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
     get set(){return !!ready?.ok},
     // The tape of this minute exists and has not arrived.
     get lost(){return lost},
+    // It is on its way, and its second has come. Whoever stands in the silence wants to know.
+    get threading(){return on&&!lost&&coming>1},
     // The second of the mission that is on the tape just now, or null.
     get clock(){return heard?.stretch&&reel.playing?heard.stretch.at+reel.seconds:null},
     // The words of this second: {who, page, text}, or null between two sentences.
@@ -122,6 +124,7 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
       return false
     },
     update(dt,clock){
+      const been=coming;coming=player.stats.pending&&!player.stats.playing?been+dt:0
       // A cut that is still on its way when its second is long over stays unheard. After
       // two of them in a row the visitor is told.
       if(player.stats.pending&&!player.stats.playing&&clock>late){stop();rest=1;if((silent+=PATIENCE/2)>=PATIENCE)lost=true}
@@ -137,11 +140,16 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
         // at its next cut.
         if(d.at-clock<20&&ready?.s!==d.s){
           const mine=ready={s:d.s,ok:false}
-          reel.load(d.s).then(()=>{mine.ok=true},error=>{if(ready===mine){ready=null;rest=5;miss(error)}})
+          reel.load(d.s,d.from).then(()=>{mine.ok=true},error=>{if(ready===mine){ready=null;rest=5;miss(error)}})
         }
         if(ready?.s!==d.s)return
-        if(ready.ok){if(clock>=d.at-.04)run(d.s,d.from)}
-        else if(clock>=d.s.at&&(silent+=dt)>PATIENCE)lost=true
+        // It can begin when its next seconds are here. Where pictures are rare it is told so ahead
+        // of time, and still sounds at its own second.
+        if(reel.ready?.(d.s,d.from)??ready.ok){if(clock>=d.at-Math.max(.04,dt))run(d.s,d.from,Math.max(0,d.at-clock))}
+        else{
+          if(clock>=d.at-2)coming=been+dt
+          if(clock>=d.s.at&&(silent+=dt)>PATIENCE)lost=true
+        }
         return
       }
       if(next){

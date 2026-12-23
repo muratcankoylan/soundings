@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {portrait,poses,sheet,hung,azimuth,REACH} from '../walk/moon/poses.js'
+import {portrait,poses,sheet,hung,azimuth,known,REACH} from '../walk/moon/poses.js'
 import {createGround} from '../walk/moon/ground.js'
 import {LANDING,HATCH,INSIDE} from '../walk/moon/frame.js'
 
@@ -19,6 +19,10 @@ test('from the place of the lens a hung photograph covers exactly what it shows'
     }
     assert.ok(Math.abs(new T.Vector3(0,0,-1).applyQuaternion(q).dot(m.sub(new T.Vector3(...pose.position)))-REACH)<1e-4)
   }
+})
+test('how well a place is known is said in centimetres, or in metres',()=>{
+  assert.equal(known(portrait),'Good to 7 cm');assert.equal(portrait.shares,500);assert.equal(known({sure:.995}),'Good to 1.0 m');assert.equal(known({sure:.5}),'Good to 50 cm')
+  for(const p of poses)assert.ok(p.sure>0&&p.sure<5&&Number.isInteger(p.shares)&&/^Good to (?:\d\d? cm|\d\.\d m)$/.test(known(p)),p.id+' '+known(p))
 })
 test('every pose is a real camera on this ground',()=>{
   const ground=createGround()

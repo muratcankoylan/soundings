@@ -8,7 +8,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
-import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,pieces,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
 import {APART,cut,held,left,places,spread} from '../site/plan-walk.js'
 import {unpack,turned} from '../walk/moon/postcard.js'
 import {MOST,NAME,TITLE,WORDS,read as opened,write} from '../walk/moon/tour.js'
@@ -20,6 +20,7 @@ import {stretches} from '../walk/moon/voices.js'
 import * as radio from '../walk/moon/radio.js'
 import {poses} from '../walk/moon/poses.js'
 import {spots} from '../walk/moon/views.js'
+import {LAND} from '../walk/moon/ride.js'
 
 const root=fileURLToPath(new URL('..',import.meta.url)),read=name=>readFileSync(join(root,name),'utf8')
 const data=JSON.parse(read('site/tranquility.json')),{paths,cameras,events,things}=data
@@ -165,6 +166,39 @@ test('only tape that was kept is played, and it starts at a cut',()=>{
   const long=table.find(s=>s.cuts.length>6),join=due(table,long.at+long.cuts[4].at)
   if(join.s===long)assert.equal(join.from,4)
   const silent=data.radio[0].until+300;assert.equal(due(table,silent),null)
+  // The page has every cut before it loads a tape. So its key can be pressed whenever something will be heard, in the middle of a long talk too.
+  const rows=[...page.matchAll(/id="s-([\d.]+)" data-long="([\d.]+)" data-cuts="([^"]+)"/g)].map(([,at,long,cuts])=>({at:+at,seconds:+long,cuts:cuts.split(' ').map(at=>({at:+at}))}))
+  // It rounds to a tenth of a second, and at the edge of a cut that can decide.
+  const heard=table.filter(s=>s.at<data.to),off=[];for(let t=data.from;t<data.to;t++)if(!due(rows,t)!==!due(heard,t))off.push(clock(t))
+  assert.ok(off.length<4,off+'');assert.ok(due(rows,parse('110:16:30')),'the President cannot be heard')
+})
+test('cuts that lie side by side in the archive are asked for at once',()=>{
+  // Two that touch, one after a gap, one on the site itself, and one that would touch the gap's cut but lies in another file.
+  const cuts={a:[3,100,20,'',0],b:[3,120,5,'',0],c:[3,130,10,'',0],d:[3,140,10,'',1],e:[4,140,10,'',0],f:[4,150,1,'',0]},of=pieces([{cuts:[...'abcde'].map(id=>({id}))},{cuts:[{id:'f'}]}],cuts)
+  assert.deepEqual([...'abcdef'].map(id=>of.get(id)&&[of.get(id).part,of.get(id).start,of.get(id).end,of.get(id).last]),[[3,100,125,'b'],[3,100,125,'b'],[3,130,140,'c'],undefined,[4,140,150,'e'],[4,150,151,'f']])
+  assert.equal(of.get('a'),of.get('b'))
+})
+test('a sentence stands in the list once, at the second when it was said',()=>{
+  const rows=[...page.matchAll(/<li class="said" id="s-([\d.]+)"[^>]*data-cuts="([^"]+)"><a class="time" href="#s-\1"(?: data-at="([\d.]+)")?>([\d:]+)<\/a>([^]*?)<\/li>/g)].map(([,at,cuts,more=0,time,text])=>({
+    at:+at,more:+more,cuts:cuts.split(' ').map(Number),t:parse(time),walk:text.match(/Walk in at ([\d:]+)/)[1]===time,lines:[...text.matchAll(/<p data-s="([\d.]+)"( hidden)?>.*?“(.*?)”/g)].map(([,s,hidden,text])=>({s:+s,hidden:!!hidden,text}))}))
+  assert.equal(rows.length,unfold(stretches).filter(s=>s.at>=data.from&&s.at<=data.to).length)
+  rows.forEach((r,i)=>{
+    const first=r.lines.find(l=>!l.hidden),name=clock(r.t)+' '+first.text
+    // Some tapes run for up to fifteen seconds before anybody speaks. The time is that of the words, and it leads to the cut that has them.
+    assert.ok(Math.abs(r.at+first.s-r.t)<1.1&&r.walk,name);assert.ok(r.more<first.s+.2&&!r.cuts.some(c=>c>r.more+.1&&c<=first.s),name)
+    // Two desks can share a sentence.
+    const was=rows[i-1];if(was)assert.notEqual(first.text,was.lines.at(-1).text)
+  })
+  assert.ok(rows.some(r=>r.lines[0].hidden)&&rows.some(r=>r.more>10));assert.ok(rows.every((r,i)=>!i||rows[i-1].t<=r.t))
+  // What somebody tells of comes before his words about it.
+  assert.ok(page.indexOf(`id="t-${events.find(e=>e.id==='footpad').t}"`)<page.indexOf('I just checked getting back up to that first step'))
+})
+test('the list begins with the landing, and its way in leads to Eagle’s window',()=>{
+  const list=page.slice(page.indexOf('id="walk"')),[,row]=list.match(/<li class="[^"]+"([^]*?)<\/li>/),begins=LAND.at
+  assert.match(row,/^ id="landing">/);assert.ok(Math.abs(parse(row.match(/class="time">([\d:]+)</)[1])-begins)<1);assert.match(row,/<h4>The last minutes of the landing<\/h4>/)
+  const [,href]=row.match(/<a class="in" href="([^"]+)"[^>]*>Walk in<\/a>/);assert.equal(href,'../museum/#ride=eagle');assert.deepEqual(carried(new URL(href,'http://localhost/tranquility/').hash),{ride:'eagle'})
+  // The chart has no such second, so nobody is told to set it to one.
+  assert.ok(!/class="time" href/.test(row)&&begins<data.from)
 })
 test('the page tells the whole walk without its script',()=>{
   const ids=[...page.matchAll(/ id="([^"]*)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);assert.doesNotMatch(page,/undefined|None|\bnan\b|NaN/)
@@ -297,7 +331,7 @@ test('the numbers of a walk lie clear of one another and of Eagle’s middle',()
   for(const list of [...many.map(w=>places(w.stops,known)),off]){const at=spread(list,k,edge).map(([dx,dy],i)=>[list[i].x*k+dx,list[i].z*k+dy]);at.forEach(([a,b],i)=>{assert.ok(a>edge[0]-.1&&b>edge[1]-.1&&a<edge[2]+.1&&b<edge[3]+.1,`${i+1} is off the paper`);for(const [c,d] of at.slice(0,i))assert.ok(Math.hypot(a-c,b-d)>=APART,`${i+1} lies on another`)})}
 })
 test('whoever writes hears in time that the room for the words ends',()=>{
-  assert.deepEqual([0,100,139,140,159,160,170].map(n=>left('w'.repeat(n),WORDS)),[null,null,null,20,1,0,0]);assert.equal(left('👩'.repeat(TITLE-7),TITLE),7);assert.equal(left('',NAME),null)
+  assert.deepEqual([0,100,139,140,159,160,170].map(n=>left('w'.repeat(n),WORDS)),[null,null,null,20,1,0,-10]);assert.equal(left('w'.repeat(WORDS)+' ',WORDS),0);assert.equal(left('👩'.repeat(TITLE-7),TITLE),7);assert.equal(left('',NAME),null)
   assert.equal(cut('One\n two \r\n',99),'One two ');assert.equal(Array.from(cut('👩'.repeat(99),NAME)).length,NAME);assert.equal(cut('Look ',WORDS),'Look ')
 })
 test('the museum’s own walks stand on the page, and their links are the ones that the museum knows',()=>{

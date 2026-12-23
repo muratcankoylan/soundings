@@ -15,7 +15,7 @@ const common={
   'host.back':{text:'You’re back. So are your footprints.',source:'host'},
   'host.alone':{text:'I’ll walk quietly. Tell me to come back when you want me, or open the guide again.',source:'host'},
   'host.still':{text:'Take your time. I’ll wait here.',source:'host'},
-  'any.landed':{text:'The page prints “The Eagle has landed” at 102:46:04, counted from liftoff.',
+  'any.landed':{text:'On 20 July 1969. The page prints “The Eagle has landed” at 102:46:04, counted from liftoff.',
     source:'Air-to-ground transcript, scan 319 (printed page 317), 102:46:04 (mission.js, met 369964)'},
   'any.when':{text:'The page prints the words of the first step at 109:24:48, counted from liftoff. One tape puts them about 23 seconds earlier.',
     source:'Air-to-ground transcript 109:24:48. HR1.03 cut at 109:24:24.6 (guide-floor.js, step), ±2.5 s'},

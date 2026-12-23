@@ -3,6 +3,7 @@ import {smooth,clamp,label,box,ink,amber,mint,paper,plane,texture,screen,studyHe
 
 import {shelves,slot,tile} from './shelves.js'
 import {nearest} from './investigate.js'
+import {steps} from '../keys.js'
 
 export const modeAt=x=>x< -2?'mixed':x< -.55?'image':x<.37?'anchor':'geometry'
 const scale=3.05
@@ -200,10 +201,10 @@ export async function panorama(g,kit,data,baseline){
     status.mode=mode;status.f=f;status.metric=u
     status.line=mode==='geometry'&&f<.985&&!baseline?'Keep going right. The next picture is behind the edge.':hints[mode]
     status.ringed=glass.ringed
-    status.hint='←  found by title      found by picture      5930      the next picture  →'
+    status.hint=steps('←  found by title      found by picture      5930      the next picture  →')
     status.evidence=evidence
     status.picked=null;status.cell=null;status.comparison=null;status.loaded=null
-    if(Math.abs(x)>2.8&&z>=3.62)status.hint='↑  walk up to the small prints and choose any one'
+    if(Math.abs(x)>2.8&&z>=3.62)status.hint=steps('↑  walk up to the small prints and choose any one')
     if(active)library?.update(x,z,dt,look,status,picked)
     if(status.comparison)candidate.visible=false
     return status

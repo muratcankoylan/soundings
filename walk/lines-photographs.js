@@ -34,11 +34,9 @@ export default {
     'photographs.gap':{text:'The catalogue gives no time for these. On the roll they come between the others.',sure:false,source:roll},
     'photographs.out':{text:'That was the whole roll. The empty frame stays.',source:roll},
     'photographs.how':{text:'Two models scored every print for your word. Near and still means sure. Far and restless is a guess.',source:table},
-    'photographs.who':{text:'The catalogue here gives the roll, the lens and the event. It doesn’t say who held the camera.',source:'plates.json, the notes carry no photographer'},
     'photographs.hint':{text:'Say one word, and the prints that might fit it leave the wall. Then you decide.',source:table}
   },
   answers:[
-    {ask:/^(?:who (?:took|shot|made) (?:it|this|that|these|those|them)(?: one| photos?| pictures?| photographs?| prints?)?|who (?:was|is) the photographer|who held the camera)$/,id:'photographs.who',room:'The Photographs'},
     {ask:/^(?:what (?:can|do|should) (?:i|we) do (?:here|in here|in this room|now)|how does this (?:room )?work|what is this room(?: for)?)$/,id:'photographs.hint',room:'The Photographs'}
   ]
 }

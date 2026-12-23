@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="dark">
 <title>Soundings · Apollo 11</title>
 <meta name="description" content="Walk through Apollo 11 with a small green light beside you. Ask the photographs for a word, stand in the projector beam, and hear Mission Control from another desk.">
@@ -13,7 +14,7 @@
 <link href="./dark.css" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
-<canvas id="room" tabindex="0" role="application" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down, hold Space to inspect, Escape to pause. On touch, drag left to move and right to look."></canvas>
+<canvas id="room" tabindex="0" role="application" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down, hold Space to inspect, Escape to pause. On touch, drag on the left side to walk and on the right side to look round, or touch an exhibit to go there."></canvas>
 <div id="status"><span>
   <span id="opening" role="status">Opening the archive…</span>
   <progress id="arriving" max="1" aria-label="Opening the museum"></progress>
@@ -22,31 +23,49 @@
 </span></div>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
-<button type="button" id="resume" class="touch">Go on</button>
-<p id="walked"></p>
-<p class="figures"><button type="button" id="start-guide">Explore with a guide</button><span class="desk"> · Press G during your visit</span></p>
-<p id="errands" class="figures" hidden></p>
+<button type="button" id="resume">Go on</button>
+<div id="latest" hidden><div></div><p class="figures">New from the Moon. Choose a picture to copy its link. Whoever opens the link can walk into it.</p><p id="copied" role="status"></p></div>
+<p class="touch">Drag on the left side to walk, on the right side to look round. Touch a thing to go there. Rest a finger to look closer. Rest it close to a recording, and you hear it again.</p>
+<div id="keys" class="desk">
+<table><caption>Keys</caption>
+<tr><th scope="row"><span class="wasd">W A S D</span> or ↑ ↓</th><td>walk</td></tr>
+<tr><th scope="row">← →</th><td>turn, or drag</td></tr>
+<tr><th scope="row">PgUp PgDn</th><td>look up and down</td></tr>
+<tr><th scope="row">Space</th><td>hold it to see a detail</td></tr>
+<tr><th scope="row"><span data-key="KeyG">G</span></th><td>ask the guide</td></tr>
+<tr><th scope="row">/</th><td>ask the photographs for a word</td></tr>
+<tr><th scope="row">Esc</th><td>pause, and go on</td></tr></table>
+<table><caption>On the Moon</caption>
+<tr><th scope="row"><span data-key="KeyE">E</span></th><td>do what the screen offers</td></tr>
+<tr><th scope="row">Space</th><td>jump</td></tr>
+<tr><th scope="row">Shift</th><td>hold it to hurry</td></tr>
+<tr><th scope="row"><span data-key="KeyF">F</span></th><td>raise your camera</td></tr>
+<tr><th scope="row"><span data-key="KeyQ">Q</span></th><td>the list on your left cuff</td></tr>
+<tr><th scope="row"><span data-key="KeyP">P</span></th><td>only the real ground, in the crew’s photographs</td></tr>
+<tr><th scope="row">[ ]</th><td>turn the mission clock</td></tr></table>
+</div>
 <div id="gift" hidden><p id="gift-title" dir="auto"></p><p id="gift-by"></p><ol id="gift-places"></ol><p class="figures"><button type="button" id="gift-words">Show the words of every place</button> <a id="gift-map" href="/tranquility/" target="_blank" rel="noopener">See this walk on the map</a> <button type="button" id="gift-leave">Leave this walk</button></p></div>
-<p id="beyond" class="figures" hidden><button type="button" id="home">Back to the museum</button> <a id="map" href="/tranquility/" target="_blank" rel="noopener">See where I stand on the map</a> <a id="make" href="/tranquility/" target="_blank" rel="noopener">Make a walk for somebody else</a> <button type="button" id="send">Copy a link to my footprints</button> <button type="button" id="film">Save my pictures</button> <button type="button" id="tvfilm">Save my television film</button> <button type="button" id="smooth">Smooth out my footprints on the Moon</button></p>
+<p id="walked"></p>
+<p class="figures"><button type="button" id="start-guide">Explore with a guide</button></p>
+<p id="errands" class="figures" hidden></p>
+<p id="beyond" class="figures" hidden><button type="button" id="home">Back to the museum</button> <a id="map" href="/tranquility/" target="_blank" rel="noopener">See where I stand on the map</a> <a id="make" href="/tranquility/" target="_blank" rel="noopener">Make a walk for somebody else</a> <button type="button" id="flight" hidden>Copy a link to the landing</button> <button type="button" id="send">Copy a link to my footprints</button> <button type="button" id="film">Save my pictures</button> <button type="button" id="tvfilm">Save my television film</button> <button type="button" id="smooth">Smooth out my footprints on the Moon</button></p>
 <div id="shots" hidden><p class="figures">Your pictures of the Moon. Choose one to copy a link. Whoever opens it can walk into your picture, and sees your last steps to it and where you landed.</p><div></div><p class="figures"><button type="button" id="fresh"></button></p></div>
 <p id="reason" role="status"></p>
-<div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
+<div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><label><input type="checkbox" id="notes">Show captions</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
 <label><input type="checkbox" id="alone">Walk alone, without the companion</label>
 <p class="figures">The companion is a program, not a person. What it says was written in advance, with an AI’s help.</p>
 <p class="figures">Infographics &nbsp; <a href="/paper/#museum" target="_blank" rel="noopener">Floor plan</a> · <a href="/paper/#access" target="_blank" rel="noopener">Photo pairs</a> · <a href="/paper/#sound" target="_blank" rel="noopener">Radio</a> · <a href="/tranquility/" target="_blank" rel="noopener">Map of the walk on the Moon</a></p>
-<p>Walk towards a record to hear it. Hold Space close to a recording to hear it again. Mission radio follows its own timeline, independent of the film and photographs. Use <span class="wasd">W A S D</span> to walk. Drag to look, or press L for free look. The left and right arrow keys turn too. Page Up and Page Down look up and down. Hold Shift to hurry or C to crouch. Hold Space to see a detail. Hold V to speak in the original rooms.</p>
-<p class="touch">Drag on the left to walk and on the right to turn. Hold still to look closer. Hold the top left corner to pause.</p>
-<p>In The Photographs, press / and type a word, or hold V and say it. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away, or press X, to send them home.</p>
-<p>The big photograph in Shadow is also a door. Walk into it, and you stand where it was taken. Out there Space jumps, holding F raises your camera, E does what the screen offers, [ and ] turn the mission clock, and Q shows the list on your left cuff. Press G and type, and your companion answers from home, as late as light brings it. Step up to a pin to lay a photograph over the place it shows. Where one of the crew turned on the spot, all his photographs come up round you. P lays the crew’s photographs on the ground that they show, and leaves the rest dark. The Moon is rebuilt from photographs, maps and measurements. Walk back through the frame to return.</p>
-<p>A print in The Photographs is a door too when a slip on its easel says so. Walk on against it. The console at the end of The Descent leads to Eagle’s window: you come down with the crew’s own words, and with E you take the stick and land it yourself. There S leans back and slows the flight, W speeds it up, A and D go sideways, Space sinks slower and E faster.</p>
-<p class="touch">In Eagle, drag down on the left to slow the flight and up to speed it up. A tap sinks slower. Out there a short tap jumps, and holding still raises your camera. Then a tap of the other thumb takes the picture. The Guide button calls your companion at home, and there you can also type a word for the photographs: photographs of shadow.</p>
-<p>Stand by a print in The Photographs. The picture beside it changes twice, six seconds apart. Carry your print through Shadow to Investigations, between the two banks of receivers. Move along the right wall to compare searches. Press I for sources, / to ask about a record or R to trace a walk there.</p>
+<p>Walk towards a record to hear it.<span class="desk"> Hold Space close to a recording to hear it again.</span> Mission radio follows its own timeline, independent of the film and photographs.<span class="desk"> Press <span data-key="KeyL">L</span> to look round with the mouse alone. Hold Shift to hurry or <span data-key="KeyC">C</span> to crouch. Hold V to speak in the original rooms.</span></p>
+<p>In The Photographs, ask for a word<span class="desk">, or hold V and say it</span>. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away<span class="desk">, or press X,</span> to send them home.</p>
+<p>The big photograph in Shadow is also a door. Walk into it, and you stand where it was taken. Your companion stays at home and answers from there, as late as light brings it. Step up to a pin to lay a photograph over the place it shows. Where one of the crew turned on the spot, all his photographs come up round you. The Moon is rebuilt from photographs, maps and measurements. Walk back through the frame to return.</p>
+<p>A print in The Photographs is a door too when a slip on its easel says so. Walk on against it. The console at the end of The Descent leads to Eagle’s window: you come down with the crew’s own words, and you can take the stick and land it yourself.<span class="desk"> There <span data-key="KeyS">S</span> leans back and slows the flight, <span data-key="KeyW">W</span> speeds it up, <span data-key="KeyA">A</span> and <span data-key="KeyD">D</span> go sideways, Space sinks slower and <span data-key="KeyE">E</span> faster.</span></p>
+<p class="touch">In Eagle, drag down on the left to slow the flight and up to speed it up. A tap sinks slower. Out there a short tap jumps, and holding still raises your camera. Then a tap of the other thumb takes the picture. “List” shows what you can do there, “Real ground” leaves only what the crew photographed, and the arrows beside the clock turn it. The Guide button calls your companion at home, and there you can also type a word for the photographs: photographs of shadow.</p>
+<p>Stand by a print in The Photographs. The picture beside it changes twice, six seconds apart. Carry your print through Shadow to Investigations, between the two banks of receivers. Move along the right wall to compare searches.<span class="desk"> Press I for sources, / to ask about a record or R to trace a walk there.</span><span class="touch"> Pause in front of a study there, and its sources stand on this page.</span></p>
 <pre id="evidence" hidden></pre>
 <form id="ask"><label for="question">Ask the archive, then press Return</label>
 <input id="question" name="question" type="text" enterkeyhint="send" maxlength="200" required placeholder="What can I hear here?"></form>
-<p>The V shortcut records on this computer only while held, for up to seven seconds. Pausing ends any live voice session.</p>
+<p><span class="desk">The V shortcut records on this computer only while held, for up to seven seconds. </span>Pausing ends any live voice session.</p>
 <label><input type="checkbox" id="unmarked">Hide chapter notes</label>
-<label><input type="checkbox" id="notes">Show captions</label>
 <label><input type="checkbox" id="motion">Reduce motion</label>
 <label><input type="checkbox" id="single">Listen to exhibits only</label>
 <label><input type="checkbox" id="still">Play related radio only beside a photograph</label>
@@ -54,14 +73,14 @@
 <label><input type="checkbox" id="dry">Listen to the original channel without room effects</label>
 <label><input type="checkbox" id="mono">Hear the same in both ears</label>
 <div id="kept" hidden><span id="tally"></span> <button type="button" id="keep">Save them</button> <button type="button" id="forget">Forget them</button></div>
-<p>Escape or a tap outside this page resumes the walk.</p>
+<p><span class="desk">Escape or a tap</span><span class="touch">A touch</span> outside this page resumes the walk.</p>
 </dialog>
 <button type="button" id="halt">Pause</button>
 <p id="told" role="status"></p>
-<aside id="dispatch" hidden><div><b id="chapter"></b> <span id="source"></span></div><p id="line"></p></aside>
-<div id="caption" hidden></div>
+<div id="aloud"><aside id="dispatch" hidden><div><b id="chapter"></b> <span id="source"></span></div><p id="line"></p></aside>
+<div id="caption" hidden></div></div>
 <i id="shutter" aria-hidden="true"></i>
-<nav id="hours" hidden aria-label="Mission time"><button type="button" id="earlier" aria-label="Earlier hour" aria-keyshortcuts="["><kbd>[</kbd></button><output id="hour" aria-live="off"></output><button type="button" id="later" aria-label="Later hour" aria-keyshortcuts="]"><kbd>]</kbd></button><button type="button" id="seen" aria-keyshortcuts="P" aria-pressed="false" title="The crew’s photographs on the ground">Seen</button><button type="button" id="cuff" aria-keyshortcuts="Q">List</button></nav>
+<nav id="hours" hidden aria-label="Mission time"><button type="button" id="earlier" aria-label="Earlier hour" aria-keyshortcuts="["><kbd>[</kbd></button><output id="hour" aria-live="off"></output><button type="button" id="later" aria-label="Later hour" aria-keyshortcuts="]"><kbd>]</kbd></button><button type="button" id="seen" aria-keyshortcuts="P" aria-pressed="false" title="Only the ground that the crew photographed">Real ground</button><button type="button" id="cuff" aria-keyshortcuts="Q">List</button></nav>
 <button type="button" id="act" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
 <section id="stop" hidden aria-label="The walk that you follow"><div id="stop-paper"><p id="stop-count"></p><p id="stop-title" dir="auto"></p><p id="stop-words" dir="auto"></p><p id="stop-by"></p></div><p id="stop-way"></p><button type="button" id="stop-on"><kbd aria-hidden="true">E</kbd><span></span></button></section>
 <p id="aside" hidden></p>
@@ -71,7 +90,7 @@
 <button id="invite" type="button" hidden>Ask for something</button>
 <section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p><p id="friend-voice" hidden></p>
 <p id="friend-ask" hidden><span class="how">Nod, or shake your head.</span> <button type="button" value="yes"><kbd>Y</kbd><span>yes</span></button><button type="button" value="no"><kbd>N</kbd><span>no</span></button></p></section>
-<p id="walkhelp" hidden><span class="desk"><span class="wasd">W A S D</span> to walk · drag or ← → to turn · Esc to pause</span><span class="touch">Drag left to walk · drag right to look · hold the top left corner to pause</span></p>
+<p id="walkhelp" hidden><span class="desk"><span class="wasd">W A S D</span> or ↑ ↓ to walk · ← → to turn · Esc to pause</span><span class="touch">Drag on the left side to walk, on the right side to look round.</span><span class="word" role="status"></span></p>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
 <button type="button" id="guide-open" hidden aria-keyshortcuts="G" aria-expanded="false" aria-controls="companion">Guide <kbd>G</kbd></button>
 <canvas id="guide-vision" role="img" hidden></canvas>
@@ -81,6 +100,7 @@
     <button type="button" id="guide-mode">Auto-walk on</button>
     <button type="button" id="interrupt" aria-keyshortcuts="X">Stop</button>
     <button type="button" id="guide-end">End</button></div>
+  <p id="guide-asked" hidden></p>
   <div id="guide-answer" role="status"></div>
   <div id="voice-line" hidden></div>
   <form id="guide-ask">

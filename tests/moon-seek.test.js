@@ -51,6 +51,14 @@ test('a sure one stands still, a doubtful one trembles, and nobody trembles wher
     assert.equal(span>1e-4,moves,`${reduced} ${chance} ${span}`)
   }
 })
+test('where motion is reduced a doubtful one leans to one side and stays so, and a sure one stands upright',()=>{
+  const lean=(chance,reduced=true)=>{
+    const seek=createSeek({T,parent:new T.Group(),film,reduced:()=>reduced});seek.show([{place:place('a',0,-8),chance}],()=>{});for(let i=0;i<40;i++)seek.update(1/20,{x:0,z:0})
+    const a=seek.mesh.geometry.attributes.position.array;return Math.atan2(a[4]-a[1],a[3]-a[0])*180/Math.PI
+  }
+  assert.ok(Math.abs(lean(1))<1e-3&&Math.abs(lean(.9))<1e-3);for(const c of [.89,.6,.25])assert.ok(lean(c)<-6&&lean(c)>-14,c+' leans by '+lean(c))
+  assert.ok(lean(.25)<lean(.8)-3,'the less sure, the farther');assert.ok(Math.abs(lean(.25,false))<2)
+})
 test('at home nothing moves the prints any more, so they go at once',()=>{
   const seek=createSeek({T,parent:new T.Group(),film});seek.show([{place:place('a',0,-8),chance:1}],()=>{});seek.update(1/60,{x:0,z:0})
   seek.clear(true);assert.equal(seek.mesh.visible,false);assert.deepEqual(seek.shown,[])

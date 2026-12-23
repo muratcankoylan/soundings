@@ -32,7 +32,7 @@ The large photograph in *Shadow* is a door. Walk up to it and keep walking. You 
 
 [![A framed picture stands in the grey dust beside a gold landing leg. Inside it is the warm light of the museum. How the place was made.](docs/tranquility.jpg)](docs/tranquility.md)
 
-You weigh a sixth of what you weigh at home. Your boots leave prints, and the only sounds are your breath and the radio of that minute, if a tape was kept.
+You weigh a sixth of what you weigh at home. Your boots leave prints, and the only sounds are your breath and the radio of that minute, if the museum has a tape of it.
 
 | Out there | What happens |
 | --- | --- |
@@ -176,7 +176,7 @@ After breaking ties, HR2.28 ranked **80th by text**, **eighth by sound** and **s
 
 In *Shadow*, face the doorway between the screen and the astronaut’s portrait. Straight ahead is *The Descent*. *The First Step* is on the left and *The Photographs* is on the right. Turn around and follow the brass marks between the receivers to *Investigations*.
 
-Walk with **W A S D** and drag to look around. Exhibits respond as you approach. Hold **C** to crouch or **Space** to look closer. Press **Escape** for the floor plan and infographics. On touchscreens, drag on the left to walk and on the right to turn. Hold the top left corner to pause.
+Walk with **W A S D** and drag to look around. Exhibits respond as you approach. Hold **C** to crouch or **Space** to look closer. Press **Escape** for the floor plan and infographics. On touchscreens, drag on the left to walk and on the right to turn, and touch a thing to be taken there. **Pause** is at the top left.
 
 In *The Photographs*, press **/** to ask for a word. You can hold **V** and say it if your browser recognises English on the device. Press **X** or walk away to send the prints home. On touchscreens, tap **Ask for something**.
 

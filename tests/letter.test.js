@@ -1,6 +1,7 @@
 // The easel with a photograph that came as a link, or that somebody chose on the plan.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {createLetter} from '../walk/letter.js'
 import {read,write} from '../walk/moon/tour.js'
@@ -20,6 +21,20 @@ test('a photograph of the crew is there at once, in its own shape and with its o
 test('the same photograph in a link that somebody passed on is not called one that the visitor chose',()=>{
   const {easel}=make({id:'as11-40-5874',scan:true,from:'',state:'ready'},{photo:()=>new Promise(()=>{}),title:()=>({w:1224,h:1280,label:'The flag'})})
   easel.update(.1);assert.deepEqual(written,['A PHOTOGRAPH FOR YOU','AS11-40-5874 · The flag'])
+})
+test('the sign says that the green is in the scan, once both have come, and only of this picture',async()=>{
+  const line='The green is in the scan. On the film the sky is black.';let come
+  const {easel,outside}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280,label:'The flag'}),
+    cast:id=>id.endsWith('5874')?new Promise(done=>come=()=>done(line)):''})
+  for(let i=0;i<12;i++){easel.update(.1);await rest()}
+  assert.ok(easel.ready,'nobody waits for a line');assert.ok(!written.includes(line))
+  come();await rest();easel.update(.1);assert.equal(written.at(-1),line);assert.ok(easel.ready)
+  written.length=0;outside.letter={id:'as11-40-5950',scan:true,from:'plan',state:'ready'};for(let i=0;i<12;i++){easel.update(.1);await rest()}
+  assert.ok(easel.ready);assert.ok(!written.includes(line))
+  // A measurement that fails takes no picture away.
+  const w=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280}),cast:async()=>{throw Error('no sheet')}})
+  for(let i=0;i<20;i++){w.easel.update(.1);await rest()}
+  assert.ok(w.easel.ready);assert.doesNotMatch(written.join(' '),/could not/)
 })
 test('a scan that does not come is said to be missing',async()=>{
   const {easel}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>{throw Error('offline')}})
@@ -84,4 +99,64 @@ test('a photograph that arrives when another one stands there already is thrown 
   let come;const gone=[],{easel,outside}=sign(first(walk()),{photo:id=>new Promise(done=>{const t=new T.Texture();t.dispose=()=>gone.push(id);if(id==='as11-40-5874')come=()=>done(t);else done(t)})})
   outside.letter=first(walk(),{id:'as11-40-5903',n:2,of:2,begun:true});easel.update(.1);await rest();come();await rest()
   for(let i=0;i<12;i++)easel.update(.1);assert.ok(easel.ready);assert.deepEqual(gone,['as11-40-5874'])
+})
+// W is the key that everybody presses first. The real body walks, and stepin.js takes it through.
+test('whoever comes with a link looks at the middle of the easel, and the first key leads into its picture',async()=>{
+  const {PLACES}=await import('../walk/opening.js'),{body}=await import('../walk/body.js'),{stepIn}=await import('../walk/stepin.js')
+  for(const [narrow,aspect,fov] of [[false,1.6,60],[false,2.1,60],[true,.46,74],[true,.75,74]]){
+    const {outside,easel}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{narrow,photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280})}),went=[]
+    Object.assign(outside,{leads:()=>true,into:async id=>went.push(id)>0,ready:true})
+    const {at,easel:middle}=PLACES[narrow?'narrow':'wide'],camera=new T.PerspectiveCamera(fov,aspect,.035,105);camera.position.set(...at);camera.lookAt(...middle);camera.updateMatrixWorld()
+    // The middle of the sheet stands in the middle of the view, and all of it is seen.
+    const sheet=easel.group.children.find(o=>o.material.uniforms),on=(x,y)=>new T.Vector3(x,y,0).applyMatrix4(sheet.matrixWorld).project(camera)
+    assert.ok(Math.hypot(on(0,1.5).x,on(0,1.5).y)<.02);for(const x of [-.5,.5])for(const y of [1,2])assert.ok(Math.abs(on(x,y).x)<1&&Math.abs(on(x,y).y)<1)
+    const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget();win.matchMedia=()=>({matches:false,addEventListener(){}});win.navigator={getGamepads:()=>[]}
+    Object.assign(doc,{defaultView:win,hasFocus:()=>true});Object.assign(canvas,{ownerDocument:doc,style:{},focus(){},hasPointerCapture:()=>false})
+    const walker=body(T,camera,canvas,{reduced:false,constrain:(p,last)=>easel.block(p,last)}),inward=stepIn({T,vault:{easel:new T.Object3D(),lifting:false,stats:{}},outside,camera})
+    inward.offer(easel);easel.update(1);await rest();easel.update(1);easel.update(1);assert.ok(easel.ready)
+    const go=seconds=>{for(let t=0;t<seconds;t+=1/60){walker.update(1/60);camera.updateMatrixWorld();inward.update(1/60,walker.pressing)}}
+    go(1);assert.deepEqual(went,[],'nobody is taken along who stands still')
+    win.dispatchEvent(Object.assign(new Event('keydown',{cancelable:true}),{code:'KeyW'}));go(5);await rest()
+    assert.deepEqual(went,['as11-40-5874'],`${narrow?'narrow':'wide'} ${aspect}`)
+  }
+})
+// A thumb on glass walks where it can, and hardly ever straight on. Two of three visitors slid
+// along the front and past their present.
+test('whoever walks on against a finished picture gets in from every side, and is free as soon as they turn or go back',async()=>{
+  const {body}=await import('../walk/body.js'),{stepIn}=await import('../walk/stepin.js'),dt=1/60
+  const visit=async(off,deg,{finished=true}={})=>{
+    const {outside,easel}=make({id:'as11-40-5874',scan:true,from:'',state:'ready'},{photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280})}),went=[]
+    Object.assign(outside,{leads:()=>true,into:async id=>went.push(id)>0,ready:true})
+    if(finished){easel.update(1);await rest();easel.update(1);easel.update(1)}
+    // Two metres before the front, on a line that meets it 'off' metres beside the middle.
+    const camera=new T.PerspectiveCamera(60,1.6,.035,105),turn=easel.group.rotation.y,a=deg*Math.PI/180
+    easel.group.localToWorld(camera.position.set(off-Math.tan(a)*1.4,1.64,2.02));camera.rotation.set(0,turn-a,0,'YXZ');camera.updateMatrixWorld()
+    const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget();win.matchMedia=()=>({matches:false,addEventListener(){}});win.navigator={getGamepads:()=>[]}
+    Object.assign(doc,{defaultView:win,hasFocus:()=>true});Object.assign(canvas,{ownerDocument:doc,style:{},focus(){},hasPointerCapture:()=>false})
+    const inward=stepIn({T,vault:{easel:new T.Object3D(),lifting:false,stats:{}},outside,camera});inward.offer(easel)
+    const walker=body(T,camera,canvas,{reduced:false,constrain(p,last){const {x,z}=p;easel.block(p,last);inward.hold(p,last,x,z)}})
+    const key=(type,code)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
+    const go=async(seconds,until=()=>false)=>{for(let t=0;t<seconds&&!until();t+=dt){walker.update(dt);camera.updateMatrixWorld();inward.update(dt,walker.pressing);if(!(Math.round(t*60)%20))await rest()}}
+    const at=()=>easel.group.worldToLocal(camera.position.clone())
+    return {went,key,go,at,camera,turn,inward}
+  }
+  for(const off of [-.5,-.25,0,.25,.5])for(const deg of [-40,-30,-20,-10,0,10,20,30,40]){
+    const v=await visit(off,deg);v.key('keydown','KeyW');await v.go(6,()=>v.went.length)
+    assert.deepEqual(v.went,['as11-40-5874'],`${deg}° from straight on, ${off} m beside the middle`)
+  }
+  for(const deg of [-40,0,40]){
+    const v=await visit(0,deg);v.key('keydown','KeyW');await v.go(3,()=>v.inward.stats.push>0);const stood=v.at()
+    await v.go(.2);assert.ok(v.at().distanceTo(stood)<.02,'held');v.key('keyup','KeyW')
+    v.key('keydown','KeyS');await v.go(.7);assert.ok(v.at().distanceTo(stood)>.4,'back');v.key('keyup','KeyS')
+    const w=await visit(0,deg);w.key('keydown','KeyW');await w.go(3,()=>w.inward.stats.push>0);const there=w.at()
+    w.key('keyup','KeyW');w.key('keydown','KeyD');await w.go(.7);assert.ok(w.at().distanceTo(there)>.4,'aside');assert.deepEqual([v.went,w.went],[[],[]])
+  }
+  // Nobody waits at an empty sheet that leads nowhere yet.
+  const v=await visit(0,25,{finished:false});v.key('keydown','KeyW');await v.go(5);assert.deepEqual(v.went,[]);assert.ok(Math.abs(v.at().x)>.8)
+})
+test('everybody else begins where neither lamp nor loupe hides the door, and looks the same way as before',async()=>{
+  const {PLACES:{wide:{at,look}}}=await import('../walk/opening.js'),far=(a,b)=>Math.atan2(a,b)
+  assert.ok(Math.abs(far(at[0]-look[0],at[2]-look[2])-far(2.87,10.99))<1e-9);assert.ok(Math.abs(look[1]-at[1]-.358)<1e-9)
+  // The nearer edge of the lamp's bar and of the loupe, and the door's own edges: see museum/room/room.json.
+  const code=readFileSync(new URL('../walk/walk.js',import.meta.url),'utf8');assert.match(code,/camera\.lookAt\(\.\.\.\(came\.tour\|\|came\.photo\|\|came\.frame\?easel:look\)\)/)
 })

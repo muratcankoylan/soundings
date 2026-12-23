@@ -50,7 +50,8 @@ function stopFor(name,point){
   if(!point)return stops[name]
   const {room,x,z}=point
   let at
-  if(shadowViews.has(point))at=shadowViews.get(point)
+  if(point.at)at=point.at
+  else if(shadowViews.has(point))at=shadowViews.get(point)
   else if(name==='shadow')return stops.shadow
   else if(room==='The Photographs'){
     const endPrint=point===landmarks.earthPrint||point.index===1360
@@ -117,14 +118,17 @@ function routeFrom(p,goal,clear){
 }
 
 const emptyPath=Object.freeze([])
-export function createRoute({body,atlas}){
-  const trusted=point=>mapped.has(point)||!!point&&atlas?.byId(point.id)===point
+// 'own' is a stop that is on no map, because it came with the visitor: the easel in Shadow
+// with the photograph that somebody sent. It knows itself where to stand.
+export function createRoute({body,atlas,own=()=>null}){
+  const trusted=point=>mapped.has(point)||!!point&&(own()===point||atlas?.byId(point.id)===point)
   let aim,stop
   let destination=null,state='idle',path=[],bearing=0,remaining=0
   let waypoints=emptyPath
   let anchor,checked,progress,elapsed=0,retried=false
   function snapshot(){
-    const active=state==='moving'||state==='pointing'
+    // The floor asks for this as well, while the way is still being looked for.
+    const active=(state==='moving'||state==='pointing')&&!!path?.length
     return {destination,state,bearing,distance:remaining,
       waypoint:active?[...path[0]]:null,waypoints:active?waypoints:emptyPath}
   }
@@ -146,6 +150,17 @@ export function createRoute({body,atlas}){
     update(0)
     return true
   }
+  // The large photograph has opened. Whoever only touches goes through it as if on foot,
+  // until 'done' says that they are outside, or that it has closed again.
+  let through=null
+  function pass(done){
+    if(body.pose().reduced)return false
+    body.assist(null)
+    through=done
+    state='passing';destination=null;remaining=0
+    update(0)
+    return true
+  }
   function plan(p,yaw){
     anchor=p
     checked=null
@@ -162,6 +177,19 @@ export function createRoute({body,atlas}){
     bearing=wrap(yaw-heading(p,goal))
     end('blocked')
     return false
+  }
+  // Where the way ends, for whoever wants no moving view. The guide sets them down there.
+  function land(){
+    if(state!=='pointing')return null
+    const {at,point}=stop,{yaw,pitch}=point?viewFrom(at,point):stop
+    end('arrived')
+    return {x:at[0],z:at[1],yaw,pitch}
+  }
+  // Whoever stands there already need not go round in a circle: the head turns, and that is all.
+  // Half a step before the visitor's own easel is not there yet. It opens from REACH, 1.5 m: see stepin.js.
+  function near(name,point){
+    const {x,z}=body.pose(),p=[x,z],{at}=stopFor(name,point)
+    return gap(p,at)<.5&&!(point&&own()===point&&gap(p,[point.x,point.z])>1.4)&&body.passable(p,at)
   }
   function spaceForPrints(){
     const {x,z,yaw,pitch}=body.pose()
@@ -187,6 +215,12 @@ export function createRoute({body,atlas}){
     return true
   }
   function update(dt){
+    if(state==='passing'){
+      if(through())return end('arrived')
+      const {x,z}=body.pose(),on=heading([x,z],[stops.outside.at[0],-9])
+      body.assist({heading:on,yaw:on,pace:.8,pitch:.05,cancel})
+      return
+    }
     if(state==='turning'){
       const {x,z,yaw,pitch,reduced}=body.pose()
       if(reduced)return cancel()
@@ -231,7 +265,9 @@ export function createRoute({body,atlas}){
     // Look into the turn before reaching it. Keep the feet on the tested
     // segment and slow down when looking across or away from the path.
     const tangent=path.length>1?heading(next,path[1]):stop.yaw
-    const turn=wrap(tangent-forward)*.5*Math.max(0,1-d/1.6)
+    // At the end of the way they look at the thing itself. A few centimetres beside the stop
+    // its direction is another one, and half a turn towards that one would never come to an end.
+    const turn=there?0:wrap(tangent-forward)*.5*Math.max(0,1-d/1.6)
     const facing=Math.max(0,Math.cos(bearing))
     const pace=there?0:Math.min(1,d/.48)*facing
     if(!there&&facing>.25){
@@ -251,5 +287,5 @@ export function createRoute({body,atlas}){
     body.assist({heading:forward,yaw:forward+turn,pace,
       pitch:path.length===1&&d<1.6?view.pitch:0,cancel})
   }
-  return {lead,face,cancel,update,snapshot,spaceForPrints}
+  return {lead,face,near,pass,cancel,update,land,snapshot,spaceForPrints}
 }

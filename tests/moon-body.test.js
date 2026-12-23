@@ -9,17 +9,17 @@ import {blocker,setDown,GIRTH} from '../walk/moon/solid.js'
 function visitor(make=body,constrain=(p,q)=>{p.x=Math.max(-3,Math.min(3,p.x))}){
   const camera=new T.PerspectiveCamera(60,1.6,.05,100)
   camera.position.set(0,1.64,0)
-  const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget(),steps=[]
+  const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget(),steps=[],paused=[]
   win.matchMedia=()=>({matches:false,addEventListener(){}})
   win.navigator={getGamepads:()=>[]}
   Object.assign(doc,{defaultView:win,hasFocus:()=>true})
   Object.assign(canvas,{ownerDocument:doc,style:{},focus(){},setPointerCapture(){},hasPointerCapture:()=>false,
     getBoundingClientRect:()=>({left:0,top:0,width:800})})
-  const walker=make(T,camera,canvas,{constrain,reduced:false,onStep:(p,v,side)=>steps.push([p.x,p.z,v,side])})
+  const walker=make(T,camera,canvas,{constrain,reduced:false,onPause:()=>paused.push(1),onStep:(p,v,side)=>steps.push([p.x,p.z,v,side])})
   const key=(type,code)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
   // A finger may leave the picture before it is lifted, so the window hears that.
   const pointer=(type,data)=>(type==='pointerup'?win:canvas).dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:1,button:0,isPrimary:true,clientX:600,clientY:300,...data}))
-  return {walker,camera,canvas,steps,press:e=>win.dispatchEvent(e),down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
+  return {walker,camera,canvas,steps,paused,press:e=>win.dispatchEvent(e),down:c=>key('keydown',c),up:c=>key('keyup',c),pointer,
     run(seconds,dt=1/60){for(let t=0;t<seconds-1e-9;t+=dt)walker.update(dt)}}
 }
 // The same half minute with the keys of the museum.
@@ -82,14 +82,27 @@ test('the brackets turn the clock on a keyboard that hides them behind a second 
   assert.equal(m.taps.length,0)
 })
 
-test('outside a button that has the focus keeps only the key that presses it',()=>{
+test('a button that has the focus keeps only the key that presses it, in the rooms and outside',()=>{
   const v=visitor(),m=moon(v)
-  const on=(kind,code)=>{
+  const on=(kind,code,up=true)=>{
     const e=Object.assign(new Event('keydown',{cancelable:true}),{code})
     Object.defineProperty(e,'target',{value:{closest:list=>list.split(',').includes(kind)?{}:null}})
-    v.press(e);v.up(code)
+    v.press(e);if(up)v.up(code);return e.defaultPrevented
   }
-  on('button','KeyE');assert.deepEqual(m.taps,[],'in the museum it keeps them all')
+  // Somebody has gone round with Tab, and walks on: on with the arrows, round, and with W.
+  for(const kind of ['button','a'])for(const code of ['ArrowUp','KeyW']){
+    const {z}=v.camera.position;on(kind,code,false);v.run(1);v.up(code);v.run(.5)
+    assert.ok(v.camera.position.z<z-1,`${code} walks while a ${kind} has the focus`)
+  }
+  const yaw=v.camera.rotation.y;on('button','ArrowRight',false);v.run(.5);v.up('ArrowRight');v.run(.2);assert.ok(v.camera.rotation.y<yaw-.5)
+  on('button','ArrowLeft',false);v.run(.5);v.up('ArrowLeft');v.run(.2)
+  // The key that presses it stays with it, and so does what is typed into a field or on the pause page.
+  assert.equal(on('button','Space',false),false);v.run(.3);assert.equal(v.walker.inspecting,false);v.up('Space')
+  for(const kind of ['input','textarea','select','dialog']){
+    const {z}=v.camera.position;assert.equal(on(kind,'KeyW',false),false);v.run(1);v.up('KeyW');assert.ok(Math.abs(v.camera.position.z-z)<1e-9,kind)
+  }
+  assert.equal(v.paused.length,0);on('button','Escape');assert.equal(v.paused.length,1,'Escape pauses, wherever the focus is')
+  on('button','KeyE');assert.deepEqual(m.taps,[],'inside, E is nobody’s key')
   v.walker.cross({camera:new T.PerspectiveCamera(60,1.6,.05,9000),ground:m.ground,x:30,y:2,z:-7,turn:0})
   on('button','KeyE');assert.deepEqual(m.taps,['KeyE'])
   on('input','KeyE');assert.deepEqual(m.taps,['KeyE'],'what is typed into a field stays there')
@@ -120,6 +133,16 @@ test('a visitor who walks through a doorway goes on walking, and comes back to t
   assert.ok(Math.abs(back.y-1.7)<1e-12);v.run(1);assert.ok(Math.abs(v.walker.pose().y-1.64)<.002,'the eye settles to its height indoors')
 })
 
+test('at Eagle’s window the arrows fly as A and D do, and everywhere else they turn the head',()=>{
+  const v=visitor(),m=moon(v),asked=[];let flying=true
+  const ground={...m.ground,get flying(){return flying},update(dt,input){asked.push(input);return m.ground.update(dt,input)}}
+  v.walker.cross({camera:new T.PerspectiveCamera(60,1.6,.05,9000),ground,x:30,y:2,z:-7,turn:0})
+  const {yaw}=v.walker.pose()
+  for(const [key,across] of [['ArrowRight',1],['KeyD',1],['ArrowLeft',-1],['KeyA',-1]]){v.down(key);v.run(.5);assert.equal(asked.at(-1).across,across,key);v.up(key)}
+  assert.equal(v.walker.pose().yaw,yaw,'the window stays where it was')
+  v.down('ArrowDown');v.run(.2);assert.equal(asked.at(-1).forward,-1);v.up('ArrowDown')
+  flying=false;v.down('ArrowRight');v.run(.5);v.up('ArrowRight');assert.equal(asked.at(-1).across,0);assert.ok(v.walker.pose().yaw<yaw-.5)
+})
 test('keys, taps and jumps outside reach the ground they are meant for',()=>{
   const v=visitor(),m=moon(v)
   v.down('KeyE');assert.deepEqual(m.taps,[],'inside, E is nobody’s key')
@@ -192,6 +215,12 @@ test('whoever arrives where something stands is set down beside it, on the neare
   }
   assert.ok(setDown(block,.3,0,0)[0]>.6,'to the side on which they were')
   const [x]=setDown(block,1.9,.3,0);assert.ok(Math.abs(2-x-.1-GIRTH)<.02,'before the rail: '+x)
+})
+test('nobody is set down inside two rails that push them to and fro',()=>{
+  // There is a way out between these two, but whoever stands there stands in both.
+  const block=blocker(()=>[{from:[-1.5,.15],to:[1.5,.15],r:.07},{from:[-1.5,-.15],to:[1.5,-.15],r:.07}],()=>0)
+  assert.ok(block.depth(.2,0,0)>.15&&!block.depth(.2,.5,0),'they stand '+block.depth(.2,0,0)+' deep')
+  for(const x of [0,.2,-1.1]){const [a,b]=setDown(block,x,0,0);assert.ok(block.depth(a,b,0)<.03&&Math.hypot(a-x,b)<1,`from ${x} to ${a}, ${b}`)}
 })
 test('nobody is set down in a corner that has no way out',()=>{
   // Like Eagle: a round body, and struts that meet at a leg. Between them somebody can stand, and no more.

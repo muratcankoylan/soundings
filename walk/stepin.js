@@ -7,7 +7,7 @@
 // easel of its own: see letter.js. And the visitor's own pictures hang on a line: see
 // drying.js. Whoever walks on toward one of them, although it is in the way, hears a
 // shutter: it closes, it opens, and they are there.
-const NEED=.9,REACH=1.5
+const NEED=.9,REACH=1.5,DOOR='as11-40-5903'
 const LAMP=[0,.905,-24.49],FAR=-24.054 // the console's front, and how far a visitor gets, in the room's own metres
 
 export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{},issue=()=>{}}){
@@ -35,7 +35,7 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
   const signs=[-1,1].map(side=>sign(easel,prints,'Way into the photograph',.514*side,.683,.02))
   const console=descent&&sign(descent,write('WALK ON, AND STAND AT EAGLE’S WINDOW'),'Way into the landing',...LAMP)
   if(console)signs.push(console)
-  let push=0,busy=false,done=false,letter=null,own=null,cords=null,hook=null
+  let push=0,busy=false,done=false,letter=null,own=null,cords=null,hook=null,front=null
   const stats={lead:null,push:0,entered:0}
   async function enter(id){
     busy=done=true
@@ -63,6 +63,27 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
     offer(easel){letter=easel;own=sign(easel.group,prints,'Way into the photograph for you',0,easel.top,.02);signs.push(own)},
     // The cords with the visitor's own pictures.
     hang(drying){cords=drying;hook=sign(drying.group,write('WALK ON, AND STAND WHERE YOU TOOK IT'),'Way into your own picture',0,drying.below,.03);signs.push(hook)},
+    // Whoever walks on toward the way in that they face stands still at it. In every other
+    // place a wall lets people slide along, and so most of them slid past. 'x' and 'z' are
+    // where the step was meant to end. Turning aside and walking back stay free.
+    hold(next,last,x,z){
+      if(!front||next.x===x&&next.z===z)return
+      const {8:a,10:b}=front.matrixWorld.elements,u=last.x-x,v=last.z-z
+      if(Math.abs(u*b-v*a)<(u*a+v*b)*.9){next.x=last.x;next.z=last.z}
+    },
+    // The large photograph in Shadow, for whoever touches it and wants no moving view.
+    through(){if(busy||!outside.leads(DOOR))return false;void enter(DOOR);return true},
+    // Whoever stands before it and touches it goes in as well. On the rail with two prints
+    // it is the one that they have touched.
+    touch(ray){
+      if(!front||busy)return false
+      const slips=signs.flatMap(({slip})=>slip.visible?[slip]:[]),hit=ray.intersectObjects(front===descent?slips:[...slips,front],true)[0]
+      if(!hit)return false
+      const side=front.worldToLocal(local.copy(hit.point)).x<0?0:1
+      if(front===easel&&!signs[side].slip.visible)return false
+      void enter(front===easel?vault.stats.active[side]:stats.lead)
+      return true
+    },
     // 'pressing' is how long the visitor has been walking against something.
     update(dt,pressing){
       const pair=vault.lifting?vault.stats.active:null
@@ -71,23 +92,23 @@ export function stepIn({T,vault,descent=null,outside,camera,shutter,record=()=>{
         if(id&&!outside.leads(id))outside.wake?.(id)
         signs[i].slip.visible=!!id&&outside.leads(id)
       }
-      let lead=null,which=-1
-      if(from(easel)&&pair&&local.z>0&&local.z<REACH&&Math.abs(local.x)<1.1){which=local.x<0?0:1;if(signs[which].slip.visible)lead=pair[which]}
+      let lead=null,which=-1;front=null
+      if(from(easel)&&pair&&local.z>0&&local.z<REACH&&Math.abs(local.x)<1.1){which=local.x<0?0:1;if(signs[which].slip.visible){lead=pair[which];front=easel}}
       if(console){
         const facing=from(descent),deep=local.z<-20.5&&local.z>FAR-1&&Math.abs(local.x)<1.3
         if(deep&&!outside.ready)outside.call?.()
         console.slip.visible=outside.ready&&local.z<-10&&local.z>FAR-1
-        if(!lead&&facing&&outside.ready&&deep&&local.z<FAR+.5&&Math.abs(local.x)<.62){which=2;lead='eagle'}
+        if(!lead&&facing&&outside.ready&&deep&&local.z<FAR+.5&&Math.abs(local.x)<.62){which=2;lead='eagle';front=descent}
       }
       if(letter){
         const id=outside.letter?.id;own.slip.visible=letter.ready&&outside.leads(id)
-        if(!lead&&own.slip.visible&&from(letter.group)&&local.z>0&&local.z<REACH&&Math.abs(local.x)<.62){which=signs.indexOf(own);lead=id}
+        if(!lead&&own.slip.visible&&from(letter.group)&&local.z>0&&local.z<REACH&&Math.abs(local.x)<.62){which=signs.indexOf(own);lead=id;front=letter.group}
       }
       if(cords){
         const i=cords.facing(camera),id=i<0?null:'own-'+i
         if(id&&!outside.ready)outside.call?.()
         hook.slip.visible=!!id&&outside.leads(id)
-        if(hook.slip.visible){hook.slip.position.x=cords.at(i);if(!lead){which=signs.indexOf(hook);lead=id}}
+        if(hook.slip.visible){hook.slip.position.x=cords.at(i);if(!lead){which=signs.indexOf(hook);lead=id;front=cords.group}}
       }
       fit()
       if(busy)return

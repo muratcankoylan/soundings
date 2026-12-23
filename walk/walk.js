@@ -1,5 +1,5 @@
 import {readRecord,readAhead,onArrival} from './records.js'
-import {opening as arrivals,comeback,returning} from './opening.js'
+import {opening as arrivals,comeback,returning,PLACES} from './opening.js'
 import {print,later,shadow,openMedia,beginMedia,firstView,modern,opened,updateMedia,furnished,mediaStats} from './media.js'
 import {createFriend} from './friend.js'
 import {presence} from './friend-presence.js'
@@ -27,10 +27,12 @@ import {pace} from './pace.js'
 import {developer} from './develop.js'
 import {wayOut,carried} from './outside.js'
 import {stepIn} from './stepin.js'
+import {touches} from './touch.js'
 import {acoustics} from './acoustics.js'
 import {guide} from './guide.js'
 import {meanwhile} from './day.js'
-import {known,keycap} from './keys.js'
+import {known,keycap,sideways} from './keys.js'
+import {greenish} from './teal.js'
 
 const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
@@ -38,6 +40,7 @@ const mark=performance.now(),arriving=arrivals(el)
 if(carried(location.hash).photo)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The view you chose is waiting inside, on an easel.':'Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
 else el('meanwhile').append(' '+meanwhile())
 if(carried(location.hash).tour)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The walk is waiting inside, on an easel.':'Somebody made a walk on the Moon for you. It is waiting inside, on an easel.'
+if(carried(location.hash).ride)el('meanwhile').textContent='Eagle’s window is waiting for you, for the last minutes of the landing. Put your headphones on if you have them. You will hear the crew.'
 let received=0
 
 async function read(url,expected,signal){
@@ -125,14 +128,9 @@ async function main(){
   comeback(canvas,el,{lost:arriving.failed,place:()=>started?[camera.position.x,camera.position.z,new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y]:null})
   const scene=new T.Scene()
   scene.background=new T.Color(0x080609)
-  camera.position.set(1.40,1.64,4.69)
-  camera.lookAt(-1.47,1.998,-6.30)
-  // On a narrow frame the film, the light lane and whoever stands in it have
-  // to fit one column.
-  if(innerWidth<innerHeight){
-    camera.position.set(-.6,1.64,5.10)
-    camera.lookAt(-4.6,1.78,-3.2)
-  }
+  const narrow=innerWidth<innerHeight,{at,look,easel}=PLACES[narrow?'narrow':'wide'],came=carried(window.location.hash)
+  camera.position.set(...at)
+  camera.lookAt(...(came.tour||came.photo||came.frame?easel:look))
   const again=returning()
   if(again){camera.position.set(again[0],1.64,again[1]);camera.rotation.set(0,again[2],0,'YXZ')}
   // The Moon has a pace of its own, on top of what the rooms have settled for.
@@ -208,7 +206,7 @@ async function main(){
   media.gate={texture:{value:media.video},fit:{value:new T.Vector2(1,1)}}
   el('motion').checked=state.reduced
   let audio,ctx,channel,tape,stock,escort,friend,held=false,running=false,started=false,drawn=0
-  let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',previous,first
+  let nextTape=0,level=null,current=null,selection=0,caption='',spoken='',standing='',previous,first
   let storage
   try{storage=window.sessionStorage}catch{}
   const music=el('music'),toggle=el('room-music')
@@ -245,7 +243,10 @@ async function main(){
     try{box.checked=window.localStorage.getItem(key)==='on'}catch{}
     box.addEventListener('change',()=>{try{window.localStorage.setItem(key,box.checked?'on':'off')}catch{}})
   }
-  known.then(()=>{for(const s of document.querySelectorAll('.wasd'))s.textContent=['KeyW','KeyA','KeyS','KeyD'].map(keycap).join(' ')})
+  known.then(()=>{
+    for(const s of document.querySelectorAll('.wasd'))s.textContent=['KeyW','KeyA','KeyS','KeyD'].map(keycap).join(' ')
+    for(const s of document.querySelectorAll('[data-key]'))s.textContent=keycap(s.dataset.key)
+  })
   document.body.classList.toggle('still',state.reduced)
   const memory=history(storage,'soundings.446')
   const events=[]
@@ -256,10 +257,16 @@ async function main(){
     events.push({type,id,t:performance.now()-mark,position:camera.position.toArray()})
   }
   let lately=null
+  // Other words stand above the note of the radio and its caption, however high the two are.
+  new ResizeObserver(([{contentRect:{height}}])=>document.body.style.setProperty('--aloud',(height&&height+16)+'px')).observe(el('aloud'))
+  new ResizeObserver(([{contentRect:{height}}])=>document.body.style.setProperty('--line',(height&&height+34)+'px')).observe(el('walkhelp'))
   function captions(){
     if(caption)lately={text:caption,at:ctx?.currentTime??0}
-    el('caption').textContent=spoken||caption
-    el('caption').hidden=!spoken&&!(el('notes').checked&&caption)
+    // The words, and in small letters below them where they are from.
+    const [words,origin]=(standing||spoken||caption).split('\n'),box=el('caption')
+    box.textContent=words
+    if(origin)box.append(Object.assign(document.createElement('small'),{textContent:origin}))
+    box.hidden=!standing&&!spoken&&!(el('notes').checked&&caption)
   }
   function interrupted(message){record('unavailable',message);el('reason').textContent=message}
   // The same for whoever stands there and waits: nobody opens the pause page to look.
@@ -267,6 +274,12 @@ async function main(){
     interrupted(message);el('told').textContent=message // for a screen reader
     if(spoken)return
     spoken=message;captions();setTimeout(()=>{if(spoken===message){spoken='';captions()}},7000)
+  }
+  // And this one stands until what it waits for has come. The note of a tape gives way to it.
+  function stand(message){
+    if(el('reason').textContent===standing)el('reason').textContent=''
+    standing=message;document.body.classList.toggle('waits',!!message);captions()
+    if(message){interrupted(message);el('told').textContent=message}
   }
   function play(i,source){
     if(!stock)return
@@ -408,7 +421,7 @@ async function main(){
     // Nobody is listening to anything, and every picture has arrived.
     calm:()=>arrived&&beyond.inside()&&!sounding(),
     allowed:()=>running&&beyond.inside()&&!friend?.asking&&!escort?.moving&&!annex.replay&&!el('dry').checked,
-    issue:message=>record('unavailable',message),tell,spoken:()=>spoken,
+    issue:message=>record('unavailable',message),tell,stand,
     // One frame of the Moon took this many milliseconds.
     heavy(ms){afar.begin(Math.max(grain,Math.min(1,Math.sqrt(13/ms))));record('outside/frame',Math.round(ms))},
     // The archive's own pictures and tapes, for whoever is outside.
@@ -422,6 +435,8 @@ async function main(){
     seek:text=>wish.weigh(text).then(r=>r&&({...r,draw:(pen,id,x,y,size)=>wings.vault.drawContact(pen,r.row?.(id)??0,x,y,size)})),
     // Whoever calls the Earth is answered from here, by the friend who stayed.
     reply:q=>friend?.called(q),
+    // How a line of the list on the arm is done. The guide has a sentence for each.
+    how:(id,facts)=>escort?.how(id,facts),
     sound:()=>ctx&&{ctx},plain:()=>el('dry').checked||el('quiet').checked,
     storage:(()=>{try{return window.localStorage}catch{return null}})(),
     opening(){visits.reset();repeat=null},
@@ -448,21 +463,42 @@ async function main(){
   const rooms=boundary(wings.constrain)
   let letter=null,drying=null
   const walker=beyond.walker=body(T,camera,canvas,{
-    reduced:state.reduced,constrain:outside.constrain((p,last)=>{rooms(p,last);letter?.block(p,last);drying?.block(p,last)}),
+    reduced:state.reduced,constrain:outside.constrain((p,last)=>{
+      const {x,z}=p
+      rooms(p,last);letter?.block(p,last);drying?.block(p,last)
+      if(!escort?.moving)inward.hold(p,last,x,z)
+    }),
     onStep(p,v,side){
       audio?.step(p,v,side,wings.floor());friend?.step(p,v,side,wings.floor())
       outside.trod(p,side,camera.rotation.y)
     },
     onAddress:value=>{if(!value||(!annex.active&&!escort?.active&&!outside.active))questions.held(value)},
-    onPause:rest
+    onPause:rest,onTap:(x,y,finger)=>{if(!outside.active)touched.tap(x,y,finger)}
   })
+  // A touch that is no drag: see touch.js. 'spot' counts as the camera does, from -1 to 1.
+  const pointer=new T.Raycaster(),spot=new T.Vector2(),fingers=matchMedia('(any-pointer:coarse) and (hover:none)')
+  const touched=touches({line:el('walkhelp'),hand:walker.hand,glass:fingers.matches,
+    metres:()=>friend?.walk.metres??0,leading:()=>!!escort?.moving,
+    open:()=>fingers.matches&&!outside.trips&&outside.open>.9?'It is open. Touch it to go through.':'',
+    take(x,y){
+      const r=canvas.getBoundingClientRect()
+      spot.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2)
+      camera.updateMatrixWorld();pointer.setFromCamera(spot,camera)
+      const own=letter&&location==='Shadow'&&pointer.intersectObject(letter.group,true).length?letter.stop:null
+      return inward.touch(pointer)||(escort?.show(spot.x,spot.y,own)??null)
+    }})
   const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:tell,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
   // Its sheet stays blank until the picture is there. What hangs meanwhile is an empty
   // mount, and that is black.
   const whole=id=>beyond.photo(id).then(t=>t.source.picture.ready.then(()=>t))
   const posted=outside.letter?import('./letter.js').then(async m=>{
-    const easel=m.createLetter({T,outside,photo:whole,title:beyond.title,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
+    const easel=m.createLetter({T,outside,photo:whole,title:beyond.title,async cast(id){
+      const {asked,drawContact}=wings.vault,i=asked.rows.findIndex(r=>r.id==='record-photo-'+id)
+      if(i<0)return ''
+      await drawContact.ready
+      return greenish((pen,x,y,size)=>drawContact(pen,i,x,y,size),id)
+    },reduced:()=>state.reduced,narrow})
     await picture.prime(easel.group,camera,scene).catch(()=>{})
     letter=easel;scene.add(easel.group);inward.offer(easel)
   }).catch(()=>interrupted('The photograph from the link could not be shown.')):null
@@ -579,13 +615,17 @@ async function main(){
       }
     }
   })
+  let aired=''
   const continuation=broadcast({read,record,memory,links,listening,wings,
-    describe(text){caption=text;captions()},
+    // Its words outlast it, until they are read. Those of an exhibit that has begun since stay.
+    describe(text){if(text||caption===aired){caption=aired=text;captions()}},
+    seen:(note,words)=>(el('unmarked').checked?'':note)+' '+(el('notes').checked?words:''),
     enabled:()=>!el('single').checked&&!el('dry').checked&&
       (wings.name()!=='The Photographs'||!el('still').checked),
     // The guide holds the lab's comparison players and manages radio gain.
     // Routes and floating photographs leave the underlying programme intact.
-    allow:()=>running&&!annex.active&&(escort?.active||!wings.vault.asked.out)&&!friend?.asking&&!friend?.claim.radio&&
+    // Whoever still waits for Eagle's window would hear the landing before they fly it.
+    allow:()=>running&&!outside.ahead&&!annex.active&&(escort?.active||!wings.vault.asked.out)&&!friend?.asking&&!friend?.claim.radio&&
       !current&&!spoken&&!questions.busy&&!nearby.busy&&!wish.typing&&
       !transport.stats.open&&!activeChannel,
     show(cue){
@@ -625,15 +665,17 @@ async function main(){
     gift?.show();el('make').hidden=!(outside.active||outside.trips||outside.tour)
     // The printed map beside the museum, open at this place and this second.
     const spot=outside.place?.map;el('map').hidden=!spot;if(spot)el('map').hash=spot
-    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.prints.length;el('tvfilm').hidden=!outside.film()
+    el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.prints.length;el('tvfilm').hidden=!outside.film();el('flight').hidden=!outside.flight()
     tidy()
     pictures()
     annex.pause();wish.pause();pause.showModal()
+    // Whoever has only keys goes on with Enter, and need not look for the button.
+    el('resume').focus()
   }
   function enter(){
     if(running)return
     if(!started){
-      started=true
+      started=true;touched.begin()
       try{
         ctx=context()
         if(!ctx)throw Error('No audio context')
@@ -650,7 +692,7 @@ async function main(){
         picture.lamp=companion.light
         friend=createFriend({walker,body:companion,record,running:()=>running,
           where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
-          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,
+          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,touch:()=>fingers.matches,
           moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':escort.owes?'owing':'listening':false,
           speak:id=>!!escort?.speak(id),
           // The recording that is playing, or the one that just ended.
@@ -659,9 +701,12 @@ async function main(){
             !!wings.vault.asked.moving||!!escort?.recording||!!escort?.talking||annex.replay||!!annex.snapshot().recording,
           sound(p,v,side,material,yaw){audio?.step(p,v,side,material,yaw)},
           show(text,sure=true){
-            el('friend-line').textContent=text
+            el('friend-line').textContent=text&&sideways(text)
             el('friend').hidden=!text
             el('friend').classList.toggle('unsure',!sure)
+            // Its words begin on the side of its lamp, and stay there until they are read.
+            const at=friend?.at
+            if(text)el('friend').classList.toggle('left',!!at&&new T.Vector3(at.x,1.2,at.z).applyMatrix4(camera.matrixWorldInverse).x<-.2)
           },
           question(job){
             el('friend-ask').hidden=!job
@@ -678,10 +723,10 @@ async function main(){
         }
         const kit={T,camera,scene,walker,friend,wings,annex,wish,audio,ctx,read,media,description,record,room,bench,
           visits,listening,links,transport,continuation,registry,memory,companion,el,
-          get escort(){return escort},outside,running:()=>running,reduced:()=>state.reduced,sounding,
+          get escort(){return escort},outside,easel:()=>!!letter?.ready&&outside.leads(outside.letter.id),running:()=>running,reduced:()=>state.reduced,sounding,
           caption(text){caption=text;captions()}}
         for(const make of scenes)friend.add(make(kit))
-        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,outside,
+        escort=guide({walker,wish,wings,camera,scene,annex,shadow:room,enter,running:()=>running,friend,sounding,outside,easel:()=>letter?.stop,through:()=>inward.through(),
           dry:()=>el('dry').checked,quiet:()=>el('quiet').checked,
           room:()=>annex.name||wings.name(),reduced:()=>state.reduced,
           ctx,audio,read,bench,memory,record,radio:continuation,
@@ -703,8 +748,9 @@ async function main(){
       }).catch(()=>record('unavailable','Background music'))
     }
     annex.resume()
-    // Whoever goes on has read what stands on this page.
-    if(pause.open){pause.close();el('reason').textContent=''}
+    // Whoever goes on has read what stands on this page, and has seen their pictures.
+    if(pause.open){pause.close();el('reason').textContent=el('copied').textContent=''}
+    seen=new Set(outside.prints.map(shot=>shot.image))
     canvas.tabIndex=0
     canvas.focus({preventScroll:true})
     settings()
@@ -724,9 +770,14 @@ async function main(){
   })
   pause.oncancel=e=>{e.preventDefault();enter()}
   el('resume').onclick=enter;el('halt').onclick=rest
+  // Enter that is still held from the button before it does not press this one.
+  el('resume').onkeydown=e=>{if(e.repeat)e.preventDefault()}
   el('home').onclick=()=>{outside.home();enter()}
-  // What came of a button on this page. In a small window that stands below the edge.
-  function answer(text){const p=el('reason');p.textContent=text;if(text)p.scrollIntoView({block:'nearest'})}
+  // What came of a button on this page. In a small window that stands below the edge. The
+  // newest pictures stand at the top, and so does their answer.
+  let reply=el('reason')
+  pause.addEventListener('click',e=>{reply=el(e.target.closest?.('#latest')?'copied':'reason')},true)
+  function answer(text){reply.textContent=text;if(text)reply.scrollIntoView({block:'nearest'})}
   async function hand(link,done){
     if(!link)return
     // A telephone passes things on in its own way.
@@ -735,6 +786,7 @@ async function main(){
     catch{answer('Your browser did not allow copying. '+link)}
   }
   el('send').onclick=()=>hand(outside.link(),'The link is copied. Whoever opens it finds your footprints behind the big photograph.')
+  el('flight').onclick=()=>hand(outside.flight(),'The link is copied. Whoever opens it stands at Eagle’s window, three minutes before the landing.'+(outside.landed?' Outside they will find the place where you landed.':''))
   // Buttons that no longer apply are gone. Returns the one that takes their place.
   function tidy(){
     const left=[...el('beyond').children].find(b=>!b.hidden)
@@ -753,13 +805,15 @@ async function main(){
   // WebKit, and so every browser on an iPhone, empties what a page has stored after seven days
   // without a visit: webkit.org/tracking-prevention.
   if(globalThis.GestureEvent)el('shots').querySelector('p').append(' This browser forgets them after a week without a visit. “Save my pictures” keeps them.')
-  // The visitor's own pictures of the Moon. Each is also a link into itself.
+  // The visitor's own pictures of the Moon. Each is also a link into itself. What was taken
+  // since the last pause stands once more at the top of the page.
+  let seen=new Set(outside.prints.map(shot=>shot.image))
   function pictures(){
     const shots=outside.prints
     el('shots').hidden=!shots.length
     el('fresh').textContent='Put in a new film';el('fresh').value=''
     el('smooth').textContent='Smooth out my footprints on the Moon';el('smooth').value=''
-    el('shots').querySelector('div').replaceChildren(...shots.map((shot,i)=>{
+    const slide=(shot,i)=>{
       const b=document.createElement('button'),p=document.createElement('img')
       b.type='button';p.src=shot.image;p.alt='';b.append(p)
       b.setAttribute('aria-label',`Copy a link that leads into picture ${i+1}`)
@@ -770,7 +824,10 @@ async function main(){
         else answer(`Picture ${i+1} has no link. A link reaches 300 metres from Eagle, and no farther.`)
       }
       return b
-    }))
+    }
+    el('shots').querySelector('div').replaceChildren(...shots.map(slide))
+    const fresh=shots.flatMap((shot,i)=>seen.has(shot.image)?[]:[slide(shot,i)])
+    el('latest').hidden=!fresh.length;el('latest').firstElementChild.replaceChildren(...fresh)
   }
   const keep=(file,name)=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()
@@ -809,10 +866,10 @@ async function main(){
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();else if(!started&&first)enter()})
   // A frame on the other side. The museum stands still, but its film runs on.
-  function moonlit(dt){
+  function moonlit(dt,real){
     if(location!==outside.name){location=outside.name;record('threshold',location)}
     escort?.abroad(outside.place)
-    outside.live(dt)
+    outside.live(dt,real)
     if(running){score?.update('Shadow',0);escort?.after(dt)}
     outside.draw(dt)
     drawn++
@@ -828,7 +885,9 @@ async function main(){
     }
   }
   function frame(now){
-    const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0))
+    // 'dt' is for what moves: nobody walks through a wall because one picture took long. 'real' is
+    // for whoever waits. Counted in short steps, six seconds become a minute on a slow computer.
+    const dt=Math.max(0,Math.min(.075,(now-previous)*.001||0)),real=Math.max(dt,(now-previous)*.001||0)
     // While the photograph stands open both worlds are drawn, and no step is taken. That says nothing about the rooms.
     if(running&&(outside.active?afar.frame(now-previous,least*grain):!outside.open&&speed.frame(now-previous,least)))stale=true
     // New buffers cost a frame that would be seen while the photograph opens.
@@ -840,21 +899,23 @@ async function main(){
     cleared=false
     if(running||!started){
       if(!annex.replay){
-        if(escort?.active)escort.before(dt)
+        escort?.before(dt)
         walker.update(dt)
-        outside.step(dt)
+        outside.step(dt,real)
       }
-      if(outside.active)return moonlit(dt)
-      outside.live(dt)
+      touched.update(real,outside.active)
+      if(outside.active)return moonlit(dt,real)
+      outside.live(dt,real)
       annex.update(dt)
       audio?.update(camera)
       wings.update(dt,now*.001)
-      letter?.update(dt)
+      letter?.update(real)
       // Nobody waits for them at the entrance.
-      if(running&&unhung>0&&(unhung-=dt)<=0)hang().catch(()=>record('unavailable','The drying line'))
-      drying?.update(dt,camera.position)
-      inward.update(dt,running?walker.pressing:0)
-      transport.update(dt,camera)
+      if(running&&unhung>0&&(unhung-=real)<=0)hang().catch(()=>record('unavailable','The drying line'))
+      drying?.update(real,camera.position)
+      // One picture that took long is no walk against the easel yet. Three of them are.
+      inward.update(Math.min(real,.3),running?walker.pressing:0)
+      transport.update(dt,camera,real)
       printer.update()
       listening.update(state.reduced)
       const here=annex.name||wings.name()
@@ -883,7 +944,7 @@ async function main(){
       }
       if(here!==location){location=here;record('threshold',here)}
       if(running)continuation.update()
-      if(running&&friend)friend.update(dt,walker.pose())
+      if(running&&friend)friend.update(Math.min(real,1),walker.pose())
       if(!outside.draw(dt))picture.render(scene,camera,{still:state.reduced||el('still').checked})
       if(running)escort?.after(dt)
       if(running&&score){

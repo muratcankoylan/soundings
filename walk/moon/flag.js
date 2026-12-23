@@ -602,6 +602,8 @@ export function create(kit){
   // Nobody walks through the cloth. Two rails follow the way it hangs, so that the
   // eyes stay in front of it and a shoulder still moves it.
   const hang=stood(1.6),[near,middle,end]=[[.1,.08],[.65,.2],[1.2,.07]].map(([s,n])=>[hang.x+axis[0]*s+north[0]*n,hang.z+axis[1]*s+north[1]*n])
+  // Whoever has pushed it reads why it goes on for so long. The same two losses as above.
+  const swung=line=>()=>still()?line:'No air slows it down, so it swings on. Only the pole, the ground and the cloth itself bring it to rest.'
   const pole={x:FOOT.x,z:FOOT.z,r:.03},solid=[pole,{from:near,to:middle,r:-.03},{from:middle,to:end,r:-.03}],touched=bump(pole,nudge)
   return {
     nudge,group:root,
@@ -610,12 +612,12 @@ export function create(kit){
     clear:[{x:FOOT.x,z:FOOT.z,r:.12}],
     spots:[
       {id:'flag',x:hang.x+axis[0]*.6,y:y+1.8,z:hang.z+axis[1]*.6,r:.7,from:RAISED,until:FELL,name:'The flag',kind:'photographed',
-        line:'The rod along the top would not pull out all the way, so the cloth kept its folds.',
+        line:swung('The rod along the top would not pull out all the way, so the cloth kept its folds.'),
         source:'The crew at 110:10:16 to 110:10:33, technical air-to-ground transcript, printed page 390. Photographs AS11-40-5874, 5875, 5905 and 5886'},
       {id:'flag-light',x:hang.x+axis[0]*.3,y:y+1.98,z:hang.z+axis[1]*.3,r:.35,from:RAISED,until:FELL,name:'Sunlight through nylon',kind:'photographed',
         line:'The cloth is so thin that the Sun shines through it, but less where the stars are sewn on.',source:'Photograph AS11-40-5886, taken from the shaded side'},
       {id:'flag-pole',x:FOOT.x,y:y+.35,z:FOOT.z,r:.3,from:RAISED,until:FELL,name:'The pole',kind:'measured',
-        line:'It went only a hand deep into the ground, which is hard below the first few centimetres of dust.',source:'NASA report CR-188251, Where No Flag Has Gone Before: https://ntrs.nasa.gov/citations/19940008327'}
+        line:swung('It went only a hand deep into the ground, which is hard below the first few centimetres of dust.'),source:'NASA report CR-188251, Where No Flag Has Gone Before: https://ntrs.nasa.gov/citations/19940008327'}
     ],
     time(t){
       const now=t>=RAISED&&t<FELL

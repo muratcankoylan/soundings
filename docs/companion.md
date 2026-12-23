@@ -14,6 +14,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 - A room’s scene never blocks the way. Walking off is always an answer. So is a question that somebody sends away, and the scene must then give the room back.
 - “Leave me alone” holds in every room until the visitor asks for something, says “come back” or opens the guide again. It works like **Walk alone** and the lamp stays.
 - A line stays up for as long as it takes to read. “What did you say?” brings the last one back.
+- It stands on the side where the lamp is, if the window is at least 1,000 pixels wide, and never over a caption. Where a line says “step sideways”, the screen adds the keys of this visitor’s keyboard. The line itself has none, because the voice reads it too. Whoever has only fingers gets answers about fingers: `touch` in `friend-talk.js`.
 - What was on this device before the visit is announced as someone’s and never as yours. Such a line has `private:true`. It is written on the page and never sent to the voice service.
 - Somebody who remembers that day knows more than it does. It asks them to tell, answers each further sentence with one of two short lines until a question or a command comes, and keeps nothing of it.
 - It stays on Earth when you go out to the Moon. It never says that it was there, and never speaks as Houston or as the crew.
@@ -93,7 +94,7 @@ Every dial holds the same three seconds. [sentence.js](../walk/sentence.js) keep
 | `b` | 20 | The copy that starts at 25.978 |
 | `x` | 2 | Both copies on one tape, HR1.16 INCO and HR1.14 CAPCOM L |
 | `o` | 1 | Other talk, HR2.15 Computer support |
-| `n` | 5 | A tape, but no sound was kept there |
+| `n` | 5 | A tape, but no sound on it there |
 | `-` | 6 | No tape for this minute |
 
 The gap between the copies is 1.378 seconds on the tape clocks. Its cause is unknown and no line may explain it. HR1.13 Surgeon R is the weakest match (r .35) and the machine labelled it noise.
@@ -126,7 +127,9 @@ The large photograph in Shadow is also a door, and you walk through it onto [Tra
 
 **A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers. When the clock is turned on to this very minute, the lines about the crew, the low Sun and the hidden stars are left out, because they are no longer true. One step farther lies the next sunset or sunrise. There it says that you are ahead of it, because what you see has not happened yet.
 
-Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon).
+Whoever asks at home how something on the list out there is done gets the same answer as outside, after “On the Moon:”. “How do I call the Earth?” is asked in front of the door as well.
+
+Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon). What you type stands above its answer, and the line stays open for the next question until you press Enter on it empty, press Escape or click into the picture. A question that nothing in the room answers goes to [the list for the Moon](../walk/guide-outside.js), and if that has no answer either, the guide says that it doesn’t know.
 
 The page fills in the seconds, metres and kilometres. The voice gets only the id and says the reviewed text, so a line has to be true without its numbers. The Moon is not loaded with the museum, so its hours are written down here once more. [The tests](../tests/friend-outside.test.js) compare them with `walk/moon/`, and check every line at every quarter of a minute in which it can be said.
 

@@ -6,7 +6,7 @@ import {sharedWalk} from '../walk/friend-walk.js'
 import {lines,answers,isLine} from '../walk/friend-lines.js'
 import {inLight} from '../walk/scene-shadow.js'
 import {visor} from '../walk/scene-visor.js'
-import {intent,isIntent,rooms} from '../walk/guide-intent.js'
+import {intent,isIntent,rooms,typed} from '../walk/guide-intent.js'
 import {proximity} from '../walk/proximity.js'
 import {landmarks} from '../walk/guide-map.js'
 
@@ -31,7 +31,7 @@ test('somebody who is not well is heard first, whatever was asked',()=>{
   // A question about the page is answered before the museum looks for a tape in it.
   for(const [text,start] of Object.entries({'Is this a video game?':'It’s a museum about','How do I win?':'It’s a museum about','Can I use my VR headset?':'Not with a headset','Does a controller work?':'Yes, if your browser',
     'My computer is slow':'If your device','My screen went black':'I can’t see your screen','Where do I get an access code?':'The code is only for',
-    'How do I move?':'W, A, S and D walk','I can’t move':'W, A, S and D walk','What are the controls?':'W, A, S and D walk','How do I zoom in?':'W, A, S and D walk','Turn on subtitles':'Press Escape, or hold','I’m deaf':'Press Escape, or hold',
+    'How do I move?':'W, A, S and D walk','I can’t move':'W, A, S and D walk','What are the controls?':'W, A, S and D walk','Which keys can I use?':'W, A, S and D walk','What do I press to walk?':'W, A, S and D walk','How do I zoom in?':'W, A, S and D walk','Turn on subtitles':'Press Escape, or hold','I’m deaf':'Press Escape, or hold',
     'There is no sound':'Most sounds begin','How do I leave?':'Just close this window','exit':'Just close this window','Can I change the language?':'This museum is in English','Do you speak German?':'This museum is in English',
     'Are there other visitors?':'It’s only you and me','Can other people see me?':'It’s only you and me','I am blind':'A screen reader reads','The text is too small':'Hold Space','I lost my mouse pointer':'Press Escape, and','How do I go full screen?':'Your browser can',
     'How do I play this game?':'One thing at a time','What do I have to do?':'One thing at a time','How long does this take?':'It’s a museum about','I fell through the floor':'I can’t see your screen'}))assert(converse(text,{})?.text.startsWith(start),text)
@@ -62,6 +62,9 @@ test('what people say to a friend gets a friend’s answer, and not the way to a
   assert.match(said('do you record what I say',{live:true}),/your voice goes to OpenAI\. End stops it\.$/)
   assert.match(said('how do I pause'),/^Press Escape, or hold the top left corner\./);assert.match(said('can I come back tomorrow'),/^Yes, as often as you like\./)
   assert.equal(said('where did I walk'),'recap');assert.equal(said('are you listening'),'I can read you. Type anything.')
+  // “The footprints” are the ones in the photographs. Only “our” and “my” mean the walk through the rooms.
+  for(const text of ['show me our footprints','show my footsteps','show us our own path'])assert.equal(said(text),'recap',text)
+  for(const text of ['show me the footprints','show us footprints','show me the boot prints','show the footprint'])assert.deepEqual([said(text),typed(text,{room:'Shadow',frames:[]})],[null,'show_footprint'],text)
   // The museum's own commands stay what they were.
   for(const text of ['show me the flag','play the alarm','take me to the first step','find photos of the crew'])assert.equal(said(text),null,text)
 })
@@ -425,7 +428,7 @@ test('a question about the museum itself, or about somebody who is missed, gets 
     ['thank you for the tour',/^You’re welcome/],['is this a real tape',/^The voices are NASA’s mission tapes/],['where do you live',/a program, not a person/],['why are you green',/^That’s me/],
     ['stop the music',/“Background music”/],['play some music',/“Background music”/],['why is it so dark in here',/^There’s no light switch/],['how do I open the door',/^The big photograph in Shadow is a door/],['is there a door',/Just walk on into it\.$/],['what are they saying',/“Show captions”/],['what language is this',/in English/],['why is it so quiet',/^Most sounds begin/],['it is too loud',/^Your device sets the volume/],['can I do this on my phone',/^Yes\. On a touch screen/],['where are you',/small green light/],['how do I talk to you',/^I can read you/],['is this the real film',/^The voices are/],['tell me your name',/a program, not a person/],['why are there two shadows',/^That’s me/],['this is confusing',/^One thing at a time/],['I don’t like this',/^That’s all right/],
     ['can I touch the photos',/^You can’t break anything/],['can I download the photos',/NASA’s rules/],['can I use this for school',/NASA’s rules/],['are these photos free',/NASA’s rules/],
-    ['can I take a picture',/^You have a camera out on the Moon/],['who made this museum',/^I don’t have their names/],['sprichst du deutsch',/only understand English/],['is there a shop',/^Nothing here asks for money/],
+    ['can I take a picture',/^You have a camera out on the Moon/],['who made this museum',/^The Credits page lists them/],['what can I show my class here',/^Ask them who took the big photograph/],['Can 25 children use this at once?',/^Yes\. Every browser/],['what is this museum about',/^It’s a museum about the first landing/],['Where do the photographs come from?',/^From NASA/],['Can I use this in school?',/^Yes\. It asks for no money/],['Which key takes a picture?',/hold F to raise it/],['What do I press to take a photo?',/hold F to raise it/],['sprichst du deutsch',/only understand English/],['is there a shop',/^Nothing here asks for money/],
     ['is there a toilet',/Everything waits/],['can I sit down',/Everything waits/],['I can’t see anything',/load this page again/],['are you following me',/^I walk with you/]]){
     assert.match(said(words)?.text??'',expected,words)
     if(!/not a person/.test(said(words).text))assert.ok(said(words).text.split(' ').length<=26&&!/[—–!]/.test(said(words).text),words)

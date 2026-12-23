@@ -1,10 +1,11 @@
 // One word, typed outside. All 1,361 photographs of the archive weigh it, the way
 // they do in their own room. The ones that were taken out here answer from where
 // their camera stood: a small print comes up over the pin, and the answers spread
-// over the plain. A sure one stands still. A doubtful one trembles.
+// over the plain. A sure one stands still. A doubtful one trembles, or leans to one side
+// where nothing may move.
 import {clamp,smooth,ours} from './frame.js'
 
-export const MOST=8,MAYBE=.25,FEELS=5
+export const MOST=8,MAYBE=.25,FEELS=5,SURE=.9
 // The answers that will be shown, surest first. A feeling is only ever a matter of
 // more or less, so its best few come. Anything else has to be likely.
 export function answers(places,{chance,feeling=false}){
@@ -83,7 +84,7 @@ export function createSeek({T,parent,film,reduced=()=>false}){
         k*=smooth(2.9,4.6,d)
         // Far ones are larger, or nobody could tell what they show.
         const high=clamp(d*.058,TALL,3.4)*k,doubt=still?0:(1-a.chance)
-        const t=time*13+i*2.4,roll=doubt*.034*Math.sin(t)*Math.sin(t*.37+i),wide=(a.n-(a.heap.length-1)/2)*high*1.06
+        const t=time*13+i*2.4,roll=still?a.chance<SURE?-.1-.16*(1-a.chance):0:doubt*.034*Math.sin(t)*Math.sin(t*.37+i),wide=(a.n-(a.heap.length-1)/2)*high*1.06
         const c=Math.cos(roll),s=Math.sin(roll),h=high/2,cx=px+rx*wide,cz=pz+rz*wide,cy=py+.34+(1.0+clamp(d*.058-TALL,0,3)*.3)*k+h+doubt*.006*Math.sin(t*1.31)*k
         const o=i*24
         ;[[-h,-h],[h,-h],[h,h],[-h,h]].forEach(([u,v],n)=>{const p=u*c-v*s,q=u*s+v*c;V(o+n*3,cx+rx*p,cy+q,cz+rz*p)})

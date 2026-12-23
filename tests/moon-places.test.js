@@ -120,9 +120,13 @@ test('nobody of the crew stands in a thing, and no print lies in one',()=>{
     world.time(s.t)
     for(const p of PARTS)for(const o of part(p)?.solid??[])if(!o.from)assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>o.r,`${name} in ${p} at ${print(s.t)}`)
   }
-  const clear=PARTS.flatMap(p=>part(p).clear).filter(c=>c.r>.05),all=footprints([],clear)
+  const clear=PARTS.flatMap(p=>part(p).clear.map(c=>({...c,part:p}))).filter(c=>c.r>.05),all=footprints([],clear)
   assert.ok(all.length>2500,String(all.length))
-  for(const p of all)for(const c of clear)assert.ok(p.time>=(c.until??Infinity)||Math.hypot(p.x-c.x,p.z-c.z)>=c.r,`a print at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`)
+  // Under the wings of the seismometer lie five that the photographs show. Four were made before the wings came out. The fifth lies
+  // at the corner of the eastern one, and 5947, taken just before, shows the soil there without it.
+  const under=[]
+  for(const p of all)for(const c of clear)if(p.time<(c.until??Infinity)&&Math.hypot(p.x-c.x,p.z-c.z)<c.r){assert.ok(p.measured&&c.part==='seismometer',`a print in ${c.part} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);under.push(p)}
+  assert.ok(under.length<=5&&under.filter(p=>p.time>=time(111,6,22)).length<=1,under.map(p=>print(p.time)).join())
 })
 test('everything is there only in its time',()=>{
   const there=(name,t)=>{world.time(t);let o=named(name),seen=true;for(;o;o=o.parent)seen&&=o.visible;return seen}

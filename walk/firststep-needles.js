@@ -1,7 +1,7 @@
 // Every dial has two hands. The red one is a second hand. The dark one has a
 // small scale of its own and says how loud the dial's tape is in the second that
-// begins where the red one stands. Its numbers are the marks that are engraved
-// round the dial and drawn on the strip above it. Where the archive kept nothing
+// begins where the red one stands. The bars round the dial say the same for each
+// second, and the strip above it draws all the marks. Where the archive kept nothing
 // it lies at zero, and it never moves unless the red one does.
 const degree=Math.PI/180
 export const scale=Object.freeze({zero:235*degree,step:3.75*degree,top:28})
@@ -26,7 +26,21 @@ export function swing(marks,second,rest=-1,calm=false){
   return lean(was+(level(marks,k/4)-was)*u*u*(3-2*u))
 }
 
-// The scale, on a face of 256 points. 'c' stands in the middle of it.
+// Sixty seconds round the rim, on a face of 256 points. 'c' stands in the middle of it.
+// Each has one bar, as long as its loudest mark. It is paler where no speech was found.
+export function rim(c,marks){
+  for(let k=0;k<60;k++){
+    const loud=level(marks,k),speech=marks.slice(k*4,k*4+4).some(n=>n>0)
+    c.save();c.rotate(6*k*degree)
+    c.fillStyle='#6b492c';c.fillRect(-.77,-121,1.54,k%5?4:8)
+    c.rotate(3*degree)
+    c.fillStyle=speech?'#30281d':'#94815f'
+    if(loud)c.fillRect(-3,-110,6,2+loud*.7)
+    c.restore()
+  }
+}
+
+// The scale of the dark hand, on the same face.
 export function engraved(c,label){
   for(let n=0;n<=scale.top;n++){
     c.save();c.rotate(scale.zero+n*scale.step)

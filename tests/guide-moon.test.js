@@ -36,13 +36,13 @@ function moon(clock){
     turn(id){done.push(['turn',id,clock.now]);this.met=hours[id].t;return true},step(n){done.push(['step',n])},list:()=>'To do outside: jump, throw a stone.'}
 }
 
-async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain,told={}}={}){
+async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain,told={},reduced=()=>false,land}={}){
   const clock={now:100},real=performance.now
   performance.now=()=>clock.now*1000
   t.after(()=>{performance.now=real})
   t.mock.timers.enable({apis:['setTimeout']})
   const nodes={},classes=new Set(),listeners={}
-  const el=id=>nodes[id]??={id,hidden:true,textContent:'',value:'',dataset:{},style:{},querySelectorAll:()=>[],getContext:()=>({}),setAttribute(){},toggleAttribute(){},focus(){},contains:()=>false}
+  const el=id=>nodes[id]??={id,hidden:true,textContent:'',value:'',dataset:{},style:{},querySelectorAll:()=>[],getContext:()=>({}),setAttribute(){},removeAttribute(){},toggleAttribute(){},focus(){},contains:()=>false}
   const window={isSecureContext:true,addEventListener:(type,fn)=>{(listeners[type]??=[]).push(fn)}}
   window.top=window
   const location={protocol:'http:',hostname:'127.0.0.1',host:'127.0.0.1:8079'}
@@ -55,7 +55,7 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
     t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key]})
   }
   const ctx=sounds(clock),room=()=>rooms.shadow,route={state:'idle',leads:[],lead(dest,mode){this.leads.push(dest);this.state='moving';return true},cancel(){if(this.state==='moving')this.state='cancelled'},
-    update(){},snapshot(){return {state:this.state,distance:3,waypoint:null}}}
+    update(){},waypoint:null,snapshot(){return {state:this.state,distance:3,waypoint:this.waypoint}}}
   const catalog={stops:0,update(){},steer(){},stop(){this.stops++},snapshot:()=>({kind:null,frames:[],failed:[]})}
   const floor=createFloor({ctx,audio:null,read:async()=>{},bench:{releaseGuide(){},rendered(){}},interrupt(){},describe(){},record(){},memory:null,radio:null,sounding:()=>false})
   const place=moon(clock),calls=[]
@@ -73,8 +73,8 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
     connect({exchangeSdp}){return exchangeSdp('offer')}
   }
   const voiceTransport={socket:()=>socket,sdk:async()=>({OpenAILiveWebRTC:Peer}),capture:async()=>({getAudioTracks:()=>[mic],getTracks:()=>[mic]})}
-  const ui=panel({tour,route,floor,room,friend,voiceTransport,reduced:()=>false,running:()=>true,enter(){},scene:{add(){}},camera:{},wish:{pause(){friend.quiet=(friend.quiet??0)+1}},
-    annex:{snapshot:()=>({}),guide(){}},door,ctx,...(plain?{plain}:{}),...(files?{radioFiles:files}:{})})
+  const ui=panel({tour,route,floor,room,friend,voiceTransport,reduced,running:()=>true,enter(){},scene:{add(){}},camera:{position:{}},wish:{pause(){friend.quiet=(friend.quiet??0)+1}},
+    annex:{snapshot:()=>({}),guide(){}},door,ctx,...(plain?{plain}:{}),...(land?{land}:{}),...(files?{radioFiles:files}:{})})
   function go(where){door.place=where;ui.abroad(where)}
   function frame(dt=1/60){
     clock.now+=dt;t.mock.timers.tick(dt*1000)
@@ -103,7 +103,7 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
     ctx.volume=0
   }
   const gate=ctx.nodes.find(n=>n.kind==='gain'&&n.to[0]?.kind!=='speakers')
-  return {clock,ctx,ui,tour,floor,route,catalog,place,door,calls,friend,el,sent,receive,mic,remote,lines,classes,pass,type,press,talk,say,go,frame,gate,
+  return {clock,ctx,ui,tour,floor,route,catalog,place,door,calls,friend,el,sent,receive,mic,remote,lines,listeners,classes,pass,type,press,talk,say,go,frame,gate,
     caption:()=>el('friend-voice').hidden?'':el('friend-voice').textContent,answer:()=>el('guide-answer').textContent,of:kind=>sent.filter(m=>m.type===kind)}
 }
 
@@ -131,6 +131,39 @@ test('the switch that keeps the photograph shut is named',async t=>{
   assert.match(g.answer(),/It stays shut while “Listen to the original channel/)
 })
 
+test('a button of the guide keeps only the key that presses it, and its field keeps what is typed',async t=>{
+  const g=await guideFor(t);g.el('guide-open').onclick();g.el('companion').contains=node=>!!node.kind
+  // The room hears a key when nobody has stopped it on the way.
+  const press=(kind,code)=>{
+    const e={code,key:'',target:{kind,value:'',closest:list=>list.split(',').includes(kind)?e.target:null},preventDefault(){},stopImmediatePropagation(){this.kept=true},stopPropagation(){this.kept=true}}
+    for(const fn of g.listeners.keydown)fn(e);return !e.kept
+  }
+  for(const code of ['KeyW','ArrowUp','ArrowLeft','PageUp','ShiftLeft'])assert.deepEqual([press('button',code),press('a',code),press('input',code),press('select',code)],[true,true,false,false],code)
+  for(const code of ['Space','Enter'])assert.equal(press('button',code),false,code)
+  assert.equal(g.floor.active,true);press('button','Escape');assert.equal(g.floor.active,false,'Escape leaves the guide, and the next one pauses')
+})
+test('whoever typed a question can type the next one at once, and reads the first above its answer',async t=>{
+  const g=await guideFor(t);let at=null
+  for(const id of ['room','guide-query'])g.el(id).focus=()=>{at=id}
+  g.el('guide-open').onclick();g.el('companion').contains=()=>true
+  const asked=()=>g.el('guide-asked').hidden?'':g.el('guide-asked').textContent
+  g.type('What does CAPCOM mean?');await settle();g.pass(.1)
+  assert.equal(at,'guide-query','the letters of the next question would walk away');assert.equal(asked(),'What does CAPCOM mean?');assert.match(g.answer(),/^The capsule communicator/)
+  g.type('Who took photograph 5903?');await settle();assert.equal(asked(),'Who took photograph 5903?');assert.match(g.answer(),/^Neil Armstrong took 5903/)
+  // Whoever presses G again to ask has the letter in the line.
+  g.type('gWho took photograph 5903?');await settle();assert.equal(asked(),'Who took photograph 5903?');assert.match(g.answer(),/^Neil Armstrong took 5903/)
+  g.type('gwhat does CAPCOM mean?');assert.equal(asked(),'what does CAPCOM mean?');g.type('good morning');assert.equal(asked(),'good morning')
+  // Enter on the empty line gives the keys back to the feet, and the line says so.
+  const query=g.el('guide-query');document.activeElement=query;g.pass(.1);assert.equal(query.placeholder,'Ask again, or press Enter to walk');document.activeElement=null;g.pass(.1);assert.notEqual(query.placeholder,'Ask again, or press Enter to walk')
+  query.closest=()=>query;query.value=''
+  for(const fn of g.listeners.keydown)fn({code:'Enter',key:'Enter',target:query,preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}})
+  assert.equal(at,'room')
+  // So does a way through the rooms. Who follows the light needs them.
+  g.type('What does CAPCOM mean?');assert.equal(at,'guide-query');g.type('take me to the photographs');assert.equal(at,'room')
+  // On glass the letters of the screen would cover the room.
+  window.matchMedia=()=>({matches:true});g.type('What does CAPCOM mean?');assert.equal(at,'room');g.el('companion').contains=()=>false
+  g.press('KeyX');assert.equal(asked(),'','a question without its answer says nothing')
+})
 test('going out stops the walk and the prints, and G calls home from out there',async t=>{
   const g=await guideFor(t)
   g.go(g.place);await settle();g.pass(.2)
@@ -145,7 +178,7 @@ test('going out stops the walk and the prints, and G calls home from out there',
   // The slash belongs to the photographs out there.
   assert.equal(g.press('Slash','/').stopped,undefined)
   g.type('Show me the first step')
-  assert.equal(g.el('voice-line').textContent,'Show me the first step');assert.equal(g.answer(),'On its way, 1.3 s.')
+  assert.equal(g.el('guide-asked').textContent,'Show me the first step');assert.equal(g.answer(),'On its way, 1.3 s.')
   const asked=g.clock.now;g.pass(3)
   assert.equal(g.answer(),'109:23, the first step. Find the ladder, and listen.')
   assert(Math.abs(g.place.done[0][2]-asked-2.6)<.03,'the clock turns when the answer is there')
@@ -155,12 +188,14 @@ test('going out stops the walk and the prints, and G calls home from out there',
   assert.equal(g.el('where').textContent,rooms.shadow);assert.equal(g.el('guide-mode').hidden,false);assert.equal(g.floor.active,true)
 })
 
-test('whoever walks out with the guide open keeps it, and loses the walk and the prints',async t=>{
+test('whoever walks out with the guide open finds its panel folded, and G calls home from out there',async t=>{
   const g=await guideFor(t);g.el('guide-open').onclick();g.pass(.1);await settle()
   g.type('take me to the moon');const stops=g.catalog.stops
   g.go(g.place);await settle()
-  assert.equal(g.route.state,'cancelled');assert(g.catalog.stops>stops);assert.equal(g.floor.active,true)
-  g.pass(2.7);assert.equal(g.answer(),'I can still hear you. Your words need 1.3 seconds to me, and mine as long back.')
+  assert.equal(g.route.state,'cancelled');assert(g.catalog.stops>stops)
+  // Nothing stands before the first look round, and no word is lost in a panel that is shut.
+  assert.equal(g.floor.active,false);assert.equal(g.el('companion').hidden,true);assert.equal(g.el('guide-open').hidden,false);assert(!g.classes.has('escorted'));const words=g.lines.length;g.pass(3);assert.equal(g.lines.length,words)
+  g.press('KeyG');assert.equal(g.el('companion').hidden,false);g.pass(2.7);assert.equal(g.answer(),'I’m here. Ask me something, or tell me where to turn the clock.')
   g.press('KeyX');assert.match(g.answer(),/“Stop” is on its way/);g.pass(2.7);assert.equal(g.answer(),'I’ll be quiet.')
   // Hanging up drops what is still under way.
   g.type('where is the flag?');g.pass(1);g.el('guide-end').onclick();g.pass(4)
@@ -182,9 +217,11 @@ test('a radio that stays away is asked for by a person and never by a frame',asy
   g.el('guide-open').onclick();for(let i=0;i<5;i++){g.pass(.2);await settle()}
   assert.equal(tries,1,'the open door asks once, however long somebody stands there')
   g.go(g.place);for(let i=0;i<5;i++){g.pass(.2);await settle()}
-  assert.equal(tries,2,'going out is a reason to try again');assert.match(g.answer(),/^My radio didn’t load/)
+  assert.equal(tries,2,'going out is a reason to try again')
+  g.press('KeyG');for(let i=0;i<5;i++){g.pass(.2);await settle()}
+  assert.equal(tries,3,'and so is a call');assert.match(g.answer(),/^My radio didn’t load/)
   g.type('where is the flag?');for(let i=0;i<5;i++){g.pass(.2);await settle()}
-  assert.equal(tries,3,'and so is a question')
+  assert.equal(tries,4,'and a question')
   g.go(null);assert.equal(g.answer(),'You’re home again.','no word about a radio that nobody needs any more')
 })
 
@@ -344,9 +381,15 @@ test('at home the friend still knows what it could have said by radio',async t=>
   g.type('how old is the Moon?');assert.match(g.answer(),/^I don’t know that one\./)
   g.type('who called from Washington?');assert.match(g.answer(),/^That was President Nixon\./)
   assert.equal(g.route.leads.length,led)
+  // How a line of the list out there is done has an answer one step before the door as well.
+  for(const [text,answer] of [['How do I call the Earth?',/^On the Moon: The Earth is high in the west\..* press E, and you call me\.$/],['How do I throw a stone?',/^On the Moon: Look down at a small stone/],['How do I take a picture?',/^On the Moon: Hold F/],['How do I hear the real radio?',/^On the Moon: The voices begin by themselves/],['How do I land Eagle myself?',/^On the Moon: Press E at Eagle’s ladder/]]){g.type(text);assert.match(g.answer(),answer,text)}
+  assert.equal(g.route.leads.length,led)
   // It does not take over what the museum knows itself.
   g.type('take me to the first step');assert.equal(g.route.leads.at(-1),'step')
   assert.equal(loads,1)
+  // The list on the arm gets the same sentence, by way of the guide and of the page.
+  assert.match(await g.ui.how('call',{touch:true}),/a button calls me\.$/)
+  for(const [file,words] of [['guide.js','how:ui.how'],['walk.js','how:(id,facts)=>escort?.how(id,facts)']])assert(readFileSync(new URL('../walk/'+file,import.meta.url),'utf8').includes(words),file)
 })
 
 test('without the radio’s files the museum answers a question about the Moon as well as it can, and nobody waits',async t=>{
@@ -368,7 +411,8 @@ const late=t=>{let ready;return guideFor(t,{state:'cold',files:()=>new Promise(d
 
 test('while the radio’s files are on their way, only the last question about the Moon waits for them',async t=>{
   const {g,all,come}=await late(t)
-  g.type('how big is the Moon?');g.type('why is the sky black?');await come()
+  // No older sentence stands under the new question as if it were its answer.
+  assert.ok(g.answer());g.type('how big is the Moon?');assert.equal(g.answer(),'One moment.');g.type('why is the sky black?');await come()
   assert.match(g.answer(),/^A blue sky/);assert(!all.some(text=>/3,475/.test(text)))
 })
 
@@ -381,8 +425,8 @@ test('an answer that still waits for the radio is not given after the friend has
 
 test('a question about the Moon that was asked at home is not answered out there',async t=>{
   const {g,all,come}=await late(t)
-  g.type('how big is the Moon?');g.go(g.place);await come();g.pass(4)
-  assert(!all.some(text=>/3,475/.test(text)));assert.match(g.answer(),/^I can still hear you\./)
+  g.type('how big is the Moon?');g.go(g.place);g.press('KeyG');await come();g.pass(4)
+  assert(!all.some(text=>/3,475/.test(text)));assert.match(g.answer(),/^I’m here\./)
 })
 
 test('whoever never goes outside never loads the radio',()=>{
@@ -402,9 +446,24 @@ test('the panel hands over what walk/outside.js knows: the visitor’s own throw
   const m=await guideFor(t,{told:{guest:true,story}});m.el('guide-open').onclick()
   m.type('how far did my stone fly');await settle();m.pass(.1)
   assert.match(m.el('guide-answer').textContent,/^Your longest throw so far went 31 metres\./,'at home')
-  m.go(m.place);await settle();m.pass(4)
+  m.go(m.place);await settle();m.press('KeyG');m.pass(4)
   m.type('whose footprints are these');m.pass(4)
   assert.match(m.el('guide-answer').textContent,/or those of whoever sent you the link/,'outside')
   // The service hears nothing of it: the note about the place has ids and numbers only.
   assert.doesNotMatch(JSON.stringify(m.sent),/31|guest|stone/)
+})
+// Reduced motion takes the walk away. The way there stays: a shutter, and then the stop.
+test('with reduced motion the guide has a real button that sets the visitor down at the stop',async t=>{
+  let still=true;const landed=[],shutter=new Set(),g=await guideFor(t,{reduced:()=>still,land:()=>{landed.push([...shutter]);g.route.state='arrived';g.route.waypoint=null}}),button=g.el('guide-mode'),pass=ms=>{t.mock.timers.tick(ms);g.pass(ms/1000)}
+  g.el('shutter').classList={add:c=>shutter.add(c),remove:c=>shutter.delete(c)}
+  g.el('guide-open').onclick();g.pass(.1);assert.match(g.answer(),/“Take me there” sets you down/);assert.equal(button.hidden,true,'nowhere to go yet');assert.ok(!button.disabled)
+  const point=()=>{g.route.state='pointing';g.route.waypoint=[0,1];g.pass(.1)}
+  g.type('take me to the descent');point();assert.equal(button.hidden,false);assert.equal(button.textContent,'Take me there');assert.ok(!button.disabled)
+  button.onclick();assert.deepEqual([...shutter],['closed']);assert.deepEqual(landed,[]);button.onclick()
+  pass(140);assert.deepEqual(landed,[['closed']],'one time, behind the shutter');assert.ok(shutter.has('closed'));pass(260);assert.equal(shutter.size,0);assert.equal(button.hidden,true,'they are there')
+  // The key that does what the screen offers outside does it here as well, and so do the words.
+  const press=code=>!!g.press(code).stopped
+  assert.equal(press('KeyE'),false,'and it is free while nothing is offered');point();assert.equal(press('KeyE'),true);pass(140);pass(260);assert.equal(landed.length,2)
+  // Whoever switches reduced motion off again has the walk back.
+  still=false;g.pass(.1);assert.equal(button.hidden,false);assert.equal(button.textContent,'Auto-walk on')
 })

@@ -89,7 +89,7 @@ const outside={
       source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969'},
     'after.last':{text:'You went to the hour of the liftoff. The lower half of Eagle never left.',source:stays},
     'after.step':{text:'You went to the minute of the first step. There’s a whole room in here for that one sentence.',source:'The hours the visitor turned to. firststep.json'},
-    'after.leap':{text:'You jumped, and came down slowly. Here the same jump would be over in a sixth of the time.',source:weight},
+    'after.leap':{text:'You jumped, and came down slowly. Leave the ground as fast in here, and you’re down in a sixth of the time.',source:weight},
     'after.call':{text:'You’re back. Thank you for calling.',source:'host'},
     'after.pictures':{text:'You’ve brought pictures home. They’re drying on the line by the door to The Photographs.',source:'The pictures the visitor took outside, walk/drying.js'},
     'after.steps':{text:'You just walked. Your footprints stay out there, because there’s no wind.',source:'The visitor’s own footprints, walk/moon/prints.js. The Moon has no air'},

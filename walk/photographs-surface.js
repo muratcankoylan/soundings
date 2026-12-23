@@ -3,13 +3,17 @@
 // floor is polished where they walk, and shows a soft trace of the lit walls.
 import {wear} from './patina.js'
 import {LAMP} from './develop.js'
+import {seam} from './light.js'
+import {dimly} from './teal.js'
 
 // The way from P to a lamp, how much of its light a face takes, and what the lamps
 // of this room add up to. 'fold' holds the two case lines, post by post.
 const light=`
   uniform vec2 fold[18];
+  // On which side the chosen bay stands, -1 or 1, and which one it is.
+  uniform vec2 chosen;
   uniform vec4 reels[REEL_COUNT];
-  const vec3 WARM=vec3(1.,.77,.53),COOL=vec3(.62,.79,1.),TEAL=vec3(.25,.86,.74),EARTH=vec3(.62,.80,.95);
+  const vec3 WARM=vec3(1.,.77,.53),EMBER=vec3(1.3,.26,.07),COOL=vec3(.62,.79,1.),TEAL=vec3(.25,.86,.74),EARTH=vec3(.62,.80,.95);
   const vec3 AIR=vec3(.011,.0135,.0155);
   vec2 walls(float z){
     float f=clamp((-z-1.1)/2.6,0.,16.999);int j=int(f);
@@ -20,10 +24,12 @@ const light=`
     return max(0.,dot(N,L)/d*.88+.12)/((d+size)*(1.+d/wide));
   }
   // The lamp along the foot is there for the sill and the floor. Its light does not
-  // reach the height of a face, and the lamp is no longer than the row of cases.
+  // reach the height of a face, and the lamp is no longer than the row of cases. The
+  // chosen bay is marked by that lamp alone, and the floor before it takes its colour.
   vec3 foot(vec3 P,vec3 N,float x){
     vec3 L=vec3(x-P.x,.105-P.y,clamp(P.z,-45.19,-1.27)-P.z);
-    return WARM*1.5*reach(L,N,.8,.045)*mix(.25,1.,smoothstep(-.03,.02,L.y));
+    float bay=abs((-P.z-1.1)/2.6-chosen.y-.5),on=step(.5,chosen.x*sign(x))*(1.-smoothstep(.40,.56,bay));
+    return mix(WARM,EMBER,on)*1.5*reach(L,N,.8,.045)*mix(.25,1.,smoothstep(-.03,.02,L.y));
   }
   vec3 shine(vec3 P,vec3 N,vec3 V,float hard,out float glint){
     vec2 w=walls(P.z);
@@ -68,10 +74,10 @@ const light=`
       L=vec3(d.x*(reels[i].w/r-1.),5.02-P.y,d.y*(reels[i].w/r-1.));
       c+=TEAL*.22*open*near*reach(L,N,1.8,.25)*smoothstep(-.1,.3,L.y/length(L));
     }
-    // The Earth on the end wall is as bright as a window.
+    // The Earth on the end wall is as bright as a window. The sky round it is black.
     if(P.z<-24.){
       L=vec3(clamp(P.x,-2.5,2.5)-P.x,clamp(P.y,1.5,6.)-P.y,-47.2-P.z);
-      c+=EARTH*1.1*reach(L,N,2.5,1.4)*(1.-smoothstep(-32.,-24.,P.z));
+      c+=EARTH*.6*reach(L,N,2.5,1.4)*(1.-smoothstep(-32.,-24.,P.z));
     }
     return c;
   }`
@@ -128,6 +134,8 @@ const marks=`
 
 const deck=`
   uniform sampler2D trace,earth;
+  ${dimly}
+  ${seam}
   uniform float hung;
   varying vec3 wide;
   // Follows a mirrored ray along the folded wall, bay by bay. Metres to the wall,
@@ -188,7 +196,7 @@ const deck=`
     }else{
       vec2 at=vec2(p.x+d.x*wall,h),uv=vec2(at.x/WIDE+.5,(at.y-4.24)/7.89+.5),e=abs(uv-.5);
       float blur=.02+spread*.12;
-      seen=textureLod(earth,uv,clamp(log2(1.+spread*150.),1.,8.)).rgb*(1.-smoothstep(.5-blur,.5+blur,max(e.x,e.y)));
+      seen=dimly(textureLod(earth,uv,clamp(log2(1.+spread*150.),1.,8.)).rgb)*(1.-smoothstep(.5-blur,.5+blur,max(e.x,e.y)));
     }
     // The rims of the reels, where the mirrored ray passes over the cases.
     if(h>4.4){
@@ -202,6 +210,8 @@ const deck=`
     }
     float graze=.065+.86*pow(max(0.,1.-V.y),4.5);
     c+=seen*graze*(1.-.55*rough)*(1.-.6*seam);
+    // Along the toe of the sills, before the wall of the Earth and behind the way in.
+    c*=mix(1.,heavy(near-.641),.75)*heavy(min(p.z+47.4,length(max(vec2(1.6-abs(p.x),-.24-p.z),0.))));
     gl_FragColor=vec4(mix(c,AIR,1.-exp(-max(0.,length(v)-4.)*.024)),1.);
     #include <colorspace_fragment>
   }`

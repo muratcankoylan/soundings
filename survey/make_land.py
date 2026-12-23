@@ -439,10 +439,10 @@ for r in rocks:
 def lay_small():
     many_=json.load(open(S+'small.json'))['stones'];views={c['id'][-4:]:c for c in json.load(open(S+'poses.json'))['cameras']};E=np.array([views[o['f']]['position'] for o in many_]);laid=[];lost=[]
     def sight(o):
-        c=views[o['f']];q=np.array(c['quaternion'],float)/np.linalg.norm(c['quaternion']);v=np.array([(o['u']-c['centre'][0])/c['focal'],(c['centre'][1]-o['v'])/c['focal'],-1.]);v=v+2*np.cross(q[:3],np.cross(q[:3],v)+q[3]*v);return v/np.linalg.norm(v)
-    way=np.array([sight(o) for o in many_]);t=np.geomspace(.8,45,2601);low=E[:,1:2]+t*way[:,1:2]<ask('height',E[:,:1]+t*way[:,:1],E[:,2:]+t*way[:,2:])
+        c=views[o['f']];q=np.array(c['quaternion'],float)/np.linalg.norm(c['quaternion']);v=np.array([(o['u']-c['centre'][0])/c['focal'],(c['centre'][1]-o['v'])/c['focal'],-1.]);n=np.linalg.norm(v);v=v+2*np.cross(q[:3],np.cross(q[:3],v)+q[3]*v);return [*v/n,1/n] # toward it, and how straight ahead it lies
+    way=np.array([sight(o) for o in many_]);t=np.geomspace(.8,45,2601);low=E[:,1:2]+t*way[:,1:2]<ask('height',E[:,:1]+t*way[:,:1],E[:,2:]+t*way[:,2:3])
     for i,o in enumerate(many_):
-        away=t[low[i].argmax()];d=o['px']*away/views[o['f']]['focal'];r=dict(id='small_%d'%i,of='small_%d'%i,small=1,x=E[i,0]+away*way[i,0],z=E[i,2]+away*way[i,2],d=d,high=max(.03,d*o['high']),**{k:o[k] for k in('yaw','wide','lump','pale')})
+        away=t[low[i].argmax()];d=o['px']*away*way[i,3]/views[o['f']]['focal'];r=dict(id='small_%d'%i,of='small_%d'%i,small=1,x=E[i,0]+away*way[i,0],z=E[i,2]+away*way[i,2],d=d,high=max(.03,d*o['high']),**{k:o[k] for k in('yaw','wide','lump','pale')})
         if low[i].any() and all(np.hypot(r['x']-q['x'],r['z']-q['z'])>(d+q['d'])/2+.01 for q in rocks+laid): laid.append(r)
         else: lost.append('%d in %s'%(i,o['f']))
     print('small stones: %d laid, left out because another lies there already: %s'%(len(laid),', '.join(lost)));return laid
@@ -478,8 +478,15 @@ if afresh: # look at the shadows, keep what they say, and begin again
         p=light.fit(ground,lambda p,x,z:relief(np.hypot((x-p[0])/o,(z-p[1])*o)/(p[2]/2),p[3],f,crest(p[2],p[3])),[c['x'],c['z'],c['d'],deep],views,may,block=8 if c['d']<4 else 12)
         out['craters'][id]=dict(x=round(p[0],2),z=round(p[1],2),d=round(p[2],2),depth=round(p[3],3),fresh=round(f,2),survey=of_survey[id])
     v=next(c for c in craters if c['id']=='little_west_small');out['great']=dict(depth=round(light.great(ground,great,lambda r,d:bowl(r,d,0),spare=[(v['x'],v['z'],4.)]),2),survey=of_survey['little_west'])
+    rise=np.zeros_like(ground)
+    for name,wide,views in (('double crater',('double_west','double_east'),('5847','5848','5852','5853','5888','5889','5890')),('crater on the way to Little West',('east',),('5934',))):
+        print(name);places=[(c['x'],c['z'],c['d']*(.65 if len(wide)>1 else .8)) for c in craters if c['id'] in wide];d,x0,z0,clear=light.bend(ground,places,views,certain,bendy=.25)
+        x1=min(x0+d.shape[1],FROM+SIZE);z1=min(z0+d.shape[0],FROM+SIZE);a,b=max(x0,FROM),max(z0,FROM);d=d[b-z0:z1-z0,a-x0:x1-x0]
+        rise+=map_coordinates(d,[light.GZ-b,light.GX-a],order=1,mode='constant')
+        out['ground'].append(dict(name=name,x=a,z=b,cm=np.rint(d*100).astype(int).tolist(),black=[p for p in clear if p[2]],lit=[p for p in clear if not p[2]][::4],survey=Y[b-FROM:z1-FROM:4,a-FROM:x1-FROM:4].round(3).tolist()))
     # The small ones: a black spot in one or two photographs each. Taken over where the spot comes out clearly better.
-    base=light.field(ground);small=[c for c in craters if c['d']<1.8 and c['depth']>0 and c['id'] not in out['craters']]
+    # They lie on the ground as it is by now: it has just been bent under some of them.
+    base=light.field(ground+rise);small=[c for c in craters if c['d']<1.8 and c['depth']>0 and 'dug' not in c and c['id'] not in out['craters']]
     def speck(i):
         c=small[i];deep,f=shape(c);names=[q for q in dict.fromkeys(re.findall(r'\b(5[89]\d\d)\b',(c.get('source') or '').split('http')[0])) if q in light.CAM];others=[(o['x'],o['z'],o['d']/2) for o in small if o is not c and np.hypot(o['x']-c['x'],o['z']-c['z'])<3];tries=[]
         for g in sorted({f,1.}):
@@ -487,16 +494,12 @@ if afresh: # look at the shadows, keep what they say, and begin again
             r=light.spot((lambda x,z:base(x,z)-was(x,z)) if c['d']>=.8 else base,rel,dict(id=c['id'],x=c['x'],z=c['z'],d=c['d'],now=(deep,g)),others,names,tell=lambda *a,**k:None)
             if r:tries.append(dict(r,fresh=g))
         if not tries:return None
-        r=min(tries,key=lambda r:r['new']);r['old']=min(r['old'],*(t['old'] for t in tries[:1]));far=np.hypot(r['x']-c['x'],r['z']-c['z']);return dict(r,good=bool(r['new']<.88*r['old'] and r['old']-r['new']>.02 and .5<=r['d']/c['d']<=1.9 and far<=.7*max(c['d'],.35) and r['depth']<=.4*r['d']))
+        r=min(tries,key=lambda r:r['new']);r['old']=min(r['old'],*(t['old'] for t in tries[:1]));far=np.hypot(r['x']-c['x'],r['z']-c['z']);return dict(r,good=bool(r['new']<.88*r['old'] and r['old']-r['new']>.02 and .5<=r['d']/c['d']<=1.9 and far<=.7*max(c['d'],.35)+.15 and r['depth']<=.4*r['d']))
     with multiprocessing.get_context('fork').Pool(2) as pool: found=pool.map(speck,range(len(small)),chunksize=4)
     for c,r in zip(small,found):
         if r: print('  %-10s black share off by %.3f > %.3f   place %+.2f %+.2f   width %.2f > %.2f   depth %.3f > %.3f  %s'%(c['id'],r['old'],r['new'],r['x']-c['x'],r['z']-c['z'],c['d'],r['d'],shape(c)[0],r['depth'],'' if r['good'] else 'left as it is'))
         if r and r['good']: out['craters'][c['id']]=dict(x=round(r['x'],2),z=round(r['z'],2),d=round(r['d'],2),depth=round(r['depth'],3),fresh=round(r['fresh'],2),survey=of_survey[c['id']])
     print('small craters: %d compared with their black spots, %d taken over'%(sum(r is not None for r in found),sum(bool(r and r['good']) for r in found)))
-    for name,wide,views in (('double crater',('double_west','double_east'),('5847','5848','5852','5853','5888','5889','5890')),('crater on the way to Little West',('east',),('5934',))):
-        print(name);places=[(c['x'],c['z'],c['d']*(.65 if len(wide)>1 else .8)) for c in craters if c['id'] in wide];d,x0,z0,clear=light.bend(ground,places,views,certain,bendy=.25)
-        x1=min(x0+d.shape[1],FROM+SIZE);z1=min(z0+d.shape[0],FROM+SIZE);a,b=max(x0,FROM),max(z0,FROM);d=d[b-z0:z1-z0,a-x0:x1-x0]
-        out['ground'].append(dict(name=name,x=a,z=b,cm=np.rint(d*100).astype(int).tolist(),black=[p for p in clear if p[2]],lit=[p for p in clear if not p[2]][::4],survey=Y[b-FROM:z1-FROM:4,a-FROM:x1-FROM:4].round(3).tolist()))
     json.dump(out,open(SHADOWS,'w'));shutil.rmtree(room);sys.stdout.flush();os.execv(sys.executable,[sys.executable,'-I',os.path.abspath(__file__),TREE,*(['--stones'] if '--stones' in sys.argv else [])])
 shutil.copy(room+'/walk/moon/land.js',OUT)
 if len(seen_far):

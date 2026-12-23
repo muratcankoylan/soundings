@@ -8,18 +8,21 @@ import {clamp,smooth} from './frame.js'
 // when the first probe touched, the clods at the east pad, the west edge of the swept
 // ground, then every mark as a line. Made by scour.py from the survey of photographs
 // 5850 to 5926. Places are good to .1 m near the engine and to 1 m at the far edges.
-const DATA='y//3/swBOP8wAHgAGADs+sgAyAAAAHz8MgCgAAAAcP6I/2QAAACw/7D/MgAAAPH/6v8UAAAACgAFAAUAAAAZAA8ABQAiACoAGQAFACwAPAAeAAUALgBOAB4ABQAuAGYAIwAFAC4AfQAyAAUALACOADQABQAeAJYAPAAFAAkApQBEAAUAAwC+AEsABQAFANIAUQAFAAwA4gBUAAUAAADuAFYABQACAAIBWgAFAAUADAFdAAUAAABUAWQABQAAAMIBfQAyAAAAIAMEAcgAAAABANwAKAAGAIj/Of59/yD+dP8A/m3/4v1l/8H9U/8w/QEAeAAeAAMAv/+U/b//7v24/xT+AQAyABQAAgAk/7b+O/8Q/wAADQAHAAIA/v9p/wUAYv8AAAwACQAEAOf/Y//k/2//7P9w//b/b/8AAAwACAADAOL/cv/l/3j/4v97/wAACwAIAAIA8f9v/+//ef8AAAoABwACAPb/dP/0/3j/AAAMAAgAAgAAAG//AQB0/wAADQAKAAYAFABl/xsAYv8eAGT/JQBh/ysAW/8vAFX/AAAMAAkAAwA3AFj/OwBd/z8AWv8AAA0ACgAEADsAXf84AGX/PABn/0EAav8AAAwACAADABQAg/8TAIb/FgCK/wAADAAIAAQAtf+Q/7v/lv+6/57/wv+k/wAACwAHAAIAu/+W/8T/k/8EAJYAAwACACwAeP8tAIv/AwAyAAwAAQAyAHD/AwAqAAwAAQAuAH//AwAqAAsAAQAoAHn/AwAoAAkAAQBOAID/AwA3AA4AAQA4AJn/AwBuABgAAQD+/50AAwCgAB4AAQAtAKoAAwCWABoAAQBDAHgAAwBuABgAAQAMAIAAAwDIABoAAQDi/w4BAwCMABYAAQBfAE8BAwB4ABYAAQB4AFUAAwBaABAAAQClAFAAAwBaABAAAQBfABYAAgDwAB4ABABp/+n9b/8C/nb/G/6A/zT+AgDIABQAAgA6/w7+Tv8u/gAAGAAUAAUAZf8+/mP/Nf5g/y3+X/8i/lj/Ef4AAAoACAAEAJL/NP6L/yz+iP8g/ov/Fv4EAFAAFAAEAKYBU/+vAV7/twFm/8ABav8AABAADAAIAKYBVv+pAVj/rAFb/64BX/+yAWL/swFl/7IBaf+0AWz/AAAOAAoAAgC0AWD/uQFj/wAADgAKAAIAtQFl/7cBaf8AAAoACAADAL8BcP/BAXb/wQF7/wIARgAJAAIAhQDhAJ4AAgEAABAACQACAFgA7wBiABIBAAASAA0AAgC4/yv+tv8a/g=='
+const DATA='vv8Z/8wBOP8wAHgAGADs+sgAyAAAAHz8MgCgAAAAcP6I/2QAAACw/7D/MgAAAPH/6v8UAAAACgAFAAUAAAAZAA8ABQAiACoAGQAFACwAPAAeAAUALgBOAB4ABQAuAGYAIwAFAC4AfQAyAAUALACOADQABQAeAJYAPAAFAAkApQBEAAUAAwC+AEsABQAFANIAUQAFAAwA4gBUAAUAAADuAFYABQACAAIBWgAFAAUADAFdAAUAAABUAWQABQAAAMIBfQAyAAAAIAMEAcgAAAABANwAKAAEAIj/Of59/yD+dP8A/m3/4v0BAHgAHgADAL//lP2//+79uP8U/gEAMgAUAAIAJP+2/jv/EP8FAA4BOAADAFL/zP1R/6j9T/9+/QUA8AA0AAIAT/9+/Ur/Zv0FAL4ALgACAEr/Zv1G/1L9AwB8ARYAAgBe/8r9fv+w/QAADQAHAAIA/v9p/wUAYv8AAAwACQAEAOf/Y//k/2//7P9w//b/b/8AAAwACAADAOL/cv/l/3j/4v97/wAACwAIAAIA8f9v/+//ef8AAAoABwACAPb/dP/0/3j/AAAMAAgAAgAAAG//AQB0/wAADQAKAAYAFABl/xsAYv8eAGT/JQBh/ysAW/8vAFX/AAAMAAkAAwA3AFj/OwBd/z8AWv8AAA0ACgAEADsAXf84AGX/PABn/0EAav8AAAwACAADABQAg/8TAIb/FgCK/wAADAAIAAQAtf+Q/7v/lv+6/57/wv+k/wAACwAHAAIAu/+W/8T/k/8EAJYAAwACACwAeP8tAIv/AwAyAAwAAQAyAHD/AwAqAAwAAQAuAH//AwAqAAsAAQAoAHn/AwAoAAkAAQBOAID/AwA3AA4AAQA4AJn/AwBuABgAAQD+/50AAwCgAB4AAQAtAKoAAwCWABoAAQBDAHgAAwBuABgAAQAMAIAAAwDIABoAAQDi/w4BAwCMABYAAQBfAE8BAwB4ABYAAQB4AFUAAwBaABAAAQClAFAAAwBaABAAAQBfABYAAgDwAB4ABABp/+n9b/8C/nb/G/6A/zT+AgDIABQAAgA6/w7+Tv8u/gQAOAAuAAIAZP8D/mf/Df4AABgAFAAFAGX/Pv5j/zX+YP8t/l//Iv5Y/xH+AAAKAAgABACS/zT+i/8s/oj/IP6L/xb+BABQABQABACmAVP/rwFe/7cBZv/AAWr/AAAQAAwACACmAVb/qQFY/6wBW/+uAV//sgFi/7MBZf+yAWn/tAFs/wAADgAKAAIAtAFg/7kBY/8AAA4ACgACALUBZf+3AWn/AAAKAAgAAwC/AXD/wQF2/8EBe/8CAEYACQACAIUA4QCeAAIBAAAQAAkAAgBYAO8AYgASAQAAEgANAAIAuP8r/rb/Gv4='
 const raw=new Int16Array(Uint8Array.from(atob(DATA),c=>c.charCodeAt(0)).buffer)
 export const weight=DATA.length
 let at=0
 const take=(n,k=100)=>Array.from({length:n},()=>raw[at++]/k)
-// The trench of the north probe shows that Eagle slid 2.7 m to the south while it
+// The trench of the north probe shows that Eagle slid 2.5 m to the south while it
 // touched down. So the jet blew from two places: the last one, and this one before.
 export const before=take(2)
 const clods=take(4)
 // From north to south: z, x of the edge, how wide the change is, how deep the step in it.
 export const edge=Array.from({length:take(1,1)[0]},()=>[...take(3),...take(1,1000)])
-export const kinds={crack:0,trench:1,plate:2,pit:3,wall:4}
+export const kinds={crack:0,trench:1,plate:2,pit:3,wall:4,ditch:5}
+// The ditch is that trench beyond the tip of the probe. 5886 shows it open at 110:32:50, and 5902 trodden under at
+// 110:42:21: Aldrin had just come round this foot. How much of it is left, from 1 to 0.
+export const left=clock=>1-smooth(398520,398534,clock)
 export const marks=[]
 while(at<raw.length){const [kind]=take(1,1),[wide,deep]=take(2,1000),[n]=take(1,1);marks.push({kind,wide,deep,line:Array.from({length:n},()=>take(2))})}
 // One piece for each step of a line, and the room that all of them need.
@@ -67,7 +70,7 @@ vec2 swept(vec2 p,float wide){
 `
 // The grooves are the fine tile of tiles.js, laid along rays and drawn out to three times
 // its length. It repeats a whole number of times on the way round, so it has no seam.
-const RAYS=9,LONG=2.7,GAIN=1.2,turns=RAYS/2/Math.PI
+const RAYS=9,LONG=2.7,GAIN=.66,turns=RAYS/2/Math.PI
 export const grainCode=`
 float rayAngle(vec2 p,vec2 v,float r){return atan(v.y,v.x)+.09*(moonWash(p*1.3)-.5)+.02/max(r,.5)*(moonWash(p*9.+4.)-.5);}
 float rayShare(vec2 p,float r){return (.8+.6*clamp(moonWash(p*1.9+3.)*1.6-.3,0.,1.))*smoothstep(.2,.8,r);}
@@ -75,7 +78,7 @@ float rayShare(vec2 p,float r){return (.8+.6*clamp(moonWash(p*1.9+3.)*1.6-.3,0.,
 float rays(vec2 p,vec2 v,float wide){
   float r=max(length(v),.05),t=rayAngle(p,v,r),size=r*${f(1/turns)}/spans.y;
   float h=${f(GAIN)}*textureLod(shapeB,vec2(t*${f(turns)},r/(${f(LONG)}*spans.y)),max(0.,log2(wide*1024./(spans.y*size)))).x;
-  h=h/(1.+abs(h)/.0035)+.0025*(moonWash(vec2(t*60.+7.7,r*5.))-.5)*(1.-smoothstep(.02,.06,wide/size));
+  h=h/(1.+abs(h)/.0035)+.0014*(moonWash(vec2(t*60.+7.7,r*5.))-.5)*(1.-smoothstep(.02,.06,wide/size));
   return h*clamp(size,.3,1.5)*rayShare(p+v*.3,r);
 }
 float grain(vec2 p,float wide){return .85*rays(p,p,wide)+.5*rays(p,p-${two(before)},wide);}
@@ -131,6 +134,12 @@ export const markCode={
       }else if(how.z<3.5){ // a hole, with three corners where only one piece broke out
         float wide=smoothstep(.06,.14,how.x);r=(r+.02*b+.06*a*wide)/w*(1.+.28*(1.-wide)*cos(3.*atan(at.y,at.x+.0001)+9.*moonWash(ground*1.7)));
         dug=deep*(1.-smoothstep(.6-.4*wide,1.+.2*wide,r));heap=.007*c.z*lump*smoothstep(.9,1.2,r)*(1.-smoothstep(1.5,2.4,r));
+      }else if(how.z>4.5){ // the ditch. The Sun stands on the side where x is positive: there its wall is steep, and never lit.
+        float rim=how.x*.5,k=x+.02*a+.014*b+.012*(c.z-.5)*step(texel,.02),ends=1.-smoothstep(0.,.07,past+.02*b),dents=smoothstep(.45,.75,moonWash(ground*6.));
+        dug=deep*smoothstep(rim+.006,rim-.05,k)*smoothstep(-rim,-rim*.2,k)*ends*(1.-.35*lump*step(k,.0));
+        // Boots pushed the walls in. A few hollows are left, and lumps.
+        dug*=mix(.4*dents,1.,how.w);
+        heap=smoothstep(-rim*.55,-rim-.02,k)*(1.-smoothstep(rim+.02,rim+.14+.1*a,-k))*(.009+(.008+.014*c.z)*lump+.012*crumbs)*(1.-smoothstep(0.,.1,past))*mix(.6,1.,how.w);
       }else{ // soil that swelled up, with a crust that broke into flat pieces
         float some=(1.-smoothstep(.3,1.2,(r+.1*a)/how.x+.4*(c.z-.5)))*smoothstep(.3,.55,moonWash(ground*17.+3.));
         heap=deep*(1.-smoothstep(0.,how.x*1.6+.05,r))+some*(.005*crumbs+.006*c.w);

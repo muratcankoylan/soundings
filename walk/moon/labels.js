@@ -34,7 +34,7 @@ export function gazed(spots,e,f,t){
 const REST=.55,AGAIN=25
 
 export function createLabels({T,world,eye,words,record}){
-  const forward=new T.Vector3(),told=new Map(),seen=new Set()
+  const forward=new T.Vector3(),told=new Map(),read=new Map(),seen=new Set()
   let on=null,rest=0,off=0,time=0,shown=null
   const all=function*(){for(const p of world.parts)if(p.spots)yield* p.spots}
   return {
@@ -49,10 +49,14 @@ export function createLabels({T,world,eye,words,record}){
       if(shown&&shown!==on){off+=dt;if(off>1.4){words.hush(1.5);shown=null}}else off=0
       // Not everybody reads as fast as the words go. They wait for the eyes that rest there.
       if(s&&shown===s&&time-told.get(s.id)<AGAIN)words.stay?.(1,1.5)
-      if(!s||rest<REST||shown===s||time-(told.get(s.id)??-99)<AGAIN)return
-      const line=typeof s.line==='function'?s.line():s.line
-      if(!words.say({title:s.name,source:[KINDS[s.kind],short(s.source)].filter(Boolean).join(' · '),line},1.5))return
-      told.set(s.id,time);shown=s;off=0
+      if(!s||rest<REST)return
+      // What has changed before the visitor's eyes, because they pushed it, is told at once.
+      const line=typeof s.line==='function'?s.line():s.line,news=line&&read.has(s.id)&&line!==read.get(s.id)
+      if(!news&&(shown===s||time-(told.get(s.id)??-99)<AGAIN))return
+      // “Measured · Measured on” says it twice.
+      const kind=KINDS[s.kind],from=short(s.source)
+      if(!words.say({title:s.name,source:[from.startsWith(kind)?'':kind,from].filter(Boolean).join(' · '),line},1.5))return
+      told.set(s.id,time);read.set(s.id,line);shown=s;off=0
       if(!seen.has(s.id)){seen.add(s.id);record('outside/label',s.id)}
     }
   }

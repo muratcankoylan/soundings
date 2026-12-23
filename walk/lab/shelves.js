@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {clamp,box,plane,ink,screen,label,amber,mint,paper,texture} from './stage.js'
+import {steps} from '../keys.js'
 
 // Reverse the alternating contact-sheet order. Zero is the print itself.
 export function slot(rank){
@@ -112,7 +113,7 @@ export function shelves(g,kit,atlas){
           'Rank for 5930   /   DINOv2   '+atlas.ranks[hit][1]+'   /   '+siglip+'   '+atlas.ranks[hit][0])
         status.cell=hit
       }else status.line='Look at one small print. A gold mark means another picture shares its ground.'
-      status.hint='Closest to 5930 at the top     ↓  step back to compare'
+      status.hint=steps('Closest to 5930 at the top     ↓  step back to compare')
     }else{
       watch=null;still=0
       if(picked==null)return
@@ -153,7 +154,7 @@ export function shelves(g,kit,atlas){
         title==='IMAGE'?'DINOv2 looks for a similar view across the whole photograph.':
         atlas.captionQuery?'SigLIP 2 searched for “'+anchor.label+'”.':'SigLIP 2 searched with the photograph on the left.'
       status.line=issue||(loading?'Checking the scans…':explanation)
-      status.hint='←  →  another way to compare     ↓  put the print back'
+      status.hint=steps('←  →  another way to compare     ↓  put the print back')
       status.ids=[anchor.id,...(peer?[rows[peer[0]].id]:[])]
       status.evidence=[names[picked]+'   '+anchor.label,heading+'   '+(peer?names[peer[0]]+'   '+rows[peer[0]].label:'No eligible match.'),
         '',explanation,'',...(peer?['DINOv2 rank   '+peer[2]+'   /   SigLIP 2 rank   '+peer[3],

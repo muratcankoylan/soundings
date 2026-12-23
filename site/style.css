@@ -29,11 +29,14 @@ h1,h2{font-weight:400;letter-spacing:-.045em;line-height:1.1;text-wrap:balance}
 h1{font-size:clamp(40px,4.6vw,58px);letter-spacing:-.048em;line-height:1.07;margin-bottom:22px}
 h1 em{display:block;font-weight:400;letter-spacing:-.05em}
 .dek{font:clamp(18px,1.55vw,20px)/1.55 var(--serif);max-width:min(46%,460px);color:#e5e7dd}
-#tour{display:flex;align-items:center;flex-wrap:wrap;gap:5px 26px;margin-top:28px}
+#tour{display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;margin-top:28px;max-width:min(56%,520px)}
 #tour .door{display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:50px;padding:0 19px;
  border-radius:2px;background:#f2d3a6;color:var(--night);font:560 16px/1.3 var(--sans)}
 #tour .door span{font-size:20px;font-weight:400}
 #tour .door:hover{background:var(--bone)}
+#tour .moon{background:#091516d9;color:#f2d3a6;box-shadow:inset 0 0 0 1px #f2d3a6}
+#tour .moon:hover{background:#f2d3a6;color:var(--night)}
+#there{flex:0 0 100%;margin-top:9px;font:17px/1.5 var(--serif);color:#e5e7dd;text-wrap:balance}
 .watch{min-height:44px;gap:10px;font-size:15px}
 .watch svg{color:var(--sand)}
 .watch span{font:12px var(--mono);color:#bbc9bf}
@@ -49,7 +52,8 @@ h1 em{display:block;font-weight:400;letter-spacing:-.05em}
 .about a{display:inline-flex;gap:12px;align-items:center;margin-top:12px;min-height:44px;color:var(--copper);font-weight:550}
 .outside .wrap>div a{display:flex;width:fit-content;margin-top:4px}
 .outside .wrap>div p+a{margin-top:12px}
-.about a:hover{text-decoration:underline;text-underline-offset:4px}
+.about a:hover,.about p a{text-decoration:underline;text-underline-offset:4px}
+#listen{font-size:17px}#listen a{display:inline;margin:0}
 .about :focus-visible{outline-color:var(--copper)}
 footer .wrap{justify-content:space-between;flex-wrap:wrap;gap:14px;padding:38px 0;font-size:14px;color:#d4d9ca}
 footer span a{text-decoration:underline;text-underline-offset:3px}
@@ -62,7 +66,8 @@ footer span a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:950px){
  .lead::before{background:linear-gradient(90deg,var(--night) 38%,transparent 69%)}
  h1{font-size:5vw}
- #tour{gap:4px 18px}
+ #tour{gap:4px 12px;max-width:min(66%,520px)}
+ #tour .door{gap:12px;padding:0 15px}
  .watch span{display:none}
  .dek{font-size:18px}
  .about h2{font-size:clamp(27px,3.5vw,32px)}
@@ -79,7 +84,7 @@ footer span a{text-decoration:underline;text-underline-offset:3px}
  .lead::before{z-index:-1;background:linear-gradient(#081516 0%,transparent 34%);top:auto;bottom:0;height:42vw}
  h1{font-size:clamp(33px,9.9vw,58px);margin:0 0 18px}
  .dek{max-width:34em;font-size:18px}
- #tour{margin-top:21px}
+ #tour{margin-top:21px;max-width:none}
  #tour .door{font-size:15px;min-height:48px;gap:13px;padding:0 15px}
  .watch{font-size:14px;gap:7px}
  .about .wrap{grid-template-columns:1fr;gap:18px;padding:38px 0 28px}
@@ -89,7 +94,8 @@ footer span a{text-decoration:underline;text-underline-offset:3px}
 }
 @media(max-width:475px){
  header .repository{display:none}
- #tour{gap:4px 15px}
+ #tour{gap:4px 10px}
+ #tour .door span{display:none}
 }
 @media(max-width:355px){
  header nav{gap:10px;font-size:12px}

@@ -10,6 +10,7 @@ import {thread} from '../walk/thread.js'
 import {seconds, pathAt} from '../walk/lab/seconds.js'
 import {shelves, slot, rankAt, linkAt} from '../walk/lab/shelves.js'
 import {pathRecord} from '../walk/lab/trail.js'
+import {toe} from '../walk/lab/hall.js'
 
 // Labels are painted on a stub canvas. No browser, network or WebGL context.
 function withLabels(build) {
@@ -82,6 +83,31 @@ test('a held second follows the listener across desks, respecting gaps and cut b
   assert.deepEqual(wall.status.ids, ['line'])
   step(-1, 6)
   assert.deepEqual(runs, [start, start + 2.25])
+})
+
+test('while the first question is asked its chart makes room, and the plate over it keeps its words', () => {
+  const group = new Group(), material = new MeshBasicMaterial(), channels = Array.from({length: 52}, (_, i) => ({code: 'CH' + i, clips: []}))
+  const audio = {ready: true, time: 0, stop() {}, mix() {}, run() {}, cue() {}}
+  const lines = [{id: 'line', start: 0, role: 'test', text: 'sample', page: 1}]
+  const shown = withLabels(() => {
+    const wall = seconds(group, {brass: material, black: material}, {start: 0, channels, focus: ['CH0', 'CH1', 'CH2', 'CH3'], lines, matches: []}, audio, false)
+    const seen = state => { wall.stage(state); wall.update(-4, 6, .05, true, undefined, 1.4); return group.children.filter(o => o.visible) }
+    return [seen(null), seen({})]
+  })
+  const plate = group.children.find(o => o.geometry?.parameters?.width === 9.5)
+  assert.ok(plate && shown.every(list => list.includes(plate)), 'a bare board of copper hung there')
+  assert.ok(shown[1].length < shown[0].length)
+})
+
+test('the floor knows how far its walls are, so the seam of a slow card lies where they stand', () => {
+  const body = toe.match(/float toe\(vec3 P\)\{([\s\S]*)\}\s*$/)[1].replace(/float (?=\w+=)/g, 'let ')
+  const gap = (x, z) => Function('P,abs,min,max,vec2,length,bay', body)({x, z}, Math.abs, Math.min, Math.max, (...v) => v, v => Math.hypot(...v),
+    x => 13 * Math.max(-1, Math.min(1, Math.floor(x / 13 + .5))))
+  // Measured on the built rooms, three centimetres above the boards.
+  for (const [x, z, far, where] of [[0, 24.18, .1, 'a study wall'], [13, 24.18, .1, 'the right one'], [-18.8, 24.18, .1, 'its last hand'], [6.5, 24.18, .1, 'a pier'],
+    [6.1, 24.61, .1, 'the wall behind them'], [19.39, 18, .1, 'the side wall'], [-8, 13.45, .1, 'the wall behind the visitor'], [1.4, 10, .106, 'the passage']])
+    assert.ok(Math.abs(gap(x, z) - far) < .005, `${where}: ${gap(x, z)}`)
+  assert.ok(gap(0, 13.35) > 1.4 && gap(0, 13.36) > 1.4, 'no seam across the way in')
 })
 
 test('all path centres and both halves of the contact sheet can be addressed', () => {

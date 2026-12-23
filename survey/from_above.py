@@ -399,8 +399,9 @@ def smooth():
 
 
 def behind(c, x, y, z, far):
-    """By how many metres the land rises over the line from each place to the camera. The wall of a small
-    crater hides a strip of its own floor. Without that strip the picture would be full of holes."""
+    """By how many metres the land rises over the line from each place to the camera. Small hollows have no
+    part in it. The wall of one hides a strip of its own floor, and without that strip the picture would be
+    full of holes. `over_the_wall` sees to it."""
     ground = smooth()
     dx, dz = (np.float32(c['at'][0]) - x) / far, (np.float32(c['at'][2]) - z) / far
     climb = (np.float32(c['at'][1]) - y) / far
@@ -414,7 +415,32 @@ def behind(c, x, y, z, far):
     return over
 
 
+def over_the_wall(c, x, y, z):
+    """By how many metres the floor of a small hollow has to rise until the camera sees it over the wall before it.
+    Laid down on the hidden floor as it is, the photograph would show there what lies before the hollow: a bright
+    disc in the shade, which nobody saw. Raised, the floor takes what is seen right above that wall, drawn out."""
+    ground, up = heights()[0], np.zeros(x.shape, 'f4')
+    column, row = (x - WEST) * FINE, (z - NORTH) * FINE
+    deep = smooth()[row.astype('i4'), column.astype('i4')] - y > .02
+    column, row, floor = column[deep], row[deep], y[deep]
+    east, south = np.float32(c['at'][0]) - x[deep], np.float32(c['at'][2]) - z[deep]
+    far, most = np.hypot(east, south), np.zeros(floor.shape, 'f4')
+    for s in np.arange(.04, 5, .04, 'f4'):
+        t = np.minimum(s / far, .9)  # the share of the way to the camera
+        i = np.clip((column + east * t * FINE).astype('i4'), 0, ground.shape[1] - 1)
+        j = np.clip((row + south * t * FINE).astype('i4'), 0, ground.shape[0] - 1)
+        most = np.maximum(most, (ground[j, i] - np.float32(c['at'][1]) * t) / (1 - t) - floor)
+    up[deep] = most + np.minimum(most, .02)  # clear of the edge of the wall
+    return up
+
+
 # --- layers: every photograph flat on the ground ---
+
+def softness(points, raised):
+    """Which of the softer scans to take: for places where many of its points make one, and for the hidden floors,
+    so that these get no hard stripes."""
+    return np.log2(np.maximum(points, 1)) + 2 * np.minimum(raised / .05, 1)
+
 
 def halves(v):
     """Four points of the fine picture make one of the coarse."""
@@ -429,10 +455,11 @@ def lay(name):
     c = CAMERAS[name]
     y, thing = surface(name, np.s_[a:b, p:q])
     x, z = places(a, b, p, q, FINE)
-    u, v, away, ok = see(c, x, y, z)
+    raised = over_the_wall(c, x, y, z)
+    u, v, away, ok = see(c, x, y + raised, z)
     far, up, cm = looks(c, x, y, z)
     ok &= (cm < FARTHEST) & (far < REACH)
-    grey = take(softer(light(name)), u, v, np.log2(np.maximum(2 / cm, 1)), ok)
+    grey = take(softer(light(name)), u, v, softness(2 / cm, raised), ok)
     j = np.clip(np.round(v / c['scale'] / 2), 0, 639).astype('i4')
     i = np.clip(np.round(u / c['scale'] / 2), 0, 611).astype('i4')
     first, rim, around = depths(name)
@@ -441,6 +468,7 @@ def lay(name):
     over = behind(c, x, y + (smooth() - heights()[0])[a:b, p:q], z, far)
     hidden |= nd.binary_dilation(outline(name, 'men'), iterations=2)[j, i] | (over > .08)
     close = (around[j, i] < away - .05) & ~thing | (over > .025)  # what hides something is only a hand away
+    close |= raised > .05  # a photograph that looks down onto the floor of the hollow is better
     good = halves(ok & ~hidden) > .7
 
     def thousandths(v, most):
@@ -966,10 +994,12 @@ def paint(name, box, where):
         s, t = p + columns[0] * SQUARE, min(p + (columns[-1] + 1) * SQUARE, WIDTH * 2)
         if k <= j or t <= s:
             continue
-        y = doubled(surface(name, np.s_[j:k, s:t])[0])
+        y = surface(name, np.s_[j:k, s:t])[0]
+        x, z = places(j, k, s, t, FINE)
+        raised = over_the_wall(c, x, y, z)
         x, z = places(j * 2, k * 2, s * 2, t * 2, FINE * 2)
-        u, v, _, ok = see(c, x, y, z)
-        level = np.log2(np.maximum(1 / looks(c, x, y, z)[2], 1))
+        u, v, _, ok = see(c, x, doubled(y + raised), z)
+        level = softness(1 / looks(c, x, doubled(y), z)[2], doubled(raised))
         part, share = np.s_[j - a:k - a, s - p:t - p], halves(ok)
         out[part] = halves(take(stack_, u, v, level, ok) * ok) / np.maximum(share, .25)
         seen[part] = share > 0
@@ -982,7 +1012,7 @@ def tint(name, d, chosen):
     a, b, p, q = d['box']
     y = surface(name, np.s_[a * 2:b * 2, p * 2:q * 2])[0][::2, ::2]
     x, z = places(a, b, p, q, COARSE)
-    u, v, _, ok = see(CAMERAS[name], x, y, z)
+    u, v, _, ok = see(CAMERAS[name], x, y + over_the_wall(CAMERAS[name], x, y, z), z)
     grey, red, blue = (nd.map_coordinates(e, [np.where(ok, v, 0), np.where(ok, u, 0)], order=1) for e in tints(name))
     soil = d['ok'] & (grey > .08) & (grey < .5)
     if soil.sum() > 400:
@@ -1191,17 +1221,23 @@ def which(chosen, cm, shown, per_metre=4):
     red, green = np.where(known, best + 1, 0), np.where(known, np.clip(size, 1, 255), 0)
     table = np.dstack([red, green, 0 * red]).astype('u1').reshape(high, wide, 3)
     box = [WEST, NORTH, EAST, SOUTH]
-    # How high the ground is that they lie on, every three metres, so that a test can see whether the museum still has the same.
+    # How high the ground is that they lie on, every three metres and in the middle of each crater that is not tiny, so
+    # that a test can see whether the museum still has the same.
+    def lies(x, z):
+        inside = shown[np.int32((z - NORTH) * COARSE), np.int32((x - WEST) * COARSE)]
+        return np.where(inside, np.round(relief(x, z) * 1000).astype(int).astype('O'), None)
+
     x, z = np.meshgrid(np.arange(WEST, EAST, 3), np.arange(NORTH, SOUTH, 3))
-    ground = np.round(relief(x, z) * 1000).astype(int).astype('O')
-    ground[~shown[(z - NORTH) * COARSE, (x - WEST) * COARSE]] = None
+    pits = np.array([(c['x'], c['z']) for c in json.loads((HERE / 'land.json').read_text())['craters']
+                     if c['d'] >= .8 and WEST <= c['x'] < EAST and NORTH <= c['z'] < SOUTH])
+    pits = [[*at, high] for at, high in zip(pits.tolist(), lies(*pits.T)) if high is not None]
     Image.fromarray(table).save(WORK / 'above-which.png', optimize=True)
     (WORK / 'above.json').write_text(json.dumps(dict(
         whole=dict(file='above.webp', box=box, perMetre=COARSE),
         near=dict(file='above-near.webp', box=list(NEAR), perMetre=FINE),
         which=dict(file='above-which.png', box=box, perMetre=per_metre,
                    photographs=[CAMERAS[n]['id'] for n in NAMES]),
-        ground=dict(west=WEST, north=NORTH, step=3, millimetres=ground.tolist()))))
+        ground=dict(west=WEST, north=NORTH, step=3, millimetres=lies(x, z).tolist(), craters=pits))))
     for file in ('above-which.png', 'above.json'):
         (WORK / file).replace(HERE / file)
     say('table', (HERE / 'above-which.png').stat().st_size // 1000, 'kB,', int(known.sum()), 'quarters of a metre,',

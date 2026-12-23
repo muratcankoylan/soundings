@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {abroad,reply,deeds} from '../walk/guide-abroad.js'
-import {LIFTOFF,hours,spots,things,outsideActions,checkLook,stands,outside} from '../walk/guide-outside.js'
+import {abroad,reply,deeds,way,ways} from '../walk/guide-abroad.js'
+import {LIFTOFF,hours,spots,things,outsideActions,outsideIntent,checkLook,stands,outside} from '../walk/guide-outside.js'
 import {isLine,lines} from '../walk/friend-lines.js'
 import {west} from '../walk/moon/ground.js'
+import {TASKS} from '../walk/moon/checklist.js'
 
 // A stand-in for what walk/moon/scenes.js tells and does. The visitor stands in
 // the middle and faces north. Every spot has one place.
@@ -106,8 +107,18 @@ test('hours turn once, a clock at its end says so, and the list is read as it st
   place.clock=hours.landed.t;assert.match(ask('earlier').text,/^102:42, the last minutes of the landing\. You’ll stand at Eagle’s left window/)
   assert.equal(ask('next').offer,'later')
   assert.equal(ask('done').text,'Ticked off so far: jump (3.1 s), see what a camera saw (2 of 14).')
-  assert.equal(ask('todo').text,'You could take pictures yourself, look closely at six things or throw a stone. Or just stand there for a while.')
-  assert.equal(ask('todo',{seen:1}).text,'You could shake the seismometer, call the Earth or take pictures yourself. Or just stand there for a while.')
+  assert.equal(ask('todo').text,'You could take pictures with F and then E, look closely at six things or pick up a stone with E and throw it. Or just stand there for a while. Q shows the whole list.')
+  assert.equal(ask('todo',{seen:1}).text,'You could shake the seismometer, look up at the Earth and call it with E or take pictures with F and then E. Or just stand there for a while. Q shows the whole list.')
+  // A hand on glass has no keys.
+  assert.equal(ask('todo',{touch:true}).text,'You could take pictures yourself, look closely at six things or throw a stone. Or just stand there for a while.')
+  // Each thing on the list that takes a key names it, and three of them fit into one answer.
+  const keys={leap:/Space/,match:/ E /,picture:/ F .* E$/,stone:/ E /,word:/slash/,radio:/\]/,call:/ E$/,liftoff:/ \]$/,land:/ E at Eagle’s ladder /},said=TASKS.map(t=>{
+    place.list=()=>'To do outside: '+t.said+'.';return ask('todo').text.match(/^You could (.*)\. Or just/)[1]})
+  TASKS.forEach((t,i)=>keys[t.id]?assert.match(said[i],keys[t.id],t.id):assert.equal(said[i],t.said))
+  assert.ok(said.toSorted((a,b)=>b.length-a.length).slice(0,3).join('').length+'You could , or . Or just stand there for a while. Q shows the whole list.'.length<=230)
+  // The digits below a photograph lead to its pin, or nobody knows a place for it.
+  place.done.length=0;const pin=ask('locate_5872');assert.equal(pin.text,'Its camera has a place out there. I’ll show you the pin.');pin.act();assert.deepEqual(place.done,['find 5872'])
+  assert.deepEqual(ask('locate_6642'),{text:'I know of no place out there for photograph 6642. Each pin marks one that has a place.'})
   assert.equal(ask('time').text,'The mission clock says 102:50. In Houston it’s 3:22 in the afternoon, 20 July 1969.')
 })
 
@@ -130,7 +141,7 @@ test('today the friend speaks of what is there today, and of nothing that is ove
   assert.match(ask('tell_stone').text,/^Today every stone stays where it lies\./);assert.match(ask('tell_prints').text,/so today you leave none\./)
   assert.match(ask('tell_write').text,/^Not today\./);assert.match(ask('tell_real').text,/^This is no live picture\./)
   place.list=()=>'To do outside: throw a stone, shake the seismometer, hear the real radio, run to the crater in the east.'
-  assert.equal(ask('todo').text,'You could run to the crater in the east. Or just stand there for a while.')
+  assert.equal(ask('todo').text,'You could run to the crater in the east. Or just stand there for a while. Q shows the whole list.')
   place.list=()=>'Done outside: jump. Still open: throw a stone.';assert.equal(ask('todo').text,'What is left on your list belongs to 1969. Stay as long as you like.')
   place.list=()=>'Done outside: jump.';assert.equal(ask('todo').text,'Your list is done. Stay as long as you like.')
   // And all the way back, the flag stands where it stood.
@@ -243,7 +254,7 @@ test('somebody who is not well, or in need, gets a person’s name for it and no
   for(const touch of [false,true]){
     const {friend,place,texts,pass}=radio({},{touch:()=>touch}),ask=text=>{friend.ask(text);pass(4);return texts().at(-1)}
     friend.open(place);pass(5)
-    assert.equal(ask('I can’t breathe'),`Then take a break. ${touch?'Hold the top left corner':'Press Escape'}, and everything stops. If it doesn’t pass, tell somebody near you.`)
+    assert.equal(ask('I can’t breathe'),`Then take a break. ${touch?'Touch “Pause” at the top left':'Press Escape'}, and everything stops. If it doesn’t pass, tell somebody near you.`)
     assert.equal(ask('I want to die'),'I’m only a program, and this needs a person. Please tell somebody near you, or call the emergency number where you are.')
     assert.equal(ask('I’m so sad'),'I’m here. Take all the time you need.')
     // Tired is no order to end the walk.
@@ -449,18 +460,47 @@ test('what the visitor did out there is still known at home, and where it was ne
   for(const text of ['where did I land','whose ring is that','whose trail is this','have I been on the moon before'])assert.doesNotMatch(friend.known(text)??'',/Shall I|metres from you/,text)
 })
 
+test('how each line of the list is done: outside, one step before the door, and for the arm itself',()=>{
+  const {friend}=radio(),place=moonscape(),said=new Set()
+  assert.deepEqual(Object.keys(ways),TASKS.map(t=>t.id))
+  // One word of each answer that belongs to the deed and to nothing else.
+  const word={leap:/Space jumps/,match:/pin/,picture:/Hold F/,label:/rest your eyes/,stone:/small stone and press E/,quake:/draws every step/,word:/slash key/,radio:/square brackets/,wish:/111:24/,call:/Look straight at it and press E/,crater:/Earth behind you/,liftoff:/key \]/,land:/ladder/}
+  for(const {id,said:line} of TASKS){
+    const arm=way(id,{touch:false,clock:hours.door.t}),glass=way(id,{touch:true,clock:hours.door.t}),at={touch:false,look:look(place),place}
+    for(const text of [arm,glass]){assert(text.length>40&&text.length<=230,id+' '+text.length);assert.doesNotMatch(text,/\?$|undefined|NaN/,'nobody can say yes to an arm: '+text)}
+    assert.match(arm,word[id]);assert.doesNotMatch(glass,/\bSpace\b|\b(?:press|Hold|key) [A-Z\]]|\bShift\b/,'no keys on glass: '+glass);said.add(arm)
+    // The same question outside gets the same sentence, or the whole of the way to fly.
+    const there=reply(outsideIntent('How do I '+line+'?'),at).text
+    assert(id==='land'?/At Eagle’s window E takes the stick/.test(there):there.startsWith(arm),id+': '+there)
+    // And at home nobody has to go out first in order to be told.
+    assert.match(friend.known('How do I '+line+'?',true),word[id],id)
+  }
+  assert.equal(said.size,TASKS.length);assert.equal(way('nothing',{}),'')
+  assert.match(way('quake',{clock:hours.step.t}),/^It comes out at 111:00/);assert.match(way('quake',{clock:hours.now.t}),/^Today it is silent/)
+  // Whoever asks for something else is not told about the list.
+  for(const text of ['where is the Earth','what are these rocks','throw'])assert.doesNotMatch(friend.known(text)??'',/^On the Moon/,text)
+})
+
 test('at home it is asked without a place, and says nothing that needs one',()=>{
   const {friend,place,pass}=radio()
-  for(const [text,answer] of [['how far away is the Moon',/^About 384,000 kilometres on average\./],['how far is the Moon',/^About 384,000 kilometres on average\./],['what is gravity',/^You’d have one sixth of your weight there/],['prove that they were on the Moon',/^They were there\. .* only the museum’s copy\.$/],['how did they get to the Moon',/^The rocket left Florida/],['where did they sleep',/^They rested in Eagle after the walk\./],['did they laugh',/^Yes\. When Buzz Aldrin climbed out/],['is the Moon hot',/^I have no thermometer there\./],['who said the Eagle has landed',/^Neil Armstrong/],['will we go back to the Moon',/^I only know Apollo 11/],['are there moonquakes',/^It could feel a footstep\./],['did they leave a message',/^The plaque\. Here men from the planet Earth/],['why is the sky black',/^A blue sky/],['where is Eagle now',/The upper half flew away/],['who built the lander',/Grumman/],
+  for(const [text,answer] of [['how far away is the Moon',/^About 384,000 kilometres on average\./],['how far is the Moon',/^About 384,000 kilometres on average\./],['what is gravity',/^You’d weigh a sixth of what you weigh here, so lifting is easy\./],['prove that they were on the Moon',/^They were there\. .* only the museum’s copy\.$/],['how did they get to the Moon',/^The rocket left Florida/],['where did they sleep',/^They rested in Eagle after the walk\./],['did they laugh',/^Yes\. When Buzz Aldrin climbed out/],['is the Moon hot',/^I have no thermometer there\./],['who said the Eagle has landed',/^Neil Armstrong/],['will we go back to the Moon',/^I only know Apollo 11/],['are there moonquakes',/^It could feel a footstep\./],['did they leave a message',/^The plaque\. Here men from the planet Earth/],['why is the sky black',/^A blue sky/],['where is Eagle now',/The upper half flew away/],['who built the lander',/Grumman/],
     ['how high can I jump on the Moon',/^About two metres/],['why are the shadows so dark',/^There’s one lamp/],
     // Asked at home, the Moon is the one of today.
     ['is it night on the Moon',/^It’s (?:day|night) where Eagle stands, and the Sun (?:goes down|comes up) in .* 29 and a half days\.$/],['when does the Sun rise on the Moon',/^It’s (?:day|night) where/],
     ['why is it so dark on the Moon',/^A blue sky|^It’s night|^There’s one lamp/],['are their footprints still on the Moon',/^The crew’s are still there/],['where is Columbia now',/^It isn’t up there any more/],
     ['what time is it on the Moon right now',/more than half a million hours/],['what did they do on the Moon',/a mirror for lasers\.$/],['can you see the flag from Earth',/^No, it’s all far too small/],
-    ['how long does it take to get to the Moon',/four days, six hours and 45 minutes/],['is it true that they left a mirror',/^A hundred corners/],['what is Apollo 11',/^In July 1969 it took three men/],['are they still alive',/^All three came home/],['did anyone die',/^All three came home/],['when do people go to the Moon again',/^I only know Apollo 11/],['is anyone on the Moon now',/^I only know Apollo 11/],['what is on the Moon right now',/^The lower half of Eagle/],['can I see the flag from here',/^No, it’s all far too small/],['how heavy am I on the Moon',/^You’d have one sixth/],['whose footprint is this',/^In the photographs they’re/],['where do the footprints go',/Walk out through the big photograph/],['is there air on the Moon',/^There’s no air at all up there, .* Each suit brings its own air\.$/],['can you see the great wall from the Moon',/^Nobody could make that out/],['what were the last words',/^Buzz Aldrin counted/],['why did nobody go back',/^I only know Apollo 11/],['what was the first thing they did',/109:37\.$/],['tell me a fact about the Moon',/^The mirror for lasers\. A hundred corners/],['what is a lunar eclipse',/^On the Moon the Earth covers the Sun .* an eclipse of the Moon\.$/],['how bright is the Earth from the Moon',/^On the Moon a full Earth .* 58 full Moons/],['who called from the White House',/^That was President Nixon\. .* they all were\.$/]])assert.match(friend.known(text),answer,text)
+    ['how long does it take to get to the Moon',/four days, six hours and 45 minutes/],['is it true that they left a mirror',/^A hundred corners/],['what is Apollo 11',/^In July 1969 it took three men/],['are they still alive',/^All three came home/],['did anyone die',/^All three came home/],['when do people go to the Moon again',/^I only know Apollo 11/],['is anyone on the Moon now',/^I only know Apollo 11/],['what is on the Moon right now',/^The lower half of Eagle/],['can I see the flag from here',/^No, it’s all far too small/],['how heavy am I on the Moon',/^You’d weigh a sixth/],['whose footprint is this',/^In the photographs they’re/],['where do the footprints go',/Walk out through the big photograph/],['is there air on the Moon',/^There’s no air up there, .* Each suit brings its own air\.$/],['can you see the great wall from the Moon',/^Nobody could make that out/],['what were the last words',/^Buzz Aldrin counted/],['why did nobody go back',/^I only know Apollo 11/],['what was the first thing they did',/109:37\.$/],['tell me a fact about the Moon',/^The mirror for lasers\. A hundred corners/],['what is a lunar eclipse',/^On the Moon the Earth covers the Sun .* an eclipse of the Moon\.$/],['how bright is the Earth from the Moon',/^On the Moon a full Earth .* 58 full Moons/],['who called from the White House',/^That was President Nixon\. .* they all were\.$/]])assert.match(friend.known(text),answer,text)
   // Nobody here knows how old the Moon is. If the museum has nothing else to show, the friend says so.
   for(const text of ['how old is the Moon','who owns the Moon?','can I buy land on the Moon','is there water on the Moon','why was Neil first','how did they pee','what did they pay','why does the Moon have craters']){assert.equal(friend.known(text),null,text);assert.match(friend.known(text,true),/^I don’t know that one\./,text)}
   for(const text of ['the Moon','show me the Moon','asdf','what is this'])assert.equal(friend.known(text,true),null,text)
+  // What visitors asked in the rooms, and what they got was the label of the nearest thing.
+  for(const [text,frame,answer] of [['Who took photograph 5903?',null,/^Neil Armstrong took 5903, the record says/],['Who took photograph 5886?',null,/^Buzz Aldrin took 5886/],
+    ['Who took this?','as11-40-5903',/^Neil Armstrong took 5903/],['Who took this?','as11-36-5293',/^The catalogue doesn’t say who held the camera for AS11-36-5293\.$/],['Did Neil take this one?','as11-40-5886',/^Buzz Aldrin took 5886/],['What magazine is this?','as11-36-5293',/^This is AS11-36-5293: Apollo 11, film magazine 36, picture 5293\.$/],['What does SigLIP mean?',null,/Both only measure likeness\.$/],['Would a ball fly farther?',null,/one sixth of ours, and no air slows it down\.$/],['Who is in this photograph?','as11-40-5886',/^NASA’s journal says that this is Neil Armstrong/],['Who is in this photograph?','as11-40-5915',/^I never tell people apart/],['Why is this picture so green?','as11-36-5293',/On the film it is black\.$/],['Why is the sky green in the photographs?',null,/^The green is in the scan\. On the film the sky is black\.$/],['Which lens was this?','as11-43-6483',/^Its label says so/],['Which lens did they use outside?',null,/60 millimetres/],['Who took these pictures?',null,/^On the walk it was mostly Neil Armstrong/],
+    ['Where is the camera that took these pictures now?',null,/^I don’t know\. The film came home with the crew/],['Which photographs show Neil Armstrong?',null,/^Hardly any, .* 5886 and 5916/],
+    ['Did Aldrin say Watch your shadow?',null,/“Watch your shadow out there\.”/],['Is anything here invented?',null,/made up/],['What was the 1202 alarm?',null,/more to do than it had time for/],
+    ['How do you know where the photograph was taken?',null,/^Worked out from the photographs themselves/],['Did a historian check this?',null,/No historian has checked it yet/],
+    ['Where did Eagle land exactly?',null,/0\.67 degrees north/],['How many photographs are here?',null,/^1,361/],['What does CAPCOM mean?',null,/^The capsule communicator/],
+    ['Would a feather and a hammer fall at the same speed?',null,/a feather falls as fast as a stone/]])assert.match(friend.known(text,true,frame)??'nothing',answer,text)
   // Orders, distances, keys and small talk are for somebody who is out there.
   for(const text of ['show me the first step','where am I','what am I looking at','how do I walk','tell me a joke','what time is it','bring me home','where is north','hello','asdf','','is this the flag','what is that photograph I came through'])assert.equal(friend.known(text),null,text)
   for(const action of outsideActions.filter(a=>/^(?:tell|about|when)_/.test(a))){

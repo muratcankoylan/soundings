@@ -8,7 +8,7 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
   let second='' // what was written in the second line last
   const box=el('dispatch'),act=el('act'),clock=el('hours'),finder=el('finder'),below=el('aside'),told=el('told')
   const hidden=rank=>plain()&&!(rank===2&&voices())
-  let now=null,left=0,offer='',calm=0,read='',shown='',side=0,arm=0,rest=0,under=0
+  let now=null,left=0,offer='',calm=0,read='',shown='',side=0,arm=0,rest=0,under=0,sunk=false,pale=false
   function write(words){
     now=words;box.hidden=!words||hidden(words.rank)
     if(!words)return
@@ -38,8 +38,12 @@ export function createWords({el,plain=()=>false,voices=()=>false}){
       rest=text?seconds:0;under=text?rank:0
       if(second!==text)below.textContent=second=text;below.hidden=!text||hidden(rank)
     },
-    // What the E key would do now. Also a button, for a hand on glass.
-    prompt(text=''){
+    // What the E key would do now. Also a button, for a hand on glass. 'low' while the list
+    // is up: the words keep off the cloth, below the glove. 'faint' while somebody compares a
+    // photograph with the place: then there is no dark patch on either of them.
+    prompt(text='',low=false,faint=false){
+      if(low!==sunk)act.classList.toggle('low',sunk=low)
+      if(faint!==pale)act.classList.toggle('faint',pale=faint)
       if(text===offer)return
       offer=text;act.hidden=!text;calm=0
       if(text)act.lastElementChild.textContent=text

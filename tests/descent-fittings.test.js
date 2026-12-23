@@ -52,3 +52,12 @@ test('the lit enamel tells the picture to leave it alone, in the number the pict
   const [,mark]=text('develop.js').match(/^const FINISHED=(\d+)$/m)
   assert.ok(text('descent.js').includes(`finish==5.?${mark}.:1.`))
 })
+
+test('the words about the Earth hang free over the stands before them',()=>{
+  const code=readFileSync(new URL('../walk/descent.js',import.meta.url),'utf8'),read=pattern=>+code.match(pattern)[1]
+  const middle=read(/plaques=batch\(T\),eyes=([\d.]+)/),tall=read(/plaques\.box\(iron,1\.163,eyes,-24\.928,1\.135,([\d.]+)/)
+  // The long magnifier is the highest thing next to it.
+  const bar=read(/bar\.position\.set\(0,([\d.]+),/)+(.1155+.058)/2
+  assert.ok(middle-tall/2>bar,`${middle-tall/2} is not above ${bar}`)
+  assert.match(code,/flat\(T,parent,label\(T,\['AS11-44-6549 [^\n]+,1\.163,eyes,-24\.865,/,'the paper is on the plate')
+})

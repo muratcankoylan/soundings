@@ -155,6 +155,21 @@ test('the light along the foot of the cases is as long as its lamps',{skip},asyn
   assert.ok(Math.abs(Math.min(...ends)-far)<.05&&Math.abs(Math.max(...ends)-near)<.05)
 })
 
+// A frame of light all round it burned as bright as the prints, and said no more.
+const older=!skip&&!readFileSync(built+'photographs.js','utf8').includes('chosen')&&'the installed room is older'
+test('of the chosen bay only the lamp along its foot burns red, and its light falls on the floor',{skip:skip||older},async()=>{
+  const T=await import('three'),vault=await room(),{rows}=vault.asked,bones=vault.root.getObjectByName('Gallery structure'),m=new T.Matrix4(),place=new T.Vector3(),span=new T.Vector3()
+  assert.ok(vault.use({photo:true,index:203,id:rows[203].id}))
+  const red=[]
+  for(let i=0;i<bones.count;i++)if(bones.instanceColor.getX(i)>1.6&&bones.instanceColor.getY(i)<.3){
+    bones.getMatrixAt(i,m);m.decompose(place,new T.Quaternion(),span)
+    if(Math.max(...span)>1)red.push(place.clone())
+  }
+  assert.equal(red.length,1);assert.ok(red[0].y<.2,'it lies at the foot')
+  const {x,y}=bones.material.uniforms.chosen.value
+  assert.equal(x,Math.sign(red[0].x));assert.ok(Math.abs(red[0].z+2.4+2.6*y)<.3,`bay ${y} is not at ${red[0].z}`)
+})
+
 // Their lamps are painted by number among some twenty thousand pieces of furniture.
 test('a receiver that speaks lights the lamp on its own lid and no other',{skip},async()=>{
   const T=await import('three'),vault=await room(),{panel:{voices}}=JSON.parse(readFileSync(built+'room.json'))

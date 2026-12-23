@@ -84,6 +84,9 @@ export function scene(kit){
   const beside=me=>({x:me.x+side*(agree?.62:.4),z:agree?me.z-.06:Math.max(me.z+.62,-1.35)})
 
   const sent=()=>greeting(kit.outside?.letter)
+  // What it says about the easel now. 'waits' is true while somebody has only heard that the picture is coming.
+  let waits=false
+  const news=()=>{const id=sent();return id&&(kit.outside.letter.state==='failed'?null:kit.easel?.()?id:id+'.soon')}
 
   return {rooms:['Shadow'],
     enter(again){
@@ -96,21 +99,21 @@ export function scene(kit){
       agree=1
       friend.go(kit.outside?.letter?easel:{x:-4.8,z:-2.3},{seconds:46})
       friend.hold({radio:true})
-      el('walkhelp').hidden=false
     },
-    leave(){el('walkhelp').hidden=true;portrait.leave();way.leave();if(phase!=='idle')finish()},
+    leave(){portrait.leave();way.leave();if(phase!=='idle')finish()},
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
     update(dt,me){
       time+=dt;clock+=dt
       const lit=inLight(me)
-      if(!el('walkhelp').hidden&&(friend.walk.metres>1.6||clock>20))el('walkhelp').hidden=true
       const on=phase==='steps'||phase==='listen'
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
+      if(waits&&kit.outside.trips)waits=false
+      if(waits&&kit.easel?.()&&!friend.speaking&&!friend.asking&&!kit.escort?.moving&&friend.say('shadow.there',{hold:8})){waits=false;friend.wave(5)}
       if(phase==='waiting'){
         // The easel has a sign of its own, and on a telephone the two would soon cover each other.
-        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(sent()??'shadow.come',{hold:sent()?8:15})}
+        if(time>1.4&&time-dt<=1.4){const id=news();waits=/soon$/.test(id);friend.wave(7);friend.say(id??'shadow.come',{hold:id?8:15})}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
@@ -164,7 +167,7 @@ export function scene(kit){
       if(ahead==='papers')lines.push('shadow.second')
       return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>sent()&&!kit.outside.trips?friend.line(sent()):seen.size?way.hint():friend.line('shadow.come'),
+    hint:()=>news()&&!kit.outside.trips?friend.line(news()):seen.size?way.hint():friend.line('shadow.come'),
     snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){

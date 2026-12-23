@@ -7,7 +7,7 @@ import {EYE} from './robot-flood.mjs'
 
 export const installed=site=>existsSync(resolve(site,'museum','room.json'))
 // Where walk.js puts a visitor, on a wide screen and on a narrow one.
-export const entrances=[[1.40,4.69],[-.6,5.10]]
+export const entrances=[[1.25,4.11],[-.6,5.10]]
 
 // Accepts any drawing and forgets it.
 const pen=new Proxy({

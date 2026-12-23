@@ -40,6 +40,14 @@ export function opening(el,now=()=>performance.now()/1000){
   }
 }
 
+// Where somebody stands who has just come in, and what they look at. The film on its screen
+// is the brightest thing there, and neither the lamp of the table nor its loupe hangs before
+// the photograph that is a door. Whoever comes with a link looks at the middle of its easel
+// (letter.js), so that the first steps lead into the picture. On a narrow frame the film, the
+// light lane and whoever stands in it have to fit one column.
+export const PLACES={wide:{at:[1.25,1.64,4.11],look:[-1.62,1.998,-6.88],easel:[-.95,1.5,.35]},
+  narrow:{at:[-.6,1.64,5.1],look:[-4.6,1.78,-3.2],easel:[-2.1,1.5,1]}}
+
 // A driver or another program can take the graphics card away. When it is back,
 // three.js sends every picture again, but the sheets in spent.js are gone. So the
 // museum opens again by itself, once. A card that keeps failing would never let it

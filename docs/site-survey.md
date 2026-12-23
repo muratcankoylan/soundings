@@ -26,6 +26,7 @@ the data into the ground are all here.
 | Stones | 64 boulders and 90 smaller ones, each seen from two or more places. Another 235 small ones were read from single photographs |
 | Little West | 12,394 points crossed from seven photographs. Up to 15 metres away two photographs give the same height within 1 centimetre, at 20 within 6 |
 | Small stones round Eagle | 1,327 more, 560 of them seen in two or more photographs |
+| Boot prints | 422, seen 728 times in 46 photographs. The place of 107 was measured in two or more of them, that of the others in one |
 | Farther than 25 metres from Eagle | 272 stones and 55 hollows more, 218 of the stones seen from two or more places |
 | The walk | 187 stops, 56 moments and about 940 metres for the two men together |
 
@@ -86,6 +87,14 @@ nothing with any other picture. 5904 went off by accident and is blurred.
 - **Craters.** The place and width come from points on the rim and from two or more
   directions, the depth from the length of the shadow and the shape of a bowl. Depths may
   be wrong by 40 percent.
+- **Small craters, a second time.** 124 of them are less than 1.8 metres wide. A program moves,
+  widens and deepens each one until its shade covers the same spot as in the photographs
+  (`survey/shadows.py`). 85 have a new place or shape by that. In the middle they moved 7
+  centimetres, at most 66. Then the museum drew 28 of the photographs with the crew's own cameras,
+  and we counted the black in every crater once more, in theirs and in ours. An old soft hollow
+  is grey in a photograph: only its clods throw shadows. Our first run took that grey for a deep
+  bowl, so those are shallower again. A picture straight toward the Sun, like 5936, says nothing
+  about it. There the light in the lens covers every shadow.
 - **Boulders.** Each has a place, a length, a height and a few words about its shape. The
   split rock beside the seismometer, the white one 70 metres to the north-east and the
   blocks on the floor of Little West are there.
@@ -129,16 +138,18 @@ is the one measured here. Eagle and what the crew set up are left out by their s
 of their shadows by rough outlines. Only what lies low stays in: Eagle's foot pads, a bag of
 rubbish, the reflector, the seismometer and the red strip. One law for all evens out the light.
 Nothing is painted in: where no photograph shows the ground well, the picture is clear. It shows
-3,613 square metres, 99.7 percent of the ground within 10 metres of Eagle and 82 percent within 30.
+3,611 square metres, 99.7 percent of the ground within 10 metres of Eagle and 82 percent within 30.
 
 Its small craters lie 6 centimetres from the places of the survey, the pads and the crew's things 6,
-the stones 25, each time the middle one. Where two photographs show the same ground, they lie 11
-centimetres apart, and one time in ten more than 41. All this says how well the picture fits the
+the stones 25, each time the middle one. Where two photographs show the same ground, they lie 12
+centimetres apart, and one time in ten more than 46. All this says how well the picture fits the
 survey, not how good the survey is. A second run also found three things in the first picture that
 were no ground: a crater that was there twice, a pale patch in the shade of another, and streaks in
 the north-west. They are gone. What to doubt: a stone lies on its back, away from the camera, and
-its foot up to 55 centimetres from its place. The tip of Eagle's shadow was photographed at a very
-flat angle. It lies half a metre beside the place that the page reckons for it.
+its foot up to 55 centimetres from its place. The near wall of a small crater hides a part of its
+floor. There the program draws out what the photograph shows right above that wall. The tip of
+Eagle's shadow was photographed at a very flat angle. It lies half a metre beside the place that the
+page reckons for it.
 
 ## Against what was published
 
@@ -278,6 +289,59 @@ not been given:
 Where the photographs are best, there are half as many stones from 6 to 11 centimetres as we used to
 make up after the counts from Surveyor's pictures. What we make up follows that now.
 
+### The boot prints
+
+A boot leaves a mark of 32 by 15 centimetres with bars across it. Two runs went through all the
+photographs that show trodden soil, piece by piece and enlarged. Over each print they laid the
+outline of a sole, turned it until it fitted, and carried it down the lines of sight to the ground.
+The bars are 13 to 14 centimetres wide at the ball and 8 to 10 at the heel. That and the row in which
+a print lies tell the toe. `survey/bootprints.json` has all of them. It says where each photograph
+shows a print, and whether the place was measured there.
+
+| What | Result |
+| --- | --- |
+| Prints | 422. For 185 both the outline and the bars are seen, for 165 one of the two, and 72 are probably a print |
+| Seen in a photograph | 728 times, in 46 photographs. 558 times the place of the print was measured. 170 times it was only known again, and has the place that a photograph beside it gave |
+| Seen in two or more photographs | 175 |
+| Measured in two or more | 107. The other 315 have their place from one photograph |
+| One print, measured from two places more than half a metre apart | 75 prints. The two are 11 centimetres apart in the middle, and nine of ten under 21. When each photograph is shifted as a whole, 5 and 18 |
+| Its direction | 3 degrees apart in the middle, nine of ten under 26 |
+| Looked for where a later photograph shows the soil well | Found again 26 times, not found 20 times |
+| Toe told from heel | 182 |
+| Right boot told from left | 38 |
+
+- Marks of two photographs were taken for the same print when they lay within 12 centimetres and 25
+  degrees after that shift. So the numbers above are partly of our own making. As a trial, the shift
+  was worked out without a print and then applied to it: 6 centimetres in the middle, nine of ten under
+  19. Two pictures from one place agree to 2 centimetres. They share the line of sight, so that says
+  nothing about how far away a print lies.
+- The 20 times that a print was not found again belong to 15 prints, 11 of them from 5872. Boots may
+  have gone over them, or they were misread. We cannot tell.
+- At two places the soil must have another height than ours. Beside the white stone 2.7 metres west
+  and 7.4 north of Eagle's middle it lies 8 centimetres lower, and at the equipment table 6 to 8
+  centimetres higher. The sights of two cameras cross there at that height, while on our ground
+  they part by up to half a metre. Seven prints had stood twice in the list for this reason.
+- Five of the stones that had been read before were none, but the lit wall of a boot print or trodden
+  soil. They are gone.
+- No photograph has a clock in it, and none says when a print was made. What it says is that the print
+  was there. For 189 of them an earlier photograph shows the same soil without it. For seven of these
+  that is 5886, in which the furrow of the north probe still lies open where they are. In between, the
+  museum takes the second in which one of the two went by or worked nearest, after the path in
+  `crew.js`. For 37 nobody is known to have been within 1.5 metres. Where two prints overlap, a
+  photograph shows for 23 pairs which one lies on top, and the museum keeps that order.
+- Whose print it is, no photograph says. One print, in 5869, must be Armstrong's, because he was alone
+  outside until 109:43:23.
+- What the photographs show counts the other way too: soil that one of them shows without prints had
+  none at that second. That is so for about 490 square metres, and on another 24 so many boots went
+  that nobody can tell one print from the next. In 398 places where the museum had made up a print, we
+  also looked at a later photograph of the same spot, and in 96 it shows plain soil.
+- Round the shadow of the photographer himself a picture proves nothing. The Sun stands behind him
+  there, and no print has a shadow that he could see. Within 12 degrees of it lie only 6 of the 728
+  marks, and none of them is clear.
+- Seventeen prints north of Eagle were overlooked at first and measured later, by one run alone. Only
+  5925 shows them, from 73 centimetres above the soil and 4 to 7 metres away. Along that view they may
+  lie 25 centimetres off, and across it 5.
+
 ## What to doubt
 
 - **The scale** hangs on the drawn lander, and it may be 4 percent off. Known lengths come out
@@ -318,6 +382,15 @@ make up after the counts from Surveyor's pictures. What we make up follows that 
   pixel or two. How far away they are hangs on the height of the soil, as above. How long they are
   along the line of sight and how deep they sit is made up. A few will be clods: under 5 centimetres
   the two look alike.
+- **The boot prints.** Their direction from the camera is good to a few centimetres. How far away
+  they lie hangs on the height of the soil: farther than six metres from the camera they may be 10 to 40
+  centimetres nearer or farther. Where toe and heel could not be told apart, the museum took the way
+  that somebody walked, and left and right mostly follow from the side of the way. Five
+  prints of 5872 lie on soil that 5874 shows without them, eight minutes later. Four others are half
+  gone there, trodden over or under thrown soil, so the five may have gone the same way. In the museum
+  no print goes: it keeps all nine.
+- **The famous print**, of which 5876 to 5880 were taken, has no place. These photographs share no
+  point with another one, so the museum does not lay it.
 - **Small stones that are missing.** The list is short on purpose, because whatever could not be told
   from a clod was left out. Toward the Sun one sees it: between 5 and 14 metres from the camera 5912
   has more than twice as many small dark dots as our ground.

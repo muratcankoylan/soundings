@@ -40,7 +40,9 @@ m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:tex
 const {outside}=m,{scenes,gait,world}=outside,{views,words}=scenes,v=visitor(m,{x:4,z:9,rate:20}),el=id=>document.getElementById(id)
 m.lively=true
 // Everything that is shown, with the seconds that it was asked to stay.
-{const say=words.say.bind(words);words.say=(w,rank,seconds)=>{const ok=say(w,rank,seconds);if(ok)read.push({...w,rank});return ok}}
+const gaps=[] // every line of NASA's transcript with three stars in it, and what stands under it
+{const say=words.say.bind(words);words.say=(w,rank,seconds)=>{const ok=say(w,rank,seconds);if(ok){read.push({...w,rank});if(w.line?.includes('***'))gaps.push(w.source)}return ok}
+  const aside=words.aside.bind(words);words.aside=(line='',...rest)=>{if(line.includes('***'))gaps.push(line);return aside(line,...rest)}}
 el('seen').setAttribute=(k,on)=>{el('seen').lit=on}
 async function run(seconds,until=()=>false){for(let t=0;t<seconds&&!until();t+=.05){tape.now+=.05;v.step();await new Promise(setImmediate)}}
 // Straight to a place, round the frame of the way back and not through it.
@@ -57,8 +59,8 @@ test('a picture from the hour after the landing can be walked into, and what is 
 })
 test('without any sound nobody is told that a minute has no tape, when it has one',async()=>{
   // This one holds a phone, and reads about fingers and not about keys.
-  glass=true;await out();await turn('step');read.length=0;await run(27);assert.doesNotMatch(text(),/No tape was kept/)
-  assert.match(text(),/raise the camera, then tap with the other thumb/);assert.match(text(),/photographs of shadow/);assert.doesNotMatch(text(),/Space|Hold F|\bQ\b|Press|keys/);glass=false
+  glass=true;await out();await turn('step');read.length=0;const below=new Set();await run(36,()=>{below.add(el('aside').textContent);return false});assert.doesNotMatch(text(),/has no tape/)
+  const all=text()+[...below].join(' ');assert.match(all,/raise the camera, then tap with the other thumb/);assert.match(all,/“List” shows it again/);assert.doesNotMatch(all,/Space|Hold F|\bQ\b|[Pp]ress|\bkeys?\b/);glass=false
 })
 test('while the clock turns no voice of another minute is heard',async()=>{
   loud=true;await out();await turn('step');await run(12);assert.ok(played.length&&reel.playing)
@@ -66,6 +68,10 @@ test('while the clock turns no voice of another minute is heard',async()=>{
   played.length=0;scenes.place.turn('camera');await run(.1);assert.equal(reel.playing,false,'and the one that spoke stops at once')
   for(const id of ['flag','ways','washington']){await run(5);scenes.place.turn(id)}
   await run(8);assert.ok(played.length);for(const [s,goal] of played)assert.equal(goal,null,s.title+' sounded while the clock turned')
+})
+test('what three stars in a line mean is said once, where they first stand',async()=>{
+  loud=true;await out();await turn('ways');await run(150,()=>gaps.length>2);assert.ok(gaps.length>1,gaps.join(' | '))
+  assert.match(gaps[0],/\. Three stars: nobody could write these words down$/);for(const line of gaps.slice(1))assert.doesNotMatch(line,/Three stars/)
 })
 test('a sound that stands still does not hold the time, and a tape that does not come is said to be missing',async()=>{
   await turn('step');await run(8);assert.ok(reel.playing);tape.tapes='still';await run(2);const was=scenes.clock;await run(8);assert.ok(scenes.clock-was>7.5,scenes.clock-was)
@@ -130,7 +136,9 @@ test('no stone is offered that lies below a photograph, but one that the visitor
   await out();let stone=null
   for(let x=-22;x<0&&!stone;x+=.5)for(const s of world.stones.within(x,-11,1.5,.05).filter(s=>s.d<.12)){look(s);await run(.2);if(offered()){stone=s;break}}
   // As long as no photograph comes, our own ground is lit where one knows it, and the stone stays in sight.
-  assert.ok(stone);lost=true;read.length=0;scenes.key('KeyP');await run(12,()=>read.length);assert.match(read.at(-1).line,/photographs have been taken out here/);assert.match(issues.pop(),/photographs on the ground: offline/);assert.ok(offered())
+  // The first time one line says what the button does, and the numbers come after it.
+  const counted=()=>/photographs have been taken out here/.test(read.at(-1)?.line)
+  assert.ok(stone);lost=true;read.length=0;scenes.key('KeyP');assert.match(read[0].line,/^Only the ground that the crew photographed stays\./);await run(16,counted);assert.ok(counted(),read.map(r=>r.line).join(' | '));assert.match(issues.pop(),/photographs on the ground: offline/);assert.ok(offered())
   scenes.key('KeyP');await run(.3);lost=false;scenes.key('KeyP');await run(6,()=>!offered());assert.ok(!offered(),'nobody can see it now: '+offer());assert.equal(scenes.snapshot().seen.lying,1)
   scenes.key('KeyP');await run(.3);assert.ok(offered());scenes.key('KeyE');await run(.5);assert.ok(hand.held)
   scenes.key('KeyP');const before=hand.laid.size;scenes.key('KeyE');await run(.4);scenes.up('KeyE');await run(20,()=>hand.laid.size>before);assert.equal(hand.laid.size,before+1)
@@ -139,6 +147,8 @@ test('no stone is offered that lies below a photograph, but one that the visitor
 test('what stands on the screen is what the key does, also in the moment after a photograph',async()=>{
   await out();await turn('inside');const place=views.places.find(p=>!p.pose.own&&!p.stand.ring&&p.pose.t<scenes.clock);put(place.stand.p.x+.1,place.stand.p.z+.1);v.look(place.yaw-v.body.pose().yaw);await run(4,()=>offer().startsWith('See '))
   scenes.key('KeyE');await run(3);assert.ok(scenes.snapshot().match);assert.match(line(),/Your eye is where the lens was/);assert.equal(offer(),'Step back')
+  // Who held the camera, and how well its place is known, stand with the photograph.
+  assert.match(line(),/ Good to (?:\d\d? cm|\d\.\d m), from \d+ points that it shares with other photographs\. /);assert.match(el('source').textContent,/taken by (?:Neil Armstrong|Buzz Aldrin), the record says/)
   scenes.key('KeyE');await run(.1);assert.doesNotMatch(line(),/Your eye is/,'it is not there any more')
   // The Earth is in sight. The key calls it as soon as the screen says so.
   const e=world.sky.earth,p=v.body.pose();let called=null
@@ -208,7 +218,8 @@ test('without motion no edge sweeps across the view by itself',async()=>{
   assert.ok(edges.size>1&&edges.size<4,[...edges].join());still=false;scenes.key('KeyE');await run(2)
 })
 test('what the photographs know is explained for as long as it takes to read',async()=>{
-  await out();read.length=0;scenes.key('KeyP');await run(12,()=>read.length);const said=read.at(-1);assert.match(said.line,/^Now one of the crew’s own photographs lies on the ground/)
+  const lies=()=>/^Now one of the crew’s own photographs lies on the ground/.test(read.at(-1)?.line)
+  await out();read.length=0;scenes.key('KeyP');await run(16,lies);const said=read.at(-1);assert.ok(lies(),said?.line)
   let t=0;await run(40,()=>{t+=.05;return line()!==said.line});assert.ok(t>said.line.length/18,t+' s for '+said.line.length+' letters');scenes.key('KeyP')
 })
 test('Eagle is boarded only by those who still want to, and what was open outside is closed there',async()=>{

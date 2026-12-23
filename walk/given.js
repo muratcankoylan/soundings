@@ -5,21 +5,27 @@
 // moon/tour.js.
 import {signed} from './moon/walks.js'
 import {print} from './moon/frame.js'
+import {poses} from './moon/poses.js'
+import {unpack} from './moon/postcard.js'
 
 // 'ready' resolves to true once the Moon is loaded, and 'enter' closes that page.
 export function createGiven({el,outside,ready,enter}){
   let open=false
-  // Before the Moon is there nobody knows which of the places exist, nor their seconds.
-  const list=tour=>tour.places??tour.stops.map(({words},i)=>({n:i+1,words,known:false}))
+  // Before the Moon is there nobody knows at which of the places one can stand. Their hours
+  // and the numbers of the photographs are known, and without them all rows look the same.
+  const list=tour=>tour.places??tour.stops.map(({at,words},i)=>{
+    const pose=poses.find(p=>p.id===at)
+    return {n:i+1,words,known:false,t:(pose??unpack(at,()=>0))?.t,id:pose?.id??''}
+  })
   async function go(i,places){
     if(!await ready())return
     if(outside.tour?.places.length!==places.length)return show()
     enter();outside.stop(i)
   }
-  function row({n,words,t,known},i,places){
+  function row({n,words,t,id,known},i,places){
     const {phase='way',begun=false,n:now}=outside.tour,li=document.createElement('li'),b=document.createElement('button'),line=document.createElement('span'),seen=known||open
     const part=text=>{const p=document.createElement('b');p.textContent=text;b.append(p)}
-    b.type='button';part(String(n));if(t!==undefined)part(print(t))
+    b.type='button';part(String(n));part([t!==undefined&&print(t),id&&id.toUpperCase()].filter(Boolean).join(' · '))
     line.dir='auto';line.textContent=seen?words:'You have not been here yet.';line.className=seen?'':'covered'
     if(begun&&phase!=='off'&&now===n)b.setAttribute('aria-current','step')
     b.append(line);b.onclick=()=>go(i,places);li.append(b);return li

@@ -14,9 +14,10 @@ export const APART=20 // pixels between two numbers on the chart
 const BROKEN='This link is not complete. Some of its letters are missing. Ask for it once more.'
 // What a door of this page leads to: a photograph that the museum hangs up, or the letters of a view.
 export const held=href=>{const p=new URLSearchParams(new URL(href,'https://example.org').hash.slice(1));return p.get('frame')??p.get('photo')}
-// How many characters still fit. Nobody has to know before the end comes near.
-export const left=(text,most)=>{const n=most-Array.from(text).length;return n<=most/8?Math.max(0,n):null}
-// One line, and no more than a link can hold. Unlike tidy() it leaves the space at the end: somebody is writing.
+const LONG=5 // times as much as a link can hold goes into a field, and no whole book
+// How many characters still fit, and below nothing how many are too many. Nobody has to know before the end comes near.
+export const left=(text,most)=>{const n=most-Array.from(text.trimEnd()).length;return n<=most/8?n:null}
+// One line of so many characters. Unlike tidy() it leaves the space at the end: somebody is writing.
 export const cut=(text,most)=>Array.from(text.replace(/\s*[\n\r]\s*/g,' ')).slice(0,most).join('')
 
 // Where and when the places of a walk are. 'known' has the crew's photographs by what their doors hold. One that
@@ -49,7 +50,7 @@ export function spread(list,k,[l,t,r,b]=[-Infinity,-Infinity,Infinity,Infinity])
   return put.map(([a,b],i)=>[a-list[i].x*k,b-list[i].z*k])
 }
 
-export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choose,time,show,room,remember,announce,copied,prints,listed,quiet}){
+export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choose,time,show,room,remember,announce,copied,sends,prints,listed,quiet}){
   const el=(tag,props={},...inside)=>{const e=document.createElement(tag);for(const k in props)if(k in e)e[k]=props[k];else e.setAttribute(k,props[k]);e.append(...inside);return e}
   const key=(text,onclick,props={})=>el('button',{type:'button',textContent:text,onclick,...props})
   // Nobody steps into what was taken out of Eagle's window before the walk.
@@ -59,7 +60,7 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
   const when=t=>t<1e6?clock(t):day.format(Date.parse(data.clock.start)+t*1000)
   const place=s=>s.shot?s.shot.id.toUpperCase():away(s.x,s.z)+', looking '+compass(s.heading)
   const what=s=>{if(s.shot)return s.shot.title;const seen=ahead(data,s.t,{east:s.x,south:s.z,heading:s.heading});return seen.length?'Ahead: '+listed(seen,3):''}
-  const upper=text=>text[0].toUpperCase()+text.slice(1),many=n=>count(n,'place')
+  const upper=text=>text[0].toUpperCase()+text.slice(1),many=n=>count(n,'place'),ended=text=>/[.!?…。？！]$/.test(text)?text:text+'.'
   // Who speaks: the museum's own walks say so, and every other one says that a visitor wrote it.
   const said=(tour,words=tour.stops.some(s=>s.words))=>signed(tour,words?'Written':'Chosen')
   const tour=$('tour'),band=$('tour-band'),slip=$('slip'),root=document.documentElement,smooth=()=>({behavior:quiet()?'auto':'smooth'})
@@ -71,8 +72,9 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
   const empty=()=>({title:'',by:'',stops:[]})
   function kept(){
     try{
-      const {title,by,stops}=JSON.parse(store.get()),mine=read(write({stops}))?.stops??[]
-      return {title:tidy(title,TITLE),by:tidy(by,NAME),stops:places(mine,known).map(({at,words})=>({at,words}))}
+      // One place at a time. A sentence that is too long for a link is still here tomorrow, as it was written.
+      const {title,by,stops}=JSON.parse(store.get()),mine=stops.map(s=>({at:read(write({stops:[s]}))?.stops[0].at,words:tidy(s?.words,LONG*WORDS)})).filter(s=>s.at).slice(0,MOST)
+      return {title:tidy(title,LONG*TITLE),by:tidy(by,NAME),stops:places(mine,known).map(({at,words})=>({at,words}))}
     }catch{return empty()}
   }
   // Safari, and so every browser on an iPhone, empties what a page has stored after seven days without a visit.
@@ -104,12 +106,12 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
   // The names on the chart give way to the numbers, and a finger finds them like everything else.
   const boxes=()=>list.map((_,i)=>{const [a,b]=middle(i);return [a-10,b-10,a+10,b+10]})
   const under=(px,py,see)=>list.forEach((s,i)=>{const [a,b]=middle(i);see(Math.hypot(px-a,py-b)-6,{kind:'stop',n:s.n})})
-  const name=n=>{const s=list[n-1];return `Place ${n}. ${s.words||what(s)||place(s)}`}
+  const name=n=>{const s=list[n-1];return `Place ${n}. ${s.words?`“\u2068${s.words}\u2069”`:what(s)||place(s)}`}
   function visit(n){
     const s=list[n-1]
     if(s.shot)choose({kind:'photo',id:s.shot.id})
     else{time(s.t,{quiet:true});choose({kind:'spot',x:s.x,z:s.z,heading:s.heading,tilt:s.tilt,t:s.t,at:s.at})}
-    if(given)announce(`${n} of ${list.length}. ${s.words} ${said(given,s.words)}.`,300)
+    if(given)announce([`${n} of ${list.length}`,s.words,said(given,s.words)].filter(Boolean).map(ended).join(' '),300)
   }
 
   // --- what somebody wrote for this place, and the key that adds one ---
@@ -124,7 +126,11 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     if(second)add.setAttribute('aria-label',first+'. '+second);else add.removeAttribute('aria-label')
   }
   const chosen=()=>state.chosen?list.findIndex(s=>s.at===held($('door').href)):-1
-  function tell(){
+  // The number of the chosen place in the walk that somebody makes here, and what comes when its arrow has been turned.
+  const here=()=>given?0:chosen()+1,turned=()=>{keep();sheet()}
+  // 'turning' is the number of a place whose arrow is in somebody's hand. The place gets the new address at once.
+  function tell(turning){
+    if(turning)list[turning-1].at=own.stops[turning-1].at=held($('door').href)
     const i=chosen(),s=list[i],full=own.stops.length>=MOST
     ;[...marks.children].forEach((g,j)=>g.classList.toggle('on',i===j));all('.stop').forEach((li,j)=>li.classList.toggle('on',i===j))
     // Whoever only looks at a place of somebody else's has nothing to turn there.
@@ -141,6 +147,8 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     const i=chosen();if(i>=0)return pen(i)
     if(own.stops.length>=MOST)return announce(`Your walk is full. It has ${many(MOST)}. Remove one, and another fits in.`,0)
     own.stops.push({at:held($('door').href),words:''});lost=null;keep();sheet()
+    // On a phone the key has no room to say what comes next. There the field for the sentence comes at once.
+    if(!add.querySelector('small').offsetParent){pen(list.length-1);return announce(`Place ${list.length} of your walk. Write a sentence for it here.`,0)}
     announce(`Place ${list.length} of your walk. Press again to write a sentence for it. The list is below the chart.`,0)
   }
   function pen(i){const field=all('textarea')[i];field.focus({preventScroll:true});field.closest('.stop').scrollIntoView({block:'center',...smooth()})}
@@ -176,15 +184,23 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
       key('Later',()=>move(i,1),{disabled:i===list.length-1,'aria-label':`Place ${s.n} later`}),key('Remove',()=>remove(i),{'aria-label':'Remove place '+s.n})))
     return li
   }
-  // A field takes no more than a link can hold, and says in time that the end is near.
+  // A field says in time that a link can hold no more, and then how much is too much. It cuts nothing off: half a
+  // sentence says something else. The link waits until all of them fit.
   function limit(field,rest,most,change){
-    const near=()=>{const n=left(field.value,most);rest.hidden=n===null;rest.textContent=n===null?'':`${n||'No'} character${n===1?'':'s'} left`}
+    field.dataset.most=most
+    const near=()=>{const n=left(field.value,most),many=Math.abs(n);field.setAttribute('aria-invalid',n<0);rest.hidden=n===null;rest.textContent=n===null?'':`${many||'No'} character${many===1?'':'s'} ${n<0?'too many':'left'}`}
     const typed=()=>{
-      const text=cut(field.value,most),p=field.selectionStart;if(text!==field.value){field.value=text;field.setSelectionRange(p,p)}
+      const text=cut(field.value,LONG*most),p=field.selectionStart;if(text!==field.value){field.value=text;field.setSelectionRange(p,p)}
       change(text);keep();ways();near();if(!rest.hidden)announce(rest.textContent)
     }
     // Somebody who writes in Chinese or Korean is still choosing the sign.
     near();field.addEventListener('input',e=>{if(!e.isComposing)typed()});field.addEventListener('compositionend',typed)
+  }
+  // Leads to the first one that is too long, with everything marked that has to go.
+  function tooLong(){
+    const field=all('[aria-invalid=true]')[0];if(!field)return false
+    field.focus({preventScroll:true});field.setSelectionRange(cut(field.value,+field.dataset.most).length,field.value.length);field.closest('.stop,label').scrollIntoView({block:'center',...smooth()})
+    announce(`${$(field.getAttribute('aria-describedby')).textContent}. The link waits until it fits.`,0);return true
   }
   function field(id,text,name,most){
     const rest=el('small',{id:id+'-rest',hidden:true}),input=el('input',{id,value:own[name],dir:'auto',autocomplete:'off','aria-describedby':id+'-rest'})
@@ -204,13 +220,18 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     const {i,stop}=lost;own.stops.splice(i,0,stop);lost=null;keep();sheet();all('.see')[i].focus()
     announce(`Place ${i+1} is back.`,0)
   }
+  const SEND=(sends?'Send':'Copy')+' the link'
   // What the links lead to is written this moment.
-  function ways(){for(const a of document.querySelectorAll('.tour-go'))a.href=link('&from=plan')}
-  const go=(text,more='')=>el('a',{className:'tour-go'+more},text+' ',el('span',{'aria-hidden':'true',textContent:'→'}))
+  function ways(){for(const a of document.querySelectorAll('.tour-go'))a.href=link('&from=plan');$('tour-open').href=link()}
+  const go=(text,more='')=>el('a',{className:'tour-go'+more,onclick:e=>{if(tooLong())e.preventDefault()}},text+' ',el('span',{'aria-hidden':'true',textContent:'→'}))
   const copy=async e=>{
-    const b=e.currentTarget;b.style.minWidth=b.offsetWidth+'px' // The keys beside it stay where they are.
-    const done=await copied(link(),b.parentNode);b.textContent=done?'Copied':'Could not copy'
-    announce(done?'The link is copied. Whoever opens it goes along this walk.':'The link could not be copied.',0);setTimeout(()=>{b.textContent='Copy the link';b.style.minWidth=''},2400)
+    if(tooLong())return
+    const b=e.currentTarget,done=await copied(link(),b.parentNode);if(done===null)return
+    b.style.minWidth=b.offsetWidth+'px' // The keys beside it stay where they are.
+    // The sentence stays below the keys until the list changes. 'Copied' alone does not say what comes next.
+    const text=done?'The link is copied. Now paste it into a message. Whoever opens it goes along this walk.':'The link could not be copied.'
+    tour.querySelector('.sent')?.remove();b.parentNode.after(el('p',{className:'note sent',textContent:text}));b.textContent=done?'Copied':'Could not copy'
+    announce(text,0);setTimeout(()=>{b.textContent=SEND;b.style.minWidth=''},2400)
   }
   // On paper the title and whoever wrote it stand over the chart and over the list.
   function titles(){
@@ -225,12 +246,15 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     $('tour-name').textContent=given?list.length>1?`The ${many(list.length)}`:'The place':making?'Your walk':'A walk for somebody else'
     $('tour-hint').hidden=making||!!given;box.hidden=!making&&!given
     if(making){
-      if(list.length<MOST)stops.append(el('li',{className:'more'},key(list.length?'Choose the next place on the chart':'Choose a place on the chart',()=>{chart();$('stage').focus({preventScroll:true})})))
-      const keys=el('p',{className:'keys-of'});if(list.length)keys.append(key('Copy the link',copy,{className:'door'}),go('Try it'),key('Print it',()=>print()),key('Start again',clear))
+      if(list.length<MOST)stops.append(el('li',{className:'more'},key(list.length?'Choose the next place on the chart':'Choose a place on the chart',()=>{chart();$('stage').focus({preventScroll:true})}),
+        // The keys cannot point at a slice. What they can choose stands far below, and it has a key of its own that adds it.
+        key('Choose from a list',()=>{const all=$('pick').closest('details');all.open=true;all.scrollIntoView({block:'center',...smooth()});$('pick').focus({preventScroll:true})})))
+      const keys=el('p',{className:'keys-of'});if(list.length)keys.append(key(SEND,copy,{className:'door'}),go('Try it'),key('Print it',()=>{if(!tooLong())print()}),key('Start again',clear))
       if(lost)keys.append(key('Bring back place '+(lost.i+1),back,{id:'tour-back'}))
       box.replaceChildren(el('div',{className:'head'},field('tour-title','Title','title',TITLE),field('tour-by','Your name, if you like','by',NAME)),stops,keys,
-        el('p',{className:'note',textContent:safe?'Your words travel in the link. No server keeps them. This browser remembers the list '+(globalThis.GestureEvent?'for a week after your last visit.':'until you start again.'):'This browser keeps nothing. Copy the link before you leave the page.'}))
-    }else box.replaceChildren(...given?[el('p',{className:'keys-of'},key('Copy the link',copy),key('Print it',()=>print())),stops]:[])
+        el('p',{className:'note',textContent:safe?'Your words travel in the link. No server keeps them. This browser remembers the list '+(globalThis.GestureEvent?'for a week after your last visit.':'until you start again.'):'This browser keeps nothing. Copy the link before you leave the page.'}),
+        el('p',{className:'note',textContent:'For a class: this map loads 1 MB on each computer, the museum 20 to 40. Open it before the lesson.'}))
+    }else box.replaceChildren(...given?[el('p',{className:'keys-of'},key(SEND,copy),key('Print it',()=>print())),el('p',{className:'note',textContent:said(given)+'.'}),stops]:[])
     ways();tell();show()
   }
   // Asks before something is gone. The answer that changes nothing comes first and has the focus.
@@ -253,7 +277,7 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     if(!given)return band.replaceChildren()
     // The sentences of all places lie on one another, and one is seen. So the key below them stays where it is.
     words.replaceChildren(...list.map(s=>el('p',{textContent:s.words,dir:'auto'})));words.hidden=!list.some(s=>s.words);tell()
-    band.replaceChildren(el('div',{},el('h2',{textContent:given.title||'A walk on the Moon',dir:'auto',tabIndex:-1}),el('p',{className:'by',textContent:`${upper(many(list.length))}. ${said(given)}.`})),
+    band.replaceChildren(el('div',{},el('h2',{className:given.title?'said':'',textContent:given.title||'A walk on the Moon',dir:'auto',tabIndex:-1}),el('p',{className:'by',textContent:`${upper(many(list.length))}. ${said(given)}.`})),
       el('p',{className:'keys-of'},go('Walk it',' door'),key('Change it',change),key(own.stops.length?'Back to your own':'Put it away',()=>{shut();$('stage').focus({preventScroll:true})})))
     ways()
   }
@@ -283,10 +307,10 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     if(!stay)room(list.map(s=>[s.x,s.z]),!!first)
     remember();if(!given)return
     if(!first)greet()
-    announce(`${given.title||'A walk on the Moon'}. ${upper(many(list.length))}. ${said(given)}.`,300)
+    announce([given.title||'A walk on the Moon',upper(many(list.length)),said(given)].map(ended).join(' '),300)
   }
   // The same list may be open in another window.
   store.watch(()=>{own=kept();lost=null;if(!given)sheet()})
   $('tour-name').tabIndex=-1
-  return {open,press,tell,visit,scale,boxes,under,name}
+  return {open,press,tell,visit,scale,boxes,under,name,when,here,turned}
 }

@@ -27,7 +27,7 @@ function shadow(change=()=>{}){
   const add=(name,p,d)=>{const m=new T.Mesh(new T.BoxGeometry(...d),grey);m.name=name;m.position.set(...p);scene.add(m)}
   add('the floor',[0,-.1,0],[18,.2,18])
   for(const {name,p,d} of layout.parts)add(name,p,d)
-  return {name:'Shadow',T,body,scene,entrances:[[1.4,4.69]],gates:[],landmarks:{},room:()=>'Shadow',
+  return {name:'Shadow',T,body,scene,entrances:[[1.25,4.11]],gates:[],landmarks:{},room:()=>'Shadow',
     step(next,last){rule(next,last);change(next,last)}}
 }
 
@@ -45,11 +45,12 @@ test('the robot finds a post that nobody sees and a pocket that lets nobody out,
 
   const post={x:.75,z:-2},pocket={x:2.9,z:5.2},off=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
   const spoilt=tray(shadow((p,q)=>{
-    // A post of twenty centimetres, and a ring that opens inwards only.
+    // A post of twenty centimetres, and a ring that opens inwards only. No square of the
+    // robot's grid lies so close outside the ring that it could be taken for one inside.
     const d=off(p,post)
     if(d<.35){p.x=post.x+(p.x-post.x)/d*.35;p.z=post.z+(p.z-post.z)/d*.35}
     const e=off(p,pocket)
-    if(off(q,pocket)<.8&&e>=.8){p.x=pocket.x+(p.x-pocket.x)/e*.799;p.z=pocket.z+(p.z-pocket.z)/e*.799}
+    if(off(q,pocket)<.76&&e>=.76){p.x=pocket.x+(p.x-pocket.x)/e*.759;p.z=pocket.z+(p.z-pocket.z)/e*.759}
   }),{within})
   look(spoilt)
   for(const [kind,where] of [['post',post],['pocket',pocket]]){

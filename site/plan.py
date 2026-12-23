@@ -23,6 +23,7 @@ MEN = {'armstrong': 'Neil Armstrong', 'aldrin': 'Buzz Aldrin'}
 SPEAKS = {'A': 'Neil Armstrong', 'B': 'Buzz Aldrin', 'H': 'Houston', 'P': 'President Nixon', 'C': 'The control room'}
 EYE = 1.64  # metres over the ground, as in walk/moon/gait.js
 LETTERS = 'postcard', 'frame', 'magazine'  # what plan.js imports from walk/moon, all of it
+LANDING = 369777  # 102:42:57, the first words on the tape of the landing: walk/moon/voices.js
 OPENING = 'as11-40-5903'  # the photograph that people know. The page opens at its second.
 PRINTS = dict(file='prints.webp', across=12)  # every photograph of 'cameras' in that order, small: see prints.py
 
@@ -762,7 +763,7 @@ def ruler(data):
                      for t in tens)
     return (f'<svg viewBox="0 0 {end - start} 80" preserveAspectRatio="none" aria-hidden="true">{"".join(lines)}</svg>'
             f'<div class="hours" aria-hidden="true">{labels}</div>'
-            '<ul class="rows" aria-hidden="true"><li>Moments</li><li>Photographs</li><li>Tape kept</li></ul>')
+            '<ul class="rows" aria-hidden="true"><li>Moments</li><li>Photographs</li><li>Tapes</li></ul>')
 
 
 # --- the walk as a list ---
@@ -792,19 +793,30 @@ def scan(name):
 
 def told(data, words, doors, minute):
     """Every moment, every sentence and every photograph in the order of time, ten minutes to a chapter."""
-    rows = []
+    # The way in before all the others: Eagle's window, where the museum's tape of the landing begins.
+    rows = [(LANDING, 0, f'''<li class="moment" id="landing"><span class="time">{clock(LANDING)}</span>
+<div><h4>The last minutes of the landing</h4><p>Stand at Eagle’s left window, where Armstrong stood, and hear the crew on their own tape. If you like, take the stick and land Eagle yourself.</p><small>The voices are the recording. The view between the numbers that Aldrin reads out is rebuilt.</small></div>
+<a class="in" href="../museum/#ride=eagle" aria-label="Walk in at {clock(LANDING)}, to Eagle’s window">Walk in</a></li>''')]
     script = next((s['url'] for s in data['sources'] if s['id'] == 'transcript'), '')
     for e in data['events']:
         page = ' ' + link('Open the page', f'{script}#page={e["pages"][0]}') + '.' if e.get('pages') and script else ''
         rows.append((e['t'], 0, f'''<li class="moment" id="t-{e['t']:g}"><a class="time" href="#t-{e['t']:g}">{clock(e['t'])}</a>
 <div><h4>{html(e['name'])}</h4><p>{named(e['what'])}</p><small>Good to {number(e['sure'])} s. {html(e['source'])}{page}</small></div>
 <a class="in" href="{attr(beside(data, e['t'], meeting(data, e['t'], e['who'])))}" aria-label="Walk in at {clock(e['t'])}">Walk in</a></li>'''))
+    before = None
     for s in words:
-        lines = ''.join(f'<p data-s="{at:g}"><b>{SPEAKS[who]}</b> “{html(text)}” '
+        # Two desks can share a sentence: the second tape goes on where the first one ends. It stands here once.
+        once = [w[2:] for w in before['words'][-1:]] if before and abs(before['t'] + before['seconds'] - s['t']) < .1 else []
+        before, new = s, [w for w in s['words'] if w[2:] not in once]
+        lines = ''.join(f'<p data-s="{at:g}"{" hidden" if [page, text] in once else ""}><b>{SPEAKS[who]}</b> “{html(text)}” '
                         f'<small>{f"page {page}" if page else "written down by a machine"}</small></p>' for at, who, page, text in s['words'])
-        rows.append((s['t'], 1, f'''<li class="said" id="s-{s['t']:.1f}" data-long="{s['seconds']:g}" data-desk="{attr(s['desk'])}"><a class="time" href="#s-{s['t']:.1f}">{clock(s['t'])}</a>
+        # Some tapes run for seconds before anybody speaks. A row has the time of its first words, and leads to the piece of tape with them.
+        first, who = new[0][:2] if new else (0, None)
+        cuts = [(n - s['cuts'][0]) / 16000 for n in s['cuts']]
+        at = max(c for c in cuts if c <= first + .1)
+        rows.append((s['t'] + first, 1, f'''<li class="said" id="s-{s['t']:.1f}" data-long="{s['seconds']:g}" data-cuts="{' '.join(f"{c:.4g}" for c in cuts)}"><a class="time" href="#s-{s['t']:.1f}"{f' data-at="{at:.1f}"' if at else ''}>{clock(s['t'] + first)}</a>
 <div><h4>{html(s['title'])}</h4>{lines}<small>Tape of the desk {html(s['desk'])}. Good to 2.5 s.</small></div>
-<a class="in" href="{attr(beside(data, s['t'], meeting(data, s['t'], {'A': 'armstrong', 'B': 'aldrin'}.get(s['words'][0][1]) if s['words'] else None)))}" aria-label="Walk in at {clock(s['t'])}">Walk in</a></li>'''))
+<a class="in" href="{attr(beside(data, s['t'] + at, meeting(data, s['t'] + at, {'A': 'armstrong', 'B': 'aldrin'}.get(who))))}" aria-label="Walk in at {clock(s['t'] + first)}">Walk in</a></li>'''))
     # Photographs that follow each other within two minutes, by the same man, share a row.
     runs = []
     for c in data['cameras']:
@@ -829,7 +841,7 @@ def told(data, words, doors, minute):
     for part, items in chapters.items():
         start, end = max(data['from'], part * 600), min(data['to'], part * 600 + 600)
         title = f'{clock(start)[:-3]} to {clock(end)[:-3]}' if part else 'Before the walk'
-        names = ' · '.join(html(e['name']) for e in data['events'] if start <= e['t'] and floor(e['t'] / 600) == part) or 'Photographs through a window of Eagle' * (not part)
+        names = ' · '.join(html(e['name']) for e in data['events'] if start <= e['t'] and floor(e['t'] / 600) == part) or 'The last minutes of the landing · Photographs through a window of Eagle' * (not part)
         out.append(f'<details class="ten"{" open" * (part == minute // 600)}><summary><h3>{title}</h3> <span>{names}</span></summary><ol>{"".join(items)}</ol></details>')
     return ''.join(out)
 
@@ -934,7 +946,7 @@ def proof(data, words):
         ('Where the two men were', half([s['sure'] for s in stops]),
          f'''Put together from their words, {record('television', 'the television picture')}, {record('film', 'the film from Eagle’s window')} and their own
          photographs: {len(stops)} places. The circle round each man is as wide as the doubt. Between two places the plan draws the shortest way, with the
-         corners that are known. Nobody knows every step. Added up, Armstrong went {number(walked['armstrong'], 0)} metres and Aldrin {number(walked['aldrin'], 0)}.'''),
+         corners that are known. Nobody knows every step. Added up, Armstrong went at least {number(walked['armstrong'], 0)} metres and Aldrin at least {number(walked['aldrin'], 0)}.'''),
         ('Where a photograph was taken', half([c['sure'] for c in cameras]),
          f'''Worked out from {record('photographs', 'the photographs')} themselves. A stone that can be seen in several of them ties their cameras together,
          and Eagle, whose size is known, gives the scale. This was done for {len(cameras)} photographs. Who held the camera, and the second, are from
@@ -963,8 +975,9 @@ def proof(data, words):
          f'''Calculated. The Sun rose slowly in the east, from {low:.1f} degrees when the hatch opened to {high:.1f} degrees when it was closed. Eagle’s shadow is
          thrown by its true shape, {rise}. Its tip is good to about a metre.'''),
         ('The voices', None,
-         f'''The recordings of 1969, good to 2.5 seconds. Of {round((data['to'] - data['from']) / 60)} minutes {round(kept / 60)} are kept. The words are NASA’s own
-         transcript, with the number of the printed page. {gaps}{typed}'''),
+         f'''The recordings of 1969, good to 2.5 seconds. Of {round((data['to'] - data['from']) / 60)} minutes this museum has {round(kept / 60)}. What is missing
+         here may be on {record('photograph-times', 'Apollo in Real Time')}, which other people made. The words are NASA’s own transcript, with the number of the
+         printed page. {gaps}{typed}'''),
         ('What nobody knows', None,
          '''What the two saw and did where no picture, no word and no camera caught it. Behind the doors of this page lies a reconstruction.
          It says so there as well.'''),
@@ -1122,6 +1135,7 @@ def render(data, words, doors, size, walks=()):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#091516">
 <title>{html(data['title'])} · Soundings</title>
 <meta name="description" content="{about}">
@@ -1180,8 +1194,10 @@ def render(data, words, doors, size, walks=()):
         <p id="facts">{origin(first, doors[first['id']])}</p>
       </div>
       <p id="best" hidden></p>
+      <p id="then" hidden><button id="meanwhile" type="button"></button></p>
       <p id="lay" hidden><button id="unroll" type="button">Lay it flat<i> on the chart</i></button></p>
       <p class="doors"><a class="door" id="door" href="{attr(doors[first['id']])}">Walk in here {ARROW}</a> <button id="add" type="button">Add to <i>a </i>walk</button> <button id="copy" type="button">Copy <i>the </i><span>link</span></button></p>
+      <p id="sent" hidden></p>
       <button class="shut" id="shut" type="button" aria-label="Put it away">×</button>
     </section>
     <p class="none" id="none" hidden>Choose a photograph on the chart. Or press on any spot and drag to where you want to look.</p>
@@ -1203,6 +1219,7 @@ def render(data, words, doors, size, walks=()):
       <h2 id="tour-name">A walk for somebody else</h2>
       <p id="tour-hint">Choose up to eight places on the chart, write a sentence for each, and send them as one link.{f' <a href="#walks">Look at {many(len(walks))} that we made</a>' if walks else ''}</p>
       <p class="on-paper tour-paper"></p>
+      <p class="on-paper"><a id="tour-open">Open this walk in the museum</a>. If you have it only on paper, ask for the link.</p>
       <div id="tour-sheet" hidden></div>
     </section>
     <section class="legend" aria-label="Signs on the chart">
@@ -1214,7 +1231,7 @@ def render(data, words, doors, size, walks=()):
       <summary>Choose from a list, or by numbers</summary>
       <p><label for="pick">A photograph, a thing or a crater</label> <select id="pick"><option value="">Choose one</option>{options(data)}</select></p>
       <form id="spot"><label>Metres east of Eagle <input name="east" type="number" step="0.1" min="-90" max="130" value="-8" required></label> <label>Metres south <input name="south" type="number" step="0.1" min="-90" max="90" value="4" required></label> <label>Looking to, in degrees from north <input name="toward" type="number" step="1" min="0" max="360" value="65" required></label> <button type="submit">Put me there</button></form>
-      <p><button type="button" data-beside="armstrong">Beside Neil Armstrong now</button> <button type="button" data-beside="aldrin">Beside Buzz Aldrin now</button></p>
+      <p><button type="button" data-beside="armstrong">Beside Neil Armstrong now</button> <button type="button" data-beside="aldrin">Beside Buzz Aldrin now</button> <button type="button" id="add-too">Add it to a walk</button></p>
       <p>On the ruler, <kbd>←</kbd> and <kbd>→</kbd> are ten seconds, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> the moment before and the next. On the chart, the arrow keys move it and <kbd>+</kbd> and <kbd>−</kbd> change its scale.</p>
     </details>
   </div>
@@ -1224,7 +1241,7 @@ def render(data, words, doors, size, walks=()):
 <div class="reading">
 {examples(data, doors, walks)}  <section id="walk">
     <h2>The walk, line by line</h2>
-    <p class="dek">Every moment that could be dated, every sentence on a tape that was kept, and every photograph whose place is known. A time sets the chart to it. <i>Walk in</i> opens the museum beside whoever it is about.</p>
+    <p class="dek">Every moment that could be dated, every sentence on the museum’s tapes, and every photograph whose place is known. A time sets the chart to it. <i>Walk in</i> opens the museum beside whoever it is about.</p>
     <p class="sift" hidden>Show <button type="button" aria-pressed="true" data-sift="moment">Moments</button> <button type="button" aria-pressed="true" data-sift="said">Words</button> <button type="button" aria-pressed="true" data-sift="shot">Photographs</button> <button type="button" class="all" id="all" aria-expanded="false">Open every chapter</button></p>
     {told(data, words, doors, minute)}
   </section>

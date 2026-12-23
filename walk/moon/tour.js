@@ -14,9 +14,12 @@ const PLACE=/^(?:as11-40-5[89]\d\da?|[\w-]{20}(?:[\w-]{2})?)$/
 const UNSEEN=/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/gu
 // Marks that stack up on one letter climb over the lines above it, also with joiners between.
 const PILE=/((?:\p{M}[\u200c\u200d]*){3})[\p{M}\u200c\u200d]+/gu
+// Some letters are blank as well. A text without one sign that shows is none, or an empty card would say who wrote it.
+const SHOWS=/(?![\p{Default_Ignorable_Code_Point}\u2800\ufffc\u{13441}\u{13442}\u{1d159}])[\p{L}\p{N}\p{P}\p{S}]/u
 export function tidy(text,most=WORDS){
   const raw=String(text??''),plain=(raw.toWellFormed?.()??raw).normalize('NFC').replace(UNSEEN,' ').replace(PILE,'$1').replace(/\s+/g,' ').trim()
-  return Array.from(most===NAME?plain.replace(MARKS,'').replace(/ +/g,' '):plain).slice(0,most).join('').trim()
+  const kept=Array.from(most===NAME?plain.replace(MARKS,'').replace(/ +/g,' '):plain).slice(0,most).join('').trim()
+  return SHOWS.test(kept)?kept:''
 }
 
 // The letters of a link. Null when there is no place to go to.

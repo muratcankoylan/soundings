@@ -2,10 +2,11 @@
 // the museum and has only words. This file is fetched when somebody goes outside.
 // guide-outside.js knows what can be said, guide-line.js carries the voice, and
 // here every question and every answer takes the time that light needs.
-import {outside,LIFTOFF,lately,hours,spots,things,people,topics,told,about,greeting,present,hourOf,beside,nameOf,since,aboard,daylight,houston,print,frames,outsideIntent,unnamed,isOutside,checkLook} from './guide-outside.js'
+import {outside,LIFTOFF,lately,hours,spots,things,people,topics,told,about,greeting,present,hourOf,beside,nameOf,since,aboard,daylight,houston,print,frames,outsideIntent,unnamed,isOutside,isNumber,checkLook} from './guide-outside.js'
 import {createLine} from './guide-line.js'
 import {recounts} from './friend-talk.js'
 import {tidy} from './friend-trip.js'
+import {poses} from './moon/poses.js'
 
 const READ=1.6   // seconds that an answer stands before the next one may follow
 const RATE=.7    // seconds between two notes to the voice service
@@ -79,6 +80,17 @@ function turnTo(id,look,place,text=upper(nameOf(id))+'. '+hours[id].say){
 // The clock and the place are from now: a visitor who has turned round since then
 // is told the side that is right now.
 const less=text=>text.replace(/ Shall I [^?]+\?$/,'')
+// What stands on the list, with the key that does it. The names are those of moon/checklist.js.
+const keyed={jump:'jump with Space','see what a camera saw':'press E at a pin and see what a camera saw','take pictures yourself':'take pictures with F and then E',
+  'throw a stone':'pick up a stone with E and throw it','ask the photographs a word':'ask the photographs a word with the slash key','hear the real radio':'turn the clock with the key ] to the real radio',
+  'call the Earth':'look up at the Earth and call it with E','turn the clock to liftoff':'turn the clock to liftoff with the key ]','land Eagle yourself':'press E at Eagle’s ladder and land her yourself'}
+// Which answer of the guide tells how a line of that list is done, by the ids of
+// moon/checklist.js. Whoever touches the line on their arm reads the same sentence, without
+// the offer at its end: there is no yes to be said to an arm.
+export const ways={leap:'jump',match:'pins',picture:'pictures',label:'closely',stone:'stone',quake:'shake',word:'word',radio:'tune',wish:'wished',call:'earth',crater:'east',liftoff:'leaving',land:'fly'}
+export const way=(id,facts)=>id==='land'?(facts?.touch?'The button at Eagle’s ladder takes you':'Press E at Eagle’s ladder. That takes you')+' to her window, three minutes before the landing. There '+(facts?.touch?'a button':'E')+' takes the stick.':
+  Object.hasOwn(ways,id)?less(told(ways[id],facts)):''
+const how=/^\W*(?:(?:and|so|ok|okay|but) )?how (?:do|can|could|should|to)\b/i,listed=new Set(Object.values(ways).map(id=>'tell_'+id))
 export function reply(action,view){
   if(!aboard(view.look)){
     const said=answered(action,view)
@@ -101,11 +113,17 @@ function answered(action,{place,look,touch=false,last='',misses=0,seen=0,asked=f
     if(unasked||!/^(?:tell_landing|tell_rings|about_ring)$/.test(action))return ''
     try{const at=place.where(id);return at&&Number.isFinite(at.metres)&&Number.isFinite(at.turn)?off(at):''}catch{return ''}
   }
-  const say=(text,rest)=>({text,...rest}),facts={way:place.way,clock:look.clock,touch,last,metres:metres(look.metres),landed:ring('landed'),sent:ring('guest-landed'),...(own&&!unasked?{own}:{})}
+  const say=(text,rest)=>({text,...rest}),facts={way:place.way,clock:look.clock,photo:look.match,touch,last,metres:metres(look.metres),landed:ring('landed'),sent:ring('guest-landed'),...(own&&!unasked?{own}:{})}
   const [,kind='',id='']=/^([a-z]+)_(.+)$/.exec(action)??[]
   if(aboard(look)&&!flying.test(action))return say(seated(facts))
   if(action.startsWith('search_'))return place.find?say('I’ll ask the photographs.',{act:()=>place.find(id.replaceAll('_',' '))}):
     say('Ask them yourself: press / and type one word.')
+  // The number of a photograph. Where it was taken the place says itself, and shows the pin.
+  if(kind==='who')return say(told('photographer',{...facts,photo:id}))
+  if(isNumber(action)){
+    if(![...frames.keys()].some(f=>f.endsWith('-'+id)))return say('I know of no place out there for photograph '+id+'. Each pin marks one that has a place.')
+    return place.find?say('Its camera has a place out there. I’ll show you the pin.',{act:()=>place.find(id)}):say('A pin marks its place out there.')
+  }
   if(kind==='hour')return turnTo(id,look,place)
   if(kind==='tell'){
     const were=id==='alone'?people.map(p=>[things[p].name,stand(p,place)]).filter(([,at])=>at):[]
@@ -171,8 +189,8 @@ function answered(action,{place,look,touch=false,last='',misses=0,seen=0,asked=f
       const open=/(?:Still open|To do outside): (.*)\.$/.exec(String(place.list?.()??''))?.[1].replace(/ \([^)]*\)/g,'').split(', ')??[]
       // Today no stone moves, the seismometer is silent, and so is the radio of that day.
       const can=lately(look.clock)?open.filter(o=>!/stone|seismometer|radio/.test(o)):open
-      const three=Array.from({length:Math.min(3,can.length)},(_,i)=>can[(seen*3+i)%can.length])
-      return say(three.length?'You could '+(three.length>1?three.slice(0,-1).join(', ')+' or ':'')+three.at(-1)+'. Or just stand there for a while.':open.length?'What is left on your list belongs to 1969. Stay as long as you like.':'Your list is done. Stay as long as you like.')
+      const three=Array.from({length:Math.min(3,can.length)},(_,i)=>can[(seen*3+i)%can.length]).map(o=>touch?o:keyed[o]??o)
+      return say(three.length?'You could '+(three.length>1?three.slice(0,-1).join(', ')+' or ':'')+three.at(-1)+'. Or just stand there for a while.'+(touch?'':' Q shows the whole list.'):open.length?'What is left on your list belongs to 1969. Stay as long as you like.':'Your list is done. Stay as long as you like.')
     }
     case 'done':{
       const list=/Done outside: (.*?)\.(?: Still open|$)/.exec(String(place.list?.()??''))?.[1]
@@ -196,25 +214,41 @@ const question=/^(?:who|whose|whos|what|whats|which|when|where|why|how|is|are|wa
 const spent=new Set(('there lead hello bye fine thanks with more joke feel wonder see message close museum well rest sad love cheer birthday rude record '+
   'mute keys legs limit earth edge alone where pins pictures stone north words globe nearside safe break take share play write sing revisit favourite walked fly '+
   'who delay line sun seen cabin self shade others reader deep ouch globe lost landing rings visits theirs letter recall').split(' ').map(id=>'tell_'+id))
-const keeps=action=>/^(?:tell|about|when)_|^time$/.test(action??'')&&!spent.has(action)
+// These six are asked for in the words of the list, and by nobody who means something else.
+const lines=new Set('closely shake tune wished east leaving'.split(' ').map(id=>'tell_'+id))
+for(const id of lines)spent.add(id)
+const keeps=action=>/^(?:tell|about|when|who)_|^time$/.test(action??'')&&!spent.has(action)
 // Nor does a sentence that offers a turn of the clock, or names a key out there.
-const indoors=text=>text.replace(/ (?:Shall I [^?]+\?|You won’t see it at this hour\.|The key P [^.]+\.|But look at the place [^.]+\.)$/,'')
-// What only somebody who knows about that journey could answer.
-const theirs=/\b(?:moon\w*|they|he|crew|astronauts?|neil|armstrong|buzz|aldrin|collins|eagle|lander|apollo|rocket|flag|plaque|mirror|tranquil+ity|president|nixon|mission)\b/i
+const indoors=text=>text.replace(/ (?:Shall I [^?]+\?|You won’t see it at this hour\.|The key P [^.]+\.|Walk up to a pin [^.]+\.)$/,'')
 // Asked at home and not on the way there, these would be about the wrong place.
 const stale=new Set(['time','about_way','when_way','about_neil','about_buzz','tell_day','tell_houston','tell_beep','tell_clock','tell_source','tell_who'])
 
+const his=poses.filter(p=>p.by==='A')
 // Somebody at home asks about the Moon of today, and has no clock to turn.
 const athome={
   tell_far:()=>'About 384,000 kilometres on average. Light takes 1.3 seconds for that, and so does every word of ours when you’re out there.',
   tell_day:()=>daylight(hours.now.t),
   tell_hoax:()=>'They were there. The mirror that they left still sends laser light back to the Earth. The ground behind the big photograph in Shadow is only the museum’s copy.',
-  tell_weight:()=>'You’d have one sixth of your weight there, and all of your mass. So it’s easy to start and hard to stop.',
+  tell_weight:()=>'You’d weigh a sixth of what you weigh here, so lifting is easy. But all of your mass comes along. Getting going takes as much push as at home, and so does stopping, and your boots grip less there.',
   tell_prints:()=>'The crew’s are still there, because there’s no wind to take them. Walk out through the big photograph in Shadow, and you leave your own.',
   tell_tracks:()=>'In the photographs they’re Neil Armstrong’s and Buzz Aldrin’s. Nobody else has ever walked there.',
   tell_trail:()=>'From the ladder to every place where the two of them worked. Walk out through the big photograph in Shadow, and you can follow them.',
-  tell_air:()=>'There’s no air at all up there, and so no wind and no weather. Each suit brings its own air.',
+  tell_air:()=>'There’s no air up there, and so no wind and no weather. Each suit brings its own air.',
   tell_columbia:()=>told('columbia',{clock:hours.now.t}),
+  tell_delay:(own,text)=>/\b(?:light|radio|signals?|messages?|moon)\b/i.test(text)?'Light and radio need 1.3 seconds from the Earth to the Moon, and as long back. So whoever asked something waited 2.6 seconds for the first word.':null,
+  tell_photographer:(own,text,match,frame)=>match?null:frame&&/\b(?:this|that|it)\b/i.test(text)?'The catalogue doesn’t say who held the camera for '+frame.toUpperCase()+'.':
+    'On the walk it was mostly Neil Armstrong. The record gives him '+his.length+' of the '+poses.length+' photographs whose places are known, and Buzz Aldrin '+(poses.length-his.length)+'. For the others in here, the catalogue names nobody.',
+  tell_tally:(own,text)=>/\b(?:here|museum|hang\w*|room|rooms)\b/i.test(text)?'1,361 photographs hang in here. More than a hundred and twenty of them are from the walk, nearly all from one magazine, number 40.':null,
+  tell_original:()=>'The photographs, the films and the voices in here come from NASA’s archive. The music, the rooms and my words were made for this museum.',
+  tell_number:(own,text,match,frame)=>frame?told('number',{photo:frame}):null,
+  tell_farther:()=>'Several times as far as at home. The pull is one sixth of ours, and no air slows it down.',
+  // A cabin has no sky.
+  tell_green:(own,text,match,frame)=>frame&&!/^as11-40-/i.test(frame)&&!/\bsky\b/i.test(text)?'The green is in the scan. On the film it is black.':null,
+  // The lens of the walk is not the lens of the ride.
+  tell_lens:(own,text,match,frame)=>frame&&!match&&/\b(?:this|that|it)\b/i.test(text)?'Its label says so, under the title. There stand the magazine, the film and the lens.':null,
+  // “Where am I?” is asked in a room, and has its answer there.
+  tell_where:(own,text)=>/\b(?:land\w*|come down|touch\w* down|coordinates|latitude|longitude)\b/i.test(text)?'On the Sea of Tranquility, 0.67 degrees north and 23.47 degrees east, on 20 July 1969. The map page shows the place from above.':null,
+  tell_source:()=>'What I say was written down before, with a source for each line. What I have no line for, I don’t know. The label of a photograph or a tape says which one it is, and the Credits page tells what is what.',
   tell_eclipse:()=>'On the Moon the Earth covers the Sun now and then. Then only the light that the Earth’s air bends round its edge reaches the ground there. From here that’s an eclipse of the Moon.',
   // What the visitor did out there is still true at home. Where it was needs the place.
   tell_landing:own=>own.flown?'Out there a ring on the ground marks the place. Walk out through the big photograph in Shadow, and ask me again.':'I know of no landing of yours yet. At the far end of The Descent, walk on against the console. Then you stand at Eagle’s window, and can fly it.',
@@ -302,8 +336,8 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
     hang(){place=line=null;mail=[];offer=null},
     // A question at home that no room has an answer to. The friend still knows
     // what it could have said by radio. 'lost' if the museum has nothing to say at
-    // all. Then a question about the Moon gets an honest answer.
-    known(text,lost=false){
+    // all. Then a question gets an honest answer. 'frame' is the photograph before them.
+    known(text,lost=false,frame=null){
       // Whoever says “here” at home means the Earth.
       let action=outsideIntent(String(text).replace(/\bfrom (?:here|home)\b/i,'from Earth'))
       // “Is that the flag?” means the picture before their eyes.
@@ -313,10 +347,14 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
       // “Is it night on the Moon?” means tonight. Why the sky is black is another question.
       if(['tell_black','tell_sun'].includes(action)&&/\b(?:day|night|dark|light|sun(?:rise|set))\b/i.test(text)&&!/\bwhy\b|\bhow come\b/i.test(text))action='tell_day'
       if(action==='time'&&/\bmoon\b/i.test(text))action='when_now'
-      const did=mine(),here=Object.hasOwn(athome,action)?athome[action](did):null
+      // Two of them the record names.
+      if(action==='tell_face'&&/(?:5886|5916)$/.test(frame??''))action='tell_portrayed'
+      const did=mine(),match=frames.has(frame)?frame:null,here=Object.hasOwn(athome,action)?athome[action](did,text,match,frame):null
       if(here)return here
-      if(!keeps(action)||stale.has(action))return lost&&theirs.test(text)&&question.test(text.trim())?'I don’t know that one. I know the landing of 1969, the place where it was, and what hangs in here.':null
-      return indoors(reply(action,{place:{way:1.3,where:()=>null},look:{...seen,hour:seen.hour??'door',clock:seen.hour?seen.clock:hours.door.t},bare:unnamed(action,text),own:did}).text)
+      // One step before the door somebody asks how a line of the list out there is done.
+      if(listed.has(action)&&spent.has(action)&&(how.test(text)||lines.has(action)))return 'On the Moon: '+way(Object.keys(ways).find(id=>'tell_'+ways[id]===action),{touch:touch(),...(did?{own:did}:{})})
+      if(!keeps(action)||stale.has(action))return lost&&question.test(text.trim())&&!/^\W*(?:what|who)(?:['’]?s| is| are) (?:this|that|it|these|those)\W*$/i.test(text)?'I don’t know that one. I know the landing of 1969, the place where it was, and what hangs in here.':null
+      return indoors(reply(action,{place:{way:1.3,where:()=>null},look:{...seen,match,hour:seen.hour??'door',clock:seen.hour?seen.clock:hours.door.t},bare:unnamed(action,text),own:did}).text)
     },
     // Typed. The visitor's words stand there at once, the answer cannot.
     ask(text){
@@ -325,6 +363,9 @@ export function abroad({floor,ctx,say,caption,link=()=>null,home=null,own=()=>nu
       // “Let me out” is not the way to the museum for somebody who sits in Eagle.
       if(action==='home'&&aboard(at)&&/\bout(?:side)?\b/i.test(text))action='later'
       if(action==='near'&&landed())action='tell_rings'
+      // “Who is this?” in front of a photograph means the figure in it, and not the friend.
+      if(action==='tell_who'&&at.match&&/^\W*who\b.*\b(?:this|that)\W*$/i.test(text))action='tell_face'
+      if(action==='tell_face'&&/(?:5886|5916)$/.test(at.match??''))action='tell_portrayed'
       // The small one before their eyes is another.
       if(action==='tell_rings'&&at.near==='sampler-ring')action='about_ring'
       // Whoever has been asked to tell of that day is not told that nobody understood.

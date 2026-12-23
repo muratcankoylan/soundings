@@ -10,8 +10,22 @@ TITLES = {
     'AS11-40-5884': 'The television camera and the shadow of the flag',
     'AS11-40-5886': 'An astronaut at Eagle’s equipment table, and the flag',
     'AS11-40-5916': 'The solar wind collector, and an astronaut walking past',
-    'AS11-40-5928': 'Eagle, and an astronaut at its equipment bay',
+    **dict.fromkeys(('AS11-40-5927', 'AS11-40-5928', 'AS11-40-5929'),
+                    'Eagle, and an astronaut at its equipment bay'),
+    **dict.fromkeys(('AS11-40-5957', 'AS11-40-5958', 'AS11-40-5959'),
+                    'The close-up camera beside a small crater'),
+    # The near side: both stand at its eastern edge.
+    'AS11-43-6483': 'Looking west from lunar orbit · Apollonius G',
+    'AS11-43-6484': 'Looking west from lunar orbit · Mare Crisium, Picard',
 }
+# The Moon hid the Sun before the ship had reached it. NASA’s caption for these six says
+# that they were taken on the way there: dvidshub.net/image/840057.
+CORONA = tuple('AS11-42-' + n for n in ('6167', '6168', '6179', '6195', '6201', '6202'))
+TITLES.update(dict.fromkeys(CORONA, 'The Sun’s corona behind the dark Moon, on the way out'))
+# And these stand under another part of the journey than their own. 5847 and 5848 were
+# taken through Eagle’s window, five hours before the walk: site/tranquility.json.
+EVENTS = {**dict.fromkeys(CORONA, 'Outbound flight'),
+          **dict.fromkeys(('AS11-40-5847', 'AS11-40-5848'), 'Tranquility Base')}
 
 
 def apply(data, parts, plan):
@@ -24,6 +38,8 @@ def apply(data, parts, plan):
             or any(len(plan[k]) != n for k in ('rows', 'groups', 'preferred', 'ranks'))):
         raise ValueError('Expected one placement per original photograph')
     slot = {old: new for new, old in enumerate(order)}
+    groups = [plan['phases'].index(EVENTS[row['frame']]) if row['frame'] in EVENTS else group
+              for row, group in zip(rows, plan['groups'])]
     mounted, shelves, comparison = [], [], []
     a, b = atlas['a'], atlas['b']
     for i in order:
@@ -33,7 +49,9 @@ def apply(data, parts, plan):
             raise ValueError('Mismatched scan and label for ' + row['frame'])
         if row['frame'] in TITLES:
             row['label'] = shelf['label'] = TITLES[row['frame']]
-        if not 0 <= plan['groups'][i] < len(plan['phases']):
+        if row['frame'] in EVENTS:
+            row['note'] = ' · '.join([EVENTS[row['frame']], *row['note'].split(' · ')[1:]])
+        if not 0 <= groups[i] < len(plan['phases']):
             raise ValueError('Unknown mission phase')
         visual, title = record['visual'], record['title']
         first, second, third = record['case']
@@ -52,7 +70,7 @@ def apply(data, parts, plan):
             expected, support, reason = visual[0], 0, 'visual'
         if first != expected:
             raise ValueError('Wrong first comparison for ' + row['frame'])
-        mounted.append(dict(row, group=plan['groups'][i], partner=slot[first], reason=reason, support=support))
+        mounted.append(dict(row, group=groups[i], partner=slot[first], reason=reason, support=support))
         comparison.append([slot[second], slot[third]])
         shelves.append(dict(shelf, image=[slot[visual[0]], 0, *visual[1:]],
                             mixed=[slot[title[0]], 0, *title[1:]], next=nxt, links=links))
@@ -76,7 +94,7 @@ def apply(data, parts, plan):
     for v, voice in enumerate(panel['voices']):
         if slot[voice['anchor']] != voice['anchor']:
             raise ValueError('A listening station moved')
-        voice.update(groups=sorted({plan['groups'][i] for i in voice['photos']}),
+        voice.update(groups=sorted({groups[i] for i in voice['photos']}),
                      photos=[slot[i] for i in voice['photos']],
                      preference=[slot[i] for i, preferred in enumerate(plan['preferred']) if preferred == v])
 

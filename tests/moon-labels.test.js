@@ -32,6 +32,15 @@ test('a label comes after a moment of rest, once, and goes when the eye leaves',
   view.z=-1;run(2);assert.equal(said.length,1,'not again at once')
   run(26);assert.equal(said.length,2)
 })
+test('a thing that the visitor has just moved is told anew at once, and then as before',()=>{
+  const said=[],view={...north};let swings=false
+  const labels=createLabels({T:{Vector3:class{}},world:{parts:[{spots:[spot('flag',-4,.7,{line:()=>swings?'It swings on.':'It hangs still.'})]}]},
+    eye:{position:eye,getWorldDirection:v=>Object.assign(v,view)},words:{say:w=>said.push(w.line),hush(){},stay(){}},record(){}})
+  const run=s=>{for(let i=0;i<s*20;i++)labels.update(.05,0)}
+  run(3);swings=true;run(.2);assert.deepEqual(said,['It hangs still.','It swings on.']);run(8);assert.equal(said.length,2)
+  // Whoever looks away and back while it still swings hears nothing twice.
+  view.z=1;run(2);view.z=-1;run(2);assert.equal(said.length,2);swings=false;run(.2);assert.equal(said.at(-1),'It hangs still.');assert.equal(said.length,3)
+})
 test('the words stay for as long as slow eyes need, and nothing else is held by them',()=>{
   globalThis.document??={};const made=new Map(),el=id=>made.get(id)??made.set(id,{hidden:true,textContent:'',dataset:{},style:{setProperty(){}}}).get(id),view={...north}
   const words=createWords({el}),labels=createLabels({T:{Vector3:class{}},world:{parts:[{spots:[spot('flag',-4,.7)]}]},eye:{position:eye,getWorldDirection:v=>Object.assign(v,view)},words,record(){}})
@@ -40,6 +49,12 @@ test('the words stay for as long as slow eyes need, and nothing else is held by 
   view.z=1;run(3);view.z=-1;run(1);assert.equal(shown(),'A line.');view.z=1;run(2);assert.equal(shown(),'','and they go when the eye leaves')
   view.z=-1;run(27);words.hush();labels.update(.05,0);run(.6);view.z=1;run(3);view.z=-1;run(26);view.z=1;run(3);view.z=-1;run(1)
   words.say({title:'Your camera',line:'Picture 1.'},3,2);run(2.5);assert.equal(shown(),'','the words of somebody else go when they would')
+})
+test('how a thing is known is said once, also where its source begins with the same word',()=>{
+  const said=[],labels=createLabels({T:{Vector3:class{}},world:{parts:[{spots:[spot('ladder',-4,.7,{kind:'measured',source:'Measured on AS11-40-5862'}),spot('bag',-30,3,{kind:'measured',source:'AS11-40-5850'})]}]},
+    eye:{position:eye,getWorldDirection:v=>Object.assign(v,north)},words:{say:w=>said.push(w.source),hush(){},stay(){}},record(){}})
+  for(let i=0;i<40;i++)labels.update(.05,0)
+  assert.deepEqual(said,['Measured on AS11-40-5862'])
 })
 test('a source keeps its sentences apart when the addresses go',()=>{
   assert.equal(short('AS11-40-5948: https://a.example/x.html. A round thing lies on the lid'),'AS11-40-5948. A round thing lies on the lid')

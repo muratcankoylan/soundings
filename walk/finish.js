@@ -1,7 +1,8 @@
-import {visibility,returnLight,company} from './light.js'
+import {visibility,returnLight,company,unaided} from './light.js'
 import {grounds} from './practical.js'
 import {patina,wear} from './patina.js'
 import {ways,waysAt} from './shadow-ways.js'
+import {dimly} from './teal.js'
 import * as T from 'three'
 
 export function photograph(image,repeat=false,linear=false) {
@@ -33,6 +34,7 @@ const surface=grounds+`
   ${visibility}
   ${returnLight}
   ${wear}
+  ${dimly}
   float square(float x){return x*x;}
   float band(float x,float width){
     float d=max(.00001,fwidth(x));
@@ -104,7 +106,7 @@ const surface=grounds+`
     vec2 exposure=(X.xy-vec2(4.38,2.858))/vec2(4.69,4.904)+.5;
     vec2 gate=(X.xy-vec2(-4.35,2.24))/vec2(5.4,2.514375)+.5;
     float blur=clamp(3.+rough*6.,3.,8.);
-    vec3 copy=texture2D(plate,clamp(exposure,.001,.999),blur-1.).rgb*mask(exposure,.068);
+    vec3 copy=dimly(texture2D(plate,clamp(exposure,.001,.999),blur-1.).rgb)*mask(exposure,.068);
     gate=(gate-.5)*fit+.5;
     vec3 motion=texture2D(film,clamp(gate,.001,.999),blur-1.5).rgb*mask(gate,.082);
     motion=sRGBTransferEOTF(vec4(motion,1.)).rgb*lampVisibility(X);
@@ -204,7 +206,6 @@ export function finish(scene,description,media,control) {
     mesh.name=sheets.length>1?'Walls':sheets[0].name;scene.add(mesh)
     // Drawn after everything that stands before it, so what is hidden costs nothing.
     mesh.renderOrder=1
-    // Four samples are the mark of a fast card, where develop.js shades the corners.
-    mesh.onBeforeRender=renderer=>{uniforms.alone.value=renderer.getRenderTarget()?.samples>2?0:1}
+    mesh.onBeforeRender=unaided(uniforms)
   }
 }

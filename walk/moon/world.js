@@ -88,7 +88,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       // From noon on the light comes from the west. High up it needs none of these maps.
       if(sun.tangent<1.2&&regolith.face(sun.direction.x<0))rocks?.touch()
       for(const p of parts)try{p.time?.(clock,before)}catch(error){issue(`${p.name}: ${error.stack||error}`);p.time=null}
-      prints.time(clock)
+      prints.time(clock);field?.time(clock)
       // The Sun moves half a degree in an hour. Its shadows are drawn again after
       // each fiftieth of a degree, and not before.
       if(sun.direction.distanceTo(drawn)>3.5e-4){drawn.copy(sun.direction);sun.touch();rocks?.touch()}
@@ -124,7 +124,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       sun.follow(view.here&&!high?moving:null,x,y,z)
       if(high)rocks?.update(x,z,y)
       else{prints.update(x,z);field?.update(x,z);rocks?.update(x,z)}
-      regolith.update(camera)
+      regolith.update(camera,settle)
       other.uniforms.dusk.value=sky.dusk;other.uniforms.dim.value=sky.dim
       if(other===film)film.dazzle(camera,{way:sky.uniforms.trueSun.value,share:world.glare*sky.uniforms.burn.value,ghosts:world.lens})
       other.shoot(scene,camera,to,{settle,seconds,box,hole})

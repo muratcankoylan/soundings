@@ -8,6 +8,7 @@ import {createRoute} from './guide-route.js'
 import {createCatalog,relatedPrints} from './guide-catalog.js'
 import {createFloor} from './guide-floor.js'
 import {panel} from './guide-panel.js'
+import {hand,keycap} from './keys.js'
 
 const wall={'S69-39600':'descent','S69-39601':'wall39601','S69-39817':'wall39817','AS11-36-5396':'wall5396'}
 const description={
@@ -246,7 +247,9 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,door=n
       return report(seq,'blocked','The way is blocked. Step into the aisle and try again.')
     }
     const r=route.snapshot()
-    if(r.state==='pointing')return report(seq,'pointing','Directions only. Follow the arrow to '+nameFor(dest)+'. You control the walk.')
+    if(r.state==='pointing')return report(seq,'pointing',pose().reduced?
+      'Follow the arrow to '+nameFor(dest)+'. Or press '+(hand?.matches?'':keycap('KeyE')+' or ')+'“Take me there”, and you stand there at once.':
+      'Directions only. Follow the arrow to '+nameFor(dest)+'. You control the walk.')
     if(operation==='team'&&control(r))return report(seq,r.state,'On the way to see the flight crew and Houston.')
     const exhibit=print??landmarks[named]
     const toward=exhibit?.room===roomFor(dest)?exhibit.name:
@@ -569,6 +572,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,door=n
     }
   }
   return {execute,ask:text=>execute(intent(text,view())||'clarify'),view,after,stop,leave,
+    // The same as asking for an exhibit by its name, for whoever has touched it.
+    lead:(stop,id,print)=>stop==='outside'?execute('go_outside'):go(stop,null,undefined,false,id,print),
     enter(value){mode=value;floor.enter();current=labels.find(k=>rooms[k]===room())||'shadow';visited.add(current)},
     mode(value){
       if(mode===value)return
@@ -598,22 +603,59 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,door=n
 
 // 'outside' is the way out of the museum (outside.js). 'dry' and 'quiet' are the
 // two switches for sound on the pause page.
-export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,reduced,friend=null,outside=null,dry=()=>false,quiet=()=>false,...options}){
+export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,reduced,friend=null,outside=null,dry=()=>false,quiet=()=>false,easel=()=>null,through=()=>false,...options}){
   const atlas=createAtlas(wings.vault)
-  const route=createRoute({body:walker,atlas})
+  const route=createRoute({body:walker,atlas,own:easel})
   const catalog=createCatalog({asking:wish,photos:wings.vault,descent:wings.bank,camera,scene,atlas})
   const floor=createFloor(options)
   const read=createFocus({wings,camera,annex,shadow:options.shadow})
   const tour=visit({route,catalog,floor,room,atlas,friend,door:outside,dry,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
-  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault,door:outside,ctx:options.ctx,record:options.record,plain:()=>dry()||quiet()})
-  return {get active(){return floor.active},end:ui.end,before:tour.before,
+  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault,door:outside,ctx:options.ctx,record:options.record,plain:()=>dry()||quiet(),
+    land})
+  // At the end of the way, in one step. Somebody closes the shutter before.
+  function land(){
+    const p=route.land()
+    if(!p)return
+    camera.position.set(p.x,camera.position.y,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');walker.reset()
+  }
+  // Somebody has touched the picture at x and y, or their own easel. Whatever the guide
+  // knows a way to, it takes them to, also when nobody has opened it. It returns the name.
+  function show(x,y,own=null){
+    const here=room(),seen=own?null:read.probe(here,x,y),print=seen?.hit.kind==='photo'&&here===rooms.photographs?atlas.byId(seen.hit.id):null
+    let id=null,best=16
+    if(seen&&!print)for(const [key,t] of Object.entries(landmarks)){
+      const d=t.room===here&&!key.startsWith('door')?seen.point.distanceToSquared(t):best
+      if(d<best){best=d;id=key}
+    }
+    if(!own&&!seen)id=read.toward(here,x,y)
+    const target=own??print??landmarks[id]
+    if(!target)return null
+    // The large photograph in Shadow is a door. Whoever wants to go there gets it now.
+    const stop=id==='portrait'&&outside&&outside.snapshot().state!=='failed'?'outside':target.stop,name=stop==='outside'?nameFor(stop):target.frame??target.name.replace(/^the .+ to (?=[A-Z])/,'')
+    // Once it has opened, a touch goes through it. With no moving view a shutter closes instead.
+    if(stop==='outside'){
+      if(outside.open>.9&&(route.pass(()=>outside.active||outside.open<.5)||through()))return true
+      outside.wake?.('as11-40-5903')
+    }
+    if(floor.active&&!own)tour.lead(stop,print?null:id,print)
+    else if(stop!=='outside'&&route.near(stop,target)&&route.face(target)){}
+    else if(!route.lead(stop,'walk',stop==='outside'?null:target))return null
+    else if(route.snapshot().state==='pointing'){
+      // Nobody who wants no moving view is walked there. They stand there at once.
+      const shutter=document.getElementById('shutter').classList
+      shutter.add('closed');setTimeout(()=>{land();setTimeout(()=>shutter.remove('closed'),260)},140)
+    }
+    return name
+  }
+  return {get active(){return floor.active},end:ui.end,show,
+    before(dt){if(floor.active)tour.before(dt);else route.update(dt)},
     // The guide owns the visitor's attention only while it is really using it.
     get holding(){return floor.recording||floor.talking||tour.travelling},
     get moving(){return tour.travelling},scene:tour.here,floor,route,
     get recording(){return floor.recording},get talking(){return floor.talking},get connected(){return floor.connected},
     // The visitor has gone outside, to 'place' of moon/scenes.js, or is home again
     // (null). It may be told in every frame.
-    abroad:ui.abroad,
+    abroad:ui.abroad,how:ui.how,
     after(dt){
       // The rooms stand still while nobody is in them.
       if(ui.away){if(floor.active)ui.update();return}

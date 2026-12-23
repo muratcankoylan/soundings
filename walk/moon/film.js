@@ -20,6 +20,12 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
   // One pixel that is less than black, or no number at all, would blacken the
   // whole picture through the meter and the glow. So neither ever sees one.
   const sound='vec3 sound(vec3 c,float most){return mix(vec3(0.),min(c,vec3(most)),greaterThan(c,vec3(0.)));}'
+  // The film the crew used, measured on the soft edge of the photographer's own
+  // shadow: black where there is little light, and a shoulder that hardly burns out.
+  const slide=`vec3 slide(vec3 x){
+      vec3 e=pow(max(x,vec3(0.)),vec3(1.2)),v=pow(max((175.5*e/(1.+e)-2.5)/172.,vec3(0.)),vec3(.72));
+      return mix(v/12.92,pow((v+.055)/1.055,vec3(2.4)),step(.04045,v)); // the last step turns this back
+    }`
   // 'dim' holds the picture back when the light is very low or gone: see sky.js.
   const gain=`float gain(){
       float seen=texelFetch(meter,ivec2(0),0).r,near=clamp(seen,-5.4,-3.2);
@@ -27,18 +33,18 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
     }`
   const shrink=pass({image:{value:null},meter:{value:null},key:{value:.62},texel:{value:new T.Vector2()},least:{value:0},exposure:{value:1},dim:{value:1}},`
     uniform sampler2D image,meter;uniform vec2 texel;uniform float least,exposure,key,dim;varying vec2 at;
-    ${gain}${sound}
-    vec3 see(vec2 p){vec3 c=sound(texture2D(image,p).rgb,64.);if(least<=0.)return c;c*=gain();float l=max(c.r,max(c.g,c.b));return min(c*max(0.,l-least)/max(l,1e-4),vec3(24.));}
+    ${gain}${sound}${slide}
+    // What is too bright, and in the fourth part how light everything will be on the finished picture.
+    vec4 see(vec2 p){vec4 c=texture2D(image,p);if(least<=0.)return c;c.rgb=sound(c.rgb,64.)*gain();float l=max(c.r,max(c.g,c.b));return vec4(min(c.rgb*max(0.,l-least)/max(l,1e-4),vec3(24.)),slide(vec3(dot(c.rgb,vec3(.3,.59,.11)))).g);}
     void main(){
-      vec3 c=see(at)*4.+see(at+texel*vec2(-1.,-1.))+see(at+texel*vec2(1.,-1.))+see(at+texel*vec2(-1.,1.))+see(at+texel*vec2(1.,1.));
-      gl_FragColor=vec4(c/8.,1.);
+      gl_FragColor=(see(at)*4.+see(at+texel*vec2(-1.,-1.))+see(at+texel*vec2(1.,-1.))+see(at+texel*vec2(-1.,1.))+see(at+texel*vec2(1.,1.)))/8.;
     }`)
-  const grow=pass({image:{value:null},wide:{value:null},texel:{value:new T.Vector2()},share:{value:.5}},`
-    uniform sampler2D image,wide;uniform vec2 texel;uniform float share;varying vec2 at;
+  const grow=pass({image:{value:null},wide:{value:null},texel:{value:new T.Vector2()},share:{value:new T.Vector4()}},`
+    uniform sampler2D image,wide;uniform vec2 texel;uniform vec4 share;varying vec2 at;
     void main(){
-      vec3 c=texture2D(wide,at+texel*vec2(-1.,0.)).rgb+texture2D(wide,at+texel*vec2(1.,0.)).rgb+texture2D(wide,at+texel*vec2(0.,-1.)).rgb+texture2D(wide,at+texel*vec2(0.,1.)).rgb;
-      c=c*.166667+(texture2D(wide,at+texel*vec2(-.5,-.5)).rgb+texture2D(wide,at+texel*vec2(.5,.5)).rgb+texture2D(wide,at+texel*vec2(-.5,.5)).rgb+texture2D(wide,at+texel*vec2(.5,-.5)).rgb)*.083333;
-      gl_FragColor=vec4(texture2D(image,at).rgb*(1.-share)+c*share,1.);
+      vec4 c=texture2D(wide,at+texel*vec2(-1.,0.))+texture2D(wide,at+texel*vec2(1.,0.))+texture2D(wide,at+texel*vec2(0.,-1.))+texture2D(wide,at+texel*vec2(0.,1.));
+      c=c*.166667+(texture2D(wide,at+texel*vec2(-.5,-.5))+texture2D(wide,at+texel*vec2(.5,.5))+texture2D(wide,at+texel*vec2(-.5,.5))+texture2D(wide,at+texel*vec2(.5,-.5)))*.083333;
+      gl_FragColor=mix(texture2D(image,at),c,share);
     }`)
   // The eye, and the crew with their lens ring, opened up in the shade and
   // closed down with the Sun behind them. One pixel remembers how bright it is.
@@ -72,20 +78,28 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
     }`)
   let turn=0
   const uniforms={
-    image:{value:target.texture},meter:{value:light[0].texture},key:{value:.62},halo:{value:glow[0][1].texture},exposure:{value:1},glow:{value:.5},grain:{value:.02},seed:{value:0},
-    dim:{value:1},dusk:{value:0},size:{value:new T.Vector2(1,1)},crosses:{value:0},veil:{value:0},ghosts:{value:0},sunWay:{value:new T.Vector3(0,0,1)},glass:{value:new T.Vector4(1,1,0,0)},fade:{value:0},fadeTo:{value:new T.Color(0,0,0)},tint:{value:new T.Color(1,1,1)}
+    image:{value:target.texture},meter:{value:light[0].texture},key:{value:.62},halo:{value:glow[0][1].texture},exposure:{value:1},glow:{value:.5},stray:{value:0},grain:{value:.0045},seed:{value:0},
+    dim:{value:1},dusk:{value:0},size:{value:new T.Vector2(1,1)},crosses:{value:0},veil:{value:0},ghosts:{value:0},sunWay:{value:new T.Vector3(0,0,1)},glass:{value:new T.Vector4(1,1,0,0)},fade:{value:0},fadeTo:{value:new T.Color(0,0,0)},tint:{value:new T.Color(1,1,1)},soft:{value:new T.Vector2()}
   }
   const code=`
-    uniform sampler2D image,halo,meter;uniform float key,exposure,dim,dusk,glow,grain,seed,crosses,veil,ghosts,fade;uniform vec2 size;uniform vec3 fadeTo,tint,sunWay;uniform vec4 glass;
+    uniform sampler2D image,halo,meter;uniform float key,exposure,dim,dusk,glow,stray,grain,seed,crosses,veil,ghosts,fade;uniform vec2 size,soft;uniform vec3 fadeTo,tint,sunWay;uniform vec4 glass;
     varying vec2 at;
-    // The film the crew used, measured on the soft edge of the photographer's own
-    // shadow: black where there is little light, and a shoulder that hardly burns out.
-    vec3 slide(vec3 x){
-      vec3 e=pow(max(x,vec3(0.)),vec3(1.2)),v=pow(max((175.5*e/(1.+e)-2.5)/172.,vec3(0.)),vec3(.72));
-      return mix(v/12.92,pow((v+.055)/1.055,vec3(2.4)),step(.04045,v)); // the last step turns this back
-    }
+    ${slide}
     float rand(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     ${gain}
+    // The softness of the crew's lens, their film and the scan of it: with 1224 points across a frame the photographs
+    // hold six tenths of the finest contrast that a drawing has. So a point takes its light from four places round it.
+    // The sky keeps its stars, and nothing is taken from behind the way home.
+    vec4 look(vec2 uv){
+      vec4 seen=texture2D(image,uv);
+      if(soft.x<=0.||seen.a<.5)return seen;
+      vec4 sum=vec4(0.);
+      for(int i=0;i<4;i++){
+        vec2 o=i==0?vec2(1.,.4):i==1?vec2(-.4,1.):i==2?vec2(-1.,-.4):vec2(.4,-1.);
+        vec4 c=texture2D(image,uv+o*soft);if(c.a>-.01)sum+=vec4(c.rgb,1.);
+      }
+      return sum.a>0.?vec4(sum.rgb/sum.a,seen.a):seen;
+    }
     // Toward the Sun a part of its light goes astray in the glass and lies over the whole
     // picture. How much, by the angle from the Sun, and in what colour, is measured on the
     // black sky of 5935 and 5936, and how fast it goes once the Sun has left the picture on
@@ -110,10 +124,10 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
       return c*veil;
     }
     vec3 develop(vec2 uv,vec2 pixel){
-      vec4 seen=texture2D(image,uv);vec3 c=seen.rgb*gain()+texture2D(halo,uv).rgb*glow;
+      vec4 seen=look(uv),spread=texture2D(halo,uv);vec3 c=seen.rgb*gain()+spread.rgb*glow;
       if(veil>0.)c+=astray(uv)*texelFetch(meter,ivec2(0),0).g;
       // A lens of the time gives a little less light to the corners.
-      vec2 q=uv-.5;c*=1.-(.448+.25*dusk)*dot(q,q);
+      vec2 q=uv-.5;float corner=1.-(.448+.25*dusk)*dot(q,q);c*=corner;
       if(dusk>0.){
         // By so little light the ground loses some of its colour and leans to blue, and lit
         // and unlit part a little more. The Earth is bright enough to keep all of its own.
@@ -121,9 +135,13 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
         c=mix(c,grey*vec3(.80,1.,1.34),.55*night)*pow(max(grey,.001)*2.7,.35*night);
       }
       c=slide(c*tint);
-      float l=dot(c,vec3(.3,.59,.11));
+      // A little light goes astray in lens, film and scan. So a small shadow is not as black as a large one, and the middle of
+      // a large one is as black as the sky (see below). The sky itself keeps its black and its stars.
+      c=mix(c,spread.aaa*corner,stray*clamp(seen.a,0.,1.)*(1.-.6*dusk));
+      // Grain: in the calmest places of the photographs four tenths of a step of the screen, in light and shade alike.
+      float l=clamp(dot(c,vec3(.3,.59,.11)),0.,1.);
       float n=(rand(pixel+seed*61.7)+rand(pixel*1.7+seed*17.3+9.)-1.);
-      c+=n*grain*(.10+1.55*sqrt(max(l*(1.-l),0.)));
+      c+=n*grain*(.07+2.2*pow(max(l,1e-5),.545));
       if(crosses>0.){
         // Five by five, a centimetre apart on the film. The middle one is larger.
         float side=min(size.x,size.y);vec2 m=(uv-.5)*size/side*5.3,k=floor(m+.5);
@@ -201,13 +219,20 @@ export function createFilm({T,renderer,quality='high',shared=null,sun=null}){
         shrink.uniforms.least.value=i?0:1.6
         draw(shrink,glow[i][0])
       }
+      const {elements:e}=camera.projectionMatrix
+      // How much light goes astray, and how far, is an angle too. In the shade the photographs have a light of 50 on a scale
+      // to 255 two to four of their points from lit ground, 30 up to seven, 12 up to eleven, 3 up to seventeen, and black
+      // beyond (ten frames, 1283 points to a radian). Each step of the glow carries its part of that.
+      const astray=glow.map((_,i)=>.04*Math.exp(-(4<<i)*2/(e[5]*height)/.007));let sum=astray[steps-1]
       let wide=glow[steps-1][0]
       for(let i=steps-2;i>=0;i--){
         grow.uniforms.image.value=glow[i][0].texture;grow.uniforms.wide.value=wide.texture
-        grow.uniforms.texel.value.set(1/wide.width,1/wide.height);grow.uniforms.share.value=.62
+        grow.uniforms.texel.value.set(1/wide.width,1/wide.height);const more=sum/(sum+=astray[i]);grow.uniforms.share.value.set(.62,.62,.62,more)
         draw(grow,glow[i][1]);wide=glow[i][1]
       }
-      uniforms.halo.value=wide.texture
+      uniforms.halo.value=wide.texture;uniforms.stray.value=sum
+      // An angle, as with every lens. But a small picture does not get muddy: never more than .6 of a point.
+      if(quality!=='low')uniforms.soft.value.set(Math.min(.000275*e[0],.6/target.width),Math.min(.000275*e[5],.6/target.height))
       if(hole)renderer.autoClear=false
       draw(hole?around:finish,to)
       renderer.setRenderTarget(null);renderer.autoClear=auto

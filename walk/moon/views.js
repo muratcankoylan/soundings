@@ -159,6 +159,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
     pins,places,stands,seen,ring,
     get near(){return near},get close(){return !!near&&!!image&&!lock&&glide<=0&&away<NEAR},
     get match(){return lock&&{id:lock.pose.id,edge,glide,ring:lock.stand.ring?ring.up:0}},
+    // How far the eye has gone to the camera's place, from 0 to 1, also on its way back.
+    get held(){return glide},
     // Pins matter only where the visitor walks. moving is true while they do. No
     // photograph is there before the second in which it was taken, unless it
     // answers a word.
@@ -187,7 +189,9 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       // One that is only taken later goes at once, even while the visitor looks round.
       if(!lock&&!held&&glide<=0&&near&&!due(near,clock))choose(null)
       if(!lock&&!held&&glide<=0&&best!==near&&(!best||rest>REST))choose(best)
-      const spot=near&&(near.stand.ring?near.stand.p:near.p),d=away=near?Math.hypot(spot.x-x,spot.z-z):9
+      // He stepped round in a small circle. Its middle counts as his place, and so does the spot
+      // where he took the one that lies ahead: for frame 5915 the two are more than a metre apart.
+      const apart=p=>Math.hypot(p.x-x,p.z-z),d=away=!near?9:near.stand.ring?Math.min(apart(near.stand.p),apart(near.p)):apart(near.p)
       const whole=!!lock?.stand.ring&&!entering
       const goal=!image||whole?0:lock?1:.62*smooth(SEEN,NEAR,d)
       ghost+=clamp(goal-ghost,-dt/.5,dt/.5)

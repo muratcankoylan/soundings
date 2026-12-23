@@ -170,7 +170,8 @@ function workshop(T,fine,same={}){
         else if(how==='crushed'){r+=((n&1?.5:-.5)+spot(n,j,sd))*.004*(j&&j<nv?1:.3);turn+=spot(n,j,sd+1)*.36*step}
         else if(how==='pleat'){r+=(spot(n,1,sd)*.0046+spot(n,j,sd)*.0012)*(.3+.7*mid);turn+=spot(n,1,sd+1)*.3*step}
         else if(how==='smooth'){r+=spot(n,0,sd)*.0042*end*end+spot(n,j,sd)*.0014*mid;turn+=spot(n,1,sd)*.25*step}
-        else{r+=((n&1?.55:-.55)+soft(n*.9,t*long*5,sd)*.9)*puff*(how==='sleeve'?.27:.42)*(.3+.7*mid);turn+=soft(n+.5,t*long*3.4,sd+2)*.42*step}
+        // A sleeve hangs straight, and yet its creases are half a centimetre deep.
+        else{r+=((n&1?.55:-.55)+soft(n*.9,t*long*5,sd)*.9)*(how==='sleeve'?.0052:puff*.42)*(.3+.7*mid);turn+=soft(n+.5,t*long*3.4,sd+2)*.42*step}
         const s=s0+long*t
         Q[3]=mix(.45,1,smooth(-.7,.6,(r-edge-puff*Math.sqrt(mid))/(puff*.6+.003)))
         if(tone)Q[3]*=tone(s,turn)
@@ -285,7 +286,7 @@ const LADDER=[
   [1.165,'tape','tight',.089,.003],[1.2,'foil_silver','smooth',.088,.004],[1.5,'foil_silver','smooth',.087,.007],[1.635,'tape','tight',.085,.003],
   [1.675,'foil_silver','smooth',.086,.004],[1.71,'foil_silver','collar',.09,.006],[1.8,'kapton_gold','bunch',.088,.004],[1.82,'foil_silver','smooth',.087,.006],
   [1.875,'tape','tight',.083,.003],[1.925,'foil_silver','smooth',.083,.004],[1.955,'kapton_gold','bunch',.084,.003],
-  [1.985,'pad_gold','sleeve',.082,.02],[2.42,'tape','tight',.083,.003],[2.465,'pad_gold','sleeve',.082,.02],[2.83,'tape','tight',.08,.003],[2.855]]
+  [1.985,'pad_gold','sleeve',.082,.003],[2.42,'tape','tight',.083,.003],[2.465,'pad_gold','sleeve',.082,.003],[2.83,'tape','tight',.08,.003],[2.855]]
 // The other three as in 5917 to 5920, 5925 and 5927: silver with tape about
 // every quarter of a metre, then two sleeves of loose gold foil. The lower end of a
 // strut slid into the upper one while it landed, so they are not equally long.
@@ -293,7 +294,7 @@ const others=(long,few)=>[
   [.335,'tape','tight',.0835,.002],[.36,'foil_silver','smooth',.085,.007],[.565,'tape','tight',.085,.003],[.59,'foil_silver','smooth',.085,.007],
   [.83,'tape','tight',.085,.003],[.852,'foil_silver','smooth',.085,.007],[1.11,'tape','tight',.085,.003],[1.132,'foil_silver','smooth',.085,.007],
   [1.38,'tape','tight',.085,.003],[1.402,'foil_silver','smooth',.085,.008],[1.66,'tape','tight',.085,.003],[1.682,'foil_silver','smooth',.085,.008],
-  [1.95,'tape','tight',.085,.003],[1.972,'foil_silver','smooth',.085,.008],[2.05,'tape','tight',.084,.003],[2.085,'pad_gold','sleeve',.082,.02],[2.48,'tape','tight',.083,.003],[2.51,'pad_gold','sleeve',.082,.02],[long-.06,'tape','tight',.08,.003],[long-.035]].filter(([s])=>!few||s<1.9||s>2)
+  [1.95,'tape','tight',.085,.003],[1.972,'foil_silver','smooth',.085,.008],[2.05,'tape','tight',.084,.003],[2.085,'pad_gold','sleeve',.082,.003],[2.48,'tape','tight',.083,.003],[2.51,'pad_gold','sleeve',.082,.003],[long-.06,'tape','tight',.08,.003],[long-.035]].filter(([s])=>!few||s<1.9||s>2)
 // The nine rungs: height and distance to the front. Published are 9 inches from
 // rung to rung. The photographs give 8.5, and they win here.
 const RUNGS=[[2.615,3.01],[2.459,3.14],[2.304,3.28],[2.116,3.38],[1.928,3.479],[1.74,3.584],[1.552,3.689],[1.364,3.794],[1.176,3.898]]
@@ -946,18 +947,19 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
           return arm.on(.05+(v+(j%n?spot(0,j,sd+12)*.4/n:0))*(arm.length-.1),x+m*(spot(i,j,sd)*.014+soft(i/2,j/2,sd+9)*.026),h+m*(spot(i,j,sd+3)*.014-edge*.035*soft(j/2.3,i,sd+6)))
         },{crisp:.7,wide:.55,tall:arm.length,both:!low})
       }
-      // The struts of a lower corner, read off 5866, 5872, 5915, 5927 and 5929
-      // together: they meet in a knee. Above and beside it stand the pale plate and
-      // the corner of the body.
-      const knee=[e*.95,k?1.36:1.4,2.775],top=k?[e*.765,1.77,2.242]:[e*.725,1.808,2.19],root=[e*.784,1.447,2.097],sd=k*2+e+80
+      // The struts of a lower corner: they meet in a knee. Above and beside it stand the
+      // pale plate and the corner of the body. On the left, the rear and the right leg they
+      // are the same part, so one set of places was read off 5850, 5858, 5865, 5868, 5870,
+      // 5892, 5902, 5914, 5915, 5919, 5920 and 5927 to 5929 together: the legs differ by
+      // two centimetres.
+      const knee=k?[e*.96,1.383,2.8]:[e*.95,1.4,2.775],top=k?[e*.765,1.77,2.242]:[e*.725,1.808,2.19],root=[e*.784,k?1.472:1.447,2.097],sd=k*2+e+80
       // From the main strut a clevis, a bright joint and foil, then a sleeve to the
       // knee. At the ladder the foil is dark film that was bunched up by hand, with
       // torn edges that glint silver, gold and dark orange (5866, 5899). On the left
       // it is smooth blanket, at the others silver and blanket (5915, 5927, 5929).
-      // On the right leg the one toward the back meets the strut a hand and a half lower
-      // than the others do (5902, 5903, 5917, 5920).
-      const low1=k===3&&e<0?1.04:k?1.19:1.257,[x1,,z1]=by(low1)
-      const side=k?line([x1+e*.12,low1,z1+.05],[e*.881,1.311,2.777],[0,1,0]):line([x1+e*.117,low1,z1+.04],[e*.89,1.385,2.775],[0,1,0]),n=side.length,m=n-.73
+      // They stand more across than out: 5850 looks along one of them.
+      const low1=k?1.188:1.257,[x1,,z1]=by(low1)
+      const side=k?line([x1+e*.136,low1,z1+.014],[e*.94,1.317,2.84],[0,1,0]):line([x1+e*.117,low1,z1+.04],[e*.89,1.385,2.775],[0,1,0]),n=side.length,m=n-(k?.7:.73)
       box('inconel_dark',[.05,.1,.075],[x1+e*.098,low1-.011,z1-.01],[0,e*.36,0,.93])
       turned('aluminium_grey',side,[[0,.028],[.05,.044],[.11,.055],[.112,.046]],{sides:12})
       const scrap=(s,turn,name)=>{
@@ -982,7 +984,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       // and the ends of the other rods. At the ladder nearly all of it is black.
       const bits=(s,turn,name)=>{const q=spot(Math.round(s*21),Math.round(turn*1.5),sd+11);return name!=='foil_silver'?name:q>.6?'tape':q>.15?'pad_gold':q>-.6?'foil_silver':'crushed_film'}
       const dark=(s,turn)=>{const q=spot(Math.round(s*24),Math.round(turn*1.5),sd+12);return q>.8?'foil_silver':q>.66?'kapton_gold':q>.4?'crushed_film':'inconel_black'}
-      const up=k?line([e*.931,1.44,2.669],top,[0,1,0]):line([e*.915,1.48,2.68],[e*.72,1.76,2.155],[0,1,0]),down=line(knee,root,[0,1,0]),U=up.length,W=down.length,across=line([-e*.784,1.447+e*.025,2.097],knee,[0,1,0]),X=across.length
+      const up=k?line([e*.94,1.438,2.664],[e*.739,1.71,2.218],[0,1,0]):line([e*.915,1.48,2.68],[e*.72,1.76,2.155],[0,1,0]),down=line(knee,root,[0,1,0]),U=up.length,W=down.length,across=line([-e*.784,root[1]+e*.025,2.097],knee,[0,1,0]),X=across.length
       wind(line(add(knee,[-e*.01,.075,-.04]),add(knee,[e*.005,-.105,.0])),[[0,k?'foil_silver':'inconel_black','bunch',k?.04:.034,k?.022:.018],[k?.18:.13]],{around:8,seed:sd+13,coarse:low?3:1.9,pick:k?bits:dark})
       if(k){
         rod('strut_sleeve_grey',up.on(.02),up.on(U-.03),.037);rod('strut_sleeve_grey',down.on(.04),down.on(W-.03),.035)
@@ -1002,11 +1004,13 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
         rod('aluminium_grey',[e*.605,1.68,2.2],[e*.67,1.525,2.22],.005,{sides:4});wind(line([e*.59,1.8,2.15],[e*.68,1.79,2.18]),[[0,'kapton_gold','bunch',.024,.02],[.1]],{around:6,seed:sd+19,coarse:1.6})
       }
       box('panel_pale',[.125,.012,.09],add(top,[0,.007,0]),[.32,0,.03*e,.947])
-      // Film hangs from the lower rod like a web, far down to the knee where the Sun
-      // or the plain lights it (5866, 5872, 5915, 5929), elsewhere only near the body.
-      const drop=[[.05,.06],[.06,0],[.15,.06],[.15,.15]][k][e>0?1:0]
-      if(drop){
-        const foot=add(knee,[0,-drop,0]),in1=drop>.1?[e*.56,1.2,1.66]:add(root,[0,-.09,-.03])
+      // Film hangs from the lower rod like a web, deep at the body and narrow at the
+      // knee: on the left leg in 5850 and 5892, on the rear one in 5914 and 5915, on the
+      // right one in 5858 and 5919. Only on the south side of the rear leg it reaches far
+      // in under the body (5872, 5929).
+      const [deep1,drop]=[[[.09,.05],[.09,.06]],[[.1,.05],[.135,.04]],[[0,.15],[.105,.06]],[[.08,.05],[.08,.05]]][k][e>0?1:0]
+      {
+        const foot=add(knee,[0,-drop,0]),in1=deep1?add(root,[0,-deep1,-.03]):[e*.56,1.2,1.66]
         cloth('crushed_film',e>0?[foot,in1,root,knee]:[in1,foot,knee,root],{cell:.13,rise:.09,deep:.014,big:.035,sag:.4,crisp:.5,hem:.05,dark:.3,seed:sd+20,both:true})
       }
     }
@@ -1016,10 +1020,9 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       const bits=(s,turn,name)=>{const w=spot(Math.round(s*21),Math.round(turn*1.5),q);return name!=='foil_silver'?name:w>.6?'tape':w>.15?'pad_gold':w>-.4?'foil_silver':'crushed_film'}
       if(k)wind(l2,[[0,'foil_silver','bunch',.033,.024],[.5,'strut_sleeve_grey','smooth',.036,.002],[.62,'tape','tight',.037,.001],[.65,'strut_sleeve_grey','smooth',.036,.002],[1.02,'foil_silver','bunch',.033,.024],[1.568]],{around:6,seed:q,coarse:low?6:3.9,pick:bits})
       else wind(l2,[[0,'inconel_black','bunch',.026,.014],[1.568]],{around:6,seed:q,coarse:low?7:3.4,pick:(s,turn)=>spot(Math.round(s*12),Math.round(turn),q)>.75?'foil_silver':'inconel_black'})
-      // Below it film closes the gap between the crossing rods and the body. At the
-      // rear leg its shadow cuts the light on the bell short, as in 5915 and 5927. At
-      // the ladder the gap is open: 5899 shows the lit ground through it.
-      if(k)cloth('crushed_film',[[.95,1.32,2.775],[0,1.365,2.4],[-.784,1.41,2.1],[.784,1.41,2.1]],{cell:k===2?.17:.24,deep:.016,big:.03,sag:0,crisp:.5,hem:.05,dark:.3,seed:q+5,both:true})
+      // Below it the gap between the crossing rods and the body is open on every leg:
+      // 5899 shows the lit ground through it at the ladder, and in 5850, 5864, 5868, 5871,
+      // 5901 and 5919 the Sun shines through it onto the ground.
     }
     box('panel_pale',[.15,.1,.016],l.on(-.005,0,.0),[-.24,0,0,.97]);box('inconel_black',[.045,.12,.035],l.on(.03,0,.028),[-.22,0,0,.975])
   }
@@ -1239,7 +1242,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
         vec3 face=normalize(vec3(-tilt.x,1.,-tilt.y));
         float a0=max(dot(level,moonSun),.02),a1=max(dot(level,toEye),.03),b0=max(dot(face,moonSun),0.),b1=max(dot(face,toEye),a1*.35);
         float glow=moonSoil(a0,a1,acos(clamp(dot(moonSun,toEye),-1.,1.)))*min(pow(b0/(b0+b1)*(a0+a1)/a0,.9),2.6);
-        float bounce=.0058+.0045*max(0.,-dot(face.xz,sunWay))+.0020*(1.-face.y);bounce*=min(1.,4.*moonSun.y);
+        float bounce=.0016+.0030*max(0.,-dot(face.xz,sunWay))+.0012*(1.-face.y);bounce*=min(1.,4.*moonSun.y);
         vec3 light=sunLight*(glow*reached+bounce*6.*(1.-.8*reached));
         if(earthLight.g>0.){
           a0=max(dot(level,earth),.02);b0=max(dot(face,earth),0.);
@@ -1335,11 +1338,12 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   solid.push(rail([-2.1,1.14,1.52],[-1.33,1.14,2.33],.5),rail([3.62,.3,-.05],[3.38,.86,.42],.05,{top:.66}),rail([-.64,.14,-4.32],[-1.344,.574,-5.085],.04,{top:.45}))
   const see=(id,x,y,z,r,name,line,source,kind,o)=>{const p=at(x,y,z);return {id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind,...o}}
   const spots=[
-    see('ladder',0,2,3.45,.5,'The ladder','Nine rungs lead down, and the lowest still hangs about a metre above the ground.','Measured on AS11-40-5862, 5863, 5866, 5869, 5897, 5899 and 5900','measured'),
+    // Nobody is let in here. What they look for up there is a window, some hours earlier.
+    see('ladder',0,2,3.45,.5,'The ladder','Nine rungs lead down, and the lowest still hangs about a metre above the ground. Nobody can climb in from here, but you can stand at Eagle’s window as she comes down.','Measured on AS11-40-5862, 5863, 5866, 5869, 5897, 5899 and 5900','measured',{act:{name:'Be at Eagle’s window as she lands',reach:3.2,run:({board})=>board?.()}}),
     see('plaque',0,1.63,3.6,.16,'The plaque','Here men from the planet Earth first set foot upon the Moon, it says, and it is still there.','AS11-40-5899. Read aloud at 109:52:40 of the flight','photographed',{from:UNVEILED}),
     see('pad',-4.212,.19,-.06,.5,'A foot pad','The pads sank only a few centimetres into the soil.','AS11-40-5917 to 5920. Apollo 11 Mission Report, section 11. Said from the ladder at 109:23:38','photographed'),
     see('bare-leg',-.06,.3,4.3,.45,'The leg without a probe','Three legs carried a rod to feel for the ground, and the one under the ladder had none.','Apollo 11 Mission Report, appendix A.2.1. AS11-40-5866','photographed'),
-    see('probe',3.5,.55,.19,.3,'A broken probe','This rod touched the Moon first, broke off and was bent back up.','Described from the ground at 109:46:30 and 109:56:25. AS11-40-5850 and 5865','photographed'),
+    see('probe',3.5,.55,.19,.3,'A broken probe','A rod like this touched the Moon before the feet did. This one broke off and was bent back up.','Described from the ground at 109:46:30 and 109:56:25. AS11-40-5850 and 5865','photographed'),
     see('table',-1.75,1.05,2.0,.6,'The equipment table',()=>flicked?'With a sixth of its weight and no air around it, the loose film swings slowly and for long.':'Tools, sample boxes and the television camera travelled on this table, which folded down from the side.','AS11-40-5872 and 5900. Reported down at 109:21:18. The bundle is reconstructed in its details','photographed',{from:TABLE,act:{name:'Flick the loose film',run(){rate=reduced?.()?-.4:-1;flicked=true}}}),
     see('bell',0,.3,0,.7,'Under the engine','The engine left no crater here, only ground swept clean by its exhaust.','AS11-40-5921. Described at 109:25:45','photographed'),
     see('united-states',1.35,1.78,1.48,.35,'The name on the side','The name of the country stands beside the ladder in black letters on white.','AS11-40-5863 and 5894','photographed'),

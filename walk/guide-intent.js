@@ -104,6 +104,12 @@ const vague=new Set(['clarify','detail','why','refuse'])
 // “How did they pee?” is no question about why two pictures hang side by side, and “who
 // won the race?” is not about what the visitor faces.
 const elsewhere=/^(?:(?:and|but|so) )*(?:how (?:did|does) (?:the|an?) (?!guide|friend|companion)[a-z]+(?: [a-z]+)? works?$|(?:why|how) (?:(?:did|were|was|could|would|do|does) (?:they|he|she|people|humans?|neil|armstrong|buzz|aldrin|collins|the (?:crew|astronauts?|men|russians?|americans?|moon))|(?:do|can|could|should) (?:i|we))\b|who (?:won|paid|pays|decided|will|would|should|could|wants?|died)\b|what(?:s| is| are) (?:(?:an? )?(?:craters?|planets?|stars?|comets?|meteorites?|galax(?:y|ies)|gravity)$|the (?:weather|time|meaning|point|capital)|love|life|\d))/
+// A label answers “What is this?”. It never says who, when, where or how many, and what
+// has a name but no place in here is not the thing before the visitor.
+const beside=/^(?:(?:and|but|so|ok|okay|please) )*(?:why\b(?!.*\b(?:this|that|these|those|here|it|they|pick\w*|cho[os]\w*|select\w*|show\w*|match\w*|similar|alike|near\w*|beside|next|together|connect\w*|embed\w*|search|order|sort\w*|group\w*)\b)(?= \w)|(?:who|whos|whose)\b(?!(?: is| was| are| were)? (?:this|that|these|those|it|he|she|they|the (?:crew|astronauts?|team)|in|on)\b)|(?:when|where|wheres)\b(?!(?: is| was| are| were)? (?:this|that|it)$)|which\b(?!.*\b(?:this|that)\b)|how (?:many|much|old|long|far|hot|cold|big|heavy|fast|high|exact\w*|accurate\w*|sure)\b|how (?:do|did|can|could) (?:you|they|we|anybody|the museum) (?:know|measure|find|work out|tell)\b|(?!.*\b(?:this|that|these|those|here)\b)(?:(?:did|does|do|is|are|was|were|can|could|will|would|has|have|had|should)\b(?! you\b)|what(?:s| is| are| was| were) (?:the )?(?:man|men|person|people|astronauts?|guy) (?:doing|holding|wearing|carrying|looking)\b|what(?:s| is| are| was| were) (?!the\b|it\b|in\b|on\b|behind\b|next\b|over\b)(?!.*\b(?:photo\w*|pictures?|prints?|images?|tapes?|recordings?|screens?|projector|room|museum)\b)))/
+// “Who took this?”, “Is anything here invented?” and the like have their answers in the list
+// that the friend takes outside: see guide-abroad.js, known().
+export const deeper=text=>/^who\b.*\b(?:took|shot|held|photographed|wrote|checked)\b|\b(?:watch|mind) (?:your|the) shadow\b|\bshadow out there\b|\binvent\w*|\bmade up\b|\bvisor\b|\b(?:lens|hasselblad|cameras?|photographer)\b|\b(?:which|what) film\b|\b(?:fall|falls|falling|feathers?)\b|\b(?:how|where)\b.*\b(?:know|measure\w*|exact\w*|accurate\w*|precise\w*|taken)\b.*|\b(?:ai|historians?|experts?)\b|\bcaptions?\b|\bcap ?com\b|\bmagazines?\b|\bas ?11\b|\bhr ?[12]\b|\btrust\b/.test(clean(String(text).slice(0,320)))
 const around=/\b(?:this|that|these|those|here|it|one|ones|photo\w*|pictures?|prints?|images?|frames?|tapes?|recordings?|voices?|sounds?|films?|videos?|radio|screens?|projector|dials?|clocks?|maps?|tables?|papers?|pages?|captions?|titles?|labels?|search\w*|embeddings?|similar\w*|models?|museum|rooms?|walls?|alarms?|step\w*|compare\w*)\b/
 // Does a sentence point at something in the museum?
 export const points=text=>around.test(clean(String(text).slice(0,320)))
@@ -112,7 +118,8 @@ export function typed(text,ctx){
   if(first&&!vague.has(first))return first
   const slip=nearly(text),again=slip&&intent(slip,ctx)
   if(again&&!vague.has(again))return again
-  return elsewhere.test(clean(slip||text))&&!points(slip||text)?'clarify':first||again||'clarify'
+  const s=clean(slip||text)
+  return elsewhere.test(s)&&!around.test(s)||beside.test(s)?'clarify':first||again||'clarify'
 }
 
 // Speech may arrive as "59 30", four individual digits or two pairs.
@@ -162,7 +169,8 @@ function photoRequest(request,ctx){
      query==='photo and title matches'||
      picture&&/^(?:this|that)(?: one)?$/.test(target))return 'show_related'
   const names={'lunar surface':'surface','moon surface':'surface','lunar lander':'lunar module',
-    'earth rise':'earthrise','crater':'craters','shadows':'shadow','footprints':'footprint','rocket launch':'launch'}
+    'earth rise':'earthrise','crater':'craters','shadows':'shadow','footprints':'footprint',
+    'boot':'footprint','bootprint':'footprint','bootprints':'footprint','rocket launch':'launch'}
   const subject=Object.hasOwn(names,target)?names[target]:target
   if(subjects.includes(subject))return 'show_'+subject
   if(/^(?:(?:team|people) (?:on (?:the )?(?:ground|earth)|in houston)|ground team|houston|mission control)$/.test(target))return 'show_houston'
@@ -319,7 +327,7 @@ export function intent(text,ctx={}){
   if(outward.test(s)&&(ctx.room===rooms.shadow||!/\bth(?:is|at)\b/.test(s)))return 'go_outside'
   const sight=exhibitRequest(s)
   if(sight)return sight
-  if(/\b(?:my|our|your) (?:own )?shadows?\b|\bis that me\b/.test(s))return 'own_shadow'
+  if(/(?<!\bwatch )\b(?:my|our|your) (?:own )?shadows?\b(?! out there\b)|\bis that me\b/.test(s))return 'own_shadow'
   const tracking=trackingIntent(s,ctx)
   if(tracking)return tracking
   if(/\b(where is|wheres|which (way|door)|how (do|can|would) (i|we) get|directions to|way to|how far)\b/.test(s)){
@@ -336,7 +344,7 @@ export function intent(text,ctx={}){
   if(/\b(left and right|right and left|both sides|around (us|me)|where are we|where am i|whats here|what room|what can (i|we) see(?!.*\b(?:left|right|behind|ahead)\b)|whats in (here|this room)|(whats|what is) (going on|happening) (around )?here)\b/.test(s))return 'survey'
   // Nobody needs a map of the rooms for this.
   if(/^how (?:long|many (?:days|hours))\b.*\b(?:moon|fly|flew|flight|space|tranquil\w*)\b/.test(s))return null
-  if(/\b(layout|floor plan|map|what rooms|which rooms|(?:best|biggest|nicest|coolest|most beautiful) room|how (?:big|large) is (?:this|the|your) (?:museum|place|building)|how many rooms|other rooms|how .*rooms connect|how (?!did\b).*get to|way out)\b/.test(s))return 'layout'
+  if(/\b(layout|floor plan|map|what rooms|which rooms|(?:best|biggest|nicest|coolest|most beautiful) room|how (?:big|large) is (?:this|the|your) (?:museum|place|building)|how many rooms|other rooms|how .*rooms connect|^what(?:s| is) investigations$|how (?!did\b).*get to|way out)\b/.test(s))return 'layout'
   if(/\b(look at (it|that|this)|turn (towards?|to|around)|face (it|that))\b/.test(s)&&!/\b(if|what|where|why|which|left|right|behind|ahead)\b/.test(s))
     return s.includes('turn around')?'turn_behind':'turn_there'
   if(/\b(take (me|us) there|go there|lets go there|walk there|go (over )?to (it|that)|take (me|us) to (it|that|this one)|lets go (see|look at) (it|that))\b/.test(s)&&!/\b(left|right|ahead|behind|what|if)\b/.test(s))return 'there'
@@ -355,7 +363,7 @@ export function intent(text,ctx={}){
   if(/^(?:and )?(?:what (?:was|is) the (?:most (?:dangerous|critical|exciting|difficult|dramatic)|scariest|riskiest|hardest) (?:moment|part|thing|point|minute)|(?:what|did (?:any|some)thing|what else) (?:went|go|goes) wrong|(?:was|were) there (?:(?:a|any|some) )?(?:problems?|trouble|danger|emergenc(?:y|ies)))(?: .*)?$/.test(s)&&!/\bhere\b/.test(s))return 'alarm_story'
   if(/\b(story|stories|something interesting|something surprising|what happened|what was|why|explain|tell (me|us) about|whats|what is)\b/.test(s)){
     if(/\b(alarm|1202|twelve oh two|1201|landing|landed|23 seconds)\b/.test(s))return 'alarm_story'
-    if(/\b(5930|5931|sliver|gold|panorama)\b/.test(s))return 'photo_story'
+    if(/\b(?:5930|5931|sliver|panorama)\b|^(?!.*\bvisors?\b).*\bgold\b/.test(s))return 'photo_story'
     if(/\b(earth|window|relay|echo|missing voice)\b/.test(s))return 'earth_story'
     if(/\b(story|stories|something interesting|something surprising|what happened)\b/.test(s))return 'story'
   }

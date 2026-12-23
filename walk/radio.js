@@ -7,19 +7,22 @@ function stamp(t){
   const n=Math.floor(t)
   return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
+// Seconds that somebody needs for these words who reads slowly.
+export const reading=text=>1.5+.6*text.split(/\s+/).filter(word=>/[\p{L}\d]/u.test(word)).length
 
 // A documentary channel in the listener's ear. The exhibit speakers keep
 // their world positions and take priority. The mix never overlaps them.
-export function broadcast({read,record,memory,allow,links,listening,wings,enabled,show,describe,head=shuttle(read)}){
+// 'seen' says which of a note and its machine caption stand on the screen and have to be read.
+export function broadcast({read,record,memory,allow,links,listening,wings,enabled,show,describe,seen=note=>note,head=shuttle(read)}){
   const score=itinerary(script,memory,deskNames,Math.floor(Math.random()*2147483647))
   const stats={started:0,complete:0,interrupted:0,missed:0,failed:0,playing:null,pending:null,broadcast:null,level:1,
     reviewed:script.length,candidates:0,position:memory.state.cursor,chapter:null,archive:0}
-  let ctx,bus,mix,current=null,epoch=0,due=0,expires=0,started=0,hold=0,fetching=false,retry=0
+  let ctx,bus,mix,current=null,epoch=0,due=0,expires=0,started=0,hold=0,until=0,fetching=false,retry=0,card=[]
   function free(){
     return stats.level>0&&enabled()&&allow()&&!listening.busy&&!links.busy&&
       !wings.bank.stats.pending&&!wings.bank.stats.playing&&!wings.clock.stats.pending&&!wings.clock.stats.playing
   }
-  function hide(){hold=0;show(null)}
+  function hide(){hold=0;show(null);describe('')}
   function end(natural){
     if(!stats.playing)return
     const r=current
@@ -31,13 +34,14 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
     stats.playing=stats.broadcast=null;stats.position=memory.state.cursor
     record(natural?'story-end':'story-cut',{id:r.id,seconds:player.stats.seconds,heard})
     current=null
-    describe('')
     if(natural){
       const next=script[memory.state.cursor]
       const answer=r.index==null?score.reply():null
       due=t+(answer?Math.max(.3,Math.min(4,answer.wait)):r.index==null?4.6:!next?7:next.chapter!==r.chapter?4:2.45)
-      // Leave the card up while the same people are still talking.
-      hold=answer?due+1.5:Math.min(due-.45,Math.max(t+.75,started+3.9))
+      // The words stay until they are read, and the next recording waits for that. Leave
+      // the card up while the same people are still talking.
+      if(answer){due=Math.max(due,until);hold=due+1.5}
+      else{hold=Math.max(t+.75,until);due=Math.max(due,hold+.45)}
     }else{score.leave();hide()}
   }
   function stop(){
@@ -108,11 +112,14 @@ export function broadcast({read,record,memory,allow,links,listening,wings,enable
       stats.broadcast={id:r.id,channel:r.channel,title:r.chapter}
       stats.started++;stats.chapter=r.chapter
       if(r.phrase!=null)stats.archive++
-      const clock=stamp(r.start)
+      const clock=stamp(r.start),words=cue.status==='speech'&&cue.caption||''
       hold=0
+      // What the last card said already is not read again.
+      until=started+reading(seen([r.chapter,r.line].filter(text=>!card.includes(text)).join(' '),words))
+      card=[r.chapter,r.line]
       show({title:r.chapter,clock,channel:r.channel,line:r.line})
-      describe(r.channel+' · '+clock+' ±2.5 s · '+r.id+
-        (r.phrase!=null&&cue.caption?' · Machine caption · '+cue.caption:''))
+      // The words first, and below them who wrote them and where they are from.
+      describe((words?'“'+words+'”\nMachine caption':'No machine caption')+' · '+r.channel+' · '+clock+' ±2.5 s · '+r.id)
       record('story',{id:r.id,channel:r.channel,start:r.start,duration:r.duration,
         chapter:r.chapter,gain:stats.gain,level:stats.level,kind:r.index!=null?'reviewed':'archive',phrase:r.phrase})
     }catch{

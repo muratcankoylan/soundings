@@ -3,6 +3,7 @@ import {screen,studyHeader,box,bank,ink,label,amber,mint,paper,clamp,fade} from 
 
 import {ribbons} from './ribbons.js'
 import {board as stand} from './board.js'
+import {steps} from '../keys.js'
 
 export const deskAt=x=>clamp(Math.floor((x+5.76)/2.88),0,3)
 export const pathAt=x=>clamp(Math.floor((x+5.46)/.21),0,51)
@@ -157,7 +158,7 @@ export function seconds(g,kit,data,audio,baseline){
       status.evidence='Air-to-ground transcript, printed page '+(ref.page-2)+', scan page '+ref.page+'   '+stamp(ref.start)+'   '+ref.role+'   “'+ref.text+'”\nRecording evidence excluded.'
     }
     link.visible=field.visible=cursor.visible=rail.visible=gleam.visible=!muted&&!staged
-    legend.mesh.visible=codes.mesh.visible=caption.mesh.visible=schema.mesh.visible=!staged
+    legend.mesh.visible=codes.mesh.visible=caption.mesh.visible=!staged
     board.update(staged,dt,x,z,span)
     const state=marked?'on printed page 312':muted?'the printed page only':m==='reset'?(t>0?'rewinding':'ready'):m==='flow'?(t>=26?'end of the tapes':'playing'):'one second, held'
     rail.position.y=gleam.position.y=baseY+(Math.min(25,t))*dy
@@ -213,9 +214,9 @@ export function seconds(g,kit,data,audio,baseline){
       m==='flow'?(t>=26?'Walk back past the gold line to hear it again.':select.note):
       (cut?cut.status==='noise'?'The archive marked this part as noise.':'One second, held. Listen to it as long as you like.':'No tape for this second. The gap stays empty.')+
         (concurrent?' “'+concurrent.name+'” sounds alike on '+(1+concurrent.peers.length)+' recordings.':'')
-    status.hint=m==='reset'?'←  The missing voice       ↑  The 1202       Beyond the photograph  →':
+    status.hint=steps(m==='reset'?'←  The missing voice       ↑  The 1202       Beyond the photograph  →':
       m==='flow'?'←  →  another desk     ↑  '+(baseline?'all 52 recordings':'hold one second')+'     ↓  start again':
-      (m==='hold'?'←  →  the same second at another desk     ↑  all 52 recordings     ↓  go on':'←  →  one recording at a time     ↓  back to the desks')
+      (m==='hold'?'←  →  the same second at another desk     ↑  all 52 recordings     ↓  go on':'←  →  one recording at a time     ↓  back to the desks'))
     return status
   }
   function inspect(ray){

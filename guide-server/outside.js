@@ -39,7 +39,7 @@ export const moonRules=[
   'You are still their friend at home. Never play Houston, the crew or a radio operator.',
   'You cannot see, walk, lead or carry anything out there. You know only what the silent notes say. Nobody stands there. People are only in photographs, footprints and voices.',
   'Delegate each question about a thing, a person, a place, an hour, a recording, the ground, the sky or the way home, and each wish to turn the clock. Say what comes back, close to its words, and add nothing.',
-  'Never offer a recording. The tapes play by the clock, and much of that day was not kept.'
+  'Never offer a recording. The tapes play by the clock, and the museum lacks much of that day.'
 ].join('\n')
 export const homeRules='They are home again, beside you in the museum. Your words reach them at once, and the rules for the radio are over.'
 
@@ -54,13 +54,13 @@ export const answers={
   soil:'what the ground is',bright:'the bright ground',jump:'how high',weight:'gravity, moving',
   legs:'how to walk, look round, run',stone:'picking up and throwing stones',pictures:'taking pictures',onair:'their own film',pins:'where cameras stood',
   crosses:'crosses in photographs',keys:'which key does what',clock:'what it counts',prints:'footprints',alone:'where everybody is',
-  face:'who is in a photograph',photographer:'who took a photograph',crew:'who walked there first',second:'when Buzz Aldrin came out',
+  face:'who is in a photograph',photographer:'who took a photograph',portrayed:'of Armstrong',crew:'who walked there first',second:'when Buzz Aldrin came out',
   did:'what the crew did',left:'what is there today',ago:'years since then',journey:'flight time',orbit:'pictures from orbit',visible:'from Earth',farthest:'how far the crew went',edge:'how far they can go, horizon',fell:'what became of the flag',
   cloth:'size of the flag',stay:'how long the crew stayed',limit:'how long their air lasts',day:'length of a day, sunset',north:'',size:'Eagle’s size',
   cabin:'getting into Eagle',alarm:'the computer alarm',fuel:'',said:'the words at the first step',columbia:'and Michael Collins',
   houston:'whether you are Houston',radio:'which recordings there are',original:'whether the voices are real',words:'understanding a tape, captions',
-  missing:'a recording that was not kept: “Magnificent desolation”, Aldrin on the ladder, the plaque, raising the flag, setting up the instruments, the core tubes',
-  mute:'sound off',real:'what is made up',seen:'what the photographs cover',source:'how you know',where:'where they are',who:'what you are',
+  missing:'a recording the museum lacks, as “Magnificent desolation”',
+  mute:'sound off',fall:'slow falling',real:'what is made up',labels:'who wrote this',seen:'what the photographs cover',source:'how you know',where:'where they are',who:'what you are',
   see:'whether you can see them',museum:'a room or exhibit at home'
 }
 const sides={left:0,right:0,ahead:0,behind:0}

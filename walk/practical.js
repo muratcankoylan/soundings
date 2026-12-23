@@ -1,4 +1,4 @@
-import {visibility,company} from './light.js'
+import {visibility,company,seam} from './light.js'
 import {housings,sleeves} from './sleeves.js'
 import {fixtures} from './shadow-lamps.js'
 import {patina,wear} from './patina.js'
@@ -62,7 +62,7 @@ const strips = `
     return slotLight(q,vec2(5.34,-3.92))+slotLight(q,vec2(4.02,.66))+slotLight(q,vec2(4.02,5.24));
   }`
 
-export const grounds = strips + `
+export const grounds = strips + seam + `
   // What stands under a fitting keeps its light off the boards. The slot is long
   // and narrow, so that shade is sharp in front and behind, and soft at the ends.
   float keeps(vec2 p,vec2 slot,vec2 seat,vec2 span,float top){
@@ -97,7 +97,6 @@ export const grounds = strips + `
   // thing keeps from the light. 0 is the edge of the plate, in metres. A fast card
   // adds shade in the corners when the picture is developed. A slow one does not,
   // and then all of it is made here.
-  uniform float alone;
   float press(float gap){
     return 1.-.34*exp(-gap*110.)-.16*exp(-gap*gap*420.)-.3*alone*exp(-gap*gap*160.);
   }
@@ -117,13 +116,21 @@ export const grounds = strips + `
   float bench(vec2 p,vec2 offset,vec2 span) {
     return length(max(abs(abs(p-offset)-span)-.085,0.));
   }
-  float stands(vec2 p){
-    // The projector rests on four pads. Columns stand on iron blocks.
-    float pad=max(0.,length(abs(p-vec2(-4.35,.15))-vec2(.285,.365))-.044);
+  // Columns stand on iron blocks, and the projector rests on four pads.
+  float columns(vec2 p){
     vec3 u=abs(vec3(p.y)-vec3(-5.75,-3.34,-.95)),v=abs(vec3(p.y)-vec3(1.46,5.72,7.65));
     u=min(u,v);
-    vec2 q=max(vec2(abs(abs(p.x)-7.756),min(min(u.x,u.y),u.z))-vec2(.24,.235),0.);
-    return min(pad,length(q));
+    return length(max(vec2(abs(abs(p.x)-7.756),min(min(u.x,u.y),u.z))-vec2(.24,.235),0.));
+  }
+  float stands(vec2 p){
+    return min(columns(p),max(0.,length(abs(p-vec2(-4.35,.15))-vec2(.285,.365))-.044));
+  }
+  // The two long walls with their doors and the piers beside them, the wall of the
+  // entrance, and the kerbs before the pictures. A doorway has no seam.
+  float walls(vec2 p){
+    float x=abs(p.x),side=length(vec2(8.-x,max(0.,min(p.y-2.,5.2-p.y)))),back=length(vec2(max(0.,1.56-x),8.-p.y));
+    vec2 pier=max(vec2(abs(x-7.9),abs(abs(p.y-3.6)-1.63))-vec2(.16,.06),0.),kerb=max(vec2(1.46-x,p.y+5.97),0.);
+    return min(min(side,back),min(length(pier),length(kerb)));
   }
   vec3 varnish(vec3 p,vec3 r,float rough,float grazing,float stain,vec3 light){
     vec3 outLight=fixtures(p,r,rough)*stain*(.053+.37*grazing);
@@ -136,8 +143,8 @@ export const grounds = strips + `
     float gap=min(min(bench(p.xz,vec2(2.36,1.36),vec2(.626,.439)),
       bench(p.xz,vec2(4.97,-1.84),vec2(1.191,.464))),
       min(bench(p.xz,vec2(-4.37,-3.72),vec2(1.066,.434)),stands(p.xz)));
-    float occlusion=1.;
-    if(gap<.3)occlusion=press(gap);
+    float occlusion=heavy(min(walls(p.xz),columns(p.xz)));
+    if(gap<.3)occlusion*=press(gap);
     // The kick of the projector is 5 cm above the floor.
     vec2 kick=max(abs(p.xz-vec2(-4.35,.15))-vec2(.274,.355),0.);
     occlusion*=1.-.10*exp(-dot(kick,kick)*90.);

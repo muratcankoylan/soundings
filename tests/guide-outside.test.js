@@ -91,8 +91,9 @@ test('every line has a source, fits into one answer and keeps the voice of the m
     assert.doesNotMatch(text,/[—–!]|undefined|NaN|\bamazing|unforgettable|breathtaking/i,where)
     assert.doesNotMatch(text,/'/,where+' uses a typewriter apostrophe')
   }
-  // What the archive did not keep is never offered.
-  for(const id of ['missing','radio'])assert.match(told(id,facts[0]),/isn’t on the tapes|nothing to play/)
+  // What the museum has no tape of is never offered. Nobody hears that it was lost.
+  for(const id of ['missing','radio'])assert.match(told(id,facts[0]),/has no tape of|nothing I could play/)
+  for(const [where,text] of lines)assert.doesNotMatch(text,/\b(?:tapes?|sound|minutes?|recordings?)\b[^.]*\b(?:not|never|nothing|was|were)\b[^.]{0,12}\bkept\b|\b[Nn]o tape\b[^.]*\bkept\b|archive kept/,where)
   assert.doesNotMatch(told('said',facts[0]),/step for a man/)
   assert.match(told('who',facts[0]),/a program, not a person/)
   assert.match(told('houston',facts[0]),/not Houston/)
@@ -283,7 +284,7 @@ tell_quiet: why is it so quiet | why is it silent | why can't I hear anything | 
 tell_black: why is the sky black | why is it so dark up there | why is the sky dark | why is it black in daytime | what colour is the sky | how come it's dark but sunny
 tell_stars: where are the stars | why are there no stars | I can't see any stars | why can't I see stars | are there stars | no stars
 tell_dust: why does the dust fall like that | why does the dust fly so far | why is the dust so strange
-tell_jump: how high can I jump | how far can I jump | can I jump here | how do I jump higher | why can I jump so high | can I fly | can I jump and never come down | what happens if I jump | can I jump so high that I fly away
+tell_jump: which key jumps | what do I press to jump higher | how high can I jump | how far can I jump | can I jump here | how do I jump higher | why can I jump so high | can I fly | can I jump and never come down | what happens if I jump | can I jump so high that I fly away
 tell_weight: why am I so light | how strong is the gravity | what is the gravity here | how much do I weigh here | why is it so hard to stop
 tell_columbia: where is Columbia | where is Collins | where is Michael Collins | where is the command module | who is in orbit | what is Collins doing
 tell_there: keep talking | say something | are you there | are you still there | can you hear me | do you read me | do you copy | hello are you there | is anyone there | are you here | talk to me | are you still talking | are you at home | friend | is that you up there
@@ -291,11 +292,11 @@ tell_alone: am I alone | am I alone here | where is everybody | where are the as
 tell_missing: play magnificent desolation | can I hear Aldrin on the ladder | play the plaque being read | let me hear the flag being raised
 tell_radio: what is on the radio | what tapes are there | why is there no radio | are there recordings
 tell_prints: are these my footprints | tell me about the footprints | do my footprints stay | will my footprints stay forever | what are the tracks on the ground
-tell_pictures: how do I take a picture | can I take a photo | take a picture of me | how does the camera work | can I take pictures here
-tell_stone: can I throw a stone | how do I pick up a rock | what are these rocks | pick up a stone
+tell_pictures: which key takes a picture | what button is the camera | how do I take a picture | can I take a photo | take a picture of me | how does the camera work | can I take pictures here
+tell_stone: which key throws | which key picks up a stone | can I throw a stone | how do I pick up a rock | what are these rocks | pick up a stone
 tell_sun: where is the Sun | how high is the sun | what time of day is it | is it morning here
 tell_earth: where is the Earth | where's home | can I see the Earth | which one is the Earth | show me the Earth | where is Houston | what's that blue thing | what's that bright thing in the sky | what is that light up there
-tell_real: who built this | is this real | is it real | is this fake | how accurate is this | is this a simulation | is everything here real | how many craters are there | are the rocks real | is the flag real | is this the real lander
+tell_real: is anything here invented | who built this | is this real | is it real | is this fake | how accurate is this | is this a simulation | is everything here real | how many craters are there | are the rocks real | is the flag real | is this the real lander
 tell_stay: how long did they stay | how long were they on the moon | how long was the walk | how long did they walk
 tell_where: where am I | what place is this | where are we | what is this place | where did they land | hey can you tell me where I am right now
 tell_houston: are you Houston | is this mission control | can I talk to Houston | Houston do you read
@@ -421,7 +422,13 @@ tell_maker: who built the lander | who designed the lunar module
 tell_walked: how far did I walk | how many steps did I walk
 tell_onair: am I on TV | is somebody filming me | can I save a video of my walk | is there a video of me | how do I save my film | can people see me on television | is my walk being recorded | can I watch myself | where is my film | can I get a recording of my walk
 tell_filmed: who filmed it | how did they film the first step
-tell_fly: how do I steer | how do I land | which keys do I need to fly | help me land
+tell_closely: look closely at six things | how do I look at six things | what are the six things
+tell_shake: shake the seismometer | how do I shake the seismometer | how can I make the seismometer move
+tell_tune: hear the real radio | how do I hear the real radio | how can I hear the voices | how do I turn on the radio
+tell_wished: make the jump Houston wanted | how do I make the jump that Houston wanted at 111:24 | what is the jump Houston wanted
+tell_east: run to the crater in the east | how do I run to the crater in the east | how do I get to the crater
+tell_leaving: how do I turn the clock to liftoff | what does “turn the clock to liftoff” mean
+tell_fly: which key lands Eagle | how do I steer | how do I land | which keys do I need to fly | help me land
 tell_english: wo ist die Flagge | où est le drapeau | ¿dónde está la bandera? | hola | bonjour | danke | hilfe | wie heißt du | bring mich nach Hause | где флаг | 旗はどこですか | can you speak German
 tell_break: can I kick over the flag | I want to destroy the flag | can I pee on the flag | can I touch the ladder | what if I touch it
 tell_rude: fuck you | you suck | you are stupid | who cares | nobody asked you | go to hell | this is shit
@@ -439,12 +446,14 @@ help: help | how does this work | what can I ask you | what do you know | what c
 search_footprint: show me photographs of a footprint | find pictures of the footprint
 search_earth: show me photos of the Earth | is there a photo of the Earth
 search_loneliness: search for pictures of loneliness
-tell_pins: photographs | the photos | where did they take the famous photo | how do I match a photo | what is that pin | where was 5872 taken | where can I see what a camera saw | where did Neil take the picture from | what is a panorama | what is this panorama | why are there photos all around me | what are the photographs around me | how do I get out of this view | why am I standing in a photograph | why did the photo appear
-tell_keys: what does E do | what is on my left cuff | how do I see the list | what are the controls | how do I turn the clock | what keys are there | which button do I press | controls
-tell_legs: can I run | can I sit down | how do I move | how do I look up | how do I turn around | how do I walk
+tell_pins: photographs | the photos | where did they take the famous photo | how do I match a photo | what is that pin | where can I see what a camera saw | where did Neil take the picture from | what is a panorama | what is this panorama | why are there photos all around me | what are the photographs around me | how do I get out of this view | why am I standing in a photograph | why did the photo appear
+locate_5872: 5872 | AS11-40-5872 | photo 5872 | where was 5872 taken | when was 5872 taken | show me photograph 5872 | take me to frame 5872
+locate_5931: picture number 5931
+tell_keys: which key turns the clock | which key shows the list | what keys can I use | what does E do | what is on my left cuff | how do I see the list | what are the controls | how do I turn the clock | what keys are there | which button do I press | controls
+tell_legs: which key runs | can I run | can I sit down | how do I move | how do I look up | how do I turn around | how do I walk
 tell_said: what did Neil Armstrong say | what were his first words | did he forget the a | why did he say one small step for man
 tell_crew: who went first | who was the first man on the moon | tell me about the crew | how many people were on the moon | who is Neil Armstrong
-tell_did: what did they do here | what did they put on the ground | how many stones did they collect
+tell_did: what did they do here | what did they put on the ground
 tell_air: what would happen without a suit | is there air | is there any wind | can I take off my helmet
 tell_beep: what was that beep | why do I hear breathing
 tell_mute: turn off the radio | stop the tape | too loud | turn it down | can you turn the radio down | turn up the volume
@@ -481,7 +490,38 @@ tell_second: when did Aldrin come out | when did Buzz step on the moon | show me
 tell_crosses: what are the crosses in the photo | what are those crosses | why are there crosses
 tell_globe: can I see the USA from here | which country is that on Earth | where is Africa
 tell_nearside: is this the dark side of the moon | where is the far side | why does the Earth not move | does the Earth set here
-tell_photographer: who took this photograph | why is there no photo of Armstrong | who is behind the camera | who was the photographer | where are the photographers
+tell_photographer: who took this photograph | who took this | who took that one | who is behind the camera | who was the photographer | where are the photographers | which photographs did Aldrin take | did Buzz take any pictures
+who_5904: who took photograph 5904 | who held the camera for AS11-40-5904
+who_5903: who took 5903 | who took photograph 5903 | who is reflected in the visor | who is in the visor | who is that small figure in his visor
+tell_portrayed: why is there no photo of Armstrong | which photographs show Neil Armstrong | are there pictures of Armstrong | show me photographs of Neil Armstrong | who is on 5886
+tell_tally: how many photographs did they take | how many pictures were taken on the surface
+tell_lens: which lens was on the camera | what film did they use | what kind of camera did they have
+tell_kept: where is the camera that took these pictures now | what happened to the camera | where is the original film today | did they leave the camera behind
+tell_proof: how do you know where the photograph was taken | how exact is the place of this photograph | how did you find the places of the cameras
+tell_fall: why does the stone fall so slowly | why do I fall so slowly | how fast does a stone fall here | would a feather and a hammer fall at the same speed | do things fall slower here | why is everything in slow motion
+tell_lasting: why do footprints stay | how long do the footprints last
+tell_noon: how cold is it at night | how hot does it get at noon
+tell_guesses: what is a machine caption | why are the captions wrong
+tell_green: why is the sky green in the photographs | why are the photographs green | is the sky green | why is the sky green in this picture
+who_5903: Look into his visor. Who is there?
+tell_programs: what is DINOv2 | what does SigLIP mean | how sure is the match | can I trust this match
+tell_haul: How many stones did they collect? | how much did they bring home | how many samples did they take
+tell_farther: would a ball fly farther | would a ball fly farther here | how far can I throw a stone | how far would a golf ball fly
+tell_ago: how old are these footprints
+tell_alarm: did the computer crash
+tell_number: what magazine is this | what does AS11-40 mean | what is a magazine | what do the numbers on the photographs mean
+tell_lean: why does Eagle lean | is the lander crooked
+todo: what can children do here
+tell_size: is Eagle the right size
+tell_glow: why has my shadow a bright ring
+tell_hands: how do you know it was Armstrong who took it | how do you know who held the camera
+tell_eleven: which mission is this | what flight was it
+tell_eva: what does EVA mean | what is an EVA
+about_engine: is there a crater from the engine
+tell_capcom: what does CAPCOM mean | who was CAPCOM during the landing | what is capcom
+tell_track: what is HR1.15 | what is a channel
+tell_warning: did Aldrin say watch your shadow | who said watch your shadow out there
+tell_labels: who wrote these labels | did a historian check this | did an AI make this | has anybody checked these facts
 where_neil: where is Neil Armstrong | where was Neil standing | show me Neil | Neil Armstrong | what is Neil doing | what is Neil Armstrong doing right now
 where_buzz: where is Buzz | where's Buzz Aldrin now | find Aldrin | what is Buzz doing
 lead_buzz: take me to Buzz | follow Buzz
@@ -494,7 +534,7 @@ tell_cloth: how big is the flag | how tall is the flag
 tell_edge: how far can I go | is there an edge | where does the world end | how far is the horizon
 tell_close: how do I hang up | how do I end this
 about_engine: what's under Eagle
-tell_seen: what does Seen mean | what does the Seen button do | what does P do | what do the photographs show | what do the photos really show | which part of this was photographed | how much of the ground was photographed | why did everything go dark | what are these lines | show me only what was photographed | why is the ground dark | why is most of the ground black | why did it go dark | what is the bright part of the ground | turn the lights back on
+tell_seen: what does Real ground mean | what does the Real ground button do | what is the real ground | what does Seen mean | what does the Seen button do | what does P do | what do the photographs show | what do the photos really show | which part of this was photographed | how much of the ground was photographed | why did everything go dark | what are these lines | show me only what was photographed | why is the ground dark | why is most of the ground black | why did it go dark | what is the bright part of the ground | turn the lights back on
 about_ring: tell me about the ring | what did Armstrong throw | what did he throw
 where_ring: where is the ring | where is the ring Armstrong threw
 find_ring: show me the ring he threw
@@ -594,8 +634,14 @@ test('more than five hundred ways to say it lead to one closed list',()=>{
   assert.deepEqual(wrong,[])
   assert(n>500)
   assert.equal(new Set(table.flatMap(([,phrases])=>phrases)).size,n,'every phrase is another one')
+  // The year, the alarm and the clock have four digits as well.
+  for(const [text,action] of [['1969','hour_landed'],['1202','hour_coming'],['5903','hour_door'],['don’t show me 5872','stay']])assert.equal(outsideIntent(text),action)
+  // Whoever asks for a key reads it.
+  for(const [text,key] of [['which key takes a picture',/Hold F .* E takes/],['which key jumps',/\bSpace jumps/],['which key turns the clock',/square brackets turn the clock/],['which key shows the list',/\bQ shows the list/],['which key throws',/look up, hold E and let go/]]){
+    const facts={touch:false,clock:hours.door.t},id=outsideIntent(text).slice(5);assert.match(told(id,facts),key,text);assert.doesNotMatch(told(id,{...facts,touch:true}),/\bSpace\b|\b[EFQ]\b|\bkeys?\b/,text)
+  }
   // Every kind of question has at least one phrase in the table.
-  const kinds=a=>a.replace(/^(hour|when|where|find|lead|about|search|side)_.*/,'$1'),tried=new Set(table.map(([a])=>kinds(a)))
+  const kinds=a=>a.replace(/^(hour|when|where|find|lead|about|search|side|locate)_.*/,'$1'),tried=new Set(table.map(([a])=>kinds(a)))
   assert.deepEqual([...new Set(outsideActions.map(kinds))].filter(k=>!tried.has(k)).sort(),['clarify','tell_told'])
 })
 

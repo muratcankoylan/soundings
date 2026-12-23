@@ -166,8 +166,42 @@ test('the sign throws no shadow, is seen from afar, and is there at once for who
 test('each walk of the museum’s own leads to its end on foot, and says that the museum made it',async()=>{
   for(const walk of WALKS){
     const place=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:t=>issues.push(t),link:{tour:read(write(walk)),photo:async()=>new m.T.Texture(),running:()=>true}}),guest=visitor(place,{x:4,z:9,rate:20})
-    place.lively=true;place.outside.home();assert.ok(await place.outside.into(place.outside.letter.id));const {met}=await follow(place,guest)
+    place.lively=true;place.outside.home();assert.ok(await place.outside.into(place.outside.letter.id));const {met,end}=await follow(place,guest)
+    // A question on the last slip has its answer at the end.
+    assert.equal(/^Neil Armstrong, with the camera, the record says\. That was the last place/.test(end[1]),walk.stops.at(-1).words.endsWith('?'),walk.title)
     assert.deepEqual(met.map(p=>p.words),walk.stops.map(s=>s.words),walk.title);assert.ok(met.every(p=>p.by==='Made by Soundings'),walk.title);assert.doesNotMatch(met[0].count,/for you/)
   }
+})
+test('for as long as somebody only stands and reads, the key goes on, also beside the pin of a photograph',async()=>{
+  // The first place is a view that somebody chose for themselves, half a metre from where a camera stood.
+  const {t,position:[x,,z]}=poses.find(p=>p.id==='as11-40-5903'),tour=read(write({title:'Two places',by:'',stops:[spot(t+60,x+.4,z+.3,.4),spot(t+60,x-9,z+9)].map(at=>({at,words:'Look at the ground here.'}))}))
+  const place=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:t=>issues.push(t),link:{tour,photo:async()=>new m.T.Texture(),running:()=>true}}),{outside}=place,{scenes}=outside,guest=visitor(place,{x:4,z:9,rate:20})
+  const at=()=>scenes.snapshot(),pass=async(seconds,until=()=>false)=>{for(let s=0;s<seconds&&!until();s+=.05){guest.step();await new Promise(setImmediate)}},fresh='See what the camera saw from here'
+  place.lively=true;assert.ok((await Promise.all([outside.stop(0),pass(60,()=>at().stops.phase==='here')]))[0])
+  await pass(8,()=>scenes.views.close);await pass(1.2);assert.ok(scenes.views.close,'the photograph is there');assert.equal(at().match,null)
+  for(let i=0;i<12;i++){assert.ok(at().stops.key,'after '+i+' seconds');assert.equal(at().prompt,false);await pass(1)}
+  // Whoever looks round, or takes a step, gets the photograph again.
+  guest.look(.5);await pass(1.2,()=>at().prompt===fresh);assert.equal(at().prompt,fresh);assert.equal(at().stops.key,false)
+  guest.look(-.5);await pass(.4);assert.ok(at().stops.key);guest.hold(['KeyA']);await pass(1.2,()=>at().prompt===fresh);guest.hold([]);assert.equal(at().prompt,fresh)
+})
+test('whoever was set beside Eagle, because the place lies inside her, looks through a photograph there and then goes on',async()=>{
+  const tour=read(write({title:'Under Eagle',by:'',stops:[spot(4117e6,0,0),spot(4000e6,20,-20)].map(at=>({at,words:'Look.'}))}))
+  const place=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:t=>issues.push(t),link:{tour,photo:async()=>new m.T.Texture(),running:()=>true}}),{outside}=place,{scenes}=outside,guest=visitor(place,{x:4,z:9,rate:20})
+  const at=()=>scenes.snapshot(),pass=async(seconds,until=()=>false)=>{for(let s=0;s<seconds&&!until();s+=.05){guest.step();await new Promise(setImmediate)}},tap=async()=>{guest.hold(['KeyE']);await pass(.1);guest.hold([]);await pass(1.5)}
+  place.lively=true;assert.ok((await Promise.all([outside.stop(0),pass(60,()=>at().stops.phase==='here')]))[0]);await pass(8,()=>scenes.views.close);await pass(1.5)
+  // Three metres from the place that was meant, and beside the pin of a photograph.
+  Object.assign(outside.gait.state,{x:1.75,z:-2.83});await pass(6,()=>at().prompt);assert.equal(at().prompt,'See what the camera saw from here')
+  await tap();assert.ok(at().match);assert.equal(at().prompt,'Step back');await tap();assert.equal(at().match,null);assert.equal(at().stops.phase,'here');assert.ok(at().stops.key,'the key now says '+at().prompt)
+})
+test('whoever loads the page anew in the middle goes on at the place where they were',async()=>{
+  const walk=read(write(WALKS[0])),mark={at:[]},open=async()=>{
+    const place=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:t=>issues.push(t),link:{tour:walk,mark,photo:async()=>new m.T.Texture(),running:()=>true}}),guest=visitor(place,{x:4,z:9,rate:20}),{outside}=place,at=()=>outside.scenes.snapshot().stops
+    place.lively=true;const pass=async(seconds,until)=>{for(let s=0;s<seconds&&!until();s+=.05){guest.step();await new Promise(setImmediate)}};return {outside,at,pass,go:async i=>assert.ok((await Promise.all([outside.stop(i),pass(60,()=>at().phase==='here'&&at().n===i+1)]))[0])}
+  }
+  const before=await open();assert.equal(before.outside.letter.begun,false);await before.go(0);await before.go(2)
+  const after=await open(),{letter,tour}=after.outside;assert.deepEqual([letter.id,letter.n,letter.of,letter.begun],[walk.stops[2].at,3,5,true]);assert.deepEqual(tour.places.map(p=>p.known),[true,false,true,false,false])
+  after.outside.home();assert.ok(await after.outside.into(letter.id));await after.pass(8,()=>after.at().shown==='here');assert.equal(text('stop-count').slice(0,6),'3 of 5');assert.equal(text('stop-words'),walk.stops[2].words)
+  // Whoever has finished it, or has left it, begins anew.
+  after.outside.unfollow();assert.equal((await open()).outside.letter.begun,false)
 })
 test('nothing went wrong on the way',()=>{assert.deepEqual(issues,[])})

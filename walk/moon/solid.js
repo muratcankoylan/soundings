@@ -11,15 +11,19 @@ const SLIDE=.008,TOUCH=.01
 const KNEE=.45,CLOSE=.25
 
 // Where boots end up that are set down at (x,z): there, or beside what stands in the way. Between Eagle's legs
-// the struts shut corners that nobody walks out of, and a link can name a place in one. Then it is the nearest
-// place with some room round it that somebody can leave.
+// the struts shut corners that nobody walks out of, and a link can name a place in one. Or two struts hold each
+// other's push, and somebody would stand in both. Then it is the nearest place with some room round it that
+// somebody can leave.
 const HAND=.125,round=[0,1,2,3,4,5,6,7].map(i=>[Math.sin(i*Math.PI/4)*HAND,Math.cos(i*Math.PI/4)*HAND])
 export function setDown(block,x,z,y){
   let a=x,b=z
   for(let i=0;i<600;i++){const [p,q]=block(a,b,[a,b,y]);if(p===a&&q===b)break;a=p;b=q}
   const shut=new Set(),cell=(p,q)=>Math.round(p/HAND)+' '+Math.round(q/HAND)
-  // They feel their way, a hand's breadth at a time and outwards first, until they are two metres away.
+  // Two metres straight on are free nearly everywhere. If not, they feel their way, a hand's breadth at a time and
+  // outwards first, until they are as far away.
+  const clear=(x,z)=>round.some(([u,v])=>{for(let i=2;i<=16;i+=2){const p=x+u*i,q=z+v*i,[s,t]=block(p,q,[p-u*2,q-v*2,y]);if(s!==p||t!==q)return false}return true})
   function open(x,z){
+    if(clear(x,z))return true
     const seen=new Set([cell(x,z)]),way=[[x,z]],far=([p,q])=>Math.hypot(p-x,q-z)
     while(way.length){
       const [p,q]=way.pop(),next=[]
@@ -31,7 +35,7 @@ export function setDown(block,x,z,y){
     return false
   }
   const room=(p,q)=>[[0,0],...round].every(([u,v])=>{const [s,t]=block(p+u,q+v,[p,q,y]);return s===p+u&&t===q+v})
-  if(open(a,b))return [a,b]
+  if(block.depth(a,b,y)<.03&&open(a,b))return [a,b]
   for(let far=.25;far<6;far+=.25)for(let i=0;i<16;i++){
     const p=x+Math.sin(i*Math.PI/8)*far,q=z+Math.cos(i*Math.PI/8)*far
     if(!shut.has(cell(p,q))&&room(p,q)&&open(p,q))return [p,q]
@@ -77,9 +81,10 @@ export function blocker(list,height){
     }
     return [x,z]
   }
-  // The nearest free place to (x,z) for boots that were at last=[x,z,y].
-  return (x,z,last)=>{
+  // The nearest free place to (x,z) for boots that were at last=[x,z,y]. And how deep somebody who stands there
+  // is in anything.
+  return Object.assign((x,z,last)=>{
     const still=Math.abs(x-last[0])+Math.abs(z-last[1])<1e-6
     return still&&free(x,z,last,SLIDE)||free(x,z,last,0)||[last[0],last[1]]
-  }
+  },{depth:(x,z,y)=>Math.max(0,...list(x,z).filter(s=>!over(s,x,z,[x,z,y])).map(s=>s.r+GIRTH-reach(s,x,z)))})
 }

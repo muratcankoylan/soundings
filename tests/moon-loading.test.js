@@ -15,7 +15,9 @@ test('the museum opens without loading any of the Moon',()=>{
     found.add(name);queue.push(...links(name,read(name)))
   }
   assert.ok(found.has('outside.js'));assert.ok(found.size>40)
-  assert.deepEqual([...found].filter(n=>n.startsWith('moon/')),[])
+  // All but one curve: it takes the teal cast out of the museum's own large prints as well.
+  assert.deepEqual([...found].filter(n=>n.startsWith('moon/')),['moon/scan.js'])
+  assert.ok(read('moon/scan.js').length<1200);assert.deepEqual(links('moon/scan.js',read('moon/scan.js')),[])
   assert.match(read('outside.js'),/import\('\.\/moon\/index\.js'\)/)
 })
 test('a file of the Moon stands on its own',()=>{

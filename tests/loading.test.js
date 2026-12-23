@@ -258,7 +258,7 @@ test('a dropped line is tried again for as long as it takes, and is reported onc
 test('the nearest door comes first, and one behind the visitor counts as further',async()=>{
   const {rank}=await shelf('rank')
   const from=(room,x,z,yaw=0)=>rank([room],{x,z},yaw)
-  assert.equal(from('Shadow',1.4,4.69),-1)
+  assert.equal(from('Shadow',1.25,4.11),-1)
   assert.equal(from('The Photographs',20,3.6),-1)
   assert.equal(from('Investigations',0,9),-1)
   assert.ok(from('The Descent',0,0,0)<from('The Descent',0,0,Math.PI))
@@ -355,7 +355,7 @@ test('only rooms with a doorway in the picture are drawn',()=>{
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     return [...seen(camera)].sort()
   }
-  assert.deepEqual(look(1.4,4.69,.25),['Shadow','The Descent'])
+  assert.deepEqual(look(1.25,4.11,.25),['Shadow','The Descent'])
   // From the far end of The Descent the side doors are behind Shadow's walls.
   assert.deepEqual(look(0,-30,Math.PI),['Shadow','The Descent','passage'].concat('Investigations').sort())
   assert.deepEqual(look(0,-20,0),['The Descent'])

@@ -212,6 +212,19 @@ export const unfold=table=>table.map(([title,desk,segment,shift,seconds,first,wo
   const start=segment+first[0]/16000
   return {title,code:desk,at:start+shift,seconds,words,cuts:first.map(n=>({id:`radio-${desk.slice(2).replace('.','-')}-${segment}-${n}`,at:(n-first[0])/16000}))}
 })
+// Cuts that lie side by side in the archive come in one piece. The President's call is 47 cuts, and that is three.
+export function pieces(table,cuts){
+  const of=new Map()
+  for(const s of table){
+    let last=null
+    for(const {id} of s.cuts){
+      const [part,start,length,,mounted]=cuts[id];if(mounted){last=null;continue}
+      if(last?.part!==part||last.end!==start)last={part,start}
+      last.end=start+length;last.last=id;of.set(id,last)
+    }
+  }
+  return of
+}
 // What is kept of the minute that begins at 't': the stretch and its first cut to play.
 export function due(table,t,within=60){
   const s=table.find(s=>s.at+s.seconds>t+.8);if(!s||s.at>t+within)return null
@@ -234,6 +247,7 @@ async function start(){
   const shape=JSON.parse($('shape').textContent),{solids}=shape
   // A phone, and a phone that lies on its side: the same two rules as in the style.
   const still=matchMedia('(prefers-reduced-motion:reduce)'),narrow=matchMedia('(max-width:760px),(max-width:1020px) and (max-height:30rem)'),lying=matchMedia('(min-width:560px) and (max-width:1020px) and (max-height:30rem)')
+  const LETTER=matchMedia('(hover:none)').matches?[6.3,7,7]:[6,6.4,6] // how wide a letter of the chart is: a name, a sign at the edge, a number
   const ground=$('ground'),stage=$('stage'),ruler=$('time')
   const eagle=data.things.find(r=>r.id.startsWith('eagle')),flag=data.things.find(r=>r.id.startsWith('flag'))
   const cabin=onSite(eagle.heading),seats={armstrong:cabin(-.55,1.2),aldrin:cabin(.55,1.2)} // The commander stood on the left.
@@ -318,20 +332,20 @@ async function start(){
       }
       for(let v=Math.ceil(start/each)*each;v<start+size/k;v+=each){
         const at=(v-start)*k,text=Math.abs(v)<1e-6?'0':number(Math.abs(v))+' '+(flat?v<0?'W':'E':v<0?'N':'S')
-        if(flat&&at>44&&at<w-(low?150:54))numbers.push([[at-text.length*3,9,at+text.length*3,19],`<text x="${at.toFixed(1)}" y="17" text-anchor="middle">${text}</text>`])
-        if(!flat&&at>40&&at<h-foot-44)numbers.push([[10,at-5,10+text.length*6,at+5],`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`])
+        if(flat&&at>44&&at<w-(low?150:54))numbers.push([[at-text.length*LETTER[2]/2,9,at+text.length*LETTER[2]/2,19],`<text x="${at.toFixed(1)}" y="17" text-anchor="middle">${text}</text>`])
+        if(!flat&&at>40&&at<h-foot-44)numbers.push([[10,at-5,10+text.length*LETTER[2],at+5],`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`])
       }
     }
     // On a phone the keys fill the row. There the scale has its words above it, not behind it.
     const tight=w<480,size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3,w-(tight?290:260)))??.5,l=size*k
-    const long=size===1?'1 metre':size+' metres',wide=long.length*6
+    const long=size===1?'1 metre':size+' metres',wide=long.length*LETTER[2]
     const own=[[w-38,18,w-12,83],tight?[16,h-foot-35,24+Math.max(l,wide),h-foot-11]:[16,h-foot-25,l+30+wide,h-foot-11],[w-76-aside,y-28,w-10-aside,y+28]]
     signs=[...own,...corner,...plates]
     // On the photographs north, the Sun and the scale stand on a piece of paper.
     const back=shown()?own.map(([a,b,c,d])=>`<rect class="back" x="${a-2}" y="${b-3}" width="${c-a+4}" height="${d-b+6}"/>`).join(''):''
     return `${back}<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
       <g class="north" transform="translate(${w-26} 24)"><path d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
-      <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
+      <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-15" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
       <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${tight?0:l+8}" y="${tight?-8:4}">${long}</text></g>`
   }
   let last=0,foot=0
@@ -458,16 +472,17 @@ async function start(){
   }
   function takeUp(next){
     if(!out)return
-    cancelAnimationFrame(unrolling);out=null;roll.remove();coming();tellFlat()
+    cancelAnimationFrame(unrolling);out=null;roll.remove();coming();tellFlat();if(state.chosen)doorway()
     if(!next&&view.k>closest())go(eye()?fit([eye().view.east-5,eye().view.south-5,eye().view.east+5,eye().view.south+5]):home())
   }
   async function layFlat(quick=still.matches){
-    const id=state.chosen.id,shot=photos.get(id),print=new Image();print.alt='';flat.disabled=true
+    // The key keeps the focus while the photograph is on its way.
+    const id=state.chosen.id,shot=photos.get(id),print=new Image();print.alt='';flat.ariaDisabled='true'
     try{
       tools??=await import('./plan-laid.js')
       await new Promise((ok,no)=>{print.onload=ok;print.onerror=no;print.src=`../museum/media/record-${id}.jpg`})
     }catch{return announce('The photograph did not come through.',0)}
-    finally{flat.disabled=false}
+    finally{flat.ariaDisabled=null}
     if(state.chosen?.id!==id||out)return
     roll.replaceChildren(cloth=print)
     const plane=shape.laid[id],far=tools.reach(shot,plane),near=tools.nearest(shot,plane)
@@ -481,7 +496,12 @@ async function start(){
     const begun=performance.now(),step=now=>{if(out?.id!==id)return;const f=clamp((now-begun-250)/1500,.02,1);until(f);if(f<1)unrolling=requestAnimationFrame(step)}
     cancelAnimationFrame(unrolling);unrolling=requestAnimationFrame(step)
   }
-  flat.onclick=()=>{if(out){takeUp();announce('The photograph is off the chart.',0);remember()}else layFlat()}
+  flat.onclick=()=>{
+    if(out){takeUp();announce('The photograph is off the chart.',0);return remember()}
+    if(flat.ariaDisabled)return
+    // On a narrow page the chart may be out of sight above this key.
+    stage.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'});layFlat()
+  }
 
   // --- the two men and their ways ---
 
@@ -494,7 +514,7 @@ async function start(){
   }
   const names=[...map.querySelectorAll('.names>g')].map(g=>{
     const text=g.querySelector('text'),[x,z]=g.getAttribute('transform').match(/-?[\d.]+/g).map(Number),land=text.classList.contains('land')
-    return {text,x,z,off:+g.dataset.off||0,way:1,level:g.parentNode.classList[1],dx:+text.getAttribute('x'),dy:+text.getAttribute('y'),side:['end','middle','start'].indexOf(text.getAttribute('text-anchor'))-1,wide:text.textContent.length*(land?6.6:g.classList.contains('lander')?9.6:6)}
+    return {text,x,z,off:+g.dataset.off||0,way:1,level:g.parentNode.classList[1],dx:+text.getAttribute('x'),dy:+text.getAttribute('y'),side:['end','middle','start'].indexOf(text.getAttribute('text-anchor'))-1,wide:text.textContent.length*(land?6.6:g.classList.contains('lander')?LETTER[0]*1.6:LETTER[0])}
   })
   const east=(n,way)=>way<0?n.x-2*n.off:n.x
   function hang(n,way){
@@ -519,7 +539,7 @@ async function start(){
       if(!off)return {at,wide:name.length*7.6,first:1,was:m.was}
       // At the lower edge the scale has the left corner and the keys have the right one.
       const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?276:435)?68:48)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
-      return {at:[ex,ey],wide:text.length*6.4,first:ex>w/2?-1:1,sign:text,was:m.was}
+      return {at:[ex,ey],wide:text.length*LETTER[1],first:ex>w/2?-1:1,sign:text,was:m.was}
     })
     settle(words,[...taken,...arrow],frame).forEach((put,i)=>{
       const {side,dx,dy,box}=put,{who,m,at}=spots[i],{at:[a,b],sign}=words[i],[ex,ey]=[a+dx,b+dy],end=side<0?'end':'start';taken.push(box);m.was=put
@@ -577,12 +597,13 @@ async function start(){
     if(row.radius>2.5){const [x,z]=clear(solids,row.east-(row.radius+2.5)*Math.sin(75*RAD),row.south+(row.radius+2.5)*Math.cos(75*RAD));return {t:when,view:{east:x,south:z,up:EYE,heading:bearing(row.east-x,row.south-z),tilt:-9,across:VIEW}}}
     return {t:when,view:beside(data,solids,when,own)}
   }
+  const gone=t=>Math.abs(t-state.t)>30 // The clock has left this second.
   function beam(){
     const now=eye(),own=now&&state.chosen.kind!=='photo';mine=own?now.view:null;$('cone').toggleAttribute('hidden',!now);spot.toggleAttribute('hidden',!own);if(!now)return
     const {east,south,heading,across}=now.view,far=24,half=across/2
     for(const [n,v] of [['cx',east],['cy',south]])fade.setAttribute(n,v)
     const [a,b]=[-half,half].map(d=>[east+far*Math.sin((heading+d)*RAD),south-far*Math.cos((heading+d)*RAD)])
-    cone.classList.toggle('past',Math.abs(now.t-state.t)>30) // The clock has left the second of this photograph.
+    cone.classList.toggle('past',gone(now.t))
     for(const e of [ring,cone])e.setAttribute('d',`M${east} ${south}L${plain(a[0])} ${plain(a[1])}A${far} ${far} 0 0 1 ${plain(b[0])} ${plain(b[1])}Z`)
     spot.setAttribute('transform',`translate(${plain(east)} ${plain(south)})`)
     pin.firstChild.setAttribute('transform',`rotate(${heading.toFixed(1)})`)
@@ -597,8 +618,9 @@ async function start(){
       name=c.id.toUpperCase();text=v.title;facts=origin(v,way)
     }else if(c.kind==='spot'){
       const seen=ahead(data,t,v)
-      name='Your own place';text=`${upper(away(v.east,v.south))}, looking ${compass(v.heading)}.`
-      facts=`${clock(t)}, with your eye ${EYE.toFixed(2)} m over the ground. ${seen.length?'Ahead: '+list(seen)+'.':'Nothing stands in this direction.'}${Math.abs(t-state.t)>1?` The chart shows ${clock(state.t)}.`:''}`
+      // A walk can lead to a day of our own years. There the hours since launch say nothing any more.
+      name=c.at&&state.tour?'A place on this walk':'Your own place';text=`${upper(away(v.east,v.south))}, looking ${compass(v.heading)}.`
+      facts=`${t<1e6?clock(t):tour.when(t)}, with your eye ${EYE.toFixed(2)} m over the ground. ${seen.length?'Ahead: '+list(seen)+'.':'Nothing stands in this direction.'}${Math.abs(t-state.t)>1?` The chart shows ${clock(state.t)}.`:''}`
     }else if(c.kind==='man'){
       const d=doing(men[c.id].stops,t),out=whereabouts(men[c.id].stops,t)
       name=out?'Beside '+NAMES[c.id]:'At the foot of the ladder';text=out?d.what:NAMES[c.id]+follows(d.what)
@@ -610,15 +632,24 @@ async function start(){
       facts=`${upper(away(row.east,row.south))}, good to ${metres(row.sure)}.${when?` ${SINCE[row.id]??'There'} ${when}.`:''}${t===state.t?'':` The way in leads to ${clock(t)}.`} ${how?how+'. ':''}${row.source??''}`
     }
     say('name',name);say('line',text);say('facts',facts);tellFlat()
-    $('door').href=way;$('add').hidden=v.on==='window';praise();tour?.tell()
+    $('door').href=way;$('add').hidden=v.on==='window';praise();tour?.tell(gesture?.stop);doorway()
     for(const p of photos.values())p.mark.classList.toggle('on',c.kind==='photo'&&p.id===c.id)
   }
+  // A photograph keeps its own second. When the clock stands at another one the key says where it leads, and the
+  // photograph's place can be had at the time on the clock.
+  function doorway(){
+    const {view:v,t}=eye(),left=gone(t)&&t<1e6,door=$('door')
+    door.firstChild.data=left?`Walk in at ${clock(t).slice(0,-3)}`:'Walk in here ';door.lastChild.hidden=left
+    $('then').hidden=!left||!!out||state.chosen.kind!=='photo'||v.on==='window';say('meanwhile','This place at '+clock(state.t))
+  }
+  $('meanwhile').onclick=()=>{const {view:v}=eye();choose(spotAt(v.east,v.south,v.heading));$('door').focus({preventScroll:true});read()}
   function choose(what,{turn=true}={}){
+    if(gesture?.stop)letGo()
     const next=!!out&&out.id!==what.id&&what.kind==='photo'&&!!shape.laid[what.id];if(out&&out.id!==what.id)takeUp(next)
     if(what.kind==='stop')return tour.visit(what.n)
     state.chosen=what;if(!squares)asked=false
     const shot=what.kind==='photo'&&photos.get(what.id)
-    const first=$('chosen').hidden;$('chosen').hidden=false;$('none').hidden=true;$('print').hidden=true;$('chosen').classList.toggle('pictured',!!shot)
+    const first=$('chosen').hidden;$('chosen').hidden=false;$('none').hidden=$('sent').hidden=$('print').hidden=true;$('chosen').classList.toggle('pictured',!!shot)
     if(shot){
       picture(shot)
       if(turn){halt();time(shot.t,{quiet:true})}
@@ -639,26 +670,34 @@ async function start(){
   }
   function drop(){
     takeUp()
-    if(gesture?.kind==='turn')gesture=null
+    if(gesture?.kind==='turn')letGo()
     state.chosen=null;tour?.tell();$('chosen').hidden=true;$('none').hidden=false;$('pick').value='';for(const p of photos.values())p.mark.classList.remove('on')
     if(resting)go(home());else show()
     remember()
   }
   $('shut').onclick=()=>{drop();stage.focus({preventScroll:true})}
+  // On a tablet that stands upright the card is below the chart. After a press on the chart it comes up as far as its keys need.
+  const reveal=()=>{if($('chosen').getBoundingClientRect().top>=stage.getBoundingClientRect().bottom)$('door').parentNode.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'})}
+  let lifted=-1e9
   // The picture itself comes only for whoever chose it.
   const picture=shot=>{
     const image=$('picture'),src=`../museum/media/record-${shot.id}.jpg`
-    image.alt=shot.title;image.onload=()=>{$('print').hidden=false}
-    image.onerror=()=>say('facts','The photograph did not come through. '+$('facts').textContent)
+    const again=()=>{if(performance.now()-lifted<3000)reveal()} // The card has grown.
+    image.alt=shot.title;image.onload=()=>{$('print').hidden=false;again()}
+    image.onerror=()=>{say('facts','The photograph did not come through. '+$('facts').textContent);again()}
     if(image.getAttribute('src')===src&&image.complete&&image.naturalWidth)$('print').hidden=false
     else image.src=src
   }
   $('print').onclick=()=>{
     const shot=photos.get(state.chosen.id),full=$('full');full.src=$('picture').src;full.alt=shot.title
-    say('larger-name',`${shot.id.toUpperCase()}. ${shot.title}. ${origin(shot)} Photograph: NASA.`);$('larger').showModal()
+    say('larger-name',`${shot.id.toUpperCase()}. ${shot.title}. ${origin(shot)} Photograph: NASA. The green is in the scan${shot.tilt+shot.across/2>2?'. On the film the sky is black':', not on the film'}.`);$('larger').showModal()
   }
   $('larger').onclick=e=>{if(e.target===$('larger'))$('larger').close()}
+  // A telephone passes things on in its own way, as in the museum: see hand() in walk/walk.js. True and false say
+  // whether the link was copied. Null: the telephone has taken it, or nobody wants it any more.
+  const sends=!!navigator.share&&matchMedia('(pointer:coarse)').matches
   async function copied(link,beside){
+    if(sends)try{await navigator.share({url:link});return null}catch(error){if(error?.name==='AbortError')return null}
     let done=true
     try{await navigator.clipboard.writeText(link)}
     catch{ // No clipboard here: the old way.
@@ -668,11 +707,14 @@ async function start(){
     }
     return done
   }
+  if(sends)$('copy').firstChild.data='Send '
   const words=[...$('copy').childNodes]
   $('copy').onclick=async()=>{
     // '&from=plan' is for whoever chose it here, and not for whoever is sent it.
-    const done=await copied($('door').href.replace('&from=plan',''),$('chosen'))
-    say('copy',done?'Copied':'Could not copy');announce(done?'The link is copied.':'The link could not be copied.',0)
+    const {t}=eye(),to=gone(t)&&t<1e6?`, and leads to ${clock(t)}`:'',done=await copied($('door').href.replace('&from=plan',''),$('chosen'));if(done===null)return
+    // The sentence stays. 'Copied' alone does not say what comes next.
+    const text=done?`The link is copied${to}. Now paste it into a message.`:'The link could not be copied.'
+    say('copy',done?'Copied':'Could not copy');say('sent',text);$('sent').hidden=false;show();$('sent').scrollIntoView({block:'nearest'});announce(text,0)
     setTimeout(()=>$('copy').replaceChildren(...words),2400)
   }
 
@@ -681,25 +723,43 @@ async function start(){
   const day=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',hour12:true})
   const START=Date.parse(data.clock.start)
   const texas=t=>{const p=Object.fromEntries(day.formatToParts(START+t*1000).map(({type,value})=>[type,value]));return `${p.hour}:${p.minute} ${p.dayPeriod.toLowerCase().replaceAll('.','').trim()} on ${p.day} ${p.month}`}
-  const spoken=[...document.querySelectorAll('.said')].map(li=>({t:+li.id.slice(2),long:+li.dataset.long,desk:li.dataset.desk,lines:[...li.querySelectorAll('[data-s]')].map(p=>({s:+p.dataset.s,who:p.querySelector('b').textContent,text:p.childNodes[1].textContent.trim(),page:p.querySelector('small').textContent}))}))
+  const spoken=[...document.querySelectorAll('.said')].map(li=>({t:+li.id.slice(2),long:+li.dataset.long,cuts:li.dataset.cuts.split(' ').map(at=>({at:+at})),lines:[...li.querySelectorAll('[data-s]')].map(p=>({s:+p.dataset.s,who:p.querySelector('b').textContent,text:p.childNodes[1].textContent.trim(),page:p.querySelector('small').textContent}))}))
   const kept=t=>data.radio.some(r=>t>=r.from&&t<r.until)
   // The number of a photograph is not torn at the end of a line.
   const unbroken=text=>text.split(/(AS11-\d\d-\d{4}\w?)/).map((part,i)=>{if(!(i%2))return part;const e=document.createElement('span');e.className='whole';e.textContent=part;return e})
   let shade=-1e9,wrote=0
+  function sentence(e,who,{what,note}){
+    const name=document.createElement('b'),small=document.createElement('small');name.className=who;name.textContent=NAMES[who];small.textContent=note
+    e.replaceChildren(name,...unbroken(follows(what)),small)
+  }
+  // While time runs, each of the two keeps the room of his longest sentence. Otherwise everything below them hops.
+  // All of his sentences lie on one another for a moment, and that is as high as the highest.
+  // In a low window both longest ones together are higher than the chart beside them, and the ruler would go down.
+  // They hardly ever come at the same time, so each gives up that much.
+  function steady(on){
+    const two=Object.keys(men).map($),ruler=()=>$('ruler').getBoundingClientRect().top
+    for(const e of two)e.style.minHeight=''
+    if(!on||!two[0].offsetWidth)return
+    const y=ruler(),high=two.map(e=>{
+      const all=document.createElement('div'),{stops}=men[e.id]
+      all.style.cssText=`position:absolute;visibility:hidden;display:grid;width:${e.offsetWidth}px`
+      for(const s of stops)for(const t of [s.t,s.until,s.until+1]){const p=document.createElement('p');p.style.cssText='grid-area:1/1;margin:0';sentence(p,e.id,doing(stops,t));all.append(p)}
+      e.after(all);const h=all.offsetHeight;all.remove();return h
+    }),keep=less=>two.forEach((e,i)=>{e.style.minHeight=high[i]-less+'px'})
+    keep(0);const over=ruler()-y;if(over>0)keep(over)
+  }
   function sentences(){
     wrote=performance.now()
     for(const who in men){
-      const d=doing(men[who].stops,state.t),e=$(who),html=`<b class="${who}">${NAMES[who]}</b>`
-      const text=d.what+'|'+d.note;if(e.dataset.now===text)continue
-      e.dataset.now=text;e.innerHTML=html
-      e.append(...unbroken(follows(d.what)));const note=document.createElement('small');note.textContent=d.note;e.append(note)
+      const d=doing(men[who].stops,state.t),e=$(who),text=d.what+'|'+d.note
+      if(e.dataset.now!==text){e.dataset.now=text;sentence(e,who,d)}
     }
     const past=events.findLast(e=>e.t<=state.t),just=$('just')
     if(just.dataset.now!==String(past?.t)){
       just.dataset.now=past?.t;just.replaceChildren()
-      if(past){const when=document.createElement('small'),name=document.createElement('b');when.textContent=clock(past.t);name.textContent=past.name+'.';just.append(when,' ',name,' ',...unbroken(past.what))}
+      if(past){const when=document.createElement('small'),name=document.createElement('b');when.textContent=clock(past.t);name.textContent=past.name+'.';just.append(when,' ',name,' ',...unbroken(past.what),' ',document.getElementById('t-'+past.t).querySelector('.in').cloneNode(true))}
     }
-    if(state.chosen&&state.chosen.kind!=='photo')tell()
+    if(state.chosen?.kind==='photo')doorway();else if(state.chosen)tell()
     tapes()
   }
   function tapes(){
@@ -712,16 +772,20 @@ async function start(){
     const soon=due(table,t)
     $('hear').disabled=!tape&&!soon
     if(heard)return say('tape',`The tape of desk ${heard.code}, as it was recorded. Good to 2.5 seconds.`)
-    if(tape||soon)return say('tape',tape?'Waiting for the next words.':'The tape of this minute was kept.')
+    if(tape||soon)return say('tape',tape?'Waiting for the next words.':'The museum has a tape of this minute.')
     const next=table.find(s=>s.at>t)??table[0],go=document.createElement('button')
-    const why=kept(t)?'The tape of this minute was kept, but no voice from it is here.':'No tape of this minute was kept.'
-    go.type='button';go.textContent=`Next voices: ${clock(next.at)}`;go.onclick=()=>{halt();time(next.at-1)}
-    if($('tape').textContent!==why+' '+go.textContent)$('tape').replaceChildren(why+' ',go)
+    const why=kept(t)?'The museum has a tape of this minute, but no voice from it is here.':'The museum has no tape of this minute.'
+    go.type='button';go.textContent=`Next voices: ${clock(next.at)}`;go.onclick=()=>{halt();time(next.at-1);$('hear').focus({preventScroll:true})}
+    if(!$('tape').textContent.startsWith(why+' '+go.textContent))$('tape').replaceChildren(why+' ',go,...kept(t)?[]:[' ',elsewhere])
+    elsewhere.href=REAL_TIME+clock(t)
   }
-  const table=spoken.map(s=>({at:s.t,seconds:s.long,cuts:[{at:0}]}))
+  // Other people have the tapes of the whole flight, on the same clock.
+  const REAL_TIME='https://apolloinrealtime.org/11/?t=',elsewhere=document.createElement('a')
+  elsewhere.rel='noreferrer';elsewhere.innerHTML='Try Apollo in Real Time <span aria-hidden="true">↗</span>'
+  const table=spoken.map(s=>({at:s.t,seconds:s.long,cuts:s.cuts}))
   // Everything that hangs on the time. 'quiet': no announcement.
   function time(t,{quiet=false}={}){
-    state.t=clamp(t,data.from,data.to);if(state.chosen?.at)delete state.chosen.at,delete state.chosen.t
+    state.t=clamp(t,data.from,data.to);if(state.chosen?.kind==='spot'&&!gesture?.stop)delete state.chosen.at,delete state.chosen.t
     const text=clock(state.t)
     say('clock',text);if(+ruler.value!==Math.round(state.t))ruler.value=Math.round(state.t)
     ruler.style.setProperty('--at',(state.t-data.from)/(data.to-data.from))
@@ -769,7 +833,10 @@ async function start(){
     const p=new URLSearchParams(location.hash.slice(1)),at=/^\d{3}:\d\d:\d\d$/.test(p.get('at')??'')?parse(p.get('at')):null
     const spot=(p.get('spot')||'?').split(',').map(Number),row=data.things.find(r=>r.id===p.get('thing')),land=data.ground.find(g=>g.id===p.get('land')&&g.east<200)
     const what=photos.has(p.get('photo'))?{kind:'photo',id:p.get('photo')}:spot.length===3&&spot.every(Number.isFinite)?spotAt(...spot):Object.hasOwn(men,p.get('beside'))?{kind:'man',id:p.get('beside')}:row?{kind:'thing',row}:land?.name?{kind:'land',row:land}:null
-    return {at,what,real:p.get('ground')==='real',flatly:p.get('laid')==='flat',tour:p.has('tour')?p.get('tour').replace(/[^\w-]+$/,'')||'-':null}
+    // The letters of a walk from the front, and of two walks the last whole one, as the museum reads them: see carried()
+    // in walk/outside.js. Looked for from the end, a long row of odd signs behind the letters takes minutes.
+    const tours=p.getAll('tour').map(v=>/^(1[\w-]{8,8000})[^\w-]*$/.exec(v)?.[1]??'-')
+    return {at,what,real:p.get('ground')==='real',flatly:p.get('laid')==='flat',tour:tours.findLast(v=>v!=='-')??tours[0]??null}
   }
   function spotAt(x,z,heading){const [a,b]=clear(solids,clamp(x,-90,130),clamp(z,-90,90));return {kind:'spot',x:plain(a),z:plain(b),heading:((heading??bearing(-a,-b))%360+360)%360}}
 
@@ -777,14 +844,14 @@ async function start(){
 
   let frame=0,before=0
   function halt(){
-    if(state.playing){state.playing=false;cancelAnimationFrame(frame);clearInterval(frame);$('play').setAttribute('aria-pressed','false');label('play','Play');time(state.t)}
+    if(state.playing){state.playing=false;steady(false);cancelAnimationFrame(frame);clearInterval(frame);$('play').setAttribute('aria-pressed','false');label('play','Play');time(state.t)}
     if(heard||tape)hush()
   }
   const label=(id,text)=>{const e=$(id).querySelector('span');if(e.textContent!==text)e.textContent=text}
   function play(){
     if(state.playing)return halt()
     halt();if(state.t>=data.to-1)time(data.from)
-    state.playing=true;$('play').setAttribute('aria-pressed','true');label('play','Stop')
+    state.playing=true;steady(true);$('play').setAttribute('aria-pressed','true');label('play','Stop')
     let named=events.findLast(e=>e.t<=state.t)
     const on=dt=>{
       time(state.t+dt*60)
@@ -812,8 +879,10 @@ async function start(){
     return {t,mark:best}
   }
   const bubble=(px,text)=>{note.hidden=!text;if(!text)return;note.textContent=text;const w=ruler.parentElement.clientWidth;note.style.left=clamp(px,Math.min(110,w/2),Math.max(w-110,w/2))+'px'}
-  let pressed=null
-  ruler.addEventListener('pointerdown',e=>{pressed=e.clientX})
+  let pressed=null,stood=0
+  ruler.addEventListener('pointerdown',e=>{pressed=e.clientX;stood=state.t})
+  // A thumb that moves the page may come down here. The browser takes it away then, and the clock goes back.
+  ruler.addEventListener('pointercancel',()=>{pressed=null;bubble(0,'');time(stood)})
   ruler.addEventListener('input',()=>{halt();time(+ruler.value)})
   ruler.addEventListener('pointermove',e=>{
     const box=ruler.parentElement.getBoundingClientRect(),px=e.clientX-box.left,{t,mark}=near(px)
@@ -871,9 +940,9 @@ async function start(){
     try{stage.setPointerCapture(e.pointerId)}catch{}
     if(fingers.size>2)return // A third finger does not take the chart away from the first two.
     if(fingers.size===2){
-      const [a,b]=[...fingers.values()];gesture={kind:'pinch',pair:[...fingers.keys()],far:Math.max(8,Math.hypot(a[0]-b[0],a[1]-b[1])),k:view.k,middle:metre([(a[0]+b[0])/2,(a[1]+b[1])/2])}
+      letGo();const [a,b]=[...fingers.values()];gesture={kind:'pinch',pair:[...fingers.keys()],far:Math.max(8,Math.hypot(a[0]-b[0],a[1]-b[1])),k:view.k,middle:metre([(a[0]+b[0])/2,(a[1]+b[1])/2])}
     }else if(e.target.closest('.turn')&&state.chosen){
-      const {view:v}=eye();state.chosen=spotAt(v.east,v.south,v.heading);gesture={kind:'turn'}
+      const {view:v,t}=eye(),{tilt}=state.chosen;state.chosen={...spotAt(v.east,v.south,v.heading),t,tilt};gesture={kind:'turn',stop:tour?.here()}
     }else{
       const mouse=e.pointerType==='mouse'
       gesture={kind:'press',drag:!mouse||hand||e.button===1||e.shiftKey?'move':'turn',from:p,last:p,mouse}
@@ -901,17 +970,20 @@ async function start(){
     if(g.kind==='turn'){state.chosen.heading=toward(state.chosen,p);tell();show()}
     g.last=p
   })
+  // Whoever turns the arrow of a place in their walk turns that place: see tell() in plan-walk.js.
+  function letGo(){const stop=gesture?.stop;gesture=null;if(stop)tour.turned()}
   function lift(e){
     const p=fingers.get(e.pointerId),g=gesture;fingers.delete(e.pointerId)
     if(!p||!g||g.kind==='pinch'&&!g.pair.includes(e.pointerId))return
-    gesture=null
+    letGo()
     if(e.type==='pointercancel')return
     if(g.kind==='press'&&e.button!==1){
       const what=under(p,g.mouse?11:22);pressedOnce=true
+      lifted=performance.now()
       if(what)choose(what);else{const [x,z]=metre(p);choose(spotAt(x,z))}
-      read()
+      read();reveal()
     }
-    if(g.kind==='turn'){sight();remember();announce($('line').textContent,300)}
+    if(g.kind==='turn'){sight();remember();announce((g.stop?`Place ${g.stop} of your walk. `:'')+$('line').textContent,300);reveal()}
   }
   stage.addEventListener('pointerup',lift);stage.addEventListener('pointercancel',lift)
   stage.addEventListener('pointerleave',()=>hint(''))
@@ -964,7 +1036,7 @@ async function start(){
   $('walk').addEventListener('click',e=>{
     const a=e.target.closest('a.time');if(!a)return
     e.preventDefault();halt()
-    const id=a.hash.slice(1);if(photos.has(id))choose({kind:'photo',id});else time(+id.slice(2))
+    const id=a.hash.slice(1);if(photos.has(id))choose({kind:'photo',id});else time(+id.slice(2)+(+a.dataset.at||0))
     document.querySelector('.sheet').scrollIntoView({behavior:still.matches?'auto':'smooth'});ruler.focus({preventScroll:true})
   })
   document.querySelector('.sift').hidden=false
@@ -983,19 +1055,26 @@ async function start(){
   let deck=null,heard=null,tape=null
   async function open(){
     const [{reel},index]=await Promise.all([import('../walk/reel.js'),fetch('./tapes.json').then(r=>{if(!r.ok)throw Error('No list of tapes');return r.json()})])
-    const ctx=deck.ctx,input=ctx.createGain();input.connect(ctx.destination)
-    async function cut(id,code,signal){
-      const [part,start,length,digest,mounted]=index.cuts[id]
-      const r=mounted?await fetch(`../museum/radio/${id}.mp3`,{signal}):await fetch(ARCHIVE+String(part).padStart(4,'0')+'.bin',{headers:{Range:`bytes=${start}-${start+length-1}`},credentials:'omit',referrerPolicy:'no-referrer',signal})
+    const ctx=deck.ctx,input=ctx.createGain(),table=unfold(index.stretches),piece=pieces(table,index.cuts);input.connect(ctx.destination)
+    async function bring({part,start,end},signal){
+      const r=await fetch(ARCHIVE+String(part).padStart(4,'0')+'.bin',{headers:{Range:`bytes=${start}-${end-1}`},credentials:'omit',referrerPolicy:'no-referrer',signal})
       if(!r.ok)throw Error('The archive does not answer')
-      let bytes=await r.arrayBuffer();if(!mounted&&r.status!==206)bytes=bytes.slice(start,start+length)
+      const bytes=await r.arrayBuffer();return r.status===206?bytes:bytes.slice(start,end)
+    }
+    async function cut(id,code,signal){
+      const [,start,length,digest,mounted]=index.cuts[id],from=piece.get(id);let bytes
+      if(mounted){const r=await fetch(`../museum/radio/${id}.mp3`,{signal});if(!r.ok)throw Error('The museum does not answer');bytes=await r.arrayBuffer()}
+      else{
+        const mine=from.bytes??=bring(from,signal);if(id===from.last)from.bytes=null
+        try{bytes=(await mine).slice(start-from.start,start-from.start+length)}catch(error){if(from.bytes===mine)from.bytes=null;throw error}
+      }
       const sum=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
       if(bytes.byteLength!==length||sum!==digest)throw Error('This is not the recording')
       return {bytes}
     }
     // The desks recorded at very different levels. This only sets the volume.
     const bus={input,active(){},balance(pcm){let sum=0;for(let i=0;i<pcm.length;i+=7)sum+=pcm[i]*pcm[i];input.gain.setTargetAtTime(clamp(.1/Math.max(Math.sqrt(sum/Math.ceil(pcm.length/7)),.004),.35,3.6),ctx.currentTime,.004)}}
-    return {reel:reel({cut},{output:()=>({context:ctx,bus})}),table:unfold(index.stretches)}
+    return {reel:reel({cut},{output:()=>({context:ctx,bus})}),table}
   }
   function hush(){
     cancelAnimationFrame(tape?.frame);tape=null;heard=null;deck?.set?.reel.halt()
@@ -1011,7 +1090,7 @@ async function start(){
       deck??={ctx:new (globalThis.AudioContext??globalThis.webkitAudioContext)()};void deck.ctx.resume()
       deck.set??=await open();if(tape!==mine)return
       const {reel,table}=deck.set,end=state.t+60,first=due(table,state.t);if(!first)return hush()
-      await reel.load(first.s);if(tape!==mine)return
+      await reel.load(first.s,first.from);if(tape!==mine)return
       if(first.s.at>state.t+3)time(first.s.at-1.5,{quiet:true}) // Nobody waits through a long silence.
       let then=performance.now(),ready=first.s,busy=false
       // The clock follows the tape at its own speed. Between two stretches it runs on alone.
@@ -1024,7 +1103,7 @@ async function start(){
         if(heard){state.t=Math.max(state.t,heard.at+heard.seconds);heard=null}
         const next=due(table,state.t,Math.max(0,end-state.t));if(!next)return hush()
         const {s,from}=next;time(state.t+dt,{quiet:true})
-        if(s!==ready){ready=s;reel.load(s).catch(torn)}
+        if(s!==ready){ready=s;reel.load(s,from).catch(torn)}
         if(state.t>=s.at+s.cuts[from].at-.05){busy=true;reel.play(s,from).then(on=>{if(on&&tape===mine)heard=s;busy=false;sentences()},torn)}
       }
       mine.frame=requestAnimationFrame(step)
@@ -1048,10 +1127,11 @@ async function start(){
     const near=Math.min(k,Math.max(1.5,Math.min((w-76)/(c-a||1),(h-top-foot-76)/(d-b||1))));resting=false
     go({k:near,x:(a+c)/2-w/2/near,z:(b+d)/2-(h+top-foot)/2/near},quick||still.matches)
   }
-  const walk=()=>import('./plan-walk.js').then(({createWalk})=>tour??=createWalk({$,data,photos,state,view,sheet:shape.sheet,store,make,choose,time,show,room,remember,announce,copied,prints:shape.prints,listed:list,quiet:()=>still.matches}))
+  const walk=()=>import('./plan-walk.js').then(({createWalk})=>tour??=createWalk({$,data,photos,state,view,sheet:shape.sheet,store,make,choose,time,show,room,remember,announce,copied,sends,prints:shape.prints,listed:list,quiet:()=>still.matches}))
   const lost=error=>{announce('This part of the page did not come through. Try again.',0);console.warn('Soundings: no walk.',error)}
   // A phone shows its keyboard only when the field gets the focus at once.
   $('add').onclick=()=>tour?tour.press():walk().then(tour=>tour.press()).catch(lost)
+  $('add-too').onclick=()=>{if(!$('add').hidden)$('add').click()}
   for(const b of document.querySelectorAll('.on-map'))b.onclick=()=>walk().then(tour=>tour.open(new URLSearchParams(b.parentNode.querySelector('a').hash.slice(1)).get('tour'))).catch(lost)
 
   // --- the first picture ---

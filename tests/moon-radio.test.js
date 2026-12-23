@@ -69,12 +69,12 @@ test('the first step is on one tape, from the last words on the pad to the leap 
   assert.equal(s.words.map(w=>w[3]).join(' '),'I’m going to step off the LM now. That’s one small step for man, one giant leap for mankind.')
   assert.ok(Math.abs(s.at-393852.1)<.2)
 })
-test('each hour of the clock starts shortly before something is heard, or says that nothing was kept',()=>{
+test('each hour of the clock starts shortly before something is heard, or says that the museum has no tape of it',()=>{
   for(const h of hours){
     if(h.t<table[0].at-40||h.t>table[table.length-1].at+60)continue
     const s=table.find(s=>s.at+s.seconds>h.t+1),c=s.cuts.find(c=>s.at+c.at>=h.t-.3)
     const wait=s.at+(c?.at??0)-h.t
-    if(!kept.some(([a,b])=>h.t>=a&&h.t<b))assert.match(h.line,/No tape/)
+    if(!kept.some(([a,b])=>h.t>=a&&h.t<b))assert.match(h.line,/The museum has no tape of it\.$/)
     else assert.ok(wait<9,h.title+' waits '+wait.toFixed(1)+' s')
   }
 })
@@ -104,6 +104,24 @@ test('a stretch sounds once, at its second, and brings its words',async()=>{
   assert.deepEqual(d.deck.calls.map(c=>c[1]),['At the foot of the ladder','The first step'])
   for(const [now,title] of d.deck.calls){const s=table.find(s=>s.title===title&&s.cuts.length>3);assert.ok(Math.abs(now-s.at)<.2,title)}
   assert.ok(words.some(w=>w.includes('one small step')))
+})
+test('where a picture takes two seconds no voice is missed, and it still sounds at its own second',async()=>{
+  const s=table.find(s=>s.title==='The President’s call');let good=0
+  for(let k=0;k<8;k++){
+    const d=deck(),begun=[];d.deck.play=async(s,from,wait)=>{begun.push([d.clock.now+wait,s.at+s.cuts[from].at]);d.deck.playing=true;return true}
+    const radio=createRadio({head:d.head,player:d.idle,reel:d.deck,desks:[],kept,table});d.clock.now=s.at+30+k*.7;radio.enable(true)
+    for(let i=0;i<12&&!begun.length;i++){d.clock.now+=2;radio.update(2,d.clock.now);await new Promise(r=>setImmediate(r))}
+    assert.equal(begun.length,1);const [sounds,at]=begun[0];assert.ok(sounds-at>-1e-6&&sounds-at<.31,(sounds-at)+' s away from its own second');good+=sounds-at<1e-6
+  }
+  assert.ok(good>5,good+' of 8 begin with their first word')
+})
+test('while a tape that is due is on its way the visitor is told, and nobody else is',async()=>{
+  const d=deck(),s=table.find(s=>s.title==='The President’s call');let come;d.deck.load=()=>new Promise(done=>{come=done})
+  const radio=createRadio({head:d.head,player:d.idle,reel:d.deck,desks:[],kept,table:[s]});radio.enable(true)
+  d.clock.now=s.at-8;const seen=[];for(let i=0;i<120;i++){await drive(radio,d,.1);if(radio.threading)seen.push(d.clock.now-s.at)}
+  assert.ok(seen[0]>-1.2&&seen[0]<-.8,'from a second before it is due: '+seen[0]);assert.ok(seen.at(-1)<6);come();await drive(radio,d,1);assert.equal(radio.threading,false)
+  // Later the tape counts as missing, and that is another sentence.
+  radio.moved();d.clock.now=s.at+1;await drive(radio,d,20);assert.equal(radio.lost,true);assert.equal(radio.threading,false)
 })
 test('whoever turns the clock into the middle of a sentence hears it from the next cut',async()=>{
   const d=deck(),radio=createRadio({head:d.head,player:d.idle,reel:d.deck,desks:[],kept,table})

@@ -1,9 +1,10 @@
 // A strip of chart paper beside the seismometer. It draws what the instrument
 // feels of the visitor, the way pens in Houston drew the crew. It belongs to the
-// museum: it throws no shadow, and only somebody who comes close brings it up.
+// museum: it throws no shadow, and only somebody who comes close brings it up. In the Sun it
+// is a grey sheet and no lamp, and nobody finds it before a photograph.
 import {clamp,smooth,ours} from './frame.js'
 
-const NEAR=15,WIDE=1.3,HIGH=.52,W=1040,H=416,EVERY=.09 // metres, pixels, seconds
+const NEAR=8,WIDE=1.3,HIGH=.52,W=1040,H=416,EVERY=.09 // metres, pixels, seconds
 
 // The paper, with a line for each second and a stronger one for every ten.
 export function paper(c,part,{seconds=30,shift=0}={}){
@@ -30,15 +31,16 @@ export function createDrum({T,parent,part,ground,reduced=()=>false}){
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H
   const pen=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter
-  const sheet=new T.Mesh(new T.PlaneGeometry(WIDE,HIGH).translate(0,HIGH/2,0),new T.MeshBasicMaterial({map:texture,color:new T.Color(.62,.62,.62),side:T.DoubleSide,toneMapped:false}))
+  const sheet=new T.Mesh(new T.PlaneGeometry(WIDE,HIGH).translate(0,HIGH/2,0),new T.MeshBasicMaterial({map:texture,color:new T.Color(.21,.21,.21),side:T.DoubleSide,toneMapped:false}))
   sheet.name='Chart paper';sheet.visible=false;parent.add(ours(sheet))
   let up=0,wait=0,time=0
   return {
     sheet,get up(){return up},
     // The instrument stopped answering in August 1969, so in our own time no paper comes up.
-    update(dt,{x,z},works=true){
+    // 'away' sends it down again, also from somebody who stands beside it.
+    update(dt,{x,z},works=true,away=false){
       const s=works?part():null,group=s?.group,stands=!!group?.visible&&!!s.draw
-      const {x:gx=0,z:gz=0}=group?.position??{},near=stands&&Math.hypot(x-gx,z-gz)<NEAR+(up>0?1:0)
+      const {x:gx=0,z:gz=0}=group?.position??{},near=stands&&!away&&Math.hypot(x-gx,z-gz)<NEAR+(up>0?1:0)
       up=stands?clamp(up+(near?dt:-dt)/(reduced()?.01:.7),0,1):0
       sheet.visible=up>0
       if(!up)return

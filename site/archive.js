@@ -29,6 +29,60 @@ function index(name, cache) {
   return page.work
 }
 
+// A stretch of a tape is many cuts, and most of them lie side by side in the archive. Those
+// that are asked for at one moment come in one request: the 47 cuts of the President's
+// call in three. Each is handed on as soon as it is here, so the first can already sound
+// while the last is on its way.
+const MOMENT = 16 // milliseconds
+let wanted = []
+function ask(part, start, length, options) {
+  return new Promise((done, fail) => {
+    if (!wanted.length) setTimeout(send, MOMENT)
+    wanted.push({part, start, end:start + length, signal:options?.signal, cache:options?.cache, done, fail})
+  })
+}
+function send() {
+  const cuts = wanted.sort((a, b) => a.part - b.part || a.start - b.start)
+  wanted = []
+  while (cuts.length) {
+    const run = [cuts.shift()]
+    for (let next = cuts[0], last = run[0]; next && next.part === last.part && next.start === last.end &&
+      next.signal === last.signal && next.cache === last.cache; next = cuts[0]) run.push(last = cuts.shift())
+    void bring(run)
+  }
+}
+async function bring(run) {
+  const {part, start, signal, cache} = run[0], end = run.at(-1).end, waiting = run.slice()
+  try {
+    const result = await fetch(packs + String(part).padStart(4, '0') + '.bin', {
+      headers:{Range:'bytes=' + start + '-' + (end - 1)},
+      credentials:'omit', referrerPolicy:'no-referrer', signal, cache
+    })
+    if (!result.ok) throw Error('Recording unavailable')
+    // A mirror may ignore Range. The caller checks SHA-256 before decoding.
+    const whole = result.status !== 206, data = new Uint8Array(end - start), reader = result.body.getReader()
+    let at = whole ? 0 : start
+    for (;;) {
+      const {done, value} = await reader.read()
+      if (done) break
+      const from = Math.max(0, start - at), to = Math.min(value.length, end - at)
+      if (to > from) data.set(value.subarray(from, to), at + from - start)
+      at += value.length
+      while (waiting.length && at >= waiting[0].end) {
+        const cut = waiting.shift()
+        cut.done(data.slice(cut.start - start, cut.end - start))
+      }
+      if (whole && !waiting.length) {
+        reader.cancel().catch(() => {})
+        break
+      }
+    }
+    if (waiting.length) throw Error('Incomplete recording')
+  } catch (error) {
+    for (const cut of waiting) cut.fail(error)
+  }
+}
+
 async function radio(request, id, options) {
   const cache = options?.cache
   const [sources, rows] = await Promise.all([
@@ -46,17 +100,7 @@ async function radio(request, id, options) {
   }
   if (part < 0) throw Error('No audio at this position')
   if (mounted) return fetch('./radio/' + id + '.mp3', options)
-  const filename = String(part).padStart(4, '0') + '.bin'
-  const result = await fetch(packs + filename, {
-    headers:{Range:'bytes=' + start + '-' + (start + length - 1)},
-    credentials:'omit', referrerPolicy:'no-referrer', signal:options?.signal, cache
-  })
-  if (!result.ok) throw Error('Recording unavailable')
-  // A mirror may ignore Range. The caller checks SHA-256 before decoding.
-  const data = await result.arrayBuffer()
-  const clip = result.status === 206 ? data : data.slice(start, start + length)
-  if (clip.byteLength !== length) throw Error('Incomplete recording')
-  return new Response(clip, {headers:{'Content-Type':'audio/mpeg'}})
+  return new Response(await ask(part, start, length, options), {headers:{'Content-Type':'audio/mpeg'}})
 }
 
 // The baked light changes little from one row to the next. The build ships the
