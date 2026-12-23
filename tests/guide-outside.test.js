@@ -150,7 +150,7 @@ test('today the friend says where the Sun stands, and it stands there in the sky
   }
   assert.equal(seen.size,3)
   // In the hours of the mission nothing of this is said, and nothing else changes.
-  for(const id of ['sun','day','shadow','stars','bright','corona','black','north','globe','columbia','prints','clock','seen'])assert.doesNotMatch(told(id,{clock:hours.step.t}),/night there|Surveyor|ever stopped|west\b.*right|any more/,id)
+  for(const id of ['sun','day','shadow','stars','bright','corona','black','north','globe','columbia','prints','clock','seen'])assert.doesNotMatch(told(id,{clock:hours.step.t}),/night there|Surveyor|lets it run on|west\b.*right|any more/,id)
   assert.match(told('north',{clock:hours.now.t}),/^The Earth hangs in the west/);assert.match(told('columbia',{clock:hours.now.t}),/^It isn’t up there any more/)
 })
 test('the clock of Houston follows the calendar, in winter as well',t=>{

@@ -12,7 +12,7 @@
 // https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11EASEPHandbkCrew.pdf.
 // Two heaters of 15 watts, plutonium-238: https://science.nasa.gov/?p=306180.
 import {panel,sheet,folds} from './shapes.js'
-import {parse,clamp,smooth,dice} from './frame.js'
+import {parse,clamp,smooth,dice,GONE} from './frame.js'
 import {TURNED,SOLID,coat,paint,heap,lay,borrow,strip,stout} from './tools.js'
 
 // Metres east and south of the lander's middle. Five photographs that also show the
@@ -525,7 +525,7 @@ export function create(kit){
     west:{from:at(-.77,-1.0),to:at(-.77,.86),r:.11,top:.42},east:{from:at(.95,-.95),to:at(.95,.88),r:.11,top:.42},
     tube:{x:X+.09,z:Z-.40,r:.13,top:1.16}
   },solid=[]
-  const spot=(id,x,y,z,r,name,line,source,kind,from=TIMES.down)=>({id,x:at(x,z)[0],y:floor+y,z:at(x,z)[1],r,name,line,source,kind,from})
+  const spot=(id,x,y,z,r,name,line,source,kind,from=TIMES.down,until)=>({id,x:at(x,z)[0],y:floor+y,z:at(x,z)[1],r,name,line,source,kind,from,until})
   const HAND='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11EASEPHandbkCrew.pdf',SAID='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.clsout.html'
   const spots=[
     spot('seismometer',.04,.36,0,.32,'The seismometer','Four sensors in this drum could feel a footstep, and for three weeks they listened to the Moon.','AS11-40-5946 to 5953. Footsteps and backpacks on the record: https://ga.gov.au/news/news-archive/seismic-recording-marks-first-moon-walk','photographed'),
@@ -533,7 +533,7 @@ export function create(kit){
     spot('seismometer-wings',.94,.24,0,.55,'The eastern wing','The other wing opened by itself, and this one had to be freed by hand. The six panels gave 30 to 46 watts, and only by day.','The radio at 111:06:34 speaks of the right and the left hand: '+SAID+'. In AS11-40-5947 only the western wing is open, and it is to the right of the man who speaks. Power: '+HAND,'photographed',TIMES.east),
     spot('seismometer-aerial',-.03,1.10,-.34,.22,'The aerial','This tube sent every tremor to the Earth, and it still points there.','Measured on AS11-40-5948 to 5953: it points to 263 degrees from true north and 67 up. The mean Earth is at 268 and 66.','measured'),
     spot('seismometer-heaters',-.062,.25,-.234,.12,'Two heaters','Two heaters of 15 watts, fed by plutonium, were there to bring it through a night of two weeks.','Power: https://science.nasa.gov/?p=306180. Size, 7.6 cm: https://apolloexplorer.co.uk/books/SP-4205/app-d.html. Two round cans show behind the drum in AS11-40-5948, 5951 and 5953. That they are the heaters is our reading.','reconstructed'),
-    spot('seismometer-needle',.04,.30,.12,.2,'Your own footsteps','Jump, and watch it arrive: the ground carries your landing here and goes on ringing, because hardly anything damps it.','Calculated, not recorded: a push that travels at 104 m/s, https://ntrs.nasa.gov/citations/19760018052, and rings between .07 and 1 hertz.','reconstructed')
+    spot('seismometer-needle',.04,.30,.12,.2,'Your own footsteps','Jump, and watch it arrive: the ground carries your landing here and goes on ringing, because hardly anything damps it.','Calculated, not recorded: a push that travels at 104 m/s, https://ntrs.nasa.gov/citations/19760018052, and rings between .07 and 1 hertz.','reconstructed',TIMES.down,GONE)
   ]
 
   let moment=null

@@ -12,7 +12,7 @@
 // holes a stone is a little lighter. The soil grows firmer with depth:
 // https://an.rsl.wustl.edu/apollo/data/A11/pages/../resources/NASA_eCR_134306.pdf
 // Estimated: how much of its speed a stone keeps at each touch.
-import {GRAVITY,clamp,dice,smooth} from './frame.js'
+import {GRAVITY,GONE,clamp,dice,smooth} from './frame.js'
 import {stoneShape} from './stones.js'
 import {soilCode} from './regolith.js'
 import {shadowCode} from './sun.js'
@@ -339,7 +339,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
         const {d,wide,tall,tone,shape}=f.stone
         laid.set(f.id,{x:f.x,z:f.z,d,wide,tall,tone,shape,yaw:f.yaw,sunk:f.sunk,id:f.id})
         redo(f.x,f.z)
-        if(f.length>1)spots.push({id:f.id,x:f.x,y:f.y,z:f.z,r:Math.max(.25,d*1.5),name:'Your stone',kind:'reconstructed',
+        if(f.length>1)spots.push({id:f.id,x:f.x,y:f.y,z:f.z,r:Math.max(.25,d*1.5),name:'Your stone',kind:'reconstructed',until:GONE,
           line:`It flew ${f.length.toFixed(f.length<10?1:0)} m in ${f.air.toFixed(1)} seconds. At home the same throw would end after ${f.home.toFixed(1)} m.`,
           source:'Worked out from the speed and the direction of your throw, without air in both places.'})
         // Without the others there is nobody to draw it but this file.

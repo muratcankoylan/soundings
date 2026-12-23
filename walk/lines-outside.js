@@ -82,7 +82,7 @@ const outside={
     'after.stood':{text:'You stood where one of our photographs was taken. The print hangs in The Photographs. I’ll show you when we get there.',source:'The photographs the visitor has matched outside. plates.json'},
     'after.quake':{text:'The seismometer felt your steps. The real one listened to the Moon for three weeks.',source:'https://ga.gov.au/news/news-archive/seismic-recording-marks-first-moon-walk. 21 days of work in the 1969 science report (walk/moon/seismometer.js)'},
     'after.stone':{text:'Your stone flew a long way. Here on Earth the same throw would have ended much sooner.',source:'The visitor’s own throw, worked out for both gravities and without air (walk/moon/throw.js)'},
-    'after.today':{text:'You turned the clock on to today. It has counted more than half a million hours since the rocket left, and nobody ever stopped it.',
+    'after.today':{text:'You turned the clock on to today. It’s more than half a million hours since the rocket left.',
       source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969'},
     'after.last':{text:'You went to the hour of the liftoff. The lower half of Eagle never left.',source:stays},
     'after.step':{text:'You went to the minute of the first step. There’s a whole room in here for that one sentence.',source:'The hours the visitor turned to. firststep.json'},

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {create,LEFT,THROWN} from '../walk/moon/left.js'
+import {create,LEFT,THROWN,DROPPED} from '../walk/moon/left.js'
 import {time,INSIDE,LIFTOFF} from '../walk/moon/frame.js'
 import {doorway,apply} from '../walk/moon/gate.js'
 import {portrait,azimuth,hung,poses} from '../walk/moon/poses.js'
@@ -24,9 +24,9 @@ const all=Object.fromEntries(['low','medium','high'].map(q=>[q,stand(q)])),{part
 
 test('nothing that was left behind is there before its second',()=>{
   for(const [quality,m] of Object.entries(all)){
-    for(const t of [time(102,50,0),time(109,24,0),time(111,37,28),INSIDE-1]){m.part.time(t,t-1);assert.deepEqual(m.drawn(),[],quality+' '+t);assert.deepEqual(m.part.solid,[]);assert.deepEqual(m.spots(t),[])}
+    for(const t of [time(102,50,0),time(109,24,0),DROPPED-1]){m.part.time(t,t-1);assert.deepEqual(m.drawn(),[],quality+' '+t);assert.deepEqual(m.part.solid,[]);assert.deepEqual(m.spots(t),[])}
     let solid=0,seen=0
-    for(const [t,...ids] of [[INSIDE,'packet'],[THROWN-1,'packet'],[THROWN,'packet','backpack','backpack-second','overshoes','air-filter','porch-piece'],
+    for(const [t,...ids] of [[DROPPED,'packet'],[time(111,37,28),'packet'],[INSIDE,'packet'],[THROWN-1,'packet'],[THROWN,'packet','backpack','backpack-second','overshoes','air-filter','porch-piece'],
       [LIFTOFF,'packet','backpack','overshoes','air-filter','flag-fallen','bare-staff-fallen','torn-film','deck'],[NOW,'packet','backpack','overshoes','air-filter','flag-today','bare-staff-fallen','torn-film','deck']]){
       m.part.time(t,t-1);const drawn=m.drawn(),sum=drawn.reduce((a,b)=>a+b),there=m.spots(t)
       assert.ok(sum>=seen&&m.part.solid.length>=solid,quality+' '+t);seen=sum;solid=m.part.solid.length
@@ -35,7 +35,7 @@ test('nothing that was left behind is there before its second',()=>{
     }
     assert.ok(!m.spots(LIFTOFF).includes('porch-piece'));assert.ok(!m.spots(NOW).includes('flag-fallen'))
     // Turned back, the clock takes everything away again.
-    m.part.time(INSIDE-9,NOW);assert.deepEqual(m.drawn(),[]);assert.deepEqual(m.part.solid,[])
+    m.part.time(DROPPED-9,NOW);assert.deepEqual(m.drawn(),[]);assert.deepEqual(m.part.solid,[])
   }
 })
 test('every label is short and plain, says how it is known, and names an address',()=>{
@@ -43,7 +43,7 @@ test('every label is short and plain, says how it is known, and names an address
   for(const s of part.spots){
     ids.add(s.id)
     assert.ok([s.x,s.y,s.z,s.r].every(Number.isFinite)&&s.r>.1&&s.r<1.5,s.id)
-    assert.ok(s.from>=INSIDE,s.id);assert.equal(s.kind,'reconstructed',s.id)
+    assert.ok(s.from>=DROPPED,s.id);assert.equal(s.kind,'reconstructed',s.id)
     assert.match(s.source,/https:\/\/\S+$/,s.id);assert.match(s.name,/^[A-Z].{3,40}[^.]$/)
     assert.match(s.line,/^[A-Z“].*[.”]$/);assert.doesNotMatch(s.line,/[!;–—]/,s.id)
     for(const sentence of s.line.split(/(?<=[.?]”?) /))assert.ok(sentence.split(' ').length<=20,sentence)

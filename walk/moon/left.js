@@ -1,5 +1,5 @@
-// What was left behind, from the minute in which the hatch was shut for good. After
-// that nobody walked here, so no photograph from the ground shows any of it. What went
+// What was left behind, from the last minutes of the walk on. After the hatch was shut
+// for good nobody walked here, so no photograph from the ground shows any of it. What went
 // out of the hatch is known from the radio and from the crew's own report, and what
 // Eagle's start did from what they saw through the windows. Where each thing came to
 // rest, every fold and every shred are reconstructed, and each label says so.
@@ -8,11 +8,14 @@ import {gather,folds} from './shapes.js'
 import {createFoils} from './foil.js'
 import {strips,dots} from './flag.js'
 import {HEADING} from './lander.js'
-import {parse,dice,toward,clamp,smooth,INSIDE,LIFTOFF} from './frame.js'
+import {parse,dice,toward,clamp,smooth,LIFTOFF} from './frame.js'
 
 // The cabin stood open a second time from 114:10:37 to some minutes before 114:18:27.
 // The Lunar Surface Journal puts the throw at about 114:14.
 export const THROWN=parse('114:14:00')
+// At 111:36:56 Armstrong would still fetch the small packet from the cabin. At 111:37:12
+// he asks "Okay?" at the foot of the ladder, so it lay there by then: scan page 410.
+export const DROPPED=parse('111:37:12')
 const YEAR=365.25*86400
 // Metres to the crew's left and out from Eagle's middle, along the ladder.
 const [E,S]=toward(HEADING),at=(left,out)=>[S*left+E*out,S*out-E*left],far=(p,d,l)=>[p[0]+d[0]*l,p[1]+d[1]*l]
@@ -227,7 +230,7 @@ export function create(kit){
   const fallen=[{from:FOOT,to:top,r:.03,top:.05},{from:far(LEFT.flag,ACROSS,-.3),to:far(LEFT.flag,ACROSS,.3),r:.4,top:.19},{from:STAFF,to:tip,r:.03,top:.05}]
   const on=(...p)=>new T.Vector3(...p).applyMatrix4(porch),rest=(id,p,r,name,line,source,from,until)=>({id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind:'reconstructed',from,until}),spot=(id,[x,z],up,...more)=>rest(id,{x,y:height(x,z)+up,z},...more)
   const spots=[
-    spot('packet',THINGS.packet,.02,.13,'The small packet','In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five who died.','Lunar Surface Journal, EASEP Deployment and Closeout. Its size and place are a guess: '+JOURNAL+'a11/a11.clsout.html',INSIDE),
+    spot('packet',THINGS.packet,.02,.13,'The small packet','In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five who died.','Lunar Surface Journal, EASEP Deployment and Closeout. Its size and place are a guess: '+JOURNAL+'a11/a11.clsout.html',DROPPED),
     spot('backpack',THINGS.pack,.2,.35,'A backpack','It gave air, water and radio for the walk. Then it went out of the hatch, to save weight.','Houston, 114:18:31'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
     spot('backpack-second',THINGS.second,.3,.35,'The other backpack','The seismometer felt each of them fall. “You can’t get away with anything anymore, can you?” said Armstrong.','The radio, 114:18:47'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
     spot('overshoes',THINGS.bag,.15,.35,'The bag with the boots','The overshoes that made the prints were thrown out in a bag. They never went home.','NASA, 50 Years Ago: One Small Step, One Giant Leap. Shape and place are a guess: https://www.nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/',THROWN),
@@ -245,7 +248,7 @@ export function create(kit){
     group,spots,
     get solid(){return now<1?[]:now<2?lying.slice(0,1):now<3?lying:[...lying,...fallen]},
     time(t,before){
-      const next=t<INSIDE?0:t<THROWN?1:t<LIFTOFF?2:3
+      const next=t<DROPPED?0:t<THROWN?1:t<LIFTOFF?2:3
       if(next===3)fade(Math.round(.7*(1-Math.exp((LIFTOFF-t)/(8*YEAR)))*25)/25)
       // Each backpack weighed 38 kilograms at home and struck the ground at three metres
       // a second. While the clock runs, the seismometer feels both.

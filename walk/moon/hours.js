@@ -19,12 +19,13 @@ export const hours=[
   at('inside',111,37,28,'Back inside','The stones are up, and the hatch is about to close. The footprints stay.'),
   at('before',124,20,0,'Before liftoff','The Sun has climbed to twenty-two degrees. The shadows are half as long as on arrival.')
 ]
-// The clock that started with the rocket was never stopped. This is what it says now,
-// and whether it is day or night there.
+// The museum lets the clock that started with the rocket run on. This is what it says
+// now, and whether it is day or night there.
 const soon=s=>{const d=Math.round(s/86400);return d>1?'in '+d+' days':d?'in a day':'within hours'}
 export const today={id:'now',get t(){return clockOf(Date.now())},title:'This very minute',get line(){
-  const t=today.t,{day,sun,next}=tonight(t),high=Math.round(sun)
-  return 'The mission clock was never stopped. This is Tranquility Base as it is now. '+
+  const t=today.t,{day,sun,next,earth}=tonight(t),high=Math.round(sun)
+  // So thin a rim of the Earth is lit only while it covers the Sun.
+  return 'The museum lets the mission clock run on. This is Tranquility Base as it is now. '+(earth<4e-5?'The Earth stands before the Sun. ':'')+
     (!day?'It is night, and the Earth is the only lamp. The Sun comes up ':high>1?`The Sun stands ${high} degrees high and goes down `:'The Sun stands on the horizon and goes down ')+soon(next.seconds-t)+
     '. Nobody has stood here since the crew left, so you leave no footprints.'
 }}

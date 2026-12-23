@@ -12,7 +12,7 @@ export {outside}
 // Mission time in seconds. It began when the rocket left Florida.
 const at=(h,m,s=0)=>h*3600+m*60+s,two=n=>String(n).padStart(2,'0')
 export const LANDING=at(102,45,40),LIFTOFF=at(124,22,1),LIGHT=299792.458
-// Nobody ever stopped that clock. It can be turned on to this very minute, and
+// The museum lets that clock run on. It can be turned to this very minute, and
 // then the Sun and whatever was left there are those of today.
 const START=Date.UTC(1969,6,16,13,32),YEAR=365.25*86400
 export const lately=t=>t>LIFTOFF+86400
@@ -73,7 +73,7 @@ export const hours=Object.freeze({
   now:{get t(){return (Date.now()-START)/1000},name:'today',
     words:/\b(today|nowadays|these days|(?:the|to) present(?: day)?|this (?:very )?(?:minute|century)|(?:the year )?20[2-9]\d|(?:our|my|modern) (?:own )?times?)\b/,
     say:'The lower half of Eagle is still there, and so is the mirror. Lasers from the Earth still find it.',
-    when:'Nobody ever stopped the mission clock. Today it stands at more than half a million hours, and the lower half of Eagle is still there.',
+    when:'The museum lets the mission clock run on. Today it stands at more than half a million hours, and the lower half of Eagle is still there.',
     source:'walk/moon/hours.js, today. Liftoff at 13:32 in Greenwich on 16 July 1969. The lower half from orbit: https://lroc.im-ldi.com/images/484. The mirror: International Laser Ranging Service'}
 })
 
@@ -114,7 +114,7 @@ export const spots=Object.freeze({
   'seismometer-wings':['seismometer','the eastern wing of the seismometer',at(111,6,20)],
   'seismometer-aerial':['seismometer','the aerial of the seismometer',at(111,0)],
   'seismometer-heaters':['seismometer','the heaters of the seismometer',at(111,0)],
-  'seismometer-needle':['seismometer','the trace of your own footsteps',at(111,0)],
+  'seismometer-needle':['seismometer','the trace of your own footsteps',at(111,0),LIFTOFF+86400],
   'solar-wind':['sheet','the solar wind sheet',at(110,3,20),at(111,20,25)],
   'solar-wind-shade':['sheet','the word on the solar wind sheet',at(110,3,20),at(111,20,25)],
   'solar-wind-staff':['sheet','the bare staff of the solar wind sheet',at(111,21,20),LIFTOFF],
@@ -131,8 +131,8 @@ export const spots=Object.freeze({
   'stereo-camera-2':['stick','the walking-stick camera',at(111,0),at(111,10,50)],
   'stereo-camera-3':['stick','the walking-stick camera',at(111,11,55),at(111,13,12)],
   'stereo-camera-4':['stick','the walking-stick camera',at(111,14,58),at(111,23,28)],
-  // After the hatch was shut for good: walk/moon/left.js.
-  'packet':['packet','the small packet',at(111,39,13)],
+  // What was thrown out, and what the start left: walk/moon/left.js.
+  'packet':['packet','the small packet',at(111,37,12)],
   'backpack':['backpack','a backpack',at(114,14)],
   'backpack-second':['backpack','the other backpack',at(114,14)],
   'overshoes':['boots','the bag with the overshoes',at(114,14)],
@@ -224,7 +224,7 @@ export const things=Object.freeze({
     'It’s thirty metres wide. One of them ran over to it near the end of the walk.','walk/moon/ground.js, Little West. AS11-40-5954','sixty metres east of Eagle, toward the Sun'),
   packet:thing('the small packet',/\b(?:packets?|packages?|olive branch|medals?|(?:silicon )?dis[ck]|(?:patch|keepsakes?)(?! of)|messages? (?:from|of) .*(?:countries|world|leaders|earth))\b/,['packet'],
     'In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five people who had died.','Lunar Surface Journal, EASEP Deployment and Closeout: walk/moon/left.js','at the foot of the ladder',
-    {when:'It lies there from the end of the walk on, at 111:39.'}),
+    {when:'It lies there from the last minutes of the walk on, at 111:37.'}),
   backpack:thing('a backpack',/\b(?<!my )(?:back ?packs?|rucksacks?)\b/,['backpack','backpack-second'],
     'It gave air, water and radio for the walk. Later both packs were thrown out of the hatch, to save weight. The seismometer felt each of them fall.','Transcript 114:18:31, printed page 422. walk/moon/left.js','at the foot of the ladder',
     {when:'They were thrown out at about 114:14.'}),
@@ -623,7 +623,8 @@ export const topics=Object.freeze({
   air:topic(/\b(?:air|life ?support|my (?:back ?pack|rucksack)|atmosphere|(?<!solar )wind|windy|breathe|oxygen|vacuum|weather(?! in)(?!.*\b(?:home|earth)\b)|rain\w*|snow(?! ?(?:m[ae]n|angels?))\w*|(?:dust ?)?storms?|thunder\w*|kites?|balloons?|parachutes?|candles?|(?:light|strike|burn) (?:a |the )?match(?:es)?|(?:light|make|start|have|build) (?:a |any )?(?:camp ?)?fire|fire burn|(?:my|the) (?:helmet|gloves?)|helmets?|space ?suit|(?<!\b(?:dust|soil|dirt)\b.*)my suit|without (?:a |the )?suit)\b/,
     'There’s no air at all, and so no wind and no weather. Your suit brings its own.','docs/tranquility.md, No haze, no blue shade'),
   warm:topic(/\b(?:hot|cold|warm|temperature|freez\w*|heat(?!er)|degrees|thermometer)\b/,
-    'I have no thermometer there. On a tape Neil Armstrong reads the one on the camera, and it shows zero. He doesn’t say on which scale.','A11 air-to-ground transcript, 109:55:25, printed page 385. walk/moon/voices.js'),
+    ({clock})=>lately(clock)?'I have no thermometer there. A spacecraft measured it from orbit. At noon the ground gets about 120 degrees Celsius hot, and before sunrise it has cooled to minus 178.':
+      'I have no thermometer there. On a tape Neil Armstrong reads the one on the camera, and it shows zero. He doesn’t say on which scale.','A11 air-to-ground transcript, 109:55:25, printed page 385. walk/moon/voices.js. Today: Williams and others, The global surface temperatures of the Moon, Icarus 283, 2017, at the equator: https://ui.adsabs.harvard.edu/abs/2017Icar..283..300W/abstract'),
   stars:topic(/\b(?:stars?|(?:things|lights|dots|points) (?:up )?in the sky|constellations?|milky way|sirius|orion|venus|planets)\b/,
     ({clock})=>lately(clock)&&night(clock)?'It’s night there now, so they’re out. They don’t twinkle, because there’s no air. Which one you see I can’t tell from here.':
       'They’re there. But the sunlit ground is so bright that eyes and film are set for it, and the stars drown. Neil Armstrong saw none from the window either.','Transcript 103:22:30. Film set for sunlit ground, 1/250 s at f/11. At night: walk/moon/stars.js'),
@@ -670,7 +671,7 @@ export const topics=Object.freeze({
   keys:topic(/^(?:(?:(?:what|which) (?:are|is) the |which |what |the |show me the )?(?:keys?|controls?|buttons?)(?: (?:are there|again|do i (?:press|need|use|have)|for .*))?|how (?:do|can|could) i (?:control\b.*|(?:go|get|jump|travel|skip) to (?:another|the next|a different|an earlier|a later) (?:hour|time|moment)|(?:turn|set|wind|move|change|use) (?:the )?(?:mission )?(?:clock|time|hours?|watch))|what (?:does|do|is|are) (?:the )?(?:key |keys |letter )?[eqfcg](?: (?:key|do|for))*|(?:where is|wheres|how do i (?:see|open|read)|whats on|what is on|look at) (?:my|the) (?:left )?(?:list|cuff|checklist|hand|arm|wrist|glove)s?|(?:whats|what is) (?:this|that|the)(?: (?:paper|page|list|thing|text|sheet|book|note))? (?:on|at) my (?:left )?(?:hand|arm|wrist|glove|cuff|sleeve)|(?:the )?(?:left )?cuff|(?:it|this|that|nothing|the (?:game|button|key)) (?:(?:doesnt|does not|dont|isnt|is not) )?(?:works?|working|reacts?|responds?|broken)(?: at all)?)$/,
     ({touch})=>touch?'The button at the bottom says what it does. The list on your left cuff and the clock have buttons of their own. “Seen” shows what the photographs cover.':'E does what the line at the bottom says. Q shows the list on your left cuff, F holds up your camera, P shows what the photographs cover, and the square brackets turn the clock.','walk/moon/scenes.js, key(). walk/index.html, the pause page'),
   clock:topic(/\b(?:what|which|how|why)\b.*\b(?:(?:mission )?clock|mission time|(?:these|those|the) numbers?)\b|\bwhat does (?:the )?\d+(?: \d+)* mean\b/,
-    ({clock})=>'It counts the hours, minutes and seconds since the rocket left the Earth'+(lately(clock)?' on 16 July 1969. Nobody ever stopped it.':'. While you look through a photograph, it shows the second when that one was taken.'),'walk/moon/frame.js, print. NASA’s mission elapsed time. walk/moon/scenes.js, visit'),
+    ({clock})=>'It counts the hours, minutes and seconds since the rocket left the Earth'+(lately(clock)?' on 16 July 1969. The museum lets it run on.':'. While you look through a photograph, it shows the second when that one was taken.'),'walk/moon/frame.js, print. NASA’s mission elapsed time. walk/moon/scenes.js, visit'),
   stone:topic(/^(?!.*\b(?:valuable|worth|sell|sold)\b).*\b(?:stones?|rocks?|boulders?|pebbles?|throw\w*|pick (?:it |this |that |something )?up|drop (?:it|this|that))\b/,
     ({own,...rest})=>throwing(rest)+(own.stone&&!lately(rest.clock)?' Your longest throw so far went '+some(Math.max(1,Math.round(own.stone)),'metre')+'.':''),'walk/moon/scenes.js and throw.js'),
   day:topic(/\bhow long\b.*\b(?:day|night)s?\b|\balways (?:day|night|dark|light|bright|sunny)\b|\b(?:when|does|will|how)\b.*\b(?:sun ?(?:set|rise)|sun (?:sets?|rises?|go(?:es)? down|comes? up)|get dark|night (?:come|fall|start|begin)\w*|nightfall)\b|\bwhen (?:will|does) it (?:be|get|become) (?:day|night|light|dark|bright)(?:light)?\b|\b(?:day|night) (?:last|length|long)\w*\b|^(?:how fast )?does the moon (?:turn|spin|rotate)\b|^is the moon (?:turning|spinning|rotating)\b/,
