@@ -247,7 +247,7 @@ The current film and the earlier tour use different encoders. Both draw neighbou
 
 [The listening experiment](https://muratcankoylan.github.io/soundings/paper/#listening) and the walkable listening room import the same [synthesizer](demo/score.js). One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the original tour, two subtitle tracks and a [radio chart](site/bands.json).
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. A browser keeps every file from GitHub Pages for ten minutes, so the build marks each script and style in a page with the start of its digest, as in `walk.js?v=3f2a9c01`, and an import map carries these names to the modules. A page never runs the scripts of another release. The demo can show the three prints even without WebGL 2. The static site includes three stills from the original tour, two subtitle tracks and a [radio chart](site/bands.json).
 
 ### The connected museum
 

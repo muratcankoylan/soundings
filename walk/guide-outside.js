@@ -962,7 +962,7 @@ const sentences=[
   ['todo',whole('what (?:can|could|should) (?:the |my |our )?(?:children|kids|pupils|students|class|we) do(?: here| now| out here)?')],
   ['todo',whole('what (?:do i have|do we have|am i supposed|are we supposed|am i meant) to do(?: here| now| out here)?','(?:and |so )?where (?:to|(?:do|should|must|can|shall) (?:i|we) (?:(?:have|need) to )?(?:go|start|begin))(?: (?:now|next|first|from here))?','(?:and |so )?which way(?: (?:do|should|must|can) (?:i|we) (?:go|walk|take))?(?: (?:now|next|first))?','(?:and|so|and so) now')],
   // Of a walk that came with the link: see 'letter'.
-  ['tell_letter',whole('(?:and |so )?where(?:s| is| do i find) (?:the |my )?(?:next|first|second|third|fourth|last|round|number) (?:place|stop|sign|number|one|station|\\w+)(?: (?:of (?:the|my|this) walk|now|please))?','who (?:made|wrote|laid out|sent)(?: me)? (?:this|the|my) walk')],
+  ['tell_letter',whole('(?:and |so )?where(?:s| is| do i find) (?:the |my )?(?:next|first|second|third|fourth|last|round|number) (?:place|stop|sign|number|one|station|\\d+)(?: (?:of (?:the|my|this) walk|now|please))?','who (?:made|wrote|laid out|sent)(?: me)? (?:this|the|my) walk')],
   ['tell_where',whole('how (?:do|can|could) (?:i|we) (?:get|come|go|fly) (?:back )?to the moon')],
   ['where_way',whole('where(?:s| is) the (?:big |large )?(?:photo(?:graph)?|picture)(?: (?:that )?(?:leads )?home)?')],
   // Whoever comes through the large photograph looks for the prints that were in it.

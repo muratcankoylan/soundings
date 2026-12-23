@@ -43,7 +43,7 @@ async function visit(name,{spoilt,...options},steps,hash=''){
   page.on('pageerror',e=>spoilt||ok(false,'an exception: '+e.message))
   // Nothing leaves the site. What would is written down.
   await context.route(u=>!u.href.startsWith(url.replace('tranquility/','')),r=>{asked.push(r.request().url());return r.abort()})
-  if(spoilt)await context.route('**/tranquility/'+spoilt,r=>r.fulfill({body:'const a=',contentType:TYPES[extname(spoilt)]}))
+  if(spoilt)await context.route('**/tranquility/'+spoilt+'*',r=>r.fulfill({body:'const a=',contentType:TYPES[extname(spoilt)]}))
   page.on('request',r=>asked.push(r.url()))
   try{await page.goto(url+hash);if(options.javaScriptEnabled!==false&&!spoilt)await page.waitForSelector('html.ready',{timeout:8000});await steps(page,asked)}
   catch(e){ok(false,e.message.split('\n')[0])}
@@ -195,7 +195,7 @@ await visit('the real ground',{viewport:{width:1280,height:800}},async(page,aske
 await visit('real ground that does not come',{viewport:{width:1280,height:800},spoilt:'above.webp'},async page=>{
   await page.waitForSelector('html.ready');await page.click('#real');await page.waitForSelector('#coming button',{timeout:8000}).catch(()=>{})
   const says=await page.$eval('#coming',e=>e.textContent);ok(/did not come through/.test(says)&&await page.isVisible('#coming button'),'a file that does not arrive leaves the page silent: '+says);ok(await page.isVisible('#shadow'),'the drawn ground went away and nothing came')
-  await page.context().unroute('**/tranquility/above.webp');await page.click('#coming button');await real(page);ok(await lies(page)<1&&!await page.isVisible('#coming'),'nobody can ask a second time')
+  await page.context().unroute('**/tranquility/above.webp*');await page.click('#coming button');await real(page);ok(await lies(page)<1&&!await page.isVisible('#coming'),'nobody can ask a second time')
 })
 await visit('real ground that takes its time',{viewport:{width:390,height:664},hasTouch:true,isMobile:true},async page=>{
   let let_go;const wait=new Promise(done=>{let_go=done});await page.route('**/tranquility/above.webp',async r=>{await wait;await r.continue()})
@@ -220,7 +220,7 @@ await visit('one photograph laid flat',{viewport:{width:1280,height:800}},async(
   await page.focus('#unroll');await page.keyboard.press('Enter');await lies('as11-40-5903','unrolled with the keys')
   ok(await page.$eval('#unroll',e=>e.textContent)==='Take it off the chart'&&(await page.evaluate(()=>location.hash)).endsWith('&laid=flat'),'neither the key nor the address says that it lies there')
   ok(/seen from straight above/.test(await page.$eval('#live',e=>e.textContent))&&/5903, laid flat/.test(await page.$eval('#coming',e=>e.textContent)),'nobody says what lies there')
-  for(let i=0;i<9;i++)await page.click('#closer');await page.waitForTimeout(700);ok((await view(page)).k===340&&await lain(page,'as11-40-5903')<1,`close by, at ${(await view(page)).k}, it lies ${await lain(page,'as11-40-5903')} pixels from its place`)
+  for(let i=0;i<40&&(await view(page)).k!==340;i++){await page.click('#closer');await page.waitForTimeout(120)}await page.waitForTimeout(700);ok((await view(page)).k===340&&await lain(page,'as11-40-5903')<1,`close by, at ${(await view(page)).k}, it lies ${await lain(page,'as11-40-5903')} pixels from its place`)
   // On the real ground it lies on top, and its own words stand there.
   await page.click('#real');await real(page);await page.waitForTimeout(400);ok(await page.evaluate(()=>document.querySelector('.bed').nextElementSibling.className==='roll')&&!await page.isVisible('#plate')&&await lain(page,'as11-40-5903')<1,'the real ground hides it')
   await page.click('#real');await page.waitForTimeout(400)

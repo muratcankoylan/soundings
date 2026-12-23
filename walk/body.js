@@ -6,8 +6,9 @@ const steeringRate = Math.PI / 4
 const keys = new Set(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyL','KeyC','Space',
   'KeyF','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
 
-// These two lie behind a second key on most keyboards of Europe. The sign counts there.
-const signs={'[':'BracketLeft',']':'BracketRight'}
+// The brackets lie behind a second key on most keyboards of Europe, and M has another place on a
+// French one. The sign counts there.
+const signs={'[':'BracketLeft',']':'BracketRight',m:'KeyM',M:'KeyM'}
 
 function stick(x, y, dead) {
   const length = Math.hypot(x, y)

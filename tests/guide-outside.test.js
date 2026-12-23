@@ -622,7 +622,10 @@ tell_alone: can they hear me | can Neil see me
 tell_museum: take me to Shadow | go back to Shadow
 todo: where do I have to go | where to now | which way do I go | and now
 tell_game: do I have to do something | am I doing it right
-tell_letter: where is the next place | where do I find number 1 | who made this walk
+tell_letter: where is the next place | where is the next stop | where do I find number 1 | who made this walk
+when_step: where is the first step
+where_crater: where is the next crater
+tell_prints: where is the first footprint
 tell_where: how do I get to the Moon
 where_way: where is the big photograph
 tell_shadow: it is too dark

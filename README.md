@@ -28,7 +28,7 @@ Each room has one thing for the two of you to do.
 
 ## Walk out onto the Moon
 
-The large photograph in *Shadow* is a door. Walk up to it and keep walking. You come out at Tranquility Base, on the spot where frame **AS11-40-5903** was taken, and the museum is a lit picture frame behind you.
+The large photograph in *Shadow* is a door. Walk up to it and keep walking, or choose **Walk on the Moon** in any room. You come out at Tranquility Base, on the spot where frame **AS11-40-5903** was taken, and the museum is a lit picture frame behind you.
 
 [![A framed picture stands in the grey dust beside a gold landing leg. Inside it is the warm light of the museum. How the place was made.](docs/tranquility.jpg)](docs/tranquility.md)
 
@@ -36,6 +36,7 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 
 | Out there | What happens |
 | --- | --- |
+| Follow the card | Thirteen missions, one step at a time: jump, throw a stone, call the Earth, land Eagle yourself. The card says which key, how far and which way. **M** shows all of them. |
 | Step up to a pin | A camera stood here. Its photograph lies on the place that it shows. Five times one of the crew turned on the spot, and there his whole panorama comes up around you. |
 | Press **P** | The crew’s own photographs lie flat on the ground, and you walk on them. The rest goes dark. That is our work, and now you can see how much it is. |
 | Press **[** or **]** | The mission clock turns. The Sun climbs, and footprints come one at a time, each at the second it was made. After the liftoff comes this very minute. After that comes the next sunset or sunrise at Tranquility Base, eight hours of it in one minute. |

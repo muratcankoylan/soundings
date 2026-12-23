@@ -430,7 +430,7 @@ test('a question about the museum itself, or about somebody who is missed, gets 
     ['can I touch the photos',/^You can’t break anything/],['can I download the photos',/NASA’s rules/],['can I use this for school',/NASA’s rules/],['are these photos free',/NASA’s rules/],
     ['can I take a picture',/^You have a camera out on the Moon/],['who made this museum',/^The Credits page lists them/],['what can I show my class here',/^Ask them who took the big photograph/],['Can 25 children use this at once?',/^Yes\. Every browser/],['what is this museum about',/^It’s a museum about the first landing/],['Where do the photographs come from?',/^From NASA/],['Can I use this in school?',/^Yes\. It asks for no money/],['Which key takes a picture?',/hold F to raise it/],['What do I press to take a photo?',/hold F to raise it/],['sprichst du deutsch',/only understand English/],['is there a shop',/^Nothing here asks for money/],
     // What somebody types who is lost, or afraid of having done something wrong.
-    ['did I break it',/^You can’t break anything/],['can I break something',/^You can’t break anything/],['how do I turn the sound off',/^Your device sets the volume/],['turn off the sound please',/^Your device sets the volume/],
+    ['did I break it',/^You can’t break anything/],['can I break something',/^You can’t break anything/],['how do I turn the sound off',/^Your device sets the volume/],['turn off the sound please',/^Your device sets the volume/],['turn the radio down',/^Your device sets the volume/],
     ['who made this',/^The Credits page lists them/],['who is the green light',/^That’s me/],['are you the green light',/^That’s me/],['how do I get back to the start',/^Say “take me to Shadow”/],['how do I get back',/^Say “take me to Shadow”/],['how do I get home',/^Say “take me to Shadow”/],
     ['why does it not open',/^The big photograph in Shadow is a door/],['the photograph does not open',/^The big photograph in Shadow is a door/],['what is there to do here',/^One thing at a time/],['where should we go first',/^One thing at a time/],
     ['whose voice is that',/^I hear nobody just now/],['who is speaking',/^I hear nobody just now/],['what is that noise',/^The music, the projector noise/],
@@ -445,6 +445,8 @@ test('a question about the museum itself, or about somebody who is missed, gets 
   // What is meant for the guide, and what is about somebody’s family, stays what it was.
   for(const words of ['come with me to the moon','which one','what does my mother see','show me something','could my mum see me from Earth','is this the real moon'])
     assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I can’t see anybody|Then you may know|The voices are)/,words)
+  // The radio of the rooms has a switch, and the guide knows it.
+  for(const words of ['Turn the radio on','Turn off the radio','Can you turn the voices off?'])assert.equal(said(words),null,words)
   assert.match(said('how do I use this').text,/^One thing at a time/)
   assert.match(said('my grandfather worked on apollo').text,/^Then you may know more/)
 })

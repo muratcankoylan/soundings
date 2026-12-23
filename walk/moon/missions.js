@@ -36,6 +36,8 @@ export const MISSIONS=[
 export const HOURS={
   match:{from:time(110,11,52),until:GONE,to:time(110,42,33)},
   stone:{from:0,until:GONE,to:time(110,55,38)},
+  // The tapes of these hours. After the last of them the clock only leads away from them.
+  radio:{from:time(102,10),until:time(123,24),to:time(109,23,31)},
   label:{from:time(110,13,0),until:LIFTOFF,to:time(110,55,38)},
   quake:{from:time(111,1,0),until:GONE,to:time(111,7,0)},
   crater:{from:time(111,10,30),until:time(111,12,0),to:time(111,11,20),soft:true},
@@ -164,7 +166,8 @@ export function createMissions({T,world,el,list,labels,storage=null,coarse=false
     if(JSON.stringify(old?.steps)!==JSON.stringify(view.steps))steps.replaceChildren(...view.steps.map(s=>{
       const li=document.createElement('li'),b=document.createElement(s.act&&!s.press?'button':'span'),press=s.press?document.createElement('button'):s.act?b:null
       li.className=s.state
-      if(press){press.type='button';press.onclick=()=>{act(deed);back()}}
+      if(press){press.type='button';// The line for a word has the focus now, and on glass it goes away without it.
+        press.onclick=()=>{const asks=deed==='Slash';act(deed);if(!asks)back()}}
       if(s.key){const k=document.createElement('kbd');k.textContent=s.key;b.append(k)}
       b.append(s.say);if(s.note){const n=document.createElement('b');n.textContent=s.note;b.append(' ',n)}
       li.append(b);if(s.press){press.className='press';press.textContent=s.press;li.append(press)}
@@ -230,7 +233,7 @@ export function createMissions({T,world,el,list,labels,storage=null,coarse=false
   page.addEventListener?.('click',e=>{if(e.detail&&performance.now()-opened<400){e.preventDefault();e.stopPropagation()}},true)
   // Whoever points beside the page wants it to go, and nothing else.
   const beside=e=>{if(page.contains(e.target)||e.target.closest?.('#cuff'))return;e.preventDefault();e.stopPropagation();shut()}
-  const shutting=e=>{if(!['Escape','KeyM','KeyQ'].includes(e.code)||e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopPropagation();shut()}
+  const shutting=e=>{if(!['Escape','KeyM','KeyQ'].includes(e.code)&&e.key!=='m'||e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopPropagation();shut()}
   function unfold(){
     if(open)return
     open=true;opened=performance.now();fill();page.hidden=false;if(document.pointerLockElement)document.exitPointerLock()

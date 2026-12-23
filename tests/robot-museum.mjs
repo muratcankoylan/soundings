@@ -34,7 +34,8 @@ export function browser(){
   globalThis.innerWidth??=1280;globalThis.innerHeight??=800
 }
 
-export async function museum(site='_site'){
+// 'hooks' are what walk.js hands to the hall.
+export async function museum(site='_site',hooks={}){
   // The shared loader reads the site from the command line.
   process.argv[2]=site
   const {root}=await import('./installed-museum.mjs')
@@ -59,14 +60,14 @@ export async function museum(site='_site'){
   const listening=await relay(scene,{read:async()=>new ArrayBuffer(0),media,levels:description.levels,record:nothing,issue:nothing,describe:nothing})
   const room=darkroom(scene,description.layout,media,{state:()=>({reduced:false,playing:false}),play:nothing,listening,recordings:description.recordings})
   const wings=await join(scene,room,camera,{compileAsync:async()=>{}},media,{reduced:false,notify:()=>null,credits:description.panel.credits})
-  await hall.museum(scene,camera,wings,media,{rest:nothing,enter:nothing,reset:nothing,interrupt:nothing,running:()=>true})
+  const annex=await hall.museum(scene,camera,wings,media,{rest:nothing,enter:nothing,reset:nothing,interrupt:nothing,running:()=>true,...hooks})
   // One picture puts everything that moves in its place. It also hides the rooms
   // that this camera cannot see.
   const shown=scene.children.map(o=>[o,o.visible])
   wings.update(1/60,0)
   for(const [o,visible] of shown)o.visible=visible
   const rooms=['Shadow','The Photographs','The First Step','The Descent','passage','Investigations']
-  return {name:'museum',T,body,scene,gates,landmarks,createRoute,entrances,rooms,
+  return {name:'museum',T,body,scene,camera,annex,gates,landmarks,createRoute,entrances,rooms,
     step:hall.boundary(wings.constrain),
     room:(x,z)=>roomAt({x,z}),
     // Around exhibits there is more to go wrong than in the open.

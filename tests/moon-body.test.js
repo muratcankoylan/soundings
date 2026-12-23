@@ -66,6 +66,15 @@ function moon(v,options={}){
   return {gait,events,taps,ground:{keys:new Set(['KeyE']),key:c=>taps.push(c),tap:k=>taps.push(k),place:gait.place,update:gait.update}}
 }
 
+test('the key with an M on it opens the missions on a French keyboard too, where it lies beside the L',()=>{
+  const v=visitor(),m=moon(v);m.ground.keys=new Set(['KeyM'])
+  const press=(key,code)=>{const e=Object.assign(new Event('keydown',{cancelable:true}),{key,code});v.press(e);v.up(code);return e.defaultPrevented}
+  // In the rooms it belongs to moon-button.js.
+  assert.equal(press('m','Semicolon'),false)
+  v.walker.cross({camera:new T.PerspectiveCamera(60,1.6,.05,9000),ground:m.ground,x:30,y:2,z:-7,turn:0})
+  press('m','Semicolon');press('M','Semicolon');press('m','KeyM');press('m','KeyM');assert.deepEqual(m.taps,['KeyM','KeyM','KeyM','KeyM'])
+})
+
 test('the brackets turn the clock on a keyboard that hides them behind a second key',()=>{
   const v=visitor(),m=moon(v);m.ground.keys=new Set(['BracketLeft','BracketRight'])
   const press=(key,code,more)=>{const e=Object.assign(new Event('keydown',{cancelable:true}),{key,code,...more});v.press(e);v.up(code);return e.defaultPrevented}

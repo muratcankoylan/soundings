@@ -358,6 +358,12 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     },
     // Mark the request and reply on the wall while the guide plays one of them.
     guide(value){if(guiding!==value){guiding=value;audio.stop();instruments.time.mark(value)}},
+    // Out to the Moon from the middle of the hall. Nothing in here goes on without the visitor.
+    leave(){
+      if(trail.recording)finish()
+      trail.end();audio.stop();instruments[loc]?.reset()
+      loc='';held=local=null;guide.hidden=true
+    },
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},

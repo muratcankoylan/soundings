@@ -1,4 +1,4 @@
-"""Check the two steps of the Pages build that make the museum open sooner."""
+"""Check the steps of the Pages build that make the museum open sooner, and whole."""
 from gzip import decompress
 from hashlib import sha256
 from pathlib import Path
@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
+    from build import name_by_content
     from installation import CHECKSUMS, lean_scans, module, pack_light, preload
 
 
@@ -47,6 +48,47 @@ class Loading(unittest.TestCase):
             text = module(name, source, {})
             self.assertIn(f"from '{up}vendor/three.module.js'", text)
             self.assertIn(f"import {{archiveFetch as fetch}} from '{here}archive.js'", text)
+
+    def test_nobody_runs_half_of_one_release_and_half_of_the_next(self):
+        site = {
+            'museum/index.html': b'<head><meta charset="utf-8"><link href="./dark.css" rel="stylesheet"><link rel="icon" href="../mark.svg">'
+                                 b'<link rel="modulepreload" href="walk.js"></head><script type="module">\nimport(\'./walk.js\').catch(()=>{})\n</script>',
+            'museum/walk.js': b"import {a} from './a.js'\nconst later=()=>import('./moon/index.js'),no=()=>import('./sdk/none.js')\n",
+            'museum/a.js': b"export * from '../vendor/three.js'\n",
+            'museum/moon/index.js': b"import '../a.js'\n",
+            'vendor/three.js': b'export const T=1\n',
+            'museum/dark.css': b'a{}', 'mark.svg': b'<svg/>', 'museum/unused.js': b'1',
+            'index.html': b'<head><link rel="stylesheet" href="./style.css"></head><script defer src="./old.js"></script>',
+            'style.css': b'b{}', 'old.js': b'2',
+        }
+        def build(**changed):
+            assets = {**site, **{name.replace('__', '/'): body for name, body in changed.items()}}
+            name_by_content(assets)
+            return assets, assets['museum/index.html'].decode()
+        def names(page):
+            return json.loads(page.split('<script type="importmap">')[1].split('</script>')[0])['imports']
+
+        assets, page = build()
+        table = names(page)
+        self.assertEqual(sorted(table), ['../vendor/three.js', './a.js', './moon/index.js', './walk.js'])
+        for path, name in table.items():
+            self.assertRegex(name, '^' + path.replace('.', r'\.') + r'\?v=[0-9a-f]{8}$')
+        # What is fetched ahead has the same name as what is run later, and the names come first.
+        self.assertIn('<link rel="modulepreload" href="' + table['./walk.js'].removeprefix('./') + '">', page)
+        self.assertLess(page.index('importmap'), page.index('modulepreload'))
+        self.assertLess(page.index('charset'), page.index('importmap'))
+        self.assertRegex(page, r'href="\./dark\.css\?v=[0-9a-f]{8}" rel="stylesheet"')
+        self.assertIn('href="../mark.svg"', page)
+        # A page without modules needs no table, and no script is touched.
+        home = assets['index.html'].decode()
+        self.assertNotIn('importmap', home)
+        self.assertRegex(home, r'\./style\.css\?v=\w{8}".*\./old\.js\?v=\w{8}"')
+        self.assertEqual({k: v for k, v in assets.items() if not k.endswith('.html')},
+                         {k: v for k, v in site.items() if not k.endswith('.html')})
+        # The same files give the same page, and a changed one gets another name, alone.
+        self.assertEqual(build()[1], page)
+        later = names(build(**{'museum/a.js': b"export * from '../vendor/three.js'\nexport const more=1\n"})[1])
+        self.assertEqual([path for path in table if table[path] != later[path]], ['./a.js'])
 
     def test_every_scan_ships_as_avif_under_its_own_digest(self):
         names = [name.removeprefix('room/') for name in CHECKSUMS if name.endswith('.avif')]

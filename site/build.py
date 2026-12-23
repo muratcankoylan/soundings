@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 import json
 import os
+import posixpath
 import re
 
 from paper import render
@@ -148,8 +149,48 @@ def files():
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
         b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
+    name_by_content(result)
     validate(result)
     return result
+
+
+def name_by_content(assets):
+    """Give each script and style in a page a name that changes with what is in it.
+
+    GitHub Pages lets a browser keep every file for ten minutes. Whoever came back just after a
+    release would run the old scripts in the new page. An import map carries the names, so the
+    modules stay as they are. A browser that does not know import maps takes the plain names.
+    """
+    def marked(name):
+        return '?v=' + sha256(assets[name]).hexdigest()[:8]
+
+    def named(folder, link):
+        name = posixpath.normpath(posixpath.join(folder, link))
+        return name if name in assets else None
+
+    def asked(folder, code):
+        links = re.findall(r"""(?:\bsrc=|\bimport\s*\(?\s*|\bfrom\s*)['"]([^'"]+\.js)['"]""", code)
+        return [name for link in links if (name := named(folder, link))]
+
+    for page in [name for name in assets if name.endswith('.html')]:
+        html, folder = assets[page].decode(), posixpath.dirname(page)
+        scripts = ''.join(re.findall(r'<script type="module"[^>]*>.*?</script>', html, re.S))
+        queue, modules = asked(folder, scripts), set()
+        while queue:
+            name = queue.pop()
+            if name not in modules:
+                modules.add(name)
+                queue += asked(posixpath.dirname(name), assets[name].decode())
+        links = r'(<(?:script|link)\b[^>]*? (?:src|href)=")([^":?#]+\.(?:js|css))(?=")'
+        html = re.sub(links, lambda m: m[0] + marked(named(folder, m[2])) if named(folder, m[2]) else m[0], html)
+        if modules:
+            paths = {name: posixpath.relpath(name, folder or '.') for name in sorted(modules)}
+            paths = {name: path if path.startswith('../') else './' + path for name, path in paths.items()}
+            table = json.dumps({'imports': {path: path + marked(name) for name, path in paths.items()}}, separators=(',', ':'))
+            # The browser has to know the names before it loads the first module.
+            start = re.search(r'<script\b|<link rel="modulepreload"', html).start()
+            html = html[:start] + f'<script type="importmap">{table}</script>' + html[start:]
+        assets[page] = html.encode()
 
 
 class Page(HTMLParser):

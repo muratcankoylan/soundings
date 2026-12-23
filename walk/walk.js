@@ -440,7 +440,7 @@ async function main(){
     storage:(()=>{try{return window.localStorage}catch{return null}})(),
     opening(){visits.reset();repeat=null},
     out(){
-      hush();continuation.stop();wish.pause();friend?.suspend(true);wings.spare()
+      annex.leave();hush();continuation.stop();wish.pause();friend?.suspend(true);wings.spare()
       audio?.world(0);stale=afar.scale<1
       document.body.classList.add('outside')
     },

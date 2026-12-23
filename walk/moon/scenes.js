@@ -312,17 +312,22 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     const next=stops?.offer,free=!next?.calm,open=free||kit.device?.coarse||beheld(views.near?.pin),act=open&&labels.on?.act
     // A thing with a 'reach' comes before the photograph of this place only from close by.
     const deed=act&&[act.name,()=>act.run({eye,here:gait.state,board:kit.board})],near=!act?.reach||Math.hypot(labels.on.x-eye.position.x,labels.on.z-eye.position.z)<act.reach
+    // What the card of a mission says is what the key does, as long as the eye rests on it.
+    const led=free&&missions.id,see=()=>[views.near.stand.ring?`See all ${COUNT[views.near.stand.places.length]} photographs from here`:'See what the camera saw from here',()=>views.act()]
+    if(led==='match'&&views.close)return see()
+    if(led==='call'&&!call&&facing())return ['Call the Earth',ring]
+    // Where a photograph lies our own stones lie below it, and nobody sees them. What the visitor threw lies on top.
+    const stone=free&&clock<GONE&&hand?.nearest?.(gait.state,eye),lift=stone&&!(witness.on&&witness.lies(stone.x,stone.z)&&!hand.laid?.has(stone.id))&&['Pick up this stone',()=>{if(hand.take?.(stone)){words.say({title:stone.name,source:'Reconstructed · '+short(stone.source??''),line:stone.line},3);record('outside/stone',Math.round(stone.d*100))}}]
+    if(led==='stone'&&lift)return lift
     if(deed&&near)return deed
     // Whoever has only just gone on is taken to the next place of their walk, and whoever has
     // looked through the photograph here goes on, unless they look down at its pin.
     if(next?.first)return next
     // Where nobody took a photograph no camera saw anything.
-    if(open&&views.close&&!stops?.pose(views.near.pose.id)&&!(next&&!kit.device?.coarse&&stops.seen(views.near.stand)&&!beheld(views.near.pin)))return [views.near.stand.ring?`See all ${COUNT[views.near.stand.places.length]} photographs from here`:'See what the camera saw from here',()=>views.act()]
+    if(open&&views.close&&!stops?.pose(views.near.pose.id)&&!(next&&!kit.device?.coarse&&stops.seen(views.near.stand)&&!beheld(views.near.pin)))return see()
     if(deed)return deed
     if(free&&!call&&facing())return ['Call the Earth',ring]
-    const stone=free&&clock<GONE&&hand?.nearest?.(gait.state,eye)
-    // Where a photograph lies our own stones lie below it, and nobody sees them. What the visitor threw lies on top.
-    if(stone&&!(witness.on&&witness.lies(stone.x,stone.z)&&!hand.laid?.has(stone.id)))return ['Pick up this stone',()=>{if(hand.take?.(stone)){words.say({title:stone.name,source:'Reconstructed · '+short(stone.source??''),line:stone.line},3);record('outside/stone',Math.round(stone.d*100))}}]
+    if(lift)return lift
     return next??null
   }
   // What stands on the screen is what the key does, even if the eye has moved since.
@@ -475,7 +480,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     const turn=Math.atan2(toEarth.x,-toEarth.z)-Math.atan2(forward.x,-forward.z)
     return {x:g.x,z:g.z,eye:eye.position.y,pitch:Math.asin(clamp(forward.y,-1,1)),clock:goal??clock,turning:goal!==null,pin:!!views.close,up:up>.8||lately>0,stone:offered==='Pick up this stone',held:!!world.part('throw')?.held,flying:!!world.part('throw')?.flights?.some(f=>f.meant&&f.state!=='lying'),
       earth:facing(),hid:hides(eye.position),sky:{turn:Math.atan2(Math.sin(turn),Math.cos(turn)),rise:toEarth.y-forward.y},calling:!!call,wait:radio?.wait(goal??clock)??Infinity,speaking:!!radio?.heard?.playing,
-      on:on?.id??null,ladder:!!on?.act&&offered===on.act.name,watching:Math.hypot(g.x,g.z)>7&&Math.abs(eagle.turn)<.6}
+      // Before its words could be shown nobody has read them. A voice on the tape goes first.
+      on:on&&labels.seen.has(on.id)?on.id:null,ladder:!!on?.act&&offered===on.act.name,watching:Math.hypot(g.x,g.z)>7&&Math.abs(eagle.turn)<.6}
   }
   const behind=to=>kit.between(gait.state,to)===true
   // Stones for a hand, as large as an egg or a fist, nearest first. The one that was named, while it lies there.
@@ -491,8 +497,9 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     prefer:id=>views.prefer(id),home:()=>kit.home?.(),
     // A button cannot be held, so it throws with a little more than half of the strength.
     act(code){if(code==='Slash')return void ask();key(code);if(wind!==null)loose(.6)},
-    // Whoever chooses a mission wants to see it: the photograph and the arm go down.
-    ready(){if(views.match)views.act();if(cuff)look()}})
+    // Whoever chooses a mission wants to see it: the photograph and the arm go down, and a walk
+    // that came with a link ends. The page behind Escape keeps its places.
+    ready(){if(stops&&!stops.over)stops.end();if(views.match)views.act();if(cuff)look()}})
   let inside=null // the name of the picture in the museum
   let brought='' // the photograph that somebody came through, if it was not the large one
   return {
@@ -536,7 +543,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // A leap has ended, so many seconds after it began.
     landed(seconds){
       longest=Math.max(longest,seconds)
-      if(goal===null&&clock>=WISH[0]&&clock<=WISH[1]&&wish<2){
+      if(goal===null&&clock>=WISH[0]&&clock<=WISH[1]&&(wish<2||missions.id==='wish')){
         wish=2;acts.add('wish');list.mark('wish');record('outside/wish',print(clock))
         if(!missions.did('wish'))words.say(at('That was the jump. Houston has waited for it since 1969.','One jump, please'),3,7)
       }else if(seconds>LONG&&!compared&&missions.id!=='leap'){
