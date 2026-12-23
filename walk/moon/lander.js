@@ -2,13 +2,13 @@
 // photographs of the moonwalk and in NASA's own handbook of the lander.
 import {gather} from './shapes.js'
 import {createFoils} from './foil.js'
-import {lower} from './lander-lower.js'
-import {upper} from './lander-upper.js'
+import {steps as lower} from './lander-lower.js'
+import {steps as upper} from './lander-upper.js'
 
 // The ladder leg pointed west, thirteen degrees round to the south.
 export const HEADING=257
-export function create(kit){
-  const {T,standing,ground}=kit,group=new T.Group();group.name='Eagle'
+export async function create(kit){
+  const {T,standing,ground,next}=kit,group=new T.Group();group.name='Eagle'
   // Inside the group +z is forward, toward the ladder, and +x is crew left.
   group.rotation.y=Math.PI-HEADING*Math.PI/180
   group.position.y=ground.height(0,0)-.08
@@ -16,7 +16,14 @@ export function create(kit){
   const foil=createFoils(kit),tools={...kit,foil,group,gather:()=>gather(T),
     // From the lander's own frame to a place at the site.
     at:(x,y,z)=>group.localToWorld(new T.Vector3(x,y,z))}
-  const halves=[lower(tools),upper(tools)].filter(Boolean)
+  // Nothing out here is more work than Eagle. Between two steps the room in which
+  // the visitor still stands draws a frame.
+  for(const work=foil.paint();!work.next().done;)await next()
+  const halves=[]
+  for(const half of [lower,upper])for(const work=half(tools);;await next()){
+    const {done,value}=work.next()
+    if(done){halves.push(value);break}
+  }
   return {
     group,at:tools.at,
     solid:halves.flatMap(h=>h.solid??[]),spots:halves.flatMap(h=>h.spots??[]),

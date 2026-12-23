@@ -428,6 +428,8 @@ export function createFoils(kit){
     made.set(name,m)
     return m
   }
+  // Paints everything beforehand, one square in each step.
+  foil.paint=function*(){for(const name of Object.keys(paint)){texture(name);yield}}
   kept.set(matter,foil)
   return foil
 }

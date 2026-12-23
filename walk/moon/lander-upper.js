@@ -1,14 +1,15 @@
 // The ascent stage: the upper half of Eagle, in which two people lived for a
 // day and flew home. Lander frame: metres, x to crew left, y up, z to the front.
 //
-// Most corners below were measured on pairs of photographs of the walk
-// (AS11-40-5862 to 5947), good to two or three centimetres. What no photograph
-// shows, such as the backs of plates, is reconstructed.
+// Most corners below were measured on photographs of the walk (AS11-40-5862 to
+// 5962), good to two or three centimetres once settle() has set them right. What
+// no photograph shows, such as the backs of plates, is reconstructed.
 // Sizes: Apollo News Reference, https://apollojournals.org/alsj/LM04_Lunar_Module_ppLV1-17.pdf
 //   and https://apollojournals.org/alsj/CSM08_LM_&_SLA_Overview_pp61-68.pdf
 // Structure: NASA TN D-7084, https://apollojournals.org/alsj/tnd7084-LM-StructuralSubsystem.pdf
 // Windows: https://www.lpi.usra.edu/lunar/documents/apolloSpacecraftWindows.pdf
 // Thrusters: https://www.enginehistory.org/Rockets/RPE09.45/RPE09.45.shtml
+// Docking target: https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/LM_NewsRefCPE10-11.pdf
 // Radar: NASA TN D-6849, https://ntrs.nasa.gov/api/citations/19720016521/downloads/19720016521.pdf
 // Steerable antenna: https://ntrs.nasa.gov/api/citations/19720023255/downloads/19720023255.pdf
 import {dice,parse,HATCH,INSIDE,LIFTOFF} from './frame.js'
@@ -55,13 +56,38 @@ const blot=(x,y)=>{
 // The four corners of a small bump.
 const QUARTER=[0,1,2,3].map(i=>[Math.cos(i*Math.PI/2+.4),Math.sin(i*Math.PI/2+.4)])
 
+// The knobs beside the drum, crew left and crew right.
+const KNOBS=[[1.215,4.404,1.004],[-1.245,4.423,.917]]
 // The middle of the rim of the steerable dish, found in five photographs.
-const DISH=[-2.28,6.12,-.255]
+const DISH=[-2.226,6.067,-.282]
+// Most corners below were read through cameras that had been solved one by one.
+// When all 118 photographs of the walk were solved together, the near cameras
+// turned out to have stood up to a degree and a half askew. These moves, in
+// centimetres, bring the edges of each part onto every photograph that shows it.
+// The front of the cabin and the bay behind bend a little as a whole: the first
+// row is for their middle, then so much more for each metre of x, y and z. Each
+// group of rockets moves by itself: front left, front right, aft left, aft right,
+// as the crew sees it. After that all four stand equally far out and equally
+// high, to three centimetres, which nothing here had asked for. The tanks between
+// front and bay come in and forward on both sides alike, but the one on crew left
+// stands further out than the other: AS11-40-5893.
+const FRONT=[[-1.2,.8,-3.9],[.9,1.5,2],[-1.3,.8,-2],[-2.1,-.8,.8]],BAY=[[3,-.7,.3],[-2.1,.2,-.1],[-1.9,.1,-.8],[0,1.5,1.8]],GROUPS=[[-.4,4.6,-2.8],[2.6,-3.7,-.3],[-3.5,-.5,5],[5.1,-1.2,3.1]],TANKS=[-3.6,.8,2.6],LEFT=[2.6,0,-.6]
+function settle(p,n){
+  for(let k=0;k<n*3;k+=3){
+    const x=p[k],y=p[k+1],z=p[k+2],ahead=z>0,w=.01*ease(ahead?(z-.8)/.45:(-.84-z)/.12)
+    const t=.01*(ease((.8-z)/1.1)-ease((-.84-z)/.12))*ease((Math.abs(x)-.9)/.35)*ease((6.05-y)/.25)
+    for(let e=0;t&&e<3;e++)p[k+e]+=t*(TANKS[e]*(e||x>0?1:-1)+LEFT[e]*ease((x-1.5)/.9))
+    if(!w)continue
+    const m=ahead?FRONT:BAY,own=GROUPS[(ahead?0:2)+(x<0?1:0)],g=ease((Math.abs(x)-1.28)/.2),h=Math.min(y,6.1)-4.8,l=z-(ahead?1.7:-1.4)
+    for(let e=0;e<3;e++)p[k+e]+=w*(g*own[e]+(1-g)*(m[0][e]+m[1][e]*x+m[2][e]*h+m[3][e]*l))
+  }
+  return p
+}
 // Paints for what is too small for a covering of its own: linear reflectance.
 // The pale plates of the aft bay have .21, so white things are held down beside
 // them. Film lost them in a glare, but not all of them.
 const CREAM=[.36,.33,.27],PALE=[.3,.29,.275],WHITE=[.66,.65,.61],GREY=[.2,.2,.21],SILVER=[.34,.34,.35],
-  DARK=[.03,.028,.029],COAL=[.01,.01,.01],RIVET=[.165,.135,.12],BRIGHT=[.6,.59,.56],COOL=[.21,.215,.195],WARM=[.208,.203,.17],
+  DARK=[.03,.028,.029],COAL=[.01,.01,.01],RIVET=[.165,.135,.12],SHY=[.4,.4,.4],BRIGHT=[.6,.59,.56],COOL=[.21,.215,.195],WARM=[.208,.203,.17],
   // Tape of dark film. Where it is thin it glows amber.
   RUST=[.036,.017,.009],AMBER=[.115,.052,.013],
   // Orange film in the shade, with the share of each tone.
@@ -69,7 +95,8 @@ const CREAM=[.36,.33,.27],PALE=[.3,.29,.275],WHITE=[.66,.65,.61],GREY=[.2,.2,.21
   // Foil as metal: clean, dull, under film, and stained.
   FOIL=[.64,.62,.6],DULL=[.42,.4,.38],BRONZE=[.36,.285,.25],STAIN=[.3,.13,.035]
 
-export function upper({T,group,foil,matter,quality,at,sun,sky}){
+// The work in steps, like those of the lower half.
+export function* steps({T,group,foil,matter,quality,at,sun,sky}){
   const low=quality==='low',dense=low?.5:quality==='high'?1.6:1
   // What flies away at the end, and what stays behind on the descent stage.
   const goes=new T.Group(),stays=new T.Group()
@@ -88,14 +115,16 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // The black panels shimmer more than those of the descent stage, the tan ones are
   // duller. The foil of the thruster groups is satin in front, where stains of amber
   // film lie on it, and sharp behind.
-  const black=like('inconel_black','black',[.04,.036,.042],.42),satin=like('foil_silver','satin',[.42,.39,.375],.38,.9,.88,{vertexColors:true}),crisp=like('foil_silver','crisp',[.46,.44,.435],.31,1,.92),
+  const black=like('inconel_black','black',[.04,.036,.042],.42,1,1,{vertexColors:true}),satin=like('foil_silver','satin',[.42,.39,.375],.38,.9,.88,{vertexColors:true}),crisp=like('foil_silver','crisp',[.53,.51,.5],.31,1,.92),
+    // The film beside the hatch is drawn smoother than that of the descent stage.
+    copper=like('kapton_copper','film',[.72,.3,.215],.17,.55),
     sheet=like('aluminium_grey','sheet',[.56,.54,.6],.22,1.8,1.15,{vertexColors:true}),lavender=like('panel_lavender','lavender',[.04,.0305,.038],.5),tanned=like('panel_tan','tan',[.34,.287,.235],.85,1,1,{vertexColors:true}),
     // Coated glass that turns the sunlit ground pale blue.
     coated=like('window_glass','glass',[.48,.51,.95],.07,.6,1,{transparent:true,opacity:.45,side:T.DoubleSide,forceSinglePass:true})
   // On the underside of the groups the same foil is burnt brown, no two faces alike.
-  const burnt={on:satin.on,rgb:[.62,.5,.42]},scorched=()=>{const k=.4+1.1*roll();return [.62*k,.5*k,.42*k]}
-  // The bells behind are polished: the Sun is one thin line on them.
-  const polish={on:matter({vertexColors:true,metalness:.62,roughness:.32}),rgb:WHITE};polish.on.name='upper_bell'
+  const burnt={on:satin.on,rgb:[.62,.39,.33]},scorched=()=>{const k=.4+1.1*roll();return [.62*k,.39*k,.33*k]}
+  // The bells behind are satin steel: the Sun is one thin line on them.
+  const polish={on:matter({vertexColors:true,metalness:.86,roughness:.17}),rgb:WHITE};polish.on.name='upper_bell'
 
   // --- Pencils ---------------------------------------------------------------
   // Everything is written straight into the arrays that go to the graphics card,
@@ -119,9 +148,13 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   }
   function three(q,a,b,c){if(q.i+3>q.index.length)q.index=more(q.index);q.index[q.i++]=a;q.index[q.i++]=b;q.index[q.i++]=c}
   const four=(q,a,b,c,d)=>{three(q,a,b,c);three(q,a,c,d)}
-  // One mesh for each covering.
-  function close(to){
+  // One mesh for each covering. In front Eagle looks down its own long shadow, and
+  // less light comes back from there than from open ground: matt things are darker,
+  // the lower the more. AS11-40-5862 and 5866.
+  function close(to,front=to===goes){
     for(const [m,q] of pens){
+      if(to===goes)settle(q.p,q.n)
+      if(front&&(m===paint||m===tanned.on))for(let i=0;i<q.n*3;i+=3){const k=1-.42*ease(q.q[i+2]*1.6-.3)*ease(8-q.p[i+1]*1.25);for(let j=i;j<i+3;j++)q.c[j]*=k}
       const g=new T.BufferGeometry(),give=(name,list,size)=>g.setAttribute(name,new T.BufferAttribute(list.slice(0,q.n*size),size))
       give('position',q.p,3);give('normal',q.q,3);give('uv',q.uv,2);if(q.c)give('color',q.c,3)
       g.setIndex(new T.BufferAttribute(q.n>65535?q.index.slice(0,q.i):new Uint16Array(q.index.subarray(0,q.i)),1))
@@ -204,6 +237,21 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
       for(const [r,h] of [[.3,0],[1,0],[.3,w],[0,0],[.3,-w]]){const p=add(add(o,d,r*long),e,h);corner(q,p[0],p[1],p[2],a,b,c,0,0,r===.3&&!h?[.66,.63,.62]:dim)}
       for(let j=0;j<4;j++)three(q,k,k+1+j,k+1+(j+1)%4)
     }
+  }
+  // A grey dome on an amber foot, point up. There are three in front, two on the
+  // cheeks and one on the wall to crew left. What they cover has not been found.
+  // Its upper faces see little of the ground, but on film the whole dome is evenly
+  // light, so it is painted the paler the higher.
+  function dome(at,s,light,k=1){
+    const way=[s*.1,.95,k===1?0:.07],big=l=>l.map(([r,h,c])=>[r*k,h*k,c]),lit=v=>[v*light,v*light,v*light*1.03]
+    spin(big([[0,-.013],[.011,-.009],[.016,.002,DARK],[.037,.001,DARK]]),at,way,[.24,.11,.035],8);spin(big([[.036,0,lit(.06)],[.05,-.001,lit(.08)],[.051,.006,lit(.3)],[.043,.025,lit(.5)],[.024,.047,lit(.8)],[0,.059,lit(.95)]]),at,way,WHITE,12)
+  }
+  // A soft pale smear from a to b, 'w' wide, where a tan sheet bends a little and
+  // mirrors the ground. It fades into the panel on which it lies.
+  function smear(a,b,w,k,n){
+    const q=pen(tanned),o=q.n,x=add(b,a,-1),y=cross(n,unit(x))
+    for(const [s,t,g] of [[.25,0,1],[.75,0,1],[0,0],[.15,-.4],[.85,-.5],[1,0],[.8,.45],[.2,.5]]){const p=add(add(add(a,x,s),y,t*w),n,.006);corner(q,p[0],p[1],p[2],n[0],n[1],n[2],s*.3,t*w,g?[1+.75*k,1+1.3*k,1+2*k]:[1,1,1])}
+    for(const [i,j,l] of [[0,2,3],[0,3,1],[1,3,4],[1,4,5],[1,5,6],[1,6,0],[0,6,7],[0,7,2]])three(q,o+i,o+j,o+l)
   }
   // A torn scrap of film or foil, 'w' by 'h', that looks toward 'n'.
   function scrap(at,n,w,h,what){n=unit(n);const [x,y]=frame(n),o=roll()*6;shut([0,1,2,3,4,5].map(i=>{const a=o+i*1.047,k=.35+.35*roll();return add(add(at,x,Math.cos(a)*w*k),y,Math.sin(a)*h*k)}),what)}
@@ -320,7 +368,11 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     return out
   }
 
-  midsection();tank();bay();cabin();thrusters();roof();aerials();close(goes)
+  midsection();tank();yield
+  bay();cabin();yield
+  thrusters();yield
+  roof();aerials();yield
+  close(goes);yield
   deflectors();close(stays)
   const hatch=swing(),dish=steerable()
 
@@ -330,28 +382,46 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // The Sun grazes the tan sheets, crew left more than crew right. Beside the
     // photographs ours burnt out there, so these are a little darker.
     const grazed={on:tanned.on,rgb:[.56,.56,.56]},evening={on:tanned.on,rgb:[.8,.8,.8]}
-    const left={ta:[1.377,5.773,-.828],tf:[1.35,5.76,.81],ma:[1.366,5.101,-.8],mf:[1.36,5.09,.81],c1:[1.568,5.086,-.312],c2:[1.543,5.088,.274],d1:[1.572,4.657,-.305],d2:[1.552,4.66,.27],ba:[1.4,4.7,-.82],bf:[1.4,4.7,.81],u1:[1.383,5.76,-.3],u2:[1.378,5.76,.224],ra:[.79,6.13,-.82],rf:[.785,6.105,.81]}
+    const left={ta:[1.377,5.773,-.833],tf:[1.35,5.76,.81],ma:[1.37,5.101,-.832],mf:[1.36,5.09,.81],c1:[1.568,5.086,-.312],c2:[1.543,5.088,.274],d1:[1.572,4.657,-.305],d2:[1.552,4.66,.27],ba:[1.4,4.7,-.834],bf:[1.4,4.7,.81],u1:[1.383,5.76,-.3],u2:[1.378,5.76,.224],ra:[.79,6.13,-.82],rf:[.785,6.105,.81]}
     // The other side is written with x turned round, so that both read alike.
-    const right={ta:[1.397,5.75,-.836],tf:[1.411,5.744,.777],ma:[1.397,5.07,-.83],mf:[1.397,5.079,.778],c1:[1.588,5.058,-.297],c2:[1.583,5.068,.246],d1:[1.575,4.651,-.294],d2:[1.578,4.65,.237],ba:[1.399,4.66,-.85],bf:[1.395,4.672,.727],u1:[1.41,5.735,-.3],u2:[1.41,5.735,.24],ra:[.79,6.13,-.82],rf:[.79,6.105,.81],
-      fa:[1.399,4.442,-.857],ff:[1.365,4.108,.743],e1:[1.693,4.503,-.314],e2:[1.652,4.515,.228],ga:[1.526,4.015,-.844],g1:[1.9,3.978,-.314],g2:[1.899,4.003,.227],gf:[1.329,4.027,.747],h1:[1.735,3.49,-.305],h2:[1.735,3.5,.24],ha:[1.677,3.469,-.83],hf:[1.5,3.45,.78],m1:[1.41,5.062,-.756]}
+    // Its corners are solved from four photographs: AS11-40-5872, 5873, 5915, 5922.
+    const right={ta:[1.392,5.749,-.843],tf:[1.382,5.738,.77],ma:[1.394,5.055,-.85],mf:[1.375,5.062,.765],c1:[1.566,5.06,-.297],c2:[1.565,5.059,.236],d1:[1.556,4.632,-.308],d2:[1.555,4.637,.225],ba:[1.387,4.66,-.85],bf:[1.386,4.62,.755],u1:[1.408,5.733,-.258],u2:[1.398,5.729,.184],ra:[.79,6.13,-.82],rf:[.79,6.105,.785],
+      fa:[1.38,4.437,-.849],ff:[1.301,4.103,.767],e1:[1.697,4.456,-.295],e2:[1.688,4.459,.245],ga:[1.554,3.962,-.878],g1:[1.893,3.949,-.324],g2:[1.864,3.979,.243],gf:[1.299,3.998,.761],h1:[1.714,3.461,-.321],h2:[1.676,3.469,.233],ha:[1.703,3.447,-.856],hd:[1.331,3.83,.742],m1:[1.423,5.056,-.756]}
     for(const [s,p] of [[1,left],[-1,right]]){
       const list=names=>side(s,names.split(' ').map(k=>p[k])),heart=[s*.6,4.9,0],M=k=>[s*p[k][0],p[k][1],p[k][2]]
       for(const f of ['mf c2 tf','c2 u2 tf','c2 c1 u1 u2','c1 ta u1','bf d2 c2 mf','d2 d1 c1 c2','tf ta ra rf',...s>0?['c1 ma ta','d1 ma c1','d1 ba ma']:['c1 m1 ta','m1 ma ta','d1 m1 c1','d1 ba m1','ba ma m1']])plate(list(f),s<0?/ma|m1|ba d1/.test(f)?grazed:tanned:evening,{bend:.016,size:.34})
       if(s<0){
         // The Sun grazes the lower ones, and a deep dent would throw waves there.
-        for(const f of ['e1 fa ba d1','g1 ga fa e1','e2 e1 d1 d2','g2 g1 e1 e2','ff e2 d2 bf','gf g2 e2 ff','h1 ga g1'])plate(list(f),tanned,{bend:.003,size:.3})
-        // Five dents that AS11-40-5922 shows.
-        const flank=[-.97,.25,0];for(const [at,n,way,l] of [[[-1.44,5.61,-.38],flank,[0,-1,.1],.17],[[-1.42,5.7,.02],flank,[0,-1,-.35],.15],[[-1.43,5.66,.5],flank,[0,-.3,1],.14],[[-1.49,5.44,.47],flank,[0,-.5,.8],.13],[[-1.68,4.44,-.3],[-.82,.32,-.48],[-.1,-.8,-.7],.24]])dent(at,n,way,l)
+        for(const f of ['fa ba d1','e1 fa d1','g1 ga fa e1','e2 e1 d1 d2','g2 g1 e1 e2','e2 d2 bf','ff e2 bf','gf g2 e2 ff','h1 ga g1'])plate(list(f),tanned,{bend:.003,size:.3})
+        // A dent low down, AS11-40-5922, and high up the soft smears of 5872.
+        dent([-1.695,4.45,-.3],[-.82,.32,-.48],[-.1,-.8,-.7],.24)
+        for(const [a,b,w,k] of [[[-1.431,5.625,-.04],[-1.481,5.42,.01],.07,.7],[[-1.439,5.58,.082],[-1.548,5.135,.17],.075,1],[[-1.433,5.59,.226],[-1.54,5.16,.263],.05,1.1],[[-1.467,5.45,.288],[-1.524,5.18,.36],.09,.8],[[-1.465,5.44,.452],[-1.534,5.18,.32],.06,.9]])smear(a,b,w,k,[-.969,.248,0])
         // Farther down it is black, also the corner that turns away from the Sun.
-        for(const f of ['g2 g1 h1 h2','gf g2 h2 hf','ga h1 ha'])plate(look(list(f),[-1,.2,.1]),COAL)
-        for(const [a,b] of [['g1','h1'],['g2','h2'],['gf','g2'],['ga','ha'],['ga','h1']])seam(...list(a+' '+b),[s*1.2,4,0],.014,PALE)
+        for(const f of ['g2 g1 h1 h2','gf g2 h2 hd','ga h1 ha'])plate(look(list(f),[-1,.2,.1]),COAL)
+        for(const [a,b,w] of [['g1','h1',.02],['ga','ha',.014],['h1','h2',.008],['ga','g1',.005]])seam(...list(a+' '+b),[s*1.2,4,0],w,PALE)
+        // Below, a dark sheet slopes in under the ship. In front the corner is cut
+        // off along a thin rod, and a tan sheet stands farther in.
+        const [low1,low2,far1,h1,h2,ha,hd]=[[-1.39,3.37,-.83],[-1.391,3.38,.405],[-1.298,3.742,.75],...['h1','h2','ha','hd'].map(M)]
+        shut(look([h1,h2,low2,low1,ha],[-1,-2,0]),bare([.13,.1,.095]));shut(look([h2,hd,far1],[-1,-.5,0]),COAL);shut(look([h2,far1,low2],[-1,-.5,0]),COAL);shut(look([far1,[-1.355,3.365,.769],low2],[-1,0,0]),tanned)
+        rod(add(h2,[-.004,.02,.03]),hd,.011,[.3,.26,.25],5);if(!low)for(const a of [add(h2,[-.01,.025,.035]),add(hd,[-.008,0,0])])cap(a,[-.8,-.2,.4],.026,PALE)
+        // A small box hangs under the edge, with a few studs round it.
+        box([-1.875,3.908,.165],[[0,0,1],[-.054,.998,0],[-.998,-.054,0]],.083,.11,.045,[.34,.33,.31]);shut([[-1.902,3.853,.122],[-1.902,3.853,.208],[-1.9,3.9,.208],[-1.9,3.9,.122]],WHITE)
+        if(!low)for(const a of [[-1.884,3.926,-.199],[-1.783,3.704,.203],[-1.758,3.689,.259],[-1.809,3.942,.238],[-1.6,3.94,.535]])cap(a,[-.94,.33,.05],.014,PALE)
+        // Something wrapped in black foil comes out of an arched opening with a pale
+        // rim, and a stump of copper colour stands before its foot. AS11-40-5873, 5915
+        // and 5922 show them. What they are has not been found.
+        if(!low){
+          const a=[-1.651,3.785,-.619],b=[-1.711,3.522,-.626],n=[-.964,.266,-.023],e=unit(cross(add(b,a,-1),n)),arch=(x,y)=>add(add([-1.648,3.775,-.619],[-.34,-.189,.92],x),[.033,.976,.214],y)
+          weave((u,v)=>{const t=(u-.5)*3.2,r=.06*(1+.06*Math.sin(u*9+v*5));return add(add(mix(a,b,v),n,Math.cos(t)*r),e,Math.sin(t)*r)},6,2,bare([.13,.12,.12]))
+          tape([[-.066,-.02],[-.06,.015],[-.02,.044],[.03,.042],[.062,.008],[.066,-.08]].map(([x,y])=>arch(x,y)),n,.026,PALE,{lift:.016,rag:0,every:1})
+          rod([-1.798,3.492,-.633],[-1.765,3.373,-.628],.021,bare([.8,.46,.3]),5)
+        }
         // Seams that AS11-40-5872 shows: bright tape toward the front, dark lines aft.
-        for(const [a,b,w] of [['e2','ff',.012],['e2','d2',.009],['bf','ff',.006]])seam(...list(a+' '+b),heart,w,BRIGHT,{rag:.6,every:.05});seam(mix(M('d2'),M('e2'),.65),M('bf'),heart,.009,BRIGHT,{rag:.9,every:.04})
-        for(const [a,b] of [['e1','e2'],['e2','g2'],['e1','g1'],['d1','e1'],['e1','fa']])seam(M(a),M(b),heart,.011,DARK,{lift:.004,rag:.4})
-        spin([[.03,-.02],[.034,.012],[.024,.03],[0,.036]],[-1.88,3.95,.17],[-.9,-.3,.1],[.27,.2,.155],9)
+        for(const [a,b,w,every] of [['e2','ff',.012,.05],['e2','d2',.007,.1],['bf','ff',.006,.12],['e2','bf',.009,.05]])seam(...list(a+' '+b),heart,w,BRIGHT,{rag:.7,every})
+        for(const [a,b,w] of [['fa','d1',.011],['d1','d2',.01],['d2','bf',.01],['e1','e2',.006],['e2','g2',.011],['e1','g1',.007]])seam(M(a),M(b),heart,w,DARK,{lift:.004,rag:.4})
       }else shut([add(p.c1,[.006,.004,0]),add(p.c1,[.006,-.002,0]),add(p.c2,[.008,-.02,0]),add(p.c2,[.008,.002,0])],COAL)
       // A small white scoop on each side. What it is for has not been found.
-      spin([[.037,0],[.034,.014],[.02,.028],[0,.032]],s>0?[1.561,4.944,-.17]:[-1.581,4.929,-.208],[s,.1,0],BRIGHT,9)
+      spin([[.037,0],[.034,.014],[.02,.028],[0,.032]],s>0?[1.561,4.944,-.17]:[-1.568,4.919,-.237],[s,.1,0],BRIGHT,9)
       // Where sheets meet, a dark line; where hands closed it, a strip of tape.
       for(const f of ['ma c1','c1 c2','c2 mf','c1 u1','c2 u2','c1 d1','c2 d2']){
         const [a,b]=list(f);seam(a,b,heart,.011,DARK,{lift:.004,rag:.5})
@@ -364,7 +434,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     const z=-.832,back=(list,what,d=0,how)=>plate(look(list.map(([x,y])=>[x,y,z-d]),[0,0,-1]),what,{bend:.01,step:.16,...how})
     back([[1.375,5.1],[0,5.1],[0,5.77],[1.375,5.77]],lavender);back([[0,5.1],[-1.396,5.1],[-1.396,5.75],[0,5.77]],lavender)
     back([[1.375,5.77],[-1.396,5.75],[-.79,6.13],[.79,6.13]],lavender)
-    shut(look([[1.375,4.6,z],[-1.396,4.6,z],[-1.396,5.1,z],[1.375,5.1,z]],[0,0,-1]),lavender);shut(look([[1.375,3.45,z],[-1.677,3.469,z],[-1.526,4.015,z],[-1.399,4.442,z],[-1.396,4.6,z],[1.375,4.6,z]],[0,0,-1]),black)
+    shut(look([[1.375,4.6,z],[-1.396,4.6,z],[-1.396,5.1,z],[1.375,5.1,z]],[0,0,-1]),lavender);shut(look([[1.375,3.45,z],[-1.704,3.447,z],[-1.58,3.962,z],[-1.39,4.437,z],[-1.392,4.6,z],[1.375,4.6,z]],[0,0,-1]),black)
     tape([[1.366,5.77,z],[1.372,4.72,z],[1.38,4.3,z]],[0,0,-1],.02,CREAM,{lift:.006});rivets([1.366,5.74,z-.007],[1.372,4.72,z-.007],[0,0,-1],{gap:.11,size:.007})
     tape([[1.37,5.773,z],[.79,6.132,z],[-.79,6.132,z],[-1.39,5.752,z]],[0,0,-1],.009,PALE,{lift:.005})
     // On crew right it has a crease, and two strips of silver tape low down.
@@ -379,110 +449,145 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     shut(look([[-.1,6.1,z-.04],[-.47,6.09,z-.04],[-.47,6.165,z+.02],[-.1,6.175,z+.02]],[0,-.3,-1]),COAL)
     strap([[-.09,6.178,z+.01],[-.475,6.168,z+.01]],[[0,1,-.2]],.1,.01,WHITE);for(const x of [-.1,-.22,-.345,-.468])strap([[x,6.1,z-.04],[x,6.17,z-.03]],[[0,0,-1]],.02,.012,PALE)
     // The front wall, seen over the brow: tan beside the cabin, black farther out.
-    const f=.808;shut([[-1.4,3.45,f],[1.17,3.45,f],[1.2,4.72,f],[-1.4,4.72,f]],black);shut([[-1.4,4.72,f],[1.36,4.72,f],[1.35,5.76,f],[-1.405,5.745,f]],black);shut([[-1.405,5.745,f],[1.35,5.76,f],[.785,6.105,f],[-.785,6.105,f]],black)
+    // On crew right it stands a little farther back.
+    const f=.808,g=.765;shut([[1.17,3.45,f],[1.2,4.72,f],[-1.386,4.62,g-.01],[-1.301,4.103,g],[-1.299,3.998,g],[-1.331,3.83,.742],[-1.355,3.365,g]],black);shut([[-1.386,4.62,g-.01],[1.36,4.72,f],[1.35,5.76,f],[-1.382,5.738,g+.005]],black);shut([[-1.382,5.738,g+.005],[1.35,5.76,f],[.785,6.105,f],[-.785,6.105,.785]],black)
     const tan=[[.47,6.08],[.5,5.74],[.806,5.63],[.896,5.545],[.925,5.615],[1.017,5.927],[.77,6.09]]
-    shut(tan.map(([x,y])=>[x,y,f+.006]),tanned);shut([[-.475,6.08],[-.907,6.075],[-1.06,5.826],[-.921,5.448],[-.495,5.741]].map(([x,y])=>[x,y,f+.006]),tanned)
+    shut(tan.map(([x,y])=>[x,y,f+.006]),tanned);shut([[-.475,6.08],[-.907,6.075],[-1.06,5.826],[-.921,5.448],[-.495,5.741]].map(([x,y])=>[x,y,f+.006+x*.029]),tanned)
+    shut([[-.942,3.47,.785],[-.63,3.467,.785],[-.575,3.634,.785],[-.905,3.623,.785]],tanned)
     tape([[.925,5.615,f],[1.017,5.927,f]],[0,0,1],.012,PALE,{lift:.01});for(let i=0;i<6;i++)cap([.49+i*.045,6.092+roll()*.006,f],[0,1,0],.007+roll()*.007,BRIGHT)
     // Its belly and its roof.
-    under([[-1.677,3.469,-.83],[1.4,3.45,-.83],[1.4,3.45,.8],[-1.5,3.45,.78],[-1.735,3.5,.24],[-1.735,3.49,-.305]])
-    plate(look([[.785,6.105,.8],[.79,6.13,-.82],[-.79,6.13,-.82],[-.785,6.105,.8]],[0,1,0]),tanned,{step:.25})
+    under([[-1.39,3.37,-.83],[1.4,3.45,-.83],[1.4,3.45,f],[-1.355,3.365,g],[-1.391,3.38,.405]])
+    plate(look([[.785,6.105,.8],[.79,6.13,-.82],[-.79,6.13,-.82],[-.785,6.105,.785]],[0,1,0]),tanned,{step:.25})
   }
 
   // The big fuel tank stands out on crew left under flat plates with taped
   // seams. The smaller one on the other side is part of the midsection above.
   function tank(){
     const p=[[2.06,4.7],[2.49,4.29],[2.49,3.67],[2.1,3.27]],q=[[1.88,4.19],[2.01,4.07],[2.01,3.89],[1.86,3.27]],heart=[1.7,4,0]
-    const P=(i,s)=>[...p[i],s*.27],Q=(i,s)=>[...q[i],s*.82],how={bend:.012,size:.3}
+    const P=(i,s)=>[...p[i],s*.27],Q=(i,s)=>[i>2&&s>0?1.8:q[i][0],q[i][1],s*.82],how={bend:.012,size:.3}
     for(let i=0;i<3;i++){
       plate([P(i+1,1),P(i+1,-1),P(i,-1),P(i,1)],i===1?tanned:lavender,how)
       plate([Q(i+1,1),P(i+1,1),P(i,1),Q(i,1)],black,how)
       // The lowest one on the aft end is folded along a line from corner to corner.
       if(i<2)plate([P(i+1,-1),Q(i+1,-1),Q(i,-1),P(i,-1)],lavender,how);else{plate([P(3,-1),Q(3,-1),Q(2,-1)],lavender,how);plate([P(3,-1),Q(2,-1),P(2,-1)],lavender,how)}
     }
-    const d1=[1.572,4.657,-.305],d2=[1.552,4.66,.27],ba=[1.4,4.7,-.82],bf=[1.4,4.7,.81],out=(l,way,what=tanned)=>plate(look(l,way),what,how)
-    out([P(0,1),P(0,-1),d1,d2],[0,1,0]);out([P(0,-1),Q(0,-1),d1],[0,1,-1]);out([d1,Q(0,-1),ba],[1,1,-.2]);out([P(0,1),Q(0,1),d2],[0,1,1]);out([d2,Q(0,1),bf],[1,1,.2])
-    out([Q(3,-1),[1.37,3.3,-.82],ba,Q(0,-1)],[0,0,-1],lavender);shut(look([Q(3,-1),Q(0,-1),Q(1,-1),Q(2,-1)],[0,0,-1]),lavender)
-    // In front the black wall ends low. Above it a sheet of bare metal leans
-    // back into the ship: from the west it mirrors the ground, from the north
-    // the shadow of the lander.
-    shut([[1.17,3.3,.82],[1.86,3.27,.82],[2.01,3.89,.82],[1.95,3.97,.82],[1.17,3.75,.82]],black);shut([[1.95,3.97,.82],[2.01,3.89,.82],[2.01,4.07,.82],[1.88,4.2,.82]],black)
-    const stiff={bend:.012,size:.42,swell:.016,step:.05,pin:.2,soft:true,tint:()=>[1.35,1.3,1.22]},a=[1.09,3.95,.475],b=[1.562,4.11,.51],c=[1.95,4,.75],d=[1.88,4.205,.822],e=[1.59,4.425,.822],f=[1.2,4.722,.822]
-    plate([a,b,e,f],sheet,stiff);plate([b,c,d,e],sheet,{...stiff,bend:.005,swell:.012,pin:.14})
-    rivets([1.54,4.14,.56],[1.565,4.41,.825],[0,-.4,.9],{gap:.045,rgb:GREY});rivets(add(a,[.05,.04,.025]),add(b,[-.03,.03,.02]),[0,-.4,.9],{gap:.06,rgb:GREY});rivets(add(f,[.03,-.04,.004]),add(d,[-.03,-.01,.004]),[0,-.1,1],{gap:.07,rgb:GREY})
-    shut([[1.17,3.4,.4],[2,3.4,.4],[2,4.4,.4],[1.17,4.7,.4]],COAL);shut([[1.18,3.4,.82],[1.18,3.4,.4],[1.2,4.72,.4],[1.2,4.72,.82]],black);shut([[1.17,3.75,.82],[1.95,3.97,.82],[1.95,3.97,.4],[1.17,3.75,.4]],COAL)
-    shut([[1.324,4.656,.826],[1.444,4.552,.826],[1.448,4.728,.826],[1.331,4.739,.826]],tanned);tape([[1.2,4.735,.826],[1.88,4.215,.826]],[0,0,1],.016,PALE,{lift:.004})
-    // A polished pipe with flutes comes out from under the cabin and ends behind
-    // the wall. The flutes draw light and dark lines along it.
-    const pipe=[[[.69,3.563,1.56],.047],[[1.25,3.843,.9],.06],[[1.62,4.01,.55],.068]],shine=bare([.6,.58,.56])
-    for(let i=0;i<2;i++){
-      const [a,r]=pipe[i],[b,R]=pipe[i+1],[x,y]=frame(unit(add(b,a,-1)))
-      weave((u,v)=>{const t=u*Math.PI*2,k=(r+(R-r)*v)*(1+.075*Math.cos(t*7+.6));return add(add(mix(a,b,v),x,Math.cos(t)*k),y,Math.sin(t)*k)},low?14:42,1,shine)
-    }
-    amber([0,1,2,3,4,5,6,7,8].map(i=>{const [a,r]=pipe[0],[x,y]=frame(unit(add(pipe[1][0],a,-1))),t=i*Math.PI/4;return add(add(a,x,Math.cos(t)*r*1.06),y,Math.sin(t)*r*1.06)}),[-.4,-.3,.8],.022)
-    shut([[1.563,3.9,.62],[1.697,3.81,.62],[1.714,3.914,.62],[1.683,4.02,.62]],WHITE)
-    spin([[.046,0],[.046,.012],[.03,.05],[.02,.085],[0,.09]],[1.234,3.698,.82],[0,0,1],[.24,.225,.2],14)
-    // A small pale flap on each side of the drum, purpose not found.
-    shut(rounded([[1.2,4.32,1.09],[1.235,4.32,1.0],[1.235,4.44,.99],[1.2,4.44,1.08]],.018),PALE);shut(rounded([[-1.27,4.375,.825],[-1.262,4.375,.92],[-1.262,4.465,.92],[-1.27,4.465,.825]],.03),[.3,.235,.19])
+    // Sheets close the gap to the wall. The one on top behind bends over, so it has
+    // only half the light of the others in AS11-40-5927 and 5931.
+    const d1=[1.572,4.657,-.305],d2=[1.552,4.66,.27],ba=[1.4,4.446,-.834],be=[1.37,3.835,-.834],bf=[1.4,4.7,.81],bw=[1.41,4.565,.8],out=(l,way,what=tanned)=>plate(look(l,way),what,how)
+    out([P(0,1),P(0,-1),d1,d2],[0,1,0]);plate(look([P(0,-1),Q(0,-1),d1],[0,1,-1]),tanned,{...how,tint:(u,v)=>{const k=.4+.4*u*(1-v);return [k,k*.93,k*.92]}});out([d1,Q(0,-1),ba],[1,1,-.2]);out([P(0,1),Q(0,1),d2],[0,1,1]);out([d2,Q(0,1),bw],[1,1,.2],black)
+    // Behind the tank the wall is tan above a slanting row of rivets, as in
+    // AS11-40-5927 and 5929, and dark below it.
+    out([Q(3,-1),[1.37,3.3,-.834],be,Q(0,-1)],[0,0,-1],lavender);shut(look([Q(0,-1),be,ba],[0,0,-1]),tanned);shut(look([d1,[1.4,4.7,-.834],ba],[1,0,0]),tanned)
+    shut(look([[.004,.004,0],[.006,-.005,0]].flatMap((o,i)=>i?[add(ba,o),add(d1,o)]:[add(d1,o),add(ba,o)]),[1,0,0]),COAL)
+    rivets(add(Q(0,-1),[-.05,-.055,-.006]),add(be,[.03,0,-.004]),[0,0,-1],{gap:.08,rgb:GREY});shut(look([Q(3,-1),Q(0,-1),Q(1,-1),Q(2,-1)],[0,0,-1]),lavender)
+    // In front the black wall ends low. Above it stands a sheet of bare metal. An
+    // upright mirror would show only the black sky here, but on film the sheet is
+    // bright, so its faces are turned down a little toward the sunlit ground.
+    shut([[1.17,3.3,.82],[1.8,3.27,.82],[1.91,3.6,.82],[1.767,3.686,.82],[1.712,3.738,.82],[1.609,3.804,.82],[1.525,3.83,.82],[1.17,3.842,.82]],black)
+    // Its tones, in hundredths, are read from AS11-40-5862. 5866 sees the dark end.
+    const tones=[[3,3,4,8,13,20,25,20,15],[4,4,5,10,13,30,38,26,19],[4,5,6,11,17,26,27,21,23],[5,6,6,10,20,27,34,26,27],[4,5,8,18,30,45,46,59,41],[4,5,7,23,32,30,29,26,36],[4,4,3,4,5,6,7,8,19]],satiny=k=>[k*1.02,k,k*1.03]
+    const tone=(u,v)=>{const x=Math.min(u*8,7.99),y=Math.min(v*6,5.99),i=x|0,j=y|0,s=x-i,t=y-j,a=tones[j],b=tones[j+1];return satiny(.011*((a[i]*(1-s)+a[i+1]*s)*(1-t)+(b[i]*(1-s)+b[i+1]*s)*t))}
+    const stiff={bend:.007,size:.34,swell:.012,step:.06,pin:.2,soft:true,tint:tone},a=[1.07,3.825,.788],b=[1.554,4,.788],c=[2,3.92,.8],d=[1.88,4.205,.822],e=[1.628,4.397,.822],f=[1.2,4.722,.822]
+    const shine=pen(polish),from=shine.n
+    plate([a,b,e,f],polish,stiff);plate([b,c,d,e],polish,{...stiff,bend:.004,pin:.14,tint:(u,v)=>satiny(.14+.26*v)});shut([c,[2.01,4.07,.816],d],{on:polish.on,rgb:satiny(.32)})
+    // Right of the pipe it goes on downward and fades. Left of that the wall is black.
+    weave((u,v)=>mix(mix([1.58,3.8,.784],[1.92,3.58,.784],u),mix([1.58,4.02,.784],[2.01,3.94,.792],u),v),1,2,polish,{uv:[0,0,.4,.3],tint:(u,v)=>[.05+.08*v,.04+.075*v,.042+.077*v]})
+    shut([[1.1,3.78,.783],[1.582,3.78,.783],[1.582,4.02,.781],[1.552,4.02,.781],[1.1,3.855,.781]],black)
+    for(let i=from*3;i<shine.n*3;i+=3)unit([shine.q[i]+.085,shine.q[i+1]-.46,shine.q[i+2]]).forEach((n,j)=>shine.q[i+j]=n)
+    rivets([1.54,4.03,.795],[1.603,4.385,.826],[0,0,1],{gap:.07,rgb:GREY});rivets(add(f,[.03,-.04,.004]),add(d,[-.03,-.01,.004]),[0,-.1,1],{gap:.07,rgb:[.09,.08,.08]})
+    shut([[1.341,4.656,.826],[1.461,4.552,.826],[1.465,4.728,.826],[1.348,4.739,.826]],tanned);shut(look([bw,d2,bf],[1,0,0]),tanned);tape([[1.2,4.735,.826],[1.88,4.215,.826]],[0,0,1],.014,[.05,.042,.04],{lift:.004})
+    // A polished pipe with flutes comes out from under the cabin and goes into
+    // the wall through a crumpled collar. The flutes draw light and dark lines
+    // along it. A thin golden edge runs below its near end. AS11-40-5862, 5863,
+    // 5866 and 5893.
+    rod([.666,3.526,1.466],[.928,3.667,1.159],.005,bare([.8,.52,.24]),4)
+    const near=[.688,3.514,1.685],end=[1.67,3.978,.75],way=unit(add(end,near,-1)),[px,py]=frame(way),ring=(o,t,k)=>add(add(o,px,Math.cos(t)*k),py,Math.sin(t)*k)
+    weave((u,v)=>{const t=u*Math.PI*2;return ring(mix(near,end,v),t,(.046-.003*v)*(1+.075*Math.cos(t*7+.6)))},low?14:42,1,bare([.44,.41,.41]))
+    spin([[.108,0],[.085,.028],[.04,.012]],[1.63,3.96,.785],[0,0,1],bare([.2,.165,.15]),8,.16)
+    amber([0,1,2,3,4,5,6,7,8].map(i=>ring(near,i*Math.PI/4,.05)),[-.4,-.3,.8],.022)
+    // Where the round cabin meets the wall, a thin bright line follows the corner.
+    tape([[.965,3.806,.822],[.88,3.7,.826],[.806,3.625,.832],[.723,3.556,.842],[.628,3.488,.854]],unit([.46,-.53,.71]),.007,GREY,{lift:.006,rag:0,every:1})
+    dome([1.285,3.697,.85],1,1,1.08)
+    // A pale knob hangs point down on each side of the drum, purpose not found.
+    // AS11-40-5872 shows one from afar, 5893 the other from below.
+    for(const a of KNOBS)spin([[0,-.058],[.036,-.036],[.051,-.004],[.036,.018],[0,.027]],a,[0,1,0],PALE,7)
     under(look([[1.17,3.3,.82],[1.17,3.3,-.82],Q(3,-1),P(3,-1),P(3,1),Q(3,1)],[0,-1,0]))
     // Most edges are taped. Some have only a row of small rivets.
-    const strip=(a,b)=>seam(a,b,heart,.013,CREAM),dots=(a,b)=>{const n=unit(add(mix(a,b,.5),heart,-1));rivets(add(mix(a,b,.04),n,.004),add(mix(a,b,.96),n,.004),n,{gap:.05,size:.0045})}
+    const strip=(a,b)=>seam(a,b,heart,.013,CREAM),dots=(a,b,how)=>{const n=unit(add(mix(a,b,.5),heart,-1));rivets(add(mix(a,b,.04),n,.004),add(mix(a,b,.96),n,.004),n,{gap:.05,size:.0045,...how})},pale=[.3,.25,.23]
     for(const s of [-1,1]){
       for(const [a,b] of [[P(0,s),P(1,s)],[P(1,s),P(2,s)],[P(1,s),Q(1,s)],[P(0,s),Q(0,s)],[Q(0,s),Q(1,s)],[Q(1,s),Q(2,s)],[Q(2,s),Q(3,s)]])strip(a,b)
-      for(const [a,b] of [[P(2,s),Q(2,s)],[P(2,s),P(3,s)],[Q(2,s),P(3,s)]])dots(a,b)
+      if(s<0){dots(P(2,s),Q(2,s));dots(P(2,s),P(3,s));dots(Q(2,s),P(3,s))}
     }
-    for(let i=0;i<4;i++)strip(P(i,1),P(i,-1));strip(P(0,-1),d1);strip(Q(0,-1),ba)
+    // In front two of the edges have a narrow strip and larger heads beside it.
+    for(const [a,b,o] of [[P(2,1),Q(2,1),[0,-.016,0]],[P(2,1),P(3,1),[-.01,0,.012]]]){
+      const n=unit(add(mix(a,b,.5),heart,-1)),w=cross(n,unit(add(b,a,-1))),at=(q,k)=>add(add(q,n,.005),w,k)
+      shut([at(a,.004),at(a,-.004),at(b,-.004),at(b,.004)],pale);dots(add(a,o),add(b,o),{gap:.078,size:.007,rgb:pale})
+    }
+    for(let i=0;i<4;i++)strip(P(i,1),P(i,-1));strip(P(0,-1),d1);strip(Q(0,-1),d1)
     for(const [u,v] of [[.3,.5],[.72,.4],[.5,.8]])cap(add(mix(mix(P(1,1),P(1,-1),u),mix(P(2,1),P(2,-1),u),v),[1,0,0],.012),[1,0,0],.008,DARK)
+    // Pale heads of fasteners below it in front, from AS11-40-5893.
+    for(const [x,y,z,s] of [[2,3.821,.804,.006],[2.032,3.74,.736,.006],[2.053,3.618,.646,.006],[2.049,3.574,.627,.011],[2.069,3.567,.598,.011],[2.073,3.501,.551,.007]])cap(add([x,y,z],[.71,-.33,.62],.004),[.71,-.33,.62],s,pale)
   }
 
   // The aft equipment bay: pale plates so thin that every seam gapes in waves.
   function bay(){
-    const z=-1.782,out=[0,0,-1],on=(x,y,d=0)=>[x,y,z-d],crest=x=>{const a=Math.abs(x);return a>.46?5.46-(a-.46)*.49:5.46}
+    const z=-1.782,out=[0,0,-1],on=(x,y,d=0)=>[x,y,z-d],crest=x=>5.46-.49*Math.max(0,x>0?x-.44:-.46-x)
     shut(look([on(1.03,3.94,-.02),on(-1.04,3.94,-.02),on(-1.04,5.19,-.02),on(-.46,5.45,-.02),on(.46,5.45,-.02),on(1.03,5.19,-.02)],out),COAL)
     // Two plates above, four below. Each edge draws back a few millimetres and
     // lifts off in waves, nowhere the same.
-    const sill=x=>4.98+(x<0?-x:0)*.017,near=t=>(t<.5?1:-1)*Math.max(0,1-Math.min(t,1-t)*8),rise=(t,k)=>.0075*Math.max(0,Math.sin(t*5.3+k))**2,rim9=t=>Math.max(0,1-t*9)
+    const sill=x=>4.958-x*.012,hem=x=>3.929-.014*ease((.85-x)*4)*ease((x+.35)*3),near=t=>(t<.5?1:-1)*Math.max(0,1-Math.min(t,1-t)*8),rise=(t,k)=>.0075*Math.max(0,Math.sin(t*5.3+k))**2,rim9=t=>Math.max(0,1-t*9)
     function lay(x0,x1,foot,head,rgb){
       const wave=folds(seed+=3,{size:.42,depth:.009}),k=roll()*6,o=roll()*2
       weave((u,v)=>{
         const x=x0+(x1-x0)*u,y0=foot(x),y=y0+(head(x)-y0)*v,e=ease(Math.min(u,1-u,v,1-v)*6),loose=rise(v,k)*rim9(u)+rise(v,k+2)*rim9(1-u)+rise(u*1.4,k+4)*rim9(v)+rise(u*1.4,k+1)*rim9(1-v)
-        return on(x-near(u)*(.0015+.0012*Math.sin(v*7+k)),y+near(v)*(.002+.003*Math.sin(u*6+k)),.002+e*(wave(u+o,v*1.4)+.007)+loose)
-      },steps(x0-x1,.075),steps(1,.08),rgb,{uv:[0,0,1,1],tint:(u,v)=>{const g=1+.03*Math.sin(u*4+k)+.03*Math.sin(v*6+k*2);return rgb.map(c=>c*g)}})
+        return on(x-near(u)*(.0015+.0012*Math.sin(v*7+k)),y+near(v)*(.0012+.0014*Math.sin(u*6+k)),.002+e*(wave(u+o,v*1.4)+.007)+loose)
+      },steps(x0-x1,.075),steps(head(x0)-foot(x0)+.1,.08),rgb,{uv:[0,0,1,1],tint:(u,v)=>{const g=1+.03*Math.sin(u*4+k)+.03*Math.sin(v*6+k*2);return rgb.map(c=>c*g)}})
     }
-    lay(1.03,-.185,sill,crest,COOL);lay(-.185,-1.035,sill,crest,WARM)
-    lay(1.03,.545,()=>3.937,sill,COOL);lay(.545,0,()=>3.935,sill,WARM);lay(0,-.558,()=>3.935,sill,COOL);lay(-.558,-1.035,()=>3.937,sill,WARM)
-    // Pale tape closes the upright seams of the lower ones. Tabs hold the corners.
-    for(const x of [.545,0,-.558])tape([on(x,3.95),on(x,4.97)],out,.009,[.225,.24,.245],{lift:.0125,rag:.25,every:.07})
-    for(const [x,y] of [[.545,4.97],[0,4.97],[-.558,4.985],[-.185,4.985],[.99,4.96],[-1.0,4.99],[.545,4.42],[0,4.36],[-.558,4.4],[.545,3.97],[0,3.965],[-.558,3.97],[.14,5.4],[-.62,5.3],[.99,4.3],[-1.042,4.581],[-1.05,4.3],[-1.044,3.998]]){const o=roll();shut([0,1,2,3,4,5,6].map(i=>on(x-.0135*Math.cos(i*.9+o),y+.0135*Math.sin(i*.9+o),.0145)),[.18,.195,.22])}
+    // One seam stands open like a mouth.
+    lay(1.03,-.195,x=>sill(x)+.013*Math.max(0,1-((x-.77)/.19)**2),crest,COOL);lay(-.195,-1.035,sill,crest,WARM)
+    lay(1.03,.545,hem,sill,COOL);lay(.545,0,hem,sill,WARM);lay(0,-.558,hem,sill,COOL);lay(-.558,-1.035,hem,sill,WARM)
+    // Pale tape closes the upright seams. Tabs hold the corners. The hem is bright.
+    for(const x of [1.027,.545,0,-.558])tape([on(x,3.95),on(x,4.945)],out,.0075,[.27,.285,.29],{lift:.0125,rag:.25,every:.07})
+    tape([on(-.19,5.43),on(-.203,4.98)],out,.0075,[.27,.285,.29],{lift:.0125,rag:.25,every:.07})
+    tape([1.03,.85,.72,.6,.3,0,-.2,-.35,-.7,-1.035].map(x=>on(x,hem(x)+.003)),out,.008,[.36,.365,.36],{lift:.012,rag:.3})
+    for(const [x,y] of [[.543,4.968],[.366,4.971],[-.206,4.98],[-.546,4.975],[1.01,4.956],[1.014,4.548],[1.014,4.268],[1.016,3.985],[.54,4.412],[-.004,4.38],[-.55,4.384],[.54,3.935],[.038,3.935],[-.042,3.935],[-.562,3.942],[-1.056,4.57],[-1.055,4.282],[-1.06,3.998]]){const o=roll();shut([0,1,2,3,4,5,6].map(i=>on(x-.0135*Math.cos(i*.9+o),y+.0135*Math.sin(i*.9+o),.0145)),[.18,.195,.22])}
     if(!low)for(let i=0;i<9;i++)cap(on(roll()*1.9-.95,4.05+roll()*1.1,.016),out,.004,[.12,.11,.105])
     // A narrow rim follows the crest, with half-round tabs that come down over the plates.
-    tape([on(1.03,5.182),on(.46,5.459),on(-.46,5.459),on(-1.035,5.178)],out,.018,[.26,.27,.27],{lift:.02,rag:.08})
-    for(const [x,y] of [[.81,5.285],[.53,5.421],[.378,5.455],[.178,5.455],[-.173,5.455],[-.36,5.455],[-.52,5.426],[-.81,5.284]])shut(look([0,1,2,3,4,5,6].map(i=>{const a=Math.PI*(1+i/6);return on(x+.028*Math.cos(a),y+.03*Math.sin(a),.021)}),out),[.25,.26,.26])
+    tape([on(1.03,5.165),on(.44,5.449),on(-.46,5.449),on(-1.035,5.17)],out,.024,[.34,.35,.35],{lift:.012,rag:.08})
+    for(const [x,a] of [[.8,.45],[.52,.45],[.354,0],[.158,0],[0,0],[-.178,0],[-.377,0],[-.524,-.45],[-.815,-.45]]){
+      const w=x?1:.8,o=x?[crest(x)-.016,.0135]:[4.955,.015],c=Math.cos(a),s=Math.sin(a)
+      shut([[0,0],[.046,0],[.026,-.014],[.019,-.03],[0,-.038],[-.019,-.03],[-.026,-.014],[-.046,0]].map(([u,v])=>on(x+(u*c+v*s)*w,o[0]+(v*c-u*s)*w,o[1])),x?[.31,.32,.32]:[.15,.165,.19])
+    }
     // Pale blue tape at the crew-left end of the upper seam.
-    tape([on(1.012,4.995),on(1.01,5.17)],out,.04,[.19,.215,.24],{lift:.016});tape([on(-1.035,4.98),on(-1.035,5.165)],out,.018,[.12,.125,.145],{lift:.018,rag:.7,every:.03})
+    tape([on(1.012,4.995),on(1.01,5.17)],out,.04,[.19,.215,.24],{lift:.016});tape([on(-1.045,4.975),on(-1.042,5.165)],out,.018,[.05,.055,.065],{lift:.018,rag:.7,every:.03})
     amber([on(-1.035,5.178,.016),on(-1.18,5.1,.012)],out,.007,{lift:.004})
     for(const [x,y] of [[-.66,3.942],[-.87,3.942],[-1.03,3.968]])shut(look(rounded([on(x-.011,y-.012,.017),on(x+.01,y-.012,.017),on(x+.011,y+.011,.017),on(x-.01,y+.012,.017)],.003),out),[.24,.11,.025])
-    // A small brown cover, pressed in the shape of a capsule.
-    const lean=Math.sin(-.28),pill=(r,d)=>Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,y=r*Math.sin(a)+(Math.sin(a)>=0?1:-1)*.036;return on(.8-r*Math.cos(a)-lean*y,4.13+y,d)})
-    rim(pill(.047,.016),pill(.034,.022),WARM);shut(look(pill(.034,.022),out),[.23,.15,.085]);if(!low)for(const a of pill(.041,.02))cap(a,out,.003,[.09,.07,.05])
-    shut(look([on(-.36,5.33,.017),on(-.4,5.33,.017),on(-.4,5.3,.017),on(-.36,5.3,.017)],out),DARK)
-    // Up both sides a plain edge, then a column of crinkled foil held by tape.
+    // A small brown cover, pressed in the shape of a capsule, on a riveted flange.
+    const pill=(r,d)=>{const n=low?8:16;return Array.from({length:n},(_,i)=>{const a=(i+.5)/n*Math.PI*-2,e=Math.sin(a)>0?1:-1,x=r*Math.cos(a),y=r*Math.sin(a)+e*.048;return on(.7725+x*.848+y*.53,4.15-x*.53+y*.848,d)})}
+    const rings=low?[[.041,.0145],[.029,.016],[.018,.026]]:[[.041,.0145],[.0295,.0155],[.0265,.022],[.0185,.0275],[.008,.03]]
+    for(let i=1;i<rings.length;i++)rim(pill(...rings[i-1]),pill(...rings[i]),i<2?[.235,.2,.155]:[.225,.165,.105]);shut(look(pill(...rings[rings.length-1]),out),[.225,.165,.105])
+    if(!low)for(const a of pill(.035,.0165))cap(a,out,.0035,[.5,.5,.48])
+    shut(look([on(-.468,5.392,.017),on(-.503,5.392,.017),on(-.503,5.365,.017),on(-.468,5.365,.017)],out),DARK)
+    // Up both sides a plain edge, then a column of crinkled foil held by tape. On
+    // crew left it bends forward a little, AS11-40-5924 and 5927 together.
+    const left=[[1.14,4.04,-1.746],[1.245,4.09,-1.73],[1.262,5.02,-1.739],[1.134,5.085,-1.753]]
     for(const s of [1,-1]){
-      plate(look([on(s*1.032,3.94),on(s*1.18,4.05),on(s*1.158,5.1),on(s*1.032,5.18)],out),WARM,{bend:.006});rivets(on(s*1.07,4,.012),on(s*1.06,5.1,.012),out,{gap:.19,size:.007,rgb:GREY})
-      const a=on(s*1.18,4.04),b=on(s*1.31,4.09),c=on(s*1.287,5.02),d=on(s*1.16,5.085)
+      const [a,b,c,d]=s>0?left:[on(-1.18,4.04),on(-1.31,4.09),on(-1.287,5.02),on(-1.16,5.085)]
+      plate(look([on(s*1.032,3.94),a,d,on(s*1.032,5.18)],out),WARM,{bend:.006});rivets(on(s*1.07,4,s>0?0:.012),on(s*1.06,5.1,s>0?0:.012),out,{gap:.19,size:.007,rgb:GREY})
       crumple(look([a,b,c,d],out),{step:.021,bend:.018,size:.045},crisp);amber([a,d],out,.008);amber([b,c],out,.008)
       // Its lower corner is cut off by a sheet of bare metal that leans in and
       // runs forward to the wall. From the front it mirrors bright ground, from
       // behind the shadow of the lander.
-      const foot=[s*1.03,3.934,z],edge=[s*1.305,4.15,z],end=[s*1.53,4.44,-1.21]
+      const foot=[s*1.03,3.934,z],edge=s>0?[1.246,4.15,-1.731]:[-1.305,4.15,z],end=[s*1.53,4.44,-1.21]
       plate(look([foot,[s*.41,3.862,-.76],[s*1.39,4.42,-.85],end],[s,-1,0]),sheet,{bend:.004,size:.7,swell:.004,step:.16,pin:.25,soft:true});shut(look([foot,end,edge],[s,-1,0]),sheet)
     }
     // The rear one of the two small aerials that kept the lander in touch while it
     // turned in flight, in a white ring. AS11-40-5922, 5923 and 5924 show it.
-    spin([[.071,0],[.069,.011],[.064,.02],[.06,.022],[.055,.017],[.053,.004],[0,.003]],on(-1.12,4.735,.002),out,[.33,.32,.3],22);coil(on(-1.12,4.735,.004),[0,.05,-1],[.042,.024,.018])
+    spin([[.071,0],[.069,.011],[.064,.02],[.06,.022],[.055,.017],[.053,.004],[0,.003]],on(-1.12,4.735,.002),out,[.33,.32,.3],22);coil(on(-1.12,4.735,.004),[.06,-.11,-1],[.042,.024,.018])
     // Its roof falls to both sides: grey on crew left, crinkled foil on crew right.
     const f=-.835
     plate(look([[.455,5.462,z],[.455,5.48,f],[-.455,5.48,f],[-.455,5.462,z]],[0,1,0]),lavender,{step:.25})
-    plate(look([[.455,5.462,z],[.455,5.48,f],[1.385,5.14,f],[1.287,5.02,z]],[1,2,0]),lavender,{bend:.008});crumple(look([[-.455,5.462,z],[-.455,5.48,f],[-1.385,5.14,f],[-1.287,5.02,z]],[-1,2,0]),{step:.07,bend:.024,size:.12})
+    plate(look([[.455,5.462,z],[.455,5.48,f],[1.385,5.14,f],left[2]],[1,2,0]),lavender,{bend:.008});crumple(look([[-.455,5.462,z],[-.455,5.48,f],[-1.385,5.14,f],[-1.287,5.02,z]],[-1,2,0]),{step:.07,bend:.024,size:.12})
     // A pale dome stands on it, and a white cone on a bracket. AS11-40-5927, 5929
     // and 5931 show them. What they were for we do not know.
     spin([[.045,0],[.041,.02],[.025,.042],[0,.05]],[.48,5.468,-1.53],[.2,1,0],PALE,10)
@@ -509,7 +614,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // the window leans back: 'glass' tells how far forward it is at a place.
     const mid=4.5,R=1.19,glass=(x,y)=>(-.0146-.718*x+.29*y)/.632,arc=a=>[R*Math.cos(a),mid+R*Math.sin(a)]
     for(const s of [1,-1]){
-      const S=list=>side(s,list),f=folds(seed+=3,{size:.3,depth:.01}),dark=(l,how)=>plate(S(l),black,{rows:true,...how})
+      const S=list=>side(s,list),wall=s>0?.806:.77,f=folds(seed+=3,{size:.3,depth:.01}),dark=(l,how)=>plate(S(l),black,{rows:true,...how})
       // The cheek below the window: one flat sheet on each side of a taped seam.
       // On crew left it ends with the drum, on crew right in a line of its own.
       const brim=s>0?Array.from({length:low?7:11},(_,i,n=low?6:10)=>{const [x,y]=arc(-1.02+i/n*1.04);return [y,x]}):[[3.6,.625],[3.656,.813],[3.717,1.058],[3.759,1.105],[3.804,1.125],[4.028,1.192],[4.28,1.26],[4.561,1.237]]
@@ -521,9 +626,14 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
       const cut=s>0?3.825:4.07,on=(x,y,d=.006)=>[s*x,y,deep(y)+d]
       cheek(cut,4.523,.09);if(s>0)cheek(3.515,cut,.07);else cheek(3.6,cut,.07,[3.6,3.63,3.656,3.69,3.717,3.759,3.804,3.88,3.96,4.028,4.07])
       // The sheets behind, from the edge of a flat face back to the wide middle.
-      const hull=line=>weave((u,v)=>{const a=line[Math.round(v*(line.length-1))],k=s>0?u:1-u;return [s*a[0],a[1],a[2]+(.806-a[2])*k]},2,line.length-1,black,{uv:[0,0,1,1]})
+      const hull=line=>weave((u,v)=>{const a=line[Math.round(v*(line.length-1))],k=s>0?u:1-u;return [s*a[0],a[1],a[2]+(wall-a[2])*k]},2,line.length-1,black,{uv:[0,0,1,1],tint:s>0?()=>SHY:null})
       const curve=brim.map(([y,x])=>[x,y,deep(y)]);hull(curve.map(([x,y,z])=>[x,y,z-.004]))
-      if(s>0)for(const a of [-.85,-.55,-.25]){const n=[Math.cos(a),Math.sin(a),0],p=z=>[n[0]*(R+.002),mid+n[1]*(R+.002),z];rivets(p(1.66),p(.84),n,{gap:.09})}
+      if(s<0)shut([[-.625,3.6,1.687],[-.625,3.6,wall],[-.66,3.47,wall],[-.66,3.5,1.7]],black)
+      // Rows of rivets run along it. On crew right AS11-40-5915 shows them, and a
+      // thin pale line below.
+      for(const [a,z,e,gap] of s>0?[[-.85,1.66,.84,.09],[-.55,1.66,.84,.09],[-.25,1.66,.84,.09]]:[[-2.74,1.39,.88,.05],[-2.48,1.485,.9],...quality==='high'?[[-2.98,1.38,.88,.09]]:[]]){
+        const n=[Math.cos(a),Math.sin(a),0],p=z=>[n[0]*(R+.002),mid+n[1]*(R+.002),z];if(gap)rivets(p(z),p(e),n,{gap});else tape([p(z),p(e)],n,.012,PALE,{lift:.006,rag:0,every:1})
+      }
       // On crew right that tape shines only where it leans toward the ground.
       tape([on(.505,4.518),on(s>0?1.19:1.222,4.517)],[0,0,1],s>0?.015:.01,s>0?BRIGHT:[.13,.085,.07],{lift:.008,rag:.5});if(s<0)for(const [i,j,rgb] of [[.8,1.045,BRIGHT],[.52,.76,BRIGHT],[.22,.42,AMBER]])tape([on(.505+.685*i,4.518),on(.505+.685*(i+j)/2,4.518),on(.505+.685*j,4.517)],[0,0,1],.014,rgb,{lift:.01,rag:.9,every:.04});tape([on(inner(cut),cut),on(outer(cut),cut)],[0,0,1],s>0?.009:.007,s>0?SILVER:[.2,.19,.18],{lift:.008,rag:.6})
       const hem=curve.map(([x,y,z])=>[s*x,y,z]);tape(s>0?hem:hem.slice(1),[0,0,1],s>0?.012:.008,s>0?[.2,.17,.13]:[.12,.1,.1],{lift:.004})
@@ -531,9 +641,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
         rod([-.64,3.612,1.71],[-1.06,3.714,1.716],.004,PALE,5);for(const y of [4.49,4.1,4.04])rivets(on(inner(y)+.02,y,.012),on(outer(y)-.03,y,.012),[0,0,1],{gap:.055})
         const heart=[-.86,4.14,1.73];for(let i=1;i<7;i++)rivets(mix(hem[i],heart,.07),mix(hem[i+1],heart,.07),[0,0,1],{gap:.06})
       }else{rivets(on(.6,3.87,.012),on(.95,3.87,.012),[0,0,1],{gap:.12,rgb:DARK});for(const i of [1,4,7])if(hem[i+1])amber([hem[i],mix(hem[i],hem[i+1],.5)],[0,0,1],.02,{lift:.007})}
-      // A grey dome on an amber foot, point up, on each side. What it covers has
-      // not been found.
-      const dome=on(...s>0?[.7,3.915]:[.986,3.835],.035),tilt=[s*.15,.9,.42];spin([[.012,-.034],[.03,-.02],[.03,.002]],dome,tilt,[.2,.09,.03],8);spin([[.03,-.003],[.05,0],[.051,.008],[.043,.026],[.024,.047],[.008,.057],[0,.058]],dome,tilt,[.19,.175,.17],12)
+      dome(on(...s>0?[.726,3.893]:[.956,3.801],.035),s,s>0?1:.5)
       // Above the cheek a black face leans back and meets the window along a
       // slanting edge. The window itself looks inward and down.
       const lean=(s>0?[[1.225,4.525],[1.23,4.68],[1.235,4.89],[1.196,5.03],[1.16,5.06],[1.048,5.09]]:[[1.225,4.525],[1.262,4.68],[1.268,4.82],[1.243,4.93],[1.196,5.05],[1.048,5.09]]).map(([x,y])=>[x,y,1.727-.378*(y-4.525)]),fold=[.66,5,1.53],peak=[.929,5.254,1.387]
@@ -546,16 +654,18 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
       pane(s,glass)
       // The sides of the nose, black below and tan above.
       dark([[.41,4.66,2.245],[.41,4.7,1.668],[.423,5.361,1.957],[.405,5.36,2.212]],{bend:.006})
-      plate(S([[.405,5.36,2.212],[.423,5.361,1.957],[.392,5.736,2.007],[.34,5.7,2.18]]),tanned,{bend:.005});tape(S([[.427,5.357,1.963],[.397,5.732,2.015]]),[s*.75,.1,.65],.022,COAL,{lift:.006})
+      plate(S([[.405,5.36,2.212],[.423,5.361,1.957],[.392,5.736,2.007],[.34,5.7,2.18]]),tanned,{bend:.005});tape(S([[.427,5.357,1.963],[.397,5.732,2.015]]),[s*.75,.1,.65],.022,s>0?COAL:[.27,.225,.18],{lift:.006})
+      if(s<0)shut(look(S([[.42,5.355,1.957],[.45,5.355,1.954],[.426,5.742,2.003],[.39,5.738,2.007]]),[0,0,1]),tanned)
       rivets([s*.424,5.4,1.98],[s*.402,5.7,2.02],[s*.75,.1,.65],{gap:.045,size:.005,rgb:WHITE});rivets([s*.402,4.72,2.25],[s*.398,5.34,2.217],[0,0,1],{gap:.05})
       // The brow, a long tan plate over the window that ends in a curve.
-      const brow=[[.392,5.738,2.006],[.51,5.69,1.872],[.6,5.635,1.77],[.7,5.575,1.658],[.78,5.51,1.566],[.86,5.42,1.472],[.94,5.32,1.378]],wave=folds(seed+=3,{size:.3,depth:.01})
-      weave((u,v)=>{const k=s>0?u:1-u,a=mix([.425,5.36,1.957],[.929,5.254,1.387],k),b=along(brow,k),e=ease(Math.min(k,1-k,v,1-v)*5)*(wave(k*.8,v*.4)+.004);return [s*(a[0]+(b[0]-a[0])*v+.747*e),a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v+.665*e]},steps(.8,.1),steps(.3,.1),tanned,{uv:[.03,.03,.45,.35]})
-      if(s>0)spin([[.042,0],[.042,.004],[0,.006]],[.596,5.533,1.822],[.74,-.03,.66],[.07,.055,.045],14)
-      for(const [x,y,z] of [[.52,5.45,1.875],[.68,5.45,1.71],[.8,5.38,1.565],[.47,5.62,1.94]])cap([s*(x+.01),y,z+.012],[s*.74,-.03,.66],.007,DARK)
+      // On crew right it stands two to three centimetres farther out.
+      const out=s>0?0:.022,brow=[[.392,5.738,2.006],[.51,5.69,1.872],[.6,5.635,1.77],[.7,5.575,1.658],[.78,5.51,1.566],[.86,5.42,1.472],[.94,5.32,1.378]].map(([x,y,z])=>s>0?[x+.01,y+.012,z]:[x+.03,y,z]),wave=folds(seed+=3,{size:.3,depth:.01})
+      weave((u,v)=>{const k=s>0?u:1-u,a=mix([.425+out,5.36,1.957],[.929+out,5.254,1.387],k),b=along(brow,k),e=ease(Math.min(k,1-k,v,1-v)*5)*(wave(k*.8,v*.4)+.004);return [s*(a[0]+(b[0]-a[0])*v+.747*e),a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v+.665*e]},steps(.8,.1),steps(.3,.1),tanned,{uv:[.03,.03,.45,.35]})
+      spin([[.042,0],[.042,.004],[0,.006]],s>0?[.596,5.533,1.822]:[-.592,5.545,1.844],[s*.74,-.03,.66],[.07,.055,.045],14)
+      for(const [x,y,z] of [[.52,5.45,1.875],[.68,5.45,1.71],[.8,5.38,1.565],[.47,5.62,1.94]])cap([s*(x+.01+out),y,z+.012],[s*.74,-.03,.66],.007,DARK)
       // Behind the brow lies a dark valley beside the raised middle of the roof.
-      dark(brow.filter((_,i)=>i%3===0).slice(0,2).concat([[.68,5.55,.81],[.4,5.72,.81]]),{bend:.006});dark([brow[3],brow[6],[.96,5.31,.81],[.68,5.55,.81]],{bend:.006})
-      dark([[.372,5.985,1.985],[.392,5.73,2.0],[.4,5.72,.81],[.372,s>0?5.975:6.05,.81]],{bend:.006});dark([[.933,5.239,1.39],[.933,5.239,.806],[.96,5.31,.81],[.94,5.32,1.378]],{bend:0})
+      dark(brow.filter((_,i)=>i%3===0).slice(0,2).concat([[.68,5.55,wall],[.4,5.72,wall]]),{bend:.006});dark([brow[3],brow[6],[.96,5.31,wall],[.68,5.55,wall]],{bend:.006})
+      dark([[.372,5.985,1.985],[.392,5.73,2.0],[.4,5.72,wall],[.372,s>0?5.975:6.05,wall]],{bend:.006});dark([[.933,5.239,1.39],[.933,5.239,wall],[.96,5.31,wall],[.94,5.32,1.378]],{bend:0})
       recess(s,S)
     }
     // The nose: a black front with a row of rivets up its middle line.
@@ -566,7 +676,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     const foot=[[-.335,5.6,2.198],[-.2,5.6,2.2],[.2,5.6,2.2],[.335,5.6,2.198]],head=[[-.404,6.015,1.98],[-.225,6.012,1.997],[.225,6.0,1.997],[.375,5.985,1.985]]
     for(const [i,what] of [[0,tanned],[1,black],[2,tanned]])plate([foot[i],foot[i+1],head[i+1],head[i]],what,{bend:.005})
     shut([[-.325,5.612,2.202],[-.19,5.605,2.207],[-.085,5.75,2.126],[-.172,5.945,2.042]],[.2,.19,.2]);shut([[.19,5.605,2.207],[.3,5.61,2.204],[.24,5.76,2.136],[.15,5.7,2.158]],[.2,.19,.2])
-    for(const s of [1,-1])shut(look([[s*.335,5.6,2.198],[s*.34,5.7,2.18],[s*.392,5.736,2.007],s<0?head[0]:head[3]],[s,0,1]),tanned)
+    for(const s of [1,-1])shut(look([[s*.335,5.6,2.198],[s*.34,5.7,2.18],s<0?head[0]:head[3],[s*.392,5.736,2.007]],[s,0,1]),tanned)
     // The raised middle, with crinkled foil along the edge that the Sun meets, and
     // a tan strip below it.
     plate(look([head[0],head[3],[.372,5.975,.81],[-.4,6.05,.81]],[0,1,0]),black,{step:.25})
@@ -620,13 +730,13 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // On crew left the film hangs loose round a broad edge, in pleats that overlap
     // like shingles, and ends a hand behind it. On crew right it is drawn tight as
     // far as the cheek, and creased only below.
-    const ends=([,x,z,r,c],part)=>{const a=x-.02+2*r,b=z-r;return [a+(c-a)*part,b+(1.725-b)*part]}
+    const ends=([y,x,z,r,c],part)=>{const a=x-.02+2*r,b=z-r;return [a+(c-a)*part,b+(1.722-.012*(4.523-y)-Math.max(0,3.86-y)*.11-b)*part]}
     weave((u,v)=>{
       const k=s>0?u:1-u,row=at(v),[y,x,z,r]=row;let p,way
       if(k<.64){const q=k/.64*Math.PI;p=[x-.02+r-r*Math.cos(q),z-r+r*Math.sin(q)];way=[-Math.cos(q),Math.sin(q)]}else{p=ends(row,(k-.64)/.36*(s>0?.2:1));way=[1,.4]}
       const held=Math.min(1,k*6,(1-k)*6),loose=s>0?1:.12+.88*ease((4.12-y)/.08),pleat=s>0?.022*((y*6.3+b(k*2,y)*40+9)%1):0,d=((a(k*.5+s,y*1.3)+b(k*.5,y*.6+s))*loose*.6+pleat)*held
       return [s*(p[0]+d*way[0]),y+d*.2,p[1]+d*way[1]]
-    },low?6:quality==='high'?16:10,nv,'kapton_copper',{facets:true})
+    },low?6:quality==='high'?16:10,nv,copper,{facets:true})
     if(s>0)weave((u,v)=>{const row=rows[Math.round(v*nv)],a=ends(row,.17),b=ends(row,1);return [a[0]+(b[0]-a[0])*u,row[0],a[1]+(b[1]-a[1])*u]},1,low?3:9,black,{uv:[0,0,.25,1]})
     // Bands hold the film: dark tape on crew left, on crew right two wraps of foil
     // with a pale strap between them.
@@ -682,8 +792,11 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     plate([[-.45,3.59,1.85],[.47,3.59,1.87],[.47,3.665,1.862],[-.45,3.665,1.842]],SILL[0][1],{bend:.014,size:.08,step:.04,pin:.02,rough:true,tint:mixed(...SILL)});plate(look([[-.45,3.665,1.842],[.47,3.665,1.862],[.455,3.69,1.815],[-.455,3.69,1.815]],[0,1,0]),SILL[1][1],{bend:.004,size:.1,step:.08,pin:.02,rough:true,tint:mixed(...SILL)})
     for(const x of [-.235,.191]){strap([[x-.045,3.64,1.872],[x+.045,3.64,1.875]],[[0,.3,1]],.014,.01,SILVER);strap([[x-.028,3.648,1.88],[x+.028,3.648,1.882]],[[0,.3,1]],.034,.012,BRIGHT)}
     // Under the hatch the cabin is black.
-    shut([[-.62,3.5,1.72],[.62,3.5,1.72],[.53,3.6,1.84],[-.53,3.6,1.84]],COAL);under(look([[-.66,3.5,1.7],[.66,3.5,1.7],[.66,3.47,.8],[-.66,3.47,.8]],[0,-1,0]))
-    for(const [x,y] of [[-.02,3.555],[.36,3.545]])spin([[.04,-.01],[.036,.012],[.016,.035],[0,.04]],[x,y,1.8],[0,-.35,1],[.3,.28,.26],9)
+    shut([[-.66,3.5,1.72],[.66,3.5,1.72],[.53,3.6,1.84],[-.53,3.6,1.84]],COAL);shut([[-.53,3.6,1.84],[.53,3.6,1.84],[.53,3.655,1.822],[-.53,3.655,1.822]],COAL)
+    for(const s of [1,-1])shut(look([[s*.53,3.6,1.84],[s*.636,s>0?3.515:3.6,1.675],[s*.66,3.5,1.72]],[s,-.2,.6]),COAL)
+    under(look([[-.66,3.5,1.72],[.66,3.5,1.72],[.66,3.47,.8],[-.66,3.47,.8]],[0,-1,0]))
+    // A pale scrap sticks to it below the sill, the same shape in five photographs.
+    shut([[.066,3.533,1.768],[.05,3.56,1.8],[.022,3.572,1.815],[-.007,3.562,1.803],[-.037,3.539,1.776],[-.05,3.506,1.736],[-.037,3.499,1.727],[.013,3.509,1.739]],[.3,.28,.26])
     // The white rail that a hand finds first. It turns back over the roof.
     const rail=[[.524,3.64,1.858],[.486,4.056,2.113],[.437,4.539,2.268],[.391,4.975,2.27],[.312,5.7,2.245],[.33,5.84,2.232],[.37,5.915,2.19],[.413,5.937,2.136],[.398,6.005,1.296]]
     strap(rail.slice(0,5),[[.05,.4,1],[.05,.3,1],[.03,.05,1],[.03,.05,1]],.04,.013,WHITE);strap(rail.slice(4),[[.1,.3,1],[-.1,.7,1],[0,1,.6],[0,1,0]],.04,.013,WHITE)
@@ -696,6 +809,8 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
 
   // --- Four groups of four small rockets -------------------------------------
   function thrusters(){
+    // Behind, in the Sun, a seam is a dark line with a few specks of amber.
+    const dull=(points,up,width,how)=>tape(points,up,width,[.017,.0085,.005],{lift:.012,rag:.8,spot:AMBER,every:.03,...how})
     // Clean foil, and patches where amber film still lies on it: 'much' of them,
     // and one on each side where the photographs show it. 'k' dims foil that looks
     // down.
@@ -710,15 +825,14 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // lid. Measured aft on crew right and in front on crew left, then mirrored.
     // Past its fourth corner the aft one lies in the shade, AS11-40-5922.
     const aft=[[1.297,1.777,4.15,4.595,5.02],[1.575,1.797,4.42,4.603,4.845],[1.705,1.812,4.49,4.662,4.855],[1.835,1.781,4.455,4.612,4.768],[1.853,1.7,4.44,4.6,4.775],[1.83,1.47,4.43,4.59,4.82],[1.53,1.21,4.44,4.62,4.96]]
-    // The front one on crew right was measured by itself, and both were moved a
-    // little toward each other: the photographs disagree by eight centimetres, and
-    // the ship was even.
+    // The front one on crew right was measured by itself, because its foil hangs a
+    // little otherwise. settle() brings both to the same distance from the middle.
     const port=[[1.305,1.74,4.372,4.585,4.69],[1.505,1.765,4.46,4.605,4.78],[1.6,1.83,4.433,4.583,4.785],[1.752,1.793,4.428,4.558,4.795],[1.832,1.643,4.408,4.556,4.78],[1.77,1.556,4.418,4.566,4.77],[1.3,1.173,4.458,4.628,4.81]]
     const star=[[1.345,1.705,4.345,4.63,4.735],[1.52,1.745,4.445,4.638,4.815],[1.64,1.79,4.495,4.643,4.83],[1.76,1.77,4.485,4.633,4.835],[1.832,1.643,4.465,4.595,4.825],[1.77,1.5,4.455,4.595,4.815],[1.3,1.173,4.46,4.64,4.84]]
     // Behind, the lid is drawn in, and an apron of foil hangs from the lower edge.
     const peak={2:[1.768,4.82,1.835],5:[1.71,4.8,1.38],6:[1.53,5.0,1.215]},apron=[[1.31,4.08,1.7],[1.43,4.115,1.7],[1.535,4.195,1.7],[1.64,4.35,1.72]]
     for(const sx of [1,-1])for(const sz of [1,-1]){
-      const ahead=sz>0,plan=ahead?sx>0?port:star:aft,near=sx>0?1.195:1.255
+      const ahead=sz>0,plan=ahead?sx>0?port:star:sx>0?[[1.25,1.736,4.15,4.595,5.02],...aft.slice(1)]:aft,near=sx>0?1.195:1.255
       const M=p=>[sx*p[0],p[1],sz*p[2]],P=(i,h)=>M(h===4&&!ahead&&peak[i]||[plan[i][0],plan[i][h],plan[i][1]]),heart=M([1.6,4.6,1.5])
       const outward=l=>look(l,add([0,1,2].map(i=>l.reduce((s,a)=>s+a[i],0)/l.length),heart,-1)),normal=(a,b)=>{const n=unit(cross(add(b,a,-1),[0,1,0]));return dot(n,add(a,heart,-1))<0?n.map(v=>-v):n}
       for(let i=0;i<6;i++){
@@ -726,7 +840,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
         // The corner of the aft groups is gathered in upright pleats.
         // In front long creases run across the foil, brown on the outer side.
         crumple(outward([P(i,2),P(i+1,2),P(i+1,3),P(i,3)]),ahead?{step:.023,bend:.02,size:.042,grain:[sx>0?.35:.8,3],blur:i<3,tint:i<3?stain(.05):sx<0?scorched:null}:{step:.028,more:i===2?(u=>.012*Math.abs((u*5)%1-.5)):null},ahead?satin:crisp)
-        amber([P(i,3),P(i+1,3)],normal(P(i,3),P(i+1,3)),ahead?.004:.007);if(!ahead&&i<4)amber([P(i,2),P(i+1,2)],normal(P(i,2),P(i+1,2)),.007,{lift:.008,rag:1.2})
+        if(ahead)amber([P(i,3),P(i+1,3)],normal(P(i,3),P(i+1,3)),.004);else dull([P(i,3),P(i+1,3)],normal(P(i,3),P(i+1,3)),.009);if(!ahead&&i<4)dull([P(i,2),P(i+1,2)],normal(P(i,2),P(i+1,2)),.007,{lift:.008,rag:1.2})
       }
       const lid=[0,1,2,3,4,5,6].map(i=>P(i,4)),deep=M(ahead?sx>0?[1.565,4.288,1.67]:[1.6,4.42,1.5]:[1.58,4.3,1.5])
       const below=(l,way=[0,-1,sz*.4],brown=!ahead)=>crumple(look(l,way),brown?{step:.034,bend:.022,size:.05,tint:scorched}:{step:.042,bend:.016,size:.1,tint:stain(.2,.72),blur:true})
@@ -759,7 +873,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
         plate(look([P(6,2),M([1.385,4.42,.845]),wall,lid[6]],[sx,0,.4]),black)
         // On crew left bright foil edges it, as in AS11-40-5927.
         if(sx>0)for(const [a,b] of [[wall,lid[6]],[lid[6],lid[5]],[lid[5],P(5,3)]]){const d=[.012,.004,-.012],e=[-.03,.012,-.016];crumple(look([add(a,d),add(b,d),add(b,e),add(a,e)],[.3,.3,-1]),{step:.02,bend:.012},crisp)}
-        const low1=mix(P(0,2),P(1,2),.5),A=(sx>0?[[1.31,4.078,1.765],[1.43,4.112,1.765],[1.49,4.24,1.76],[1.6,4.41,1.765]]:apron).map(M),rest=[...A,P(3,2),P(4,2),P(5,2),P(6,2),A[0]]
+        const low1=mix(P(0,2),P(1,2),.5),A=(sx>0?[[1.262,4.078,1.731],[1.43,4.112,1.765],[1.49,4.24,1.76],[1.6,4.41,1.765]]:apron).map(M),rest=[...A,P(3,2),P(4,2),P(5,2),P(6,2),A[0]]
         // It hangs straight on crew left, in the Sun. On crew right it is tucked under.
         const hang=(l,what)=>crumple(look(l,[0,-.4,-1]),{step:.032,tint:what===burnt?scorched:null},what),edge=face(A[0],A[1],P(1,2))
         hang([P(0,2),low1,A[1],A[0]],crisp);hang([low1,P(1,2),A[2],A[1]],sx>0?crisp:satin);hang([P(1,2),P(2,2),A[3],A[2]],sx>0?crisp:burnt);hang([P(2,2),P(3,2),A[3]],burnt)
@@ -778,7 +892,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
         if(sx<0){label(.5,.6,.042,.058,[.03,.046,.08]);label(.5,-.45,.042,.062,[.035,.055,.09])}else label(.7,.2,.032,.032,[.03,.046,.08])
         // A bolt mirrors the Sun, on each side in another place.
         ball(M(sx>0?[1.796,4.77,1.795]:[1.562,4.606,1.81]),.013,bare([.9,.86,.78]))
-        for(const [x,y,z] of [[1.325,4.945,1.782],[1.32,4.79,1.782]])shut(look([[-.012,-.019],[.012,-.019],[.012,.019],[-.012,.019]].map(([a,b])=>M([x+a,y+b,z+.012])),[0,0,sz]),[.055,.075,.12])
+        for(const [x,y,z] of [[1.325,4.915,1.782],[1.32,4.76,1.782]])shut(look([[-.012,-.019],[.012,-.019],[.012,.019],[-.012,.019]].map(([a,b])=>M([x+a,y+b,z+.012])),[0,0,sz]),[.055,.075,.12])
         amber([P(0,2),P(0,3)],[0,0,sz])
       }
       // The jet that points aft is turned a little inward.
@@ -790,19 +904,21 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
   // the throat and bronze toward the mouth in front, steel with a breath of plum
   // behind. Those that point aft turn from silver to plum to gold: sunlit foil just
   // below lights them, which ours does not, so their tones are lifted. Nine round
-  // ribs, each with its own glint, so the Sun draws a line down them. The side toward the ship mirrors its black wall. The front ones are
-  // painted dull where they look forward, or in the shade they would mirror nothing
-  // but the black sky. Their aft side, in the Sun, is as bright as the others.
+  // ribs, each with its own glint, so the Sun draws a line down them. The side
+  // toward the ship mirrors its black wall. Behind, only what looks down to the sunlit
+  // foil is bright, as in AS11-40-5922 and 5924. The front ones are painted dull where
+  // they look forward, or in the shade they would mirror nothing but the black
+  // sky. Their aft side, in the Sun, is as bright as the others.
   function nozzle(from,way,warm,lit){
     way=unit(way)
-    const l=.176,[x,y]=frame(way),n=low?8:quality==='high'?26:12,rows=low?2:quality==='high'?20:18,turn=roll()*6,tone=[0,0,0],ahead=way[2]>.5,steel=[[.32,.275,.305],[.38,.38,.395],[.32,.265,.29]]
+    const l=.176,[x,y]=frame(way),n=low?8:quality==='high'?26:12,rows=low?2:quality==='high'?20:18,turn=roll()*6,tone=[0,0,0],ahead=way[2]>.5,steel=[[.4,.36,.39],[.47,.48,.51],[.42,.36,.39]]
     const wide=v=>.0225+.0505*v**.8,wall=[-Math.sign(from[0])*.9,Math.sign(from[2])*.43],rib=low?0:.15,dark=.45
     for(const half of warm?ahead?[1]:[1,-1]:[0]){
       const dull=half>0,q=pen(dull?WHITE:polish),k=q.n,ripple=dull?.12:.3
-      const [a,b,c]=dull?ahead?[[.19,.12,.11],[.31,.17,.1],[.19,.1,.07]]:[[.2,.135,.165],[.29,.195,.125],[.17,.105,.09]]:lit?[[.62,.58,.65],[.5,.31,.34],[.57,.42,.24]]:steel
+      const [a,b,c]=dull?ahead?[[.19,.12,.11],[.31,.17,.1],[.19,.1,.07]]:[[.2,.135,.165],[.29,.195,.125],[.17,.105,.09]]:lit?[[.66,.62,.69],[.55,.35,.38],[.62,.46,.27]]:steel
       for(let i=0;i<=n;i++){
         const t=i%n/n*Math.PI*2,c1=Math.cos(t),s1=Math.sin(t),X=x[0]*c1+y[0]*s1,Y=x[1]*c1+y[1]*s1,Z=x[2]*c1+y[2]*s1,next=t+Math.PI/n
-        const streak=ease(.5+.9*Math.sin(t*2+turn)*Math.cos(t*3+turn*2))*.85,shade=(dull?(way[1]<-.5?.7:1)*(1-.7*ease((.1-Z)/.3)):1)*(1-dark*ease((X*wall[0]+Z*wall[1]-.5)/.35))
+        const streak=ease(.5+.9*Math.sin(t*2+turn)*Math.cos(t*3+turn*2))*.85,shade=(dull?(way[1]<-.5?.7:1)*(1-.7*ease((.1-Z)/.3)):warm?1:1-.58*ease(Y*2+1))*(1-dark*ease((X*wall[0]+Z*wall[1]-.5)/.35))
         const here=!half||ahead||(x[2]*Math.cos(next)+y[2]*Math.sin(next))*half>0
         for(let j=0;j<=rows;j++){
           const v=j/rows,r=wide(v),h=l*v,up=low?-.25:-.25+(j&1?ripple:-ripple),m=1/Math.hypot(1,up),near=ease(v*1.6-.2),late=lit?ease(v*2.2-1.1):streak,d=shade*(j&1?1+rib:1-rib)
@@ -813,38 +929,48 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
       }
     }
     spin([[.036,-.05],[.036,-.014],[.024,-.01],[.024,.004]],from,way,warm?[.075,.068,.08]:[.05,.042,.04],8)
-    const end=lit?[.5,.45,.4]:[.03,.027,.025],deep=lit?[.21,.19,.17]:COAL,lip=warm?[.035,.029,.028]:[.17,.16,.16]
+    const end=lit?[.3,.275,.25]:[.03,.027,.025],deep=lit?[.14,.125,.11]:COAL,lip=warm?[.035,.029,.028]:[.17,.16,.16]
     spin([[.073,l,lip],[.0752,l+.001,lip],[.0715,l,end],[wide(.45)-.002,l*.45,mix(deep,end,.4)],[.02,.004,deep],[0,.004,COAL]],from,way,COAL,18)
   }
 
   // --- On the roof -----------------------------------------------------------
-  // The tunnel to the command module, a small window beside it, and the white
-  // cross that was lined up on when the ships met again.
+  // The tunnel to the command module, a small window beside it, and the target.
   function roof(){
     spin([[.47,-.02],[.47,.05],[.455,.066],[.42,.066],[.4,.045],[.4,0]],[0,6.135,0],[0,1,0],PALE,28);spin([[.4,.01],[.2,.04],[0,.05]],[0,6.135,0],[0,1,0],[.09,.085,.08],20)
     const a=[.392,5.73,2.0],n=face(a,[.94,5.32,1.378],[.54,5.635,.81]),on=(x,z,d)=>add([x,a[1]-((x-a[0])*n[0]+(z-a[2])*n[2])/n[1],z],n,d)
     const frame=(w,l,d)=>rounded([[.62-w,1.12+l],[.62+w,1.12+l],[.62+w,1.12-l],[.62-w,1.12-l]].map(([x,z])=>on(x,z,d)),.02)
     rim(frame(.09,.19,.012),frame(.0635,.16,.024),[.1,.09,.085]);shut(frame(.0635,.16,.016),COAL);shut(frame(.0635,.16,.02),coated)
-    const foot=[1.21,5.888,-.012],t=[1.205,6.2,-.03],s=unit([.52,.855,0]),post=add(t,foot,-1),arm=add(foot,post,.87)
-    spin([[.066,0],[.066,.012],[.05,.03],[.016,.04]],add(foot,s,-.012),s,PALE,14);rod(foot,t,.011,WHITE,8);ball(t,.015)
+    target()
+  }
+  // The other ship lined up on this when the two met again: a round plate 45 cm
+  // across, sunk into the slope so that only its outer edge stands clear, and a
+  // white cross 38 cm above it (LM News Reference, CPE-10). With that size the
+  // plate fits its rim in AS11-40-5893, 5927 and 5929.
+  function target(){
+    const foot=[1.221,5.862,-.057],t=[1.167,6.232,-.048],up=unit([.061,1,.092]),post=add(t,foot,-1),arm=add(foot,post,.87)
+    const n=low?5:9,x=unit(cross(up,[0,0,1])),z=cross(x,up),at=(i,h)=>{const a=(i/n-.5)*2;return add(add(add([1.197,5.803,-.048],x,Math.cos(a)*.2245),z,Math.sin(a)*.2245),up,h)}
+    for(const h of [-.012,.004])shut(look(Array.from({length:n+1},(_,i)=>at(i,h)),[0,h,0]),h>0?PALE:[.3,.3,.32]);weave((u,v)=>at(n-u*n,-.012+v*.016),n,1,WHITE)
+    spin([[.055,0],[.05,.012],[.016,.03]],add(foot,up,-.012),up,PALE,14);rod(foot,t,.011,WHITE,8);ball(t,.015)
     rod(add(arm,[.03,0,0]),add(arm,[-.15,0,0]),.008,WHITE,6);rod(add(foot,post,.6),add(arm,[-.09,0,0]),.007,WHITE,6);rod(add(arm,[0,0,.055]),add(arm,[0,0,-.055]),.006,WHITE,6)
   }
 
   function aerials(){
     const film=mixed([.6,[.4,.2,.09]],[.25,STAIN],[.15,[.5,.36,.24]])
-    vhf([1.354,6.101,.685],[.817,.5,.286],[.066,-.234,.236],.11,[[[1.113,5.906,.721],.044],[[1.242,5.827,.737],.036],[[.79,6.12,.3],.026]],film)
-    vhf([-.705,6.055,-1.385],[-.473,.496,-.729],[-.268,-.228,.018],.17,[[[-.5,6.07,-.85],.028],[[-.25,5.52,-.84],.03],[[-.5,5.47,-1.15],.042,film]],film)
+    vhf([1.348,6.115,.671],[.815,.489,.31],[.065,-.256,.232],.11,[[[1.113,5.906,.721],.044],[[1.242,5.827,.737],.036],[[.79,6.12,.3],.026]],film)
+    vhf([-.712,6.018,-1.374],[-.495,.509,-.705],[-.268,-.224,.02],.14,[[[-.5,6.07,-.85],.028],[[-.25,5.52,-.84],.03],[[-.5,5.47,-1.15],.042,film]],film)
     // Loose film hangs on a leg of the aft one, seen in AS11-40-5922.
     for(const way of [1,-1]){shut(look([[-.699,5.969,-1.151],[-.732,6.02,-1.115],[-.746,5.94,-1.06]],[way,0,0]),[.34,.27,.2]);shut(look([[-.744,5.929,-1.059],[-.771,5.991,-1.037],[-.754,5.918,-1.037]],[way,0,0]),[.3,.12,.03])}
-    // The aerial for the walk: a mast with a cone of thin wires, opened from inside.
-    const foot=[.327,5.98,-.95],tip=[.309,7.1,-1.005],up=unit(add(tip,foot,-1)),m=h=>add(foot,up,h),x=unit(cross(up,[0,0,1])),y=cross(up,x),n=low?5:8,hoop=(a,r,h)=>add(add(m(h),x,Math.cos(a)*r),y,Math.sin(a)*r)
-    rod(m(0),m(.6),.012,[.45,.45,.46],8);rod(m(.6),tip,.011,[.5,.5,.51],7);ball(tip,.013,PALE);spin([[.02,-.02],[.02,.02],[0,.025]],m(.6),up,GREY,8);spin([[.017,-.015],[.017,.015],[0,.02]],m(.95),up,GREY,8)
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2,c=(a+b)/2;rod(hoop(a,.012,.955),hoop(a,.09,.7),.0028,PALE,3);rod(hoop(a,.066,.775),hoop(b,.066,.775),.0024,PALE,3);rod(hoop(a,.09,.7),hoop(c,.09,.685),.0024,PALE,3);rod(hoop(c,.09,.685),hoop(b,.09,.7),.0024,PALE,3)}
-    box([.31,6.0,-.905],square,.17,.05,.09,bare([.7,.69,.67]));box([.31,6.03,-.905],square,.19,.012,.11,PALE);box([.31,5.965,-.895],square,.13,.03,.06,DARK)
+    // The aerial for the walk: a mast, opened from inside, with a collar from which
+    // eleven thin wires run down to a hoop. Solved from seven photographs.
+    const foot=[.344,5.96,-.939],tip=[.32,7.177,-1.025],up=unit(add(tip,foot,-1)),m=h=>add(foot,up,h),knob=[.303,6.846,-.99]
+    const hub=[.306,6.701,-.981],down=unit(add(m(1.02),hub,-1)),x=unit(cross(down,[0,0,1])),y=cross(down,x),n=low?7:11,knot=i=>{const a=i/n*Math.PI*2-.91;return add(add(hub,x,Math.cos(a)*.105),y,Math.sin(a)*.105)}
+    rod(m(0),m(.68),.012,[.45,.45,.46],8);rod(m(.68),m(1.03),.0105,[.5,.5,.51],7);rod(m(1.03),tip,.005,PALE,5);ball(tip,.012);spin([[.0135,-.012],[.0135,.012]],m(.68),up,[.2,.13,.08],8);spin([[.012,-.018],[.018,-.004],[.012,.024]],m(1.02),up,[.34,.28,.24],8)
+    rod(m(.89),knob,.004,PALE,3);ball(knob,.009);for(let i=0;i<n;i++){rod(m(1.02),knot(i),.0028,PALE,3);rod(knot(i),knot(i+1),.0026,PALE,3)}
+    box([.339,5.98,-.927],square,.17,.05,.09,bare([.7,.69,.67]));box([.339,6.01,-.927],square,.19,.012,.11,PALE);box([.339,5.945,-.917],square,.13,.03,.06,DARK)
     radar();mount()
   }
   // One of the two aerials for talking in flight: two crossed rods 70 cm long
-  // with white balls on their ends, and over them a post with four bent blades.
+  // with white balls on their ends, and over them a post with four flat bars.
   // Its head and its legs are wrapped in foil of many tones, with a collar of
   // brown film. 'half' is half of the first rod, 'back' the length of the head.
   function vhf(m,way,half,back,legs,film){
@@ -855,12 +981,14 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     // The long rods, and a thin plate under a small box.
     for(const h of [half,other]){rod(add(m,h),add(m,h,-1),.0036,[.055,.045,.045],4);ball(add(m,h),.0135);ball(add(m,h,-1),.0135)}
     spin([[0,-.012],[.07,-.012],[.07,-.007],[0,-.007]],m,way,[.16,.13,.15],14);box(p(0,0,.018),[x,y,way],.075,.062,.045,PALE)
-    // The post carries a small plate with a thin bar across.
-    rod(p(0,0,.04),p(0,0,.14),.0095,WHITE,7);box(p(0,0,.142),[x,y,way],.062,.024,.008,WHITE);rod(p(-.082,0,.146),p(.082,0,.146),.0035,[.3,.28,.28],4)
-    // Blades: narrow at their foot, bowed out by nine centimetres, joined at the post.
+    rod(p(0,0,.04),p(0,0,.172),.0095,WHITE,7);box(p(0,0,.17),[x,y,way],.05,.024,.01,WHITE)
+    // Each bar leaves the head of the post, winds half a turn round it eleven
+    // centimetres out, and comes back in at the foot. One shape for both aerials
+    // fits AS11-40-5862, 5866 and 5924 within two centimetres.
+    const strip=bare([.5,.48,.5]),steps=low?[0,.06,.35,.65,.94,1]:[0,.015,.1,.22,.36,.5,.64,.78,.9,.985,1]
     for(let i=0;i<4;i++){
-      const t=i*Math.PI/2+.7,c=Math.cos(t),d=Math.sin(t),radial=add([0,0,0],add(x.map(v=>v*c),y,d)),flat=cross(way,radial),at=q=>add(p(0,0,.035+.1*q),radial,.022+.092*Math.sin(q*Math.PI*.9))
-      for(const s of [1,-1])weave((u,v)=>add(at(v),flat,s*(u-.5)*(.004+.006*Math.sin(v*Math.PI))),1,k,[.27,.26,.27])
+      const at=(q,o=0)=>{const t=q*Math.PI,a=.62+i*Math.PI/2-3.32*(q-.5),r=.11*Math.sin(t)**.2+o*Math.sin(t);return p(r*Math.cos(a),r*Math.sin(a),.098+(.077+o)*Math.cos(t))}
+      for(const s of [1,-1])weave((u,v)=>{const q=steps[Math.round(v*(steps.length-1))],c=at(q),l=add(at(Math.min(1,q+.01)),at(Math.max(0,q-.01)),-1);return add(c,unit(cross(add(at(q,.01),c,-1),l)),s*(u-.5)*(.005+.006*Math.sin(q*Math.PI)))},1,steps.length-1,strip)
     }
   }
 
@@ -898,31 +1026,31 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     }
     // A crumpled sleeve rises from their meeting place and widens. On its end sits
     // the drum of the joint that turns the dish, 24 cm across, in pleated foil.
-    const h=unit([-.83,-.24,.5]),hub=[-1.872,6.068,-.004],[hx,hy]=frame(h),pleats=low?9:quality==='high'?34:26,back=add(hub,h,-.055)
-    wrap([[[-1.64,6.035,.0],[-.72,.69,.03],.05],[[-1.7,6.075,-.02],[-.85,.45,.1],.066],[[-1.76,6.073,-.036],[-.86,.1,.3],.082],[back,h,.097]],{sides:12,rows:3,size:.04,tint:mixed([.5,FOIL],[.28,DULL],[.14,BRONZE],[.08,STAIN])})
+    const h=unit([-.83,-.24,.5]),hub=[-1.82,6.015,-.032],[hx,hy]=frame(h),pleats=low?9:quality==='high'?34:26,back=add(hub,h,-.055)
+    wrap([[[-1.64,6.035,.0],[-.72,.69,.03],.05],[[-1.681,6.056,-.029],[-.85,.45,.1],.066],[[-1.722,6.036,-.055],[-.86,.1,.3],.082],[back,h,.097]],{sides:12,rows:3,size:.04,tint:mixed([.5,FOIL],[.28,DULL],[.14,BRONZE],[.08,STAIN])})
     ball([-1.655,6.045,-.01],.06,[.12,.05,.013]);spin([[.095,-.012],[.103,0],[.095,.008]],back,h,AMBER,12,.08)
     weave((u,v)=>{const a=u*Math.PI*2,r=(.095+.015*v**.6)*((Math.round(u*pleats*2)&1)?.87:1);return add(add(add(back,h,v*.115),hx,Math.cos(a)*r),hy,Math.sin(a)*r)},pleats*2,2,satin,{facets:true,uv:[0,0,1,1],tint:u=>u*pleats*2&1?[.2,.17,.165]:[2,1.95,1.95]});spin([[.107,.058],[.103,.066],[.05,.07],[0,.071]],hub,h,[.42,.38,.36],18)
-    // A pale plate closes it and runs on, narrower, under the dish. One flat outline
-    // fits AS11-40-5862, 5866 and 5872 within two centimetres.
-    const lid=[[-1.906,6.137,.11,-1.824,6.119,.13],[-1.93,6.135,.101,-1.797,6.092,.125],[-1.968,6.116,.077,-1.793,6.065,.111],[-2.011,6.064,.034,-1.837,6.021,.072],[-2.073,6.033,-.006,-1.946,5.996,.021],[-2.161,6.012,-.048,-2.095,5.989,-.037],[-2.213,6.003,-.071,-2.205,5.983,-.079]]
+    // A pale plate closes it and runs on, narrower, down to the box. One outline fits
+    // AS11-40-5862, 5866 and 5872 within two centimetres.
+    const lid=[[-1.852,6.065,.083,-1.77,6.017,.103],[-1.876,6.063,.074,-1.743,6,.098],[-1.914,6.063,.05,-1.741,6.012,.083],[-1.959,6.011,.006,-1.789,5.967,.041],[-2.025,5.979,-.037,-1.901,5.941,-.012],[-2.12,5.901,-.036,-2.075,5.875,-.011],[-2.06,5.819,.082,-2.02,5.799,.104]]
     const n=unit([-.3,-.45,.84]),pale=[.6,.545,.51];weave((u,v)=>{const i=Math.round(u*4),a=lid[Math.round(v*6)];return add(i%3?a.slice(0,3):a.slice(3),n,i>1&&i<4?-.016:0)},4,6,pale,{facets:true,uv:[0,0,1,1],tint:u=>u*4>2&&u*4<3?DARK:pale})
-    for(const l of [[[-1.944,6.089,.076],[-1.905,6.075,.082],[-1.92,6.043,.059],[-1.959,6.057,.053]],[[-1.919,6.046,.061],[-1.892,6.036,.066],[-1.901,6.016,.052],[-1.929,6.026,.047]]])shut(look(l,n),[.33,.22,.16]);tape([[-1.882,6.096,.101],[-1.814,6.037,.094]],n,.012,[.25,.15,.1],{lift:.004})
+    for(const l of [[[-1.89,6.036,.049],[-1.852,6.022,.054],[-1.87,5.989,.029],[-1.908,6.003,.024]],[[-1.869,5.992,.031],[-1.843,5.982,.035],[-1.854,5.961,.02],[-1.881,5.972,.016]]])shut(look(l,n),[.33,.22,.16]);tape([[-1.828,6.043,.074],[-1.765,5.983,.064]],n,.012,[.25,.15,.1],{lift:.004})
     // The box: a dark back, fins across it, and three bars that catch the Sun
     // between them. In its gap hangs a small ribbed cylinder.
-    const m=[-1.95,5.743,.171],long=unit([-.243,-.055,.144]),wide=unit([.105,-.037,.163]),up=unit(cross(long,wide)),q=(l,w,h)=>add(add(add(m,long,l),wide,w),up,h),N=low?6:11
-    box(q(0,.03,.045),[long,wide,up],.29,.26,.05,[.06,.05,.054]);box(q(.147,.032,.02),[long,wide,up],.008,.27,.105,[.13,.1,.1])
+    const m=[-1.992,5.69,.104],long=[-.848,-.238,.473],wide=[.524,-.239,.818],up=unit(cross(long,wide)),q=(l,w,h)=>add(add(add(m,long,l),wide,w),up,h),N=low?6:11
+    box(q(0,.03,.028),[long,wide,up],.29,.26,.014,[.06,.05,.054]);box(q(.147,.032,0),[long,wide,up],.008,.27,.07,[.15,.115,.115])
     for(let i=0;i<N;i++){const l=(i/(N-1)-.5)*.285;if(!low&&Math.abs(l)<.02)continue;box(q(l,.032,-.004),[long,wide,up],.004,.265,.055,[.065,.05,.048])}
     for(const w of [-.099,-.03,.085])for(const [a,b] of w<-.05?[[-.145,-.01],[.02,.145]]:[[-.145,-.03],[.035,.145]])rod(q(a,w,-.012),q(b,w,-.012),.0055,bare([.6,.59,.56]),6)
     const tin=[[.012,-.008,GREY]];for(let i=0;i<7;i++)tin.push([.026,i*.02,[.85,.84,.8]],[.019,i*.02+.01,[.12,.11,.11]]);spin(tin,q(0,.03,-.03),wide,bare(),10);ball(q(0,.01,-.03),.017,[.4,.3,.28])
     // It hangs on a mauve bracket whose two edges are bent back: AS11-40-5872 shows
     // its face and 5922 its edges. A dark strut goes from there to the works close
     // behind the bowl, where a few bolts catch the Sun.
-    const hang=[[-2.112,5.923,.025],[-2.06,5.785,.1],[-1.94,5.82,.055],[-1.93,5.965,.05]],aside=[-.8,-.3,.5],under=[[-.49,-.72,-.49]]
+    const hang=[[-2.101,5.884,-.026],[-2.183,5.757,-.063],[-2.087,5.724,.077],[-2.041,5.809,.093]],aside=[-.8,-.3,.5],under=[[-.49,-.72,-.49]]
     shut(look(hang,aside),[.36,.3,.29]);shut(look(hang.map(a=>add(a,aside,-.01)),[.8,.3,-.5]),DARK)
-    strap([[-2.112,5.923,.02],[-2.098,5.86,.04],[-2.055,5.785,.095]],under,.042,.008,[.24,.165,.13]);strap([[-1.935,5.963,.045],[-1.951,5.83,.035]],under,.028,.008,[.24,.165,.13])
-    strap([[-2.085,5.8,.07],[-2.2,5.875,-.14],[-2.32,5.98,-.365]],[[-.5,-.6,.3]],.04,.022,[.1,.07,.075])
-    const foot=[-2.272,5.992,-.318];spin([[.02,-.05],[.045,-.04],[.05,.01],[.03,.03]],foot,[-.143,.858,.494],[.06,.045,.045],9)
-    for(const [x,y,z,r] of [[-2.335,5.975,-.365,.012],[-2.34,5.94,-.345,.008],[-2.365,5.985,-.345,.006],[-2.39,5.96,-.34,.007],[-2.375,6.0,-.35,.005]])ball([x,y,z],r,bare([.85,.82,.78]));ball([-2.16,5.842,-.085],.012,bare([.85,.82,.78]));rod([-2.135,5.945,-.07],[-2.15,5.895,-.075],.007,bare([.8,.77,.74]),5)
+    strap([[-1.935,5.963,.045],[-1.956,5.8,.032]],under,.028,.008,[.24,.165,.13])
+    strap([[-2.032,5.747,.042],[-2.153,5.82,-.172],[-2.277,5.925,-.4]],[[-.5,-.6,.3]],.04,.022,[.1,.07,.075])
+    const foot=[-2.229,5.937,-.353];spin([[.02,-.05],[.045,-.04],[.05,.01],[.03,.03]],foot,[-.143,.858,.494],[.06,.045,.045],9)
+    for(const [x,y,z,r] of [[-2.292,5.919,-.4,.012],[-2.298,5.884,-.38,.008],[-2.322,5.93,-.38,.006],[-2.348,5.904,-.376,.007],[-2.331,5.945,-.384,.005]])ball([x,y,z],r,bare([.85,.82,.78]));ball([-2.109,5.788,-.114],.012,bare([.85,.82,.78]));rod([-2.092,5.89,-.105],[-2.105,5.84,-.109],.007,bare([.8,.77,.74]),5)
   }
   // The dish itself turns, so it is a piece of its own. Its middle is the hub.
   function steerable(){
@@ -935,54 +1063,76 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     weave((u,v)=>{const a=1.92-u*Math.PI*2,r=Math.max(.09,v);return [R*r*Math.cos(a),H+D*r*r-D,R*r*Math.sin(a)]},sides,n,back,{uv:[0,0,2,.33],tint:(u,v)=>{const a=1.92-u*Math.PI*2;const t=v*(.341*Math.cos(a)-.94*Math.sin(a));return mix(mix([.5,.4,.41],[.17,.11,.12],ease(t*1.8+1.1)),[.36,.39,.46],ease(t*2-.85))}})
     spin([[R,H,PALE],[R+.004,H+.001,PALE],[R+.004,H+.006,PALE],[R-.002,H+.008],...inner],[0,0,0],[0,1,0],[3.2,2.75,2.7],36)
     // Its small feed stands on a stem where the dish gathers the beam.
-    const f=H+.145
-    rod([0,H-D,0],[0,f-.03,0],.0165,[.5,.47,.44],8);spin([[.018,-.062],[.032,-.058],[.034,-.035],[.06,-.033],[.068,-.025],[.068,.025],[.062,.031],[0,.031]],[0,f,0],[0,1,0],BRIGHT,16)
+    const f=H+.127
+    rod([0,H-D,0],[0,f-.03,0],.0165,[.5,.47,.44],8);spin([[.018,-.062],[.032,-.058],[.034,-.035],[.057,-.033],[.064,-.025],[.064,.025],[.058,.031],[0,.031]],[0,f,0],[0,1,0],BRIGHT,16)
     close(holder);holder.position.set(...DISH);goes.add(holder);return {holder,H}
   }
 
   // --- Four curved sheets that keep the lower rockets from scorching the legs
   // They belong to the descent stage and stayed on the Moon. Their hollow side
-  // looks outward, their tubes stand behind them. The two in front are flatter.
+  // looks outward, their tubes stand behind them.
   function deflectors(){
-    const aft={foot:[[1.58,3.165,2.045],[2.045,3.14,1.62]],head:[[1.49,4.23,1.81],[1.82,4.17,1.53]],bow:[0,0],deep:[.115,.085],U:[1.57,4.2,1.583],J:[1.706,3.09,1.724],
-      ends:[[1.94,3.29,.86],[.85,3.29,1.99],[1.95,3.16,.85],[.82,3.16,2],[1.97,2.85,.86],[.85,2.85,2]]}
-    const fore={foot:[[1.537,3.16,2.035],[2.02,3.133,1.55]],head:[[1.456,4.222,1.71],[1.805,4.2,1.458]],bow:[.012,.012],deep:[.08,.05],U:[1.574,4.242,1.521],J:[1.704,3.1,1.695],
-      ends:[[1.926,3.281,.883],[.873,3.296,1.922],[1.893,3.095,.911],[.887,3.141,1.974],[1.9,2.8,.966],[.86,2.83,2.01]]}
-    // On crew right the aft one stands a little farther out, and its inner edge is
-    // bent in by seven centimetres: solved from AS11-40-5922, 5923 and 5924.
-    const bent={...aft,foot:[[1.614,3.134,2.065],[2.06,3.104,1.651]],head:[[1.549,4.209,1.778],[1.802,4.152,1.577]],bow:[.07,0],U:[1.573,4.177,1.618],J:[1.733,3.081,1.744],
-      ends:aft.ends.map((e,i)=>i===0?[2.018,3.212,.913]:i===4?[1.953,2.819,.865]:e)}
+    // Each has its own shape, solved from every photograph that shows its edges:
+    // the lower and the upper edge from the end near the leg to the far one, how
+    // deep the two edges are bent, how far their middle hangs, how the ends bow,
+    // and the tube behind. The misfit is one to three pixels of 1,224.
+    // The struts are the same on all four corners. One set of lines, mirrored, lies
+    // within a pixel or two on most photographs that show them, once a corner may
+    // move by a finger's breadth, 'by'. First the two points they run toward, then
+    // the places where they stand on the descent stage.
+    const rods=[[1.553,4.22,1.554],[1.712,3.123,1.668],[1.924,3.297,.852],[.854,3.308,1.933],[1.936,3.165,.886],[.872,3.155,1.996],[1.921,2.84,.898],[.852,2.85,1.958]]
+    const shapes=[
+      // Crew left, behind: AS11-40-5927 and 5931.
+      {sx:1,sz:-1,foot:[[1.586,3.165,1.969],[2.038,3.159,1.565]],head:[[1.52,4.257,1.735],[1.78,4.251,1.506]],deep:[.111,.083],hang:[.023,0],bow:[0,.008,.002],U:[1.543,4.206,1.531],J:[1.681,3.105,1.67],by:[.021,.006,-.016]},
+      // Crew right, behind: AS11-40-5922, 5923 and 5924.
+      {sx:-1,sz:-1,foot:[[1.543,3.146,2.015],[1.972,3.137,1.604]],head:[[1.47,4.243,1.742],[1.732,4.168,1.537]],deep:[.128,.058],hang:[.035,-.01],bow:[.013,.012,.017],U:[1.487,4.13,1.631],J:[1.638,3.066,1.701],by:[-.027,-.016,.022]},
+      // Crew left, in front: AS11-40-5862, 5863 and 5866, which cut its outer half.
+      {sx:1,sz:1,foot:[[1.545,3.178,2.016],[1.998,3.181,1.577]],head:[[1.469,4.264,1.703],[1.765,4.291,1.526]],deep:[.121,.034],hang:[.053,.047],bow:[.026,.012,-.017],U:[1.553,4.214,1.556],J:[1.661,3.106,1.688],by:[.001,.006,.028]},
+      // Crew right, in front: the same three and 5872.
+      {sx:-1,sz:1,foot:[[1.569,3.154,1.987],[1.982,3.137,1.557]],head:[[1.493,4.242,1.715],[1.797,4.15,1.467]],deep:[.126,.104],hang:[.032,0],bow:[0,.016,.035],U:[1.563,4.171,1.469],J:[1.647,3.084,1.681],by:[-.002,-.01,-.016]}
+    ]
     const cover=like('deflector_sheet','deflector',[1,1,1],.6,1.7,1,{vertexColors:true})
-    for(const sx of [1,-1])for(const sz of [1,-1]){
-      const {foot,head,bow,deep,U,J,ends}=sz>0?fore:sx<0?bent:aft,M=p=>[sx*p[0],p[1],sz*p[2]],odd=sx*sz<0,wave=folds(seed+=3,{size:.16,depth:.02}),fine=folds(seed+=3,{size:.05,depth:.007}),k0=roll()*5
+    for(const {sx,sz,foot,head,deep,hang,bow,U,J,by} of shapes){
+      const M=p=>[sx*p[0],p[1],sz*p[2]],odd=sx*sz<0,behind=sz<0,creased=behind&&sx<0,wave=folds(seed+=3,{size:.17,depth:.017}),fine=folds(seed+=3,{size:.06,depth:.004}),k0=roll()*5
       // A round line from a to b that bends 'deep' toward the ship.
-      const arc=([a,b],deep)=>{const c=mix(a,b,.5),half=far(a,b)/2,R=(half*half+deep*deep)/(2*deep),m=Math.asin(Math.min(1,half/R)),e=unit(add(b,a,-1)),n=unit([-c[0],0,-c[2]]);return u=>{const t=(u*2-1)*m,i=R*Math.sin(t),j=R*Math.cos(t)-R+deep;return [c[0]+e[0]*i+n[0]*j,c[1]+e[1]*i,c[2]+e[2]*i+n[2]*j]}}
-      const below=arc(foot,deep[0]),above=arc(head,deep[1])
-      const on=(u,v)=>{const a=below(u),b=above(u),d=Math.sin(Math.PI*Math.min(1,v*1.1));return [a[0]+(b[0]-a[0])*v-d*bow[0]*(1-u)**3,a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v-d*bow[1]*u**3]},how={uv:[.03,.03,1.2,.9]}
+      const arc=([a,b],deep,hang)=>{const c=mix(a,b,.5),half=far(a,b)/2,R=(half*half+deep*deep)/(2*deep),m=Math.asin(Math.min(1,half/R)),e=unit(add(b,a,-1)),n=unit([-c[0],0,-c[2]]);return u=>{const t=(u*2-1)*m,i=R*Math.sin(t),j=R*Math.cos(t)-R+deep;return [c[0]+e[0]*i+n[0]*j,c[1]+e[1]*i-hang*4*u*(1-u),c[2]+e[2]*i+n[2]*j]}}
+      const below=arc(foot,deep[0],hang[0]),above=arc(head,deep[1],hang[1])
+      const on=(u,v)=>{const a=below(u),b=above(u),d=Math.sin(Math.PI*Math.min(1,v*1.1));return [a[0]+(b[0]-a[0])*v-d*bow[0]*(1-u)**3,a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v-d*(bow[1]*u**3+bow[2]*(1-u)**3)]},how={uv:[.03,.03,1.2,.9]}
       // It hangs like cloth: long folds that run from edge to edge. Over the tube
       // in the middle they can only go outward.
-      const cloth=(u,v,d)=>{const [x,y,z]=on(u,v),l=Math.hypot(x,z),w=wave(u*.72+k0,v*.33)+fine(u*1.1+k0,v*.35)+.008*Math.sin(u*17+v*2+k0),k=(d+ease(Math.min(u,1-u,v,1-v)*8)*(w<0?w*ease(Math.abs(u-.5)*6-.5):w))/l;return [sx*x*(1+k),y,sz*z*(1+k)]}
+      const cloth=(u,v,d)=>{const [x,y,z]=on(u,v),l=Math.hypot(x,z),w=wave(u*.72+k0,v*.33)+fine(u*1.1+k0,v*.35)+.008*Math.sin(u*17+v*2+k0)-(creased?.05*Math.exp(-(((u-.17-.1*(1-v))/.055)**2))*ease(v*2.5-.5):0),k=(d+ease(Math.min(u,1-u,v,1-v)*8)*(w<0?w*ease(Math.abs(u-.5)*6-.5):w))/l;return [sx*x*(1+k),y,sz*z*(1+k)]}
       // Soft upright streaks. The ship's side is lighter: in front it shows as a
       // brown band beside the tube, AS11-40-5862. Behind, the sunlit foil of the
       // deck throws light on it, AS11-40-5924. Our light does not bounce like that,
-      // so there the paint does it: the Sun never comes to that side.
-      const outside=(u,v)=>{const k=1+.3*Math.sin(u*21+Math.sin(v*3.5+k0)*1.6)*Math.sin(u*8+k0*2);return sz<0?[.05*k,.034*k,.036*k]:[.026*k,.02*k,.021*k]}
-      const inside=(u,v)=>sz<0?sx<0&&u<.05&&v<.5?[.8,.4,.1]:mix([.95,.76,.74],[.5,.34,.28],v):mix([.095,.052,.046],[.045,.034,.036],ease(u*2.4-.1)),turn=u=>odd?u:1-u
+      // so there the paint does it. The Sun hardly comes to that side.
+      const outside=(u,v)=>{const k=1+.3*Math.sin(u*21+Math.sin(v*3.5+k0)*1.6)*Math.sin(u*8+k0*2);return sz<0?[.045*k,.0325*k,.036*k]:[.026*k,.02*k,.021*k]}
+      const inside=(u,v)=>behind?sx<0&&u<.05&&v<.5?[.3,.15,.045]:mix([.95,.76,.74],[.5,.34,.28],v).map(c=>c*(sx<0?.3+.7*ease(u*5-.5-ease(v*3-1)):1)):mix([.095,.052,.046],[.045,.034,.036],ease(u*2.4-.1)),turn=u=>odd?u:1-u
       const nu=low?8:quality==='high'?40:30,nv=low?5:quality==='high'?24:14
-      weave((u,v)=>cloth(1-turn(u),v,0),nu,nv,cover,{...how,facets:true,tint:(a,b)=>outside(1-turn((a-.03)/1.2),(b-.03)/.9)});weave((u,v)=>cloth(turn(u),v,-.006),nu,nv>>1,cover,{...how,tint:(u,v)=>inside(turn(u),v)})
+      weave((u,v)=>cloth(1-turn(u),v,0),nu,nv,cover,{...how,tint:(a,b)=>outside(1-turn((a-.03)/1.2),(b-.03)/.9)});weave((u,v)=>cloth(turn(u),v,-.006),nu,nv>>1,cover,{...how,tint:(u,v)=>inside(turn(u),v)})
+      // Short light creases lie across the middle of the two behind.
+      if(behind&&!low)for(let i=0;i<(creased?70:26);i++){
+        const u=.34+(creased?.44:.3)*roll(),v=creased?.32+.6*roll():.58+.38*roll(),a=(roll()<.5?1:-1)*(.25+.5*roll()),l=.014+.034*roll()**2,g=.05*(creased?1.5+1.3*roll():1.3+.7*roll()),c=[g*1.02,g*.88,g*.9],p=(s,t)=>cloth(u+(Math.cos(a)*s-Math.sin(a)*t)/.55,v+(Math.sin(a)*s+Math.cos(a)*t)/1.08,.0022),n=unit([sx*.7,.3,sz*.7]),q=pen(cover),k=q.n
+        for(const [s,t] of [[-l,0],[l*.2,-.0038],[l,0],[-l*.1,.003]]){const [x,y,z]=p(s,t);corner(q,x,y,z,...n,.4+s,.4+t,c)}
+        if(odd)four(q,k,k+3,k+2,k+1);else four(q,k,k+1,k+2,k+3)
+      }
       // Its two long edges are folded over, thin light lines from the side. Rivets
       // run closely beside them.
       if(!low)for(const [u,k] of [[0,-1],[1,1]]){const p=[0,1,2,3,4,5,6,7,8,9,10].map(i=>cloth(u,i/10,-.003)),a=below(0),b=below(1);tape(p,unit([sx*(b[0]-a[0])*k,0,sz*(b[2]-a[2])*k]),.009,sz>0?[.1,.08,.08]:[.07,.056,.052],{lift:.002,every:.2})}
       const line=(f,n,through)=>{for(let i=0;i<=n;i++){const [u,v]=f(i/n),a=on(u,v),o=unit([a[0],0,a[2]]);for(const d of through||quality==='high'?[1,-1]:[1])cap(M(add(a,o,d>0?.002:-.008)),M(o.map(x=>x*d)),.0044,sz>0?[.15,.125,.11]:[.34,.32,.3])}}
       if(!low){line(t=>[.018,t],38,sz<0);line(t=>[.982,t],38);line(t=>[t,.014],22)}
       // A pale curved rib with pointed ends holds the lower edge, a small one the upper.
-      const rib=(e,h,out)=>weave((u,v)=>{const a=add(e(odd===out>0?u:1-u),[0,1,0],(v-.4)*h*(.25+.75*Math.sin(Math.PI*u))),n=unit([a[0],0,a[2]]);return M(add(a,n,out>0?-.004:-.016))},low?6:12,1,[.3,.245,.21])
-      rib(below,.05,-1);rib(below,.05,1);rib(above,.035,-1)
-      for(const u of [0,1])box(M(add(below(u),[0,1,0],.006)),square,.024,.028,.024,PALE)
+      const rib=(e,h,out)=>weave((u,v)=>{const a=add(e(odd===out>0?u:1-u),[0,1,0],(v-.5)*h*(.2+.8*Math.sin(Math.PI*u))),n=unit([a[0],0,a[2]]);return M(add(a,n,out>0?-.004:-.016))},low?6:14,1,behind?[.09,.07,.068]:[.72,.59,.54])
+      rib(below,.06,-1);rib(below,.06,1);rib(above,.035,-1)
+      for(const u of behind?[0,1]:[0])for(const [e,h] of [[below,.006],[above,-.008]])box(M(add(e(u),[0,1,0],h)),square,.022-u*.008,.026-u*.01,.022-u*.008,PALE)
       // The frame of tubes: a spine, and six struts to the corners below.
-      const u=M(U),j=M(J),tube=(a,b,r=.0205,rgb=sz>0?[.4,.35,.345]:[.42,.415,.42])=>{rod(a,b,r,rgb,9);for(const [p,q] of [[a,b],[b,a]])spin([[r*.55,-.012],[r*1.22,.022],[r*1.18,.05],[r,.056]],p,add(q,p,-1),[.2,.185,.185],7)}
-      tube(u,j,sz>0?.018:.022,sz>0?[.09,.055,.05]:[.85,.7,.68])
-      ends.forEach((b,i)=>{const a=i<2?u:j;tube(a,M(b),undefined,sz<0&&sx<0&&!(i&1)?[.7,.55,.52]:undefined);spin([[.021,0],[.026,.02],[.022,.05]],M(b),add(a,M(b),-1),i%3?[.055,.045,.043]:AMBER,7)})
+      const u=M(U),j=M(J),tube=(a,b,r,rgb=sz>0?[.4,.35,.395]:[.42,.415,.42])=>{rod(a,b,r,rgb,9);for(const [p,q] of [[a,b],[b,a]])spin([[r*.55,-.012],[r*1.22,.022],[r*1.18,.05],[r,.056]],p,add(q,p,-1),[.2,.185,.185],7)}
+      tube(u,j,sz>0?.018:.022,behind?sx<0?[.065,.05,.049]:[.42,.36,.35]:[.09,.055,.05])
+      // Measured on film: the two upper struts are 4 cm thick, the lower ones 3.
+      // Each ends a little before the tube, on a dark pin.
+      for(let i=0;i<6;i++){
+        const [m,b]=[i<2?0:1,i+2].map(k=>M(add(rods[k],by))),e=unit(add(b,m,-1)),a=add(m,e,.055),r=i<2?.0195:.0145
+        rod(i<2?u:j,a,.009,[.1,.075,.07],low?3:5);tube(a,b,r,sz<0&&sx<0&&!(i&1)?[.7,.55,.52]:undefined);spin([[r,0],[r+.005,.02],[r+.001,.05]],b,e.map(v=>-v),i%3?[.055,.045,.043]:AMBER,7)
+      }
       spin([[.03,-.03],[.034,0],[.026,.035],[0,.04]],j,[sx*.4,-.3,sz*.4],[.24,.215,.2],8);spin([[.024,-.025],[.026,0],[.02,.03],[0,.034]],u,[0,1,0],[.3,.28,.26],8)
     }
   }
@@ -999,7 +1149,7 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     spin([[.1,0],[.1,.01],[.085,.014],[.08,.004],[.05,.012],[.03,.004],[0,.006]],on(-.262,4.181),front,[.24,.17,.09],16,.05);spin([[.106,0],[.106,.008],[.097,.013]],on(-.262,4.181),front,SILVER,20)
     spin([[.128,0],[.128,.007],[.112,.011],[0,.008]],on(.316,3.966),front,[.08,.028,.02],20)
     for(const [x0,y0,x1,y1] of [[-.142,4.253,-.007,4.241],[-.111,4.179,.069,4.159],[.093,4.053,.236,4.037],[.068,3.998,.241,3.968]])tape([on(x0,y0),on(x1,y1)],front,.024,[.21,.2,.2],{lift:.004})
-    close(pivot);pivot.position.set(-X,4.07,1.755);goes.add(pivot);return pivot
+    close(pivot,true);pivot.position.set(...settle([-X,4.07,1.755],1));goes.add(pivot);return pivot
   }
 
   // --- The clock --------------------------------------------------------------
@@ -1022,10 +1172,10 @@ export function upper({T,group,foil,matter,quality,at,sun,sky}){
     about('hatch',[0,4.07,1.8],.5,'Front hatch','A door about 80 centimetres square: it opened at 109:07:33, and half an hour later it was drawn nearly shut.',walk(5862,5866,5867)+'; Apollo 11 Lunar Surface Journal'),
     about('tracking-light',[0,5,2.24],.2,'Tracking light','A lamp that flashed in the dark so that the command module could find Eagle from far away; here it is off.',walk(5862,5866)+'; '+news),
     about('thrusters',[-1.7,4.62,-1.72],.4,'Thrusters','Sixteen small rockets in groups of four turned Eagle and held it level; heat has coloured their bells.',walk(5862,5923,5924)+'; bell 146 mm across: enginehistory.org, RPE 9.45'),
-    about('steerable-dish',[-2.32,6.1,-.24],.4,'Steerable antenna','This dish, 66 centimetres wide, is turned to the Earth and followed it by itself.',walk(5866,5872,5923)+'; NASA NTRS 19720023255'),
+    about('steerable-dish',[-2.23,6.07,-.28],.4,'Steerable antenna','This dish, 66 centimetres wide, is turned to the Earth and followed it by itself.',walk(5866,5872,5923)+'; NASA NTRS 19720023255'),
     about('rendezvous-radar',[0,6.4,2.5],.4,'Rendezvous radar','Parked looking up, this dish of 61 centimetres would find the command module again on the way home.',walk(5866,5872)+'; NASA TN D-6849'),
     about('eva-antenna',[.31,6.8,-.99],.3,'Antenna for the walk','It caught the small radios in the suits, and Eagle passed them on to the Earth.',walk(5872,5927,5947)+'; '+news),
-    about('docking-target',[1.2,6.05,-.02],.3,'Docking target','A white cross on a post: seen from the command module it showed whether the two ships stood in line.',walk(5927,5947)+'; '+news),
+    about('docking-target',[1.18,6.04,-.04],.3,'Docking target','A white cross stands 38 centimetres above a round plate: seen from the command module, the two showed whether the ships were in line.',walk(5893,5927,5929)+'; '+news),
     about('plume-deflector',[-1.8,3.7,-1.8],.5,'Plume deflector','Curved sheets kept the hot gas of the lower rockets off the descent stage, and stayed on the Moon with it.',walk(5862,5924,5927),'photographed',{until:undefined})
   ]
   return {time,spots}

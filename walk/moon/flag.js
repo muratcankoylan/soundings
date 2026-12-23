@@ -603,9 +603,7 @@ export function create(kit){
       {id:'flag-light',x:FOOT.x+axis[0]*.3,y:y+1.98,z:FOOT.z+axis[1]*.3,r:.35,from:RAISED,until:FELL,name:'Sunlight through nylon',kind:'photographed',
         line:'The cloth is so thin that the Sun shines through it, but less where the stars are sewn on.',source:'Photograph AS11-40-5886, taken from the shaded side'},
       {id:'flag-pole',x:FOOT.x,y:y+.35,z:FOOT.z,r:.3,from:RAISED,until:FELL,name:'The pole',kind:'measured',
-        line:'It went only a hand deep into the ground, which is hard below the first few centimetres of dust.',source:'NASA report CR-188251, Where No Flag Has Gone Before: https://ntrs.nasa.gov/citations/19940008327'},
-      {id:'flag-fallen',x:FOOT.x,y:y+.1,z:FOOT.z,r:.8,from:FELL,name:'Where the flag stood',kind:'reconstructed',
-        line:'The flag fell when Eagle left, and because no picture shows how it lies it is not shown here.',source:'Lunar Reconnaissance Orbiter Camera team: https://www.lroc.asu.edu/images/537'}
+        line:'It went only a hand deep into the ground, which is hard below the first few centimetres of dust.',source:'NASA report CR-188251, Where No Flag Has Gone Before: https://ntrs.nasa.gov/citations/19940008327'}
     ],
     time(t){
       const now=t>=RAISED&&t<FELL

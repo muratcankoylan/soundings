@@ -555,7 +555,7 @@ const paintPlaque=(T,renderer,w)=>board(T,renderer,w,Math.round(w*.194/.2286),g=
 })
 
 // The work in steps, for whoever wants to let a frame pass between them: run it
-// until it is done, the last value is the part. lower() does all of it at once.
+// until it is done. The last value is the part.
 export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,group,foil,at,sun,reduced}){
   const low=quality==='low',fine=low?.32:quality==='high'?1.5:.94
   // On a small computer coverings that look alike are drawn as one.
@@ -691,6 +691,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       if(n===3)FAR.forEach((list,m)=>list.forEach(([t,...q],i)=>leaf(m&&t<62?'kapton_copper':'kapton_amber',k,q,i+m*50+900,{lean:.1,more:.03,turn:.05,over,bent:1.2,off:.026,curl:.2,dull:t/62,fade:.6,crack:m?.012:.04,line:!low&&t>70})))
     }
   }
+  yield
   // Quad 1: a black panel with rows of rivets. The film of the leg bay runs over
   // its left edge in large sharp folds and ends in a curve.
   cloth('inconel_black',wall(1,HEM,TOP),{cell:.33,rise:.3,deep:.003,sag:0,seed:5})
@@ -793,6 +794,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     ASIDE.forEach((q,i)=>leaf('kapton_amber',7,q,i+800,{lean:.09,more:.1,turn:.12,off:.03,curl:.6,aside:-.4,dull:.4,bent:2,line:false,fade:.4,crack:.006}))
   }
 
+  yield
   // Deck, underside and the hollow above the engine.
   const flat=(name,y,p,up)=>{for(let k=0;k<8;k++){const a=p[k],b=p[(k+1)&7];cloth(name,up?[[a[0],y,a[1]],[b[0],y,b[1]],[0,y,0],[0,y,0]]:[[b[0],y,b[1]],[a[0],y,a[1]],[0,y,0],[0,y,0]],{cell:9,hem:0,deep:0})}}
   flat('inconel_dark',TOP,BODY,true)
@@ -1322,7 +1324,4 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     },
     dispose(){engraved.dispose();painted.dispose();lid.dispose()}
   }
-}
-export function lower(tools){
-  for(const work=steps(tools);;){const {done,value}=work.next();if(done)return value}
 }

@@ -78,6 +78,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `suit.js`, `hands.js`, `gait.js` | The visitor's body, gloves and camera, and how they move | not `gait.js` |
 | `lander.js`, `lander-lower.js`, `lander-upper.js` | Eagle, as it stood | yes |
 | `flag.js`, `television.js`, `solarwind.js`, `seismometer.js`, `reflector.js`, `tools.js` | What the crew set up, and what they put down | yes |
+| `left.js` | What was left behind: the things that went out of the hatch at 114:14, and after liftoff the fallen flag, torn film and the bare deck. The sources name the things. Where they lie is a guess, and each label says so | yes |
 | `dust.js`, `throw.js` | Dust in flight, and a stone in the hand | yes |
 | `drum.js` | Chart paper that draws what the seismometer feels of the visitor | yes |
 | `shapes.js` | Tools for making things out of code | no |

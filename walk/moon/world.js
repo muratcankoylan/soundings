@@ -42,13 +42,15 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   const rich=(x,z,least)=>{const r=Math.hypot(x-west.x,z-west.z)/west.d;return r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2))}
   const stones=createStones({height:ground.height,rich,clear:(x,z,d)=>Math.hypot(x,z)<2.4+d})
   const field=wanted('field')?createField({T,renderer,ground,regolith,stones,prints,sun,quality}):null
+  await next()
   const rocks=wanted('rocks')?createRocks({T,ground,stones,regolith,sun,quality}):null
   if(rocks)scene.add(rocks.group)
+  await next()
   const parts=[]
   // Stones that reach over the knee stand in the way as well.
   const boulders=(x,z)=>stones.within(x,z,()=>6,.45).filter(s=>(s.rise??=stones.top(s)-ground.height(s.x,s.z))>.3).map(s=>({x:s.x,z:s.z,r:s.d*(1+s.wide)/4,top:s.rise}))
   const kit={T,renderer,quality,ground,prints,stones,field,rocks,sun,sky,film,regolith,matter:matter.matter,patch:matter.patch,
-    standing,moving,bare,scene,issue,reduced,parts,
+    standing,moving,bare,scene,issue,reduced,parts,next,
     // Another part by name, once it stands. Null when it was left out.
     part:name=>parts.find(p=>p.name===name)??null}
   const suit=createSuit({T,material:matter.matter({color:0xd9d6cf,roughness:.9}),quality,height:ground.height})
