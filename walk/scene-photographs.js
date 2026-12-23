@@ -55,11 +55,13 @@ export function ahead(me,dx,dz){
   return {x:me.x-Math.sin(a)*2.4,z:me.z-Math.cos(a)*2.4}
 }
 
+// Metres in front of somebody. Less than nothing is behind them.
+const toward=(p,me)=>-(Math.sin(me.yaw)*(p.x-me.x)+Math.cos(me.yaw)*(p.z-me.z))
 // Whether a print hangs at arm's length in front of somebody.
 export function before(p,me){
   if(!p)return false
-  const x=p.x-me.x,z=p.z-me.z,d=Math.hypot(x,z)
-  return d<1.7&&-(Math.sin(me.yaw)*x+Math.cos(me.yaw)*z)>d*.8
+  const d=Math.hypot(p.x-me.x,p.z-me.z)
+  return d<1.7&&toward(p,me)>d*.8
 }
 
 // A print of the ground that the visitor has walked on, by its caption.
@@ -410,7 +412,12 @@ export function scene(kit){
           // It was sent away, or the guide has put something else up.
           if(friend.asking?.id==='photographs.return')friend.dismiss()
           shown=null;wish.hand(false);friend.hold(null);to('idle')
-        }else if(phase==='returning'){if(flat(asked.at(kept.row),me)<1.9||time>12)still()}
+        }else if(phase==='returning'){
+          // Nobody is asked about a print behind their back.
+          const p=asked.at(kept.row),far=p?flat(p,me):9
+          if(p&&toward(p,me)>far*.6){if(far<1.9||time>12)still()}
+          else if(time>20)wish.dismiss()
+        }
         else if(phase==='leaving'&&time>3.2)wish.dismiss()
       }else if(phase==='stood'){
         if(!asked.out||wish.current!==shown){shown=null;wish.hand(false);friend.hold(null);to('idle')}

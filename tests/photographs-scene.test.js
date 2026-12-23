@@ -189,6 +189,21 @@ test('the kept print comes back once, and only once',async()=>{
   assert.equal(v.log.filter(e=>e[0]==='present').length,1)
 })
 
+test('nobody is asked about a kept print behind their back',async()=>{
+  const v=visit()
+  await v.run(4);v.friend.hear('home');await v.run(4);v.friend.answer(true);await v.run(20)
+  const yaw=-Math.PI/2
+  v.go('Shadow');await v.run(45);v.walk({yaw:yaw+Math.PI});v.go('The Photographs');await v.run(16)
+  assert.deepEqual(v.log.filter(e=>e[0]==='present').length,1);assert.equal(v.friend.asking,null)
+  // Whoever turns round in time is asked.
+  v.walk({yaw});await v.run(1);assert.equal(v.friend.asking.id,'photographs.return')
+  // For whoever does not, the print goes home by itself.
+  const w=visit()
+  await w.run(4);w.friend.hear('home');await w.run(4);w.friend.answer(true);await w.run(20)
+  w.go('Shadow');await w.run(45);w.walk({yaw:yaw+Math.PI});w.go('The Photographs');await w.run(30)
+  assert.equal(w.friend.asking,null);assert.equal(w.asked.out,false);assert.equal(w.friend.claim.radio,undefined)
+})
+
 test('a set the guide puts up while the kept print is out is left alone',async()=>{
   const v=visit()
   await v.run(4);v.friend.hear('home');await v.run(4);v.friend.answer(true);await v.run(20)
