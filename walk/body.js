@@ -6,6 +6,9 @@ const steeringRate = Math.PI / 4
 const keys = new Set(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyL','KeyC','Space',
   'KeyF','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Escape'])
 
+// These two lie behind a second key on most keyboards of Europe. The sign counts there.
+const signs={'[':'BracketLeft',']':'BracketRight'}
+
 function stick(x, y, dead) {
   const length = Math.hypot(x, y)
   if (!Number.isFinite(length) || length <= dead) return [0, 0]
@@ -135,11 +138,14 @@ export function body(T, camera, canvas, options = {}) {
     pitch=clamp(pitch-dy*gain,-limit,limit)
   }
   listen(win,'keydown',e=>{
-    if (!active() || !keys.has(e.code)&&!world?.keys?.has(e.code) || e.ctrlKey || e.metaKey || e.altKey ||
+    const code=signs[e.key]??e.code,composed=code!==e.code
+    if (!active() || !keys.has(code)&&!world?.keys?.has(code) || e.metaKey || !composed&&(e.ctrlKey || e.altKey) ||
         e.defaultPrevented || e.target?.isContentEditable ||
         // Outside a button that has the focus keeps only the key that presses it.
         e.target?.closest?.('input,textarea,select,a,[role=dialog],dialog'+(world&&e.code!=='Space'?'':',button'))) return
     e.preventDefault()
+    // Nobody knows which of two keys is let go first, so a composed sign is not held.
+    if (composed) return void(e.repeat||world.key(code))
     if (e.repeat || held.has(e.code)) return
     if(e.code!=='KeyV')takeOver()
     held.add(e.code)

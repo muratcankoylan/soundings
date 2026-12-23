@@ -43,6 +43,22 @@ function moon(v,options={}){
   return {gait,events,taps,ground:{keys:new Set(['KeyE']),key:c=>taps.push(c),tap:k=>taps.push(k),place:gait.place,update:gait.update}}
 }
 
+test('the brackets turn the clock on a keyboard that hides them behind a second key',()=>{
+  const v=visitor(),m=moon(v);m.ground.keys=new Set(['BracketLeft','BracketRight'])
+  const press=(key,code,more)=>{const e=Object.assign(new Event('keydown',{cancelable:true}),{key,code,...more});v.press(e);v.up(code);return e.defaultPrevented}
+  // Inside the museum nothing listens for them.
+  assert.equal(press('[','Digit8',{ctrlKey:true,altKey:true}),false)
+  v.walker.cross({camera:new T.PerspectiveCamera(60,1.6,.05,9000),ground:m.ground,x:30,y:2,z:-7,turn:0})
+  press('[','BracketLeft');press('[','Digit8',{ctrlKey:true,altKey:true});press(']','Digit6',{altKey:true})
+  assert.deepEqual(m.taps.splice(0),['BracketLeft','BracketLeft','BracketRight'])
+  // They work again and again, and a key that is held down turns the clock once.
+  press(']','Digit6',{altKey:true});press(']','Digit6',{altKey:true,repeat:true});press(']','Digit9',{ctrlKey:true,altKey:true})
+  assert.deepEqual(m.taps.splice(0),['BracketRight','BracketRight'])
+  // What belongs to the browser stays there.
+  assert.equal(press('[','BracketLeft',{metaKey:true}),false);assert.equal(press('8','Digit8'),false);assert.equal(press('[','BracketLeft',{ctrlKey:true}),false)
+  assert.equal(m.taps.length,0)
+})
+
 test('outside a button that has the focus keeps only the key that presses it',()=>{
   const v=visitor(),m=moon(v)
   const on=(kind,code)=>{

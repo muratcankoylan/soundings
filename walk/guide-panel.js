@@ -191,6 +191,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   // G outside. The friend is reached as far away as they are.
   function call(){
     if(document.pointerLockElement)document.exitPointerLock()
+    // The box that was opened last gets the letters.
+    wish.pause()
     if(!running())enter()
     friend?.wake()
     updateMode()

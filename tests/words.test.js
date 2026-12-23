@@ -36,6 +36,10 @@ test('words are found however they are asked for',()=>{
   assert.equal(heard('dog zzyzx flag'),'dog, flag')
   assert.deepEqual(book.find('zzyzx').parts,[])
   assert.equal(book.find('  ?! '),null)
+  // Signs above a letter are no hindrance, and an unknown word is quoted as it was typed.
+  assert.equal(heard('Éagle'),'Eagle');assert.equal(heard('cra\u0301ter'),'crater')
+  for(const [text,said] of [['Größe','größe'],['ombre portée','ombre portée'],['gölge','gölge']])assert.deepEqual(book.find(text),{text:book.find(text).text,heard:said,parts:[]},text)
+  assert.equal(book.find('тень'),null)
 })
 
 test('likeness is never offered as evidence for or against the landing',()=>{

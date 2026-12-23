@@ -73,7 +73,7 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
     connect({exchangeSdp}){return exchangeSdp('offer')}
   }
   const voiceTransport={socket:()=>socket,sdk:async()=>({OpenAILiveWebRTC:Peer}),capture:async()=>({getAudioTracks:()=>[mic],getTracks:()=>[mic]})}
-  const ui=panel({tour,route,floor,room,friend,voiceTransport,reduced:()=>false,running:()=>true,enter(){},scene:{add(){}},camera:{},wish:{pause(){}},
+  const ui=panel({tour,route,floor,room,friend,voiceTransport,reduced:()=>false,running:()=>true,enter(){},scene:{add(){}},camera:{},wish:{pause(){friend.quiet=(friend.quiet??0)+1}},
     annex:{snapshot:()=>({}),guide(){}},door,ctx,...(plain?{plain}:{}),...(files?{radioFiles:files}:{})})
   function go(where){door.place=where;ui.abroad(where)}
   function frame(dt=1/60){
@@ -137,6 +137,7 @@ test('going out stops the walk and the prints, and G calls home from out there',
   assert.equal(g.floor.active,false,'nobody has to have the guide open');assert.equal(g.friend.woken,0)
   g.press('KeyG');await settle()
   assert.equal(g.friend.woken,1,'whoever calls wants company again, out there too')
+  assert.equal(g.friend.quiet,1,'an open word line would take the letters that are typed to the guide')
   assert.equal(g.answer(),'Calling home. 1.3 s each way.');assert.equal(g.el('companion').hidden,false);assert(g.classes.has('escorted'))
   g.pass(2.5);assert.equal(g.answer(),'Calling home. 1.3 s each way.');g.pass(.2);assert.match(g.answer(),/^I’m here\./)
   assert.equal(g.el('where').textContent,outside);assert.equal(g.el('distance').textContent,'1.3 s')
