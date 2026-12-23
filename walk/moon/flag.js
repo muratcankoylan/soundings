@@ -13,6 +13,7 @@ import {bar,gather} from './shapes.js'
 import {GIRTH} from './solid.js'
 import {WIDTH,shadowCode} from './sun.js'
 import {heightCode} from './regolith.js'
+import {stayCode} from './witness.js'
 import {time as at,LIFTOFF,clamp,dice} from './frame.js'
 import {PLACES,stands} from './places.js'
 
@@ -404,14 +405,14 @@ export function strips(kit,lines){
     uniforms:{...uniforms,...sun.uniforms},defines:{SEARCH:3,TAPS:4},transparent:true,depthWrite:false,side:T.DoubleSide,
     // core: the middle of the strip and the way it runs. dark: how dark it is, and the
     // step from the middle to the edge.
-    vertexShader:`attribute vec4 core;attribute vec3 dark;uniform float moonShare,moonSunTangent,moonSunHalf;varying float deep;varying vec3 moonAt;${code}
+    vertexShader:`attribute vec4 core;attribute vec3 dark;uniform float moonShare,moonSunTangent,moonSunHalf;varying float deep;varying vec3 moonAt;${code}${kit.field?stayCode:''}
       vec2 seen(vec2 p){vec4 q=viewMatrix*vec4(p.x,position.y,p.y,1.);return q.xy/max(-q.z,.01);}
       void main(){
         vec2 a=seen(core.xy),u=seen(core.xy+core.zw*.2)-a,v=seen(core.xy+dark.yz)-a;
         float wide=abs(u.x*v.y-u.y*v.x)/max(length(u),1e-6),k=clamp(.0006/max(wide,1e-6),1.,20.);
         vec2 p=core.xy+(position.xz-core.xy)*k;
         moonAt=vec3(p.x,moonFloor(p,position.y)+.002,p.y);deep=dark.x/k*moonShare;gl_Position=moonLift(viewMatrix*vec4(moonAt,1.));
-        ${kit.field?'if(moonSunTangent<.16)deep*=smoothstep(-moonSunHalf,moonSunHalf,moonSunTangent-moonShape(p).y);':''}
+        ${kit.field?'deep*=stays(p,0.);if(moonSunTangent<.16)deep*=smoothstep(-moonSunHalf,moonSunHalf,moonSunTangent-moonShape(p).y);':''}
       }`,
     fragmentShader:`varying float deep;varying vec3 moonAt;uniform vec3 moonSun;${shadowCode}
       void main(){gl_FragColor=vec4(0.,0.,0.,.95*clamp(deep,0.,1.)*moonEclipse(moonAt,vec3(0.,1.,0.),moonSun));}`

@@ -109,6 +109,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
   const place=new T.InstancedBufferAttribute(new Float32Array(most*4),4),look=new T.InstancedBufferAttribute(new Float32Array(most*4),4)
   place.setUsage(T.DynamicDrawUsage);look.setUsage(T.DynamicDrawUsage)
   quad.setAttribute('place',place);quad.setAttribute('look',look)
+  const bare=pass({image:{value:null}},'uniform sampler2D image;varying vec2 at;void main(){gl_FragColor=vec4(texture2D(image,at).r,0.,0.,1.);}')
   const turnVertex=big=>`attribute vec4 place,look;uniform vec2 middle;uniform float span;varying vec2 at,ground;varying vec4 how;varying float up;
     void main(){
       float big=${big};at=position.xy*big;how=look;up=place.z;
@@ -117,12 +118,15 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       gl_Position=vec4((p-middle)/span*2.,0.,1.);
     }`
   const lumps=new T.ShaderMaterial({
-    uniforms:{...frame},depthTest:false,depthWrite:false,side:T.DoubleSide,
+    uniforms:{...frame,image:{value:null},part:{value:1}},depthTest:false,depthWrite:false,side:T.DoubleSide,
     blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
-    vertexShader:turnVertex('look.x*.62'),
+    // It lies on the soil that is here, and not on the bare land: rocks.js sets it down in the same way.
+    vertexShader:'uniform sampler2D image;uniform float part;'+turnVertex('look.x*.62').replace('up=place.z;',`up=place.z;
+      vec2 uv=(place.xy-middle)/span+.5,o=vec2(.3,-.3)*look.x/span;
+      if(max(abs(uv.x-.5),abs(uv.y-.5))+o.x<.5)up=.25*(textureLod(image,(uv+o.xx)*part,0.).r+textureLod(image,(uv+o.xy)*part,0.).r+textureLod(image,(uv+o.yx)*part,0.).r+textureLod(image,(uv+o.yy)*part,0.).r)-look.w;`),
     fragmentShader:`varying vec2 at,ground;varying vec4 how;varying float up;
       void main(){
-        // how: width, its share across, height, brightness.
+        // how: width, its share across, height, and how deep it sits.
         vec2 q=abs(at/(how.x*.5*vec2(1.,how.y)));
         float r=pow(q.x,2.6)+pow(q.y,2.6);
         if(r>=1.)discard;
@@ -278,17 +282,26 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     // The drawn stones are cut smaller than the patch that stays dark under them. With a
     // low Sun its rim looks like their foot, with a high light like a black ring.
     const high=Math.min(1,Math.max(0,sun.direction.y*2-.8)),fit=1-.27*high*high*(3-2*high)
-    const list=stones.within(w.x,w.z,()=>half*1.42,texel*1.2).filter(s=>Math.abs(s.x-w.x)<half&&Math.abs(s.z-w.z)<half)
-    instances(lumps,w.height,list,(s,o)=>{
-      place.array[o]=s.x;place.array[o+1]=s.z;place.array[o+2]=ground.height(s.x,s.z)-w.datum-s.d*s.tall*s.sunk;place.array[o+3]=s.yaw
-      look.array[o]=s.d*fit;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=s.tone
-    },rect)
+    // A point of the wide window is as large as a small stone: its shadow would be a blur that begins beside its foot.
+    // So stones out there bring their own (rocks.js).
+    const list=w.fine?stones.within(w.x,w.z,()=>half*1.42,texel*1.2).filter(s=>Math.abs(s.x-w.x)<half&&Math.abs(s.z-w.z)<half):[]
     // Nobody crossed the prints that Aldrin photographed for the soil engineers (5876 to 5880, see crew.js).
     const crossed=p=>p.kind===2&&Math.hypot(p.x+7.76,p.z+3.49)>1.2,steps=prints.within(w.x,w.z,half),print=(p,o)=>{
       place.array[o]=p.x;place.array[o+1]=p.z;place.array[o+2]=0;place.array[o+3]=p.yaw
       look.array[o]=p.deep??.5;look.array[o+1]=(p.side??1)*(crossed(p)?2:1);look.array[o+2]=Math.abs(Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1;look.array[o+3]=p.wide??0
     }
     instances(soles,w.height,steps,print,rect)
+    if(list.length){
+      const more=Math.ceil(1.2/texel)
+      reach[1].viewport.set(0,0,w.size,w.size);bare.uniforms.image.value=w.height.texture
+      full(bare,reach[1],rect&&[Math.max(0,rect[0]-more),Math.max(0,rect[1]-more),rect[2]+2*more,rect[3]+2*more])
+      lumps.uniforms.image.value=reach[1].texture;lumps.uniforms.part.value=part
+      instances(lumps,w.height,list,(s,o)=>{
+        const deep=s.d*s.tall*s.sunk
+        place.array[o]=s.x;place.array[o+1]=s.z;place.array[o+2]=ground.height(s.x,s.z)-w.datum-deep;place.array[o+3]=s.yaw
+        look.array[o]=s.d*fit;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=deep
+      },rect)
+    }
     // The lower edge of the light decides where a shadow begins, and its width how soft
     // it ends. The Sun is half a degree wide, the Earth two.
     const rim=sun.uniforms.moonSunHalf.value,tangent=Math.tan(Math.asin(sun.direction.y)-rim),wide=2*rim/Math.max(.01,1-sun.direction.y**2)
@@ -352,6 +365,6 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
         }
       })
     },
-    dispose(){for(const w of windows){w.height.dispose();w.light.dispose();w.more.dispose()}for(const t of reach)t.dispose();plane.dispose();quad.dispose();for(const m of [soil,marks,blank,lumps,soles,treads,start,carry,finish,rest])m.dispose()}
+    dispose(){for(const w of windows){w.height.dispose();w.light.dispose();w.more.dispose()}for(const t of reach)t.dispose();plane.dispose();quad.dispose();for(const m of [soil,marks,blank,bare,lumps,soles,treads,start,carry,finish,rest])m.dispose()}
   }
 }

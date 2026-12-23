@@ -53,6 +53,12 @@ export function wayOut(kit){
     const head=shuttle(read)
     return {head,player:pickup(head,{output,issue}),reel:reel(head,{output})}
   }
+  // The crew's photographs laid flat, which the map page shows as well. They lie beside that page,
+  // wherever the museum stands. Only moon/underfoot.js asks for them, when somebody presses P. The table
+  // has their digests, so it must not be an old one.
+  const beside=name=>new URL(name,kit.el('map').href),flat={lean:!!navigator.connection?.saveData,
+    async table(){const r=await fetch(beside('above.json'),{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()},
+    picture:async({file,sha})=>createImageBitmap(new Blob([await read(beside(file),sha)],{type:'image/webp'}),{colorSpaceConversion:'none'})}
   // The Moon comes in some sixty files, and one lost request keeps all of it away. So the
   // museum asks again, three times, and waits longer each time. An error in the files
   // themselves would only come back. Resolves when it is known how that went.
@@ -63,7 +69,7 @@ export function wayOut(kit){
     // A phone gives back the pictures of the far rooms first: see crossing.js.
     kit.wings.spare?.()
     return coming=import('./moon/index.js').catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
-      .then(async m=>{await spell();return m.openMoon({...kit,device:own,quality,tape,guest,landed,card,from,tour})}).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
+      .then(async m=>{await spell();return m.openMoon({...kit,device:own,quality,tape,flat,guest,landed,card,from,tour})}).then(m=>{moon=m;state='ready';record('outside/ready','as11-40-5903')})
       .catch(error=>{
         if(state==='loading')state='failed'
         failure=String(error?.message||error)

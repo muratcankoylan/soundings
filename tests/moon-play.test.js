@@ -16,8 +16,12 @@ console.warn=()=>{}
 let blur=null
 globalThis.addEventListener=(type,run)=>{if(type==='blur')blur=run}
 
+// The crew's photographs for the ground, as small as they can be. They come late.
+const LAID={box:[-28,-34,92,38],perMetre:1},table={...LAID,whole:{...LAID,file:'whole'},near:{...LAID,file:'near'},photographs:['as11-40-5854','as11-40-5943'],who:Array.from({length:72},(_,j)=>(j<34?'01':'02').repeat(120))}
+let open=0
+const flat={lean:false,table:async()=>table,async picture(){for(let i=0;i<90;i++)await new Promise(setImmediate);open++;return {width:120,height:72,close(){open--}}}}
 const tape=recorder(),events=[],issues=[],kept=new Map()
-const m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link:{quality:'low',sound:()=>tape,tape:tape.tape,
+const m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link:{quality:'low',flat,sound:()=>tape,tape:tape.tape,
   storage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>void kept.set(k,v),removeItem:k=>void kept.delete(k)},record:(what,value)=>events.push([what,value]),
   seek:async heard=>({heard,all:9,draw(){},chance:id=>id.endsWith(heard)?1:.01})}})
 const {outside}=m,{scenes,gait,world}=outside,{views,list,labels}=scenes,v=visitor(m,{x:4,z:9,rate:1/DT}),el=id=>document.getElementById(id)
@@ -54,6 +58,7 @@ function look(){
     if(t>.1)for(const id of screen)if(!el(id).hidden)fault('words at home','#'+id+' is still there: '+el(id).textContent)
     if(q.match||views.ring.on)fault('photograph at home','a photograph still lies open')
     if(el('seen').lit)fault('light at home','the button still says that the ground is lit')
+    if(world.regolith.uniforms.seenHow.value)fault('photographs at home','the ground outside is still covered with photographs')
   }else if(!flies&&!turns){
     if(![print(clock),print(clock-.5)].includes(el('hour').textContent))fault('hour','the clock says '+el('hour').textContent+' at '+print(clock))
     if(t>.2&&Math.abs(world.clock-clock)>1.01)fault('place','the place stands at '+print(world.clock)+', and the clock at '+print(clock))

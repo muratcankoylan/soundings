@@ -6,7 +6,7 @@
 // crater, and the plain as far as the horizon. Everything smaller than a stride
 // is in the tiles.
 import {clamp,dice,smooth,RADIUS} from './frame.js'
-import {fine,coarse,ring,pits,spots} from './land.js'
+import {fine,middle,coarse,agreed,ring,pits,hollows,spots} from './land.js'
 
 export const SPAN=256,CELLS=1024 // metres and samples of the near field
 export const WIDE=2048,WIDECELLS=1024
@@ -172,7 +172,11 @@ const measured=words(pits,12).map((d,i)=>{
   }
   return c
 })
-export const mapped=measured.filter(c=>c.depth>0)
+// Those of the far land have six letters each: x and z in thirteenths of a metre, the width, then how deep it is for that and
+// how fresh.
+export const breadth=v=>.1*30**(v/63)
+const distant=words(hollows,6).map(v=>{const d=3*breadth(v[4]);return {x:whole(v[0],v[1])/13,z:whole(v[2],v[3])/13,d,depth:d*(.02+.02*(v[5]&7)),fresh:(v[5]>>3)/7,distant:true}})
+export const mapped=[...measured.filter(c=>c.depth>0),...distant]
 // One with a negative depth is a heap: ground that stands higher than the bowls say.
 const heaps=measured.filter(c=>c.depth<0)
 // On the floor of Little West lies a mound of broken rock. The photographs from the rim
@@ -185,6 +189,14 @@ const mound={reach:8,at:(u,v)=>[mapped[0].x+2.5+.6*u+.8*v,mapped[0].z-.3+.8*u-.6
 }}
 // A place on it, or among the large blocks before its front.
 export const heaped=roll=>{const a=roll()*Math.PI*2,r=Math.sqrt(roll()),[p,q,n,m]=roll()<.7?[4.6,2.2,0,.1]:[3.4,1.2,1,-3.4],u=p*r*Math.cos(a)+n,[x,z]=mound.at(u,q*r*Math.sin(a)+m-.35*u);return {x,z}}
+// Where photographs from places that lie apart agree on the height of the far land: 1 there, 0 where nobody could tell.
+const known=words(agreed,1).flatMap(([d])=>[32,16,8,4,2,1].map(b=>d&b?1:0))
+export function sighted(x,z){
+  const n=coarse.size,u=(x+EDGE)/coarse.step,v=(z+EDGE)/coarse.step
+  if(!(u>=0&&v>=0&&u<n-1&&v<n-1))return 0
+  const i=u|0,j=v|0,a=u-i,b=v-j,k=j*n+i
+  return (known[k]*(1-a)+known[k+1]*a)*(1-b)+(known[k+n]*(1-a)+known[k+n+1]*a)*b
+}
 // How far it is to the nearest place where a photograph was taken.
 const cameras=words(spots,4).map(d=>[whole(d[0],d[1])/20,whole(d[2],d[3])/20])
 export const watched=(x,z)=>cameras.reduce((q,[a,b])=>Math.min(q,Math.hypot(x-a,z-b)),Infinity)
@@ -279,7 +291,7 @@ const HUMPS=.45
 export function makeGround(options={}){
   const craters=scatter(options),ground=land(),step=SPAN/CELLS,coarser=FAR/FARCELLS
   const near=spread(ground,CELLS,SPAN),wide=spread(ground,WIDECELLS,WIDE),far=new Float32Array(FARCELLS*FARCELLS)
-  spread(square(fine),CELLS,SPAN,near)
+  spread(square(middle),CELLS,SPAN,near);spread(square(fine),CELLS,SPAN,near)
   // Round the measured part the ground goes on as rough as that was, but no higher
   // than the line of the horizon allows.
   const [great]=mapped,swell=spread({...ground,h:ground.h.map((y,k)=>{
@@ -287,13 +299,14 @@ export function makeGround(options={}){
     return d>EDGE?0:smooth(22,40,Math.hypot(x,z))*(1-smooth(88,104,d))*smooth(18,30,Math.hypot(x-great.x,z-great.z))*clamp((sight(x,z)-y)/1.5,0,1)
   })},CELLS,SPAN)
   // The last three waves are as long as a man or shorter. The measurements stand too far apart to know them.
-  const row=new Float32Array(CELLS/16+1)
+  // The first two are made up only where the photographs do not tell how high the land lies.
+  const row=new Float32Array(CELLS/16+1),free=new Float32Array(CELLS/16+1)
   for(let j=0,k=0;j<CELLS;j++){
     const z=j*step
-    for(let b=0;b<row.length;b++)row[b]=Math.sqrt(lively(b*16*step-SPAN/2,z-SPAN/2))
+    for(let b=0;b<row.length;b++){const x=b*16*step-SPAN/2;row[b]=Math.sqrt(lively(x,z-SPAN/2));free[b]=1-sighted(x,z-SPAN/2)}
     for(let i=0;i<CELLS;i++,k++)if(swell[k]>.001){
-      const x=i*step,b=i>>4,rough=row[b]+(row[b+1]-row[b])*(i&15)/16
-      near[k]+=swell[k]*(.17*noise(x*.07+z*.058,z*.07-x*.058,23)+.1*noise(x*.18-z*.09,z*.18+x*.09,24)+.05*noise(x*.23+z*.37,z*.23-x*.37,25)
+      const x=i*step,b=i>>4,f=(i&15)/16,rough=row[b]+(row[b+1]-row[b])*f,open=free[b]+(free[b+1]-free[b])*f
+      near[k]+=swell[k]*((open>0?open*(.17*noise(x*.07+z*.058,z*.07-x*.058,23)+.1*noise(x*.18-z*.09,z*.18+x*.09,24)):0)+.05*noise(x*.23+z*.37,z*.23-x*.37,25)
         +rough*HUMPS*(.045*noise(x*.55-z*.31,z*.55+x*.31,26)+.04*noise(x*.7+z*1.02,z*.7-x*1.02,27)+.028*noise(x*2.1-z*.9,z*2.1+x*.9,28)))
     }
   }

@@ -107,7 +107,7 @@ const outside={
     'after.unheard':{text:'No call came in. Look up at the Earth next time, and you can call me.',source:'host'},
     'after.prints':{text:'Yes. There’s no wind out there to take them. You can smooth them out yourself on the page where you pause.',
       source:'The visitor’s own footprints, walk/moon/prints.js, and “Smooth out my footprints” in index.html. The Moon has no air'},
-    'after.real':{text:'The land, its craters and the larger stones are rebuilt from the photographs. The small stones are made up. The voices on the radio are real.',source:'docs/tranquility.md'},
+    'after.real':{text:'The land and thousands of its stones are rebuilt from the photographs. The soil between them is made up. The voices on the radio are real.',source:'docs/tranquility.md'},
     'after.smooth':{text:'You can do that yourself, on the page where you pause.',source:'“Smooth out my footprints on the Moon” in index.html'},
     'moon.mine':{text:'Your pictures from the Moon dry by the door to The Photographs. The page where you pause saves them, and makes a link for a friend.',
       source:'walk/drying.js. “Save my pictures” and the list of pictures in index.html'},

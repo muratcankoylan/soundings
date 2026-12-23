@@ -48,6 +48,19 @@ test('the pictures of an earlier visit are there before the Moon is, but only wh
   let come,thrown=0;d.net=()=>new Promise(done=>{come=done});const wait=d.out.call();d.out.fresh();assert.deepEqual(d.out.prints,[]);assert.deepEqual(kept,{})
   come({openMoon:async()=>({...here,fresh(){++thrown}})});await wait;await d.run(.2);assert.equal(thrown,1)
 })
+test('the crew’s photographs for the ground come from beside the map page, with their digests, and only when the Moon asks',async()=>{
+  // The map stands in for its page wherever the museum lies, also in a copy at another address.
+  for(const home of ['http://localhost/soundings/tranquility/','https://elsewhere.test/a/b/tranquility/index.html']){
+    const asked=[],read=async(url,sha)=>{asked.push([String(url),sha]);return new ArrayBuffer(4)};let kit=null,answer={ok:true,status:200,json:async()=>({whole:1})}
+    Object.assign(globalThis,{fetch:async (url,{cache})=>{asked.push([String(url),cache]);return answer},createImageBitmap:async(blob,how)=>({blob,how})})
+    const d=door({read,el:id=>id==='map'?{href:home+'#t=1&at=2,3'}:null});d.net=()=>Promise.resolve({openMoon:async k=>{kit=k;return here}});await d.run(5)
+    assert.ok(d.out.ready);assert.deepEqual(asked,[],'nothing is asked for ahead of time');assert.equal(kit.flat.lean,false)
+    assert.deepEqual(await kit.flat.table(),{whole:1});const {blob,how}=await kit.flat.picture({file:'above.webp',sha:'abc'})
+    const folder=home.replace(/[^/]*$/,'');assert.deepEqual(asked,[[folder+'above.json','no-cache'],[folder+'above.webp','abc']]);assert.ok(blob.type==='image/webp'&&blob.size===4&&how.colorSpaceConversion==='none')
+    answer={ok:false,status:404};await assert.rejects(kit.flat.table(),/404/)
+  }
+  delete globalThis.fetch;delete globalThis.createImageBitmap
+})
 test('a link is read although a letter put something behind it',()=>{
   const photo='A'.repeat(20),walk='AbC_-9123'
   for(const end of ['.',',',')','>','”','%E2%80%8B','.%C2%A0','…'])assert.deepEqual(carried(`#photo=${photo}&walk=${walk}${end}`),{photo,walk},end)

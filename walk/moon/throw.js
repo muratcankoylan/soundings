@@ -18,6 +18,7 @@ import {soilCode} from './regolith.js'
 import {shadowCode} from './sun.js'
 import {kinds} from './prints.js'
 import {toSite} from './lander.js'
+import {stayCode,YOURS} from './witness.js'
 
 export const REACH=1.9,LEAST=.02,MOST=.14 // metres: how far a hand goes, and what it can hold
 // Of the twelve rocks above a centimetre in the first bag that was filled here
@@ -272,14 +273,15 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
   for(const [name,a] of [['spot',spot],['size',size],['edge',edge]]){a.setUsage(T.DynamicDrawUsage);flat.setAttribute(name,a)}
   flat.instanceCount=0
   const dark=new T.ShaderMaterial({
-    uniforms:{moonSun:sun.uniforms.moonSun,eye:u.eye},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,
+    uniforms:{moonSun:sun.uniforms.moonSun,eye:u.eye,seenGround:u.seenGround,seenHow:u.seenHow,seenLaid:u.seenLaid},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,
     blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
     // spot: middle and darkness. size: half length, half width, slope. edge: how soft, and 1 for a stone at rest.
-    vertexShader:`attribute vec4 spot,size;attribute vec2 edge;uniform vec3 moonSun,eye;varying vec2 at,how;
+    vertexShader:`attribute vec4 spot,size;attribute vec2 edge;uniform vec3 moonSun,eye;varying vec2 at,how;${stayCode}
       void main(){
         vec2 s=normalize(moonSun.xz),o=s*position.x*size.x+vec2(-s.y,s.x)*position.y*size.y;
         vec3 p=spot.xyz+vec3(o.x,dot(size.zw,o)+.01,o.y);
-        at=position.xy;how=vec2(spot.w*mix(1.,smoothstep(11.5,13.8,distance(eye.xz,p.xz)),edge.y),edge.x);
+        // On a photograph as well: our soil, which would hold it, lies below.
+        at=position.xy;how=vec2(spot.w*mix(1.,smoothstep(11.5,13.8,distance(eye.xz,p.xz)),edge.y*stays(p.xz,0.)),edge.x);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:'varying vec2 at,how;void main(){gl_FragColor=vec4(0.,0.,0.,how.x*(1.-smoothstep(1.-how.y,1.,length(at))));}'
@@ -338,7 +340,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
       if(what==='touch'&&mark.part)part(mark.part)?.nudge?.(mark.vx,mark.vz,clamp(f.kilos*mark.speed/5,.05,.8))
       if(what==='lying'){
         const {d,wide,tall,tone,shape}=f.stone
-        laid.set(f.id,{x:f.x,z:f.z,d,wide,tall,tone,shape,yaw:f.yaw,sunk:f.sunk,id:f.id})
+        laid.set(f.id,{x:f.x,z:f.z,d,wide,tall,tone,shape,yaw:f.yaw+YOURS,sunk:f.sunk,id:f.id})
         redo(f.x,f.z)
         if(f.length>1)spots.push({id:f.id,x:f.x,y:f.y,z:f.z,r:Math.max(.25,d*1.5),name:'Your stone',kind:'reconstructed',until:GONE,
           line:`It flew ${f.length.toFixed(f.length<10?1:0)} m in ${f.air.toFixed(1)} seconds. At home the same throw would end after ${f.home.toFixed(1)} m.`,
@@ -438,7 +440,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
       const mesh=lump(s),y=ground.height(s.x,s.z)+s.d*s.tall*(.5-s.sunk)
       mesh.position.set(s.x,y,s.z);mesh.quaternion.setFromAxisAngle(Y,s.yaw)
       held={stone:s,kilos:kilos(s),mesh,age:0,from:mesh.position.clone(),lay:mesh.quaternion.clone(),fresh:true}
-      rocks?.touch();dig(s.x,s.z,s.d*.55,clamp(s.sunk*s.tall*3,.1,1));redo(s.x,s.z)
+      rocks?.touch();dig(s.x,s.z,s.d*.55,clamp(s.sunk*s.tall*1.4,.1,1));redo(s.x,s.z)
       return s
     },
     release,

@@ -3,8 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {makeGround,groundFrom,lens,mapped,relief,sight,watched,west,SMALLEST,SPAN,CELLS,WIDE} from '../walk/moon/ground.js'
-import {stonesOn,surveyed,shown,stoneShape} from '../walk/moon/stones.js'
+import {makeGround,groundFrom,lens,mapped,relief,sight,sighted,watched,west,SMALLEST,SPAN,CELLS,WIDE} from '../walk/moon/ground.js'
+import {farther,pebbles,stonesOn,surveyed,shown,stoneShape} from '../walk/moon/stones.js'
 import {sky} from '../walk/moon/ephemeris.js'
 
 const survey=JSON.parse(readFileSync(new URL('./moon-land.json',import.meta.url))),site=makeGround(),ground=groundFrom(site)
@@ -27,6 +27,16 @@ test('the ground is as high as the photographs say',()=>{
   assert.ok(share(off,.5)<.03,'half of them are off by '+share(off,.5));assert.ok(share(off,.9)<.10,'one in ten by '+share(off,.9));assert.ok(share(off,1)<.3,'the worst by '+share(off,1))
   const fall=Math.atan((height(-6,0)-height(6,0))/12)/rad
   assert.ok(fall>3.5&&fall<5.5,`under the lander it falls to the east by ${fall} degrees`)
+})
+
+test('the far land is as high as photographs from several places agree',()=>{
+  assert.ok(survey.far.length>200)
+  for(const [from,to,half,most] of [[25,45,.05,.16],[45,70,.06,.2],[70,95,.09,.45]]){
+    const off=survey.far.filter(([x,z])=>Math.hypot(x,z)>=from&&Math.hypot(x,z)<to).map(([x,z,y])=>Math.abs(height(x,z)-y))
+    assert.ok(off.length>30&&share(off,.5)<half&&share(off,.9)<most,`${from} to ${to} m: half are off by ${share(off,.5)}, one in ten by ${share(off,.9)}`)
+  }
+  // Long waves are made up only where nobody could measure.
+  assert.ok(sighted(30,60)>.9&&sighted(-110,0)===0&&sighted(500,0)===0)
 })
 
 test('feet and stones stand on the ground that is drawn',()=>{
@@ -92,6 +102,42 @@ test('nothing is made up that a photograph would have shown',()=>{
   // Far away nothing that was made up breaks the line between ground and sky.
   for(const s of stones.within(0,0,()=>700,.9))if(!is(s))assert.ok(stones.top(s)<sight(s.x,s.z)+.35,`a stone of ${s.d} m stands above the line at ${s.x}, ${s.z}`)
   assert.deepEqual(stonesOn(ground).within(0,0,()=>60),near)
+})
+
+test('the stones and hollows of the far land lie where the photographs show them, each once',()=>{
+  assert.ok(farther.length>250,farther.length+' stones')
+  const all=stonesOn(ground),list=all.within(0,0,()=>175),there=new Map(list.map(s=>[s.id,s]))
+  for(const s of farther){
+    const r=Math.hypot(s.x,s.z);assert.ok(r>24&&r<174&&s.d>=.1&&s.d<=3,`${s.id}: ${s.d} m wide, ${r} m from Eagle`)
+    const found=there.get(s.id);assert.ok(found,s.id+' is missing');const high=all.top(found)-height(s.x,s.z);assert.ok(high>.01&&high<1.6,`${s.id} stands ${high} m high`)
+    for(const o of [...surveyed,...pebbles,...farther])if(o!==s)assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>(o.d+s.d)*.4,`${s.id} was measured already as ${o.id}`)
+  }
+  // No made-up stone that a photograph would have shown.
+  for(const s of list)if(!s.id.startsWith('photographed')&&!s.id.startsWith('block'))assert.ok(s.d<=shown(s.x,s.z),`a made-up stone of ${s.d} m at ${s.x}, ${s.z}`)
+  const wide=mapped.filter(c=>c.distant);assert.ok(wide.length>50)
+  for(const c of wide)assert.ok(Math.hypot(c.x,c.z)>22&&Math.hypot(c.x,c.z)<136&&c.d>=SMALLEST&&c.depth>.01&&c.depth<c.d*.2)
+})
+
+test('far stones stand where the sights of several photographs meet',()=>{
+  // Where a camera stood, and the bearing at which its photograph has the foot of the stone. The first
+  // two had been put 24 and 2 metres away from there by the machine and were read off again by hand.
+  for(const [name,...sights] of [
+    ['126 m to the east',[-14.08,3.84,106.62],[-4.69,1.17,108.43],[-11.08,-12.25,112.79]], // 5888 5850 5872
+    ['143 m to the south',[-14.29,4.06,140.97],[-5.21,1.65,143.75],[-1.07,-11.33,147.24]], // 5889 5851 5914
+    ['beside the block in the south-east',[17.48,10.09,130.25],[-.99,-11.43,133.65],[-4.69,1.17,124.21]], // 5937 5913 5850
+    ['the left one of two',[-4.69,1.17,127.6],[-14.08,3.84,120.98],[17.48,10.09,137.54]], // 5850 5888 5937
+    ['the right one of two',[-4.69,1.17,128.28],[-14.08,3.84,121.61],[17.48,10.09,138.59]],
+    ['the low one in the north',[-1.64,-12.35,6.11],[-5.51,.67,11.26],[-14.49,2.86,26.14]], // 5910 5857 5885
+    ['the one in the north-west',[-14.94,2.77,322.53],[58.7,9.8,299.14]] // 5883 5960
+  ])assert.ok(farther.some(s=>sights.every(([x,z,at])=>Math.abs((Math.atan2(s.x-x,z-s.z)/rad-at+540)%360-180)<.32)),`nothing stands where the sights of ${name} meet`)
+})
+
+test('the land carries the far boulders where the sights to their feet cross',()=>{
+  // Ten that were read by hand in photographs from two places or more. The land between them comes from strips of soil that a
+  // machine laid over each other, and wrong strips had put the last two 45 centimetres too low and too high.
+  for(const [x,z,y] of [[-21.1,-57.7,2.29],[-54.2,-31.9,3.39],[42.9,-55.9,-.06],[60.2,-44.13,-.36],[57.7,-53.2,-.17],[70.71,-38.16,-.51],[56,-68.3,.4],[69.69,-58.81,.04],[77.67,-37.2,-.42],[45.24,-10.55,-1.27]]){
+    const d=ground.height(x,z)-y;assert.ok(Math.abs(d)<.16,`at ${x} ${z} the land lies ${d.toFixed(2)} m from the foot of the boulder`)
+  }
 })
 
 test('no stone stands inside another',()=>{

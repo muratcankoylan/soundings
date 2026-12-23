@@ -13,13 +13,13 @@ function lay(slope,elevation=10,s={x:-20,z:0,d:.5,yaw:0,wide:.8,tall:.6,sunk:.2,
   const sun={direction:new T.Vector3(Math.cos(e),Math.sin(e),0),tangent:Math.tan(e),uniforms:{moonSun:uniform(),moonSunTangent:uniform(),moonShare:uniform()}}
   const rocks=createRocks({T,sun,regolith:{uniforms:{}},ground:{height:x=>Math.max(0,-20-x)*slope},stones:{within:()=>[s]},quality:'low'})
   rocks.update(0,0)
-  const strips=rocks.group.children.find(m=>m.geometry.attributes.from),stones=rocks.group.children.filter(m=>m!==strips)
-  return {strips,stones,long:strips.geometry.attributes.from.array[2],many:strips.geometry.instanceCount}
+  const shadows=rocks.group.children.filter(m=>m.material.blending===T.CustomBlending),strips=shadows.find(m=>m.geometry.attributes.from),stones=rocks.group.children.filter(m=>!shadows.includes(m))
+  return {strips,stones,shadows,long:strips.geometry.attributes.from.array[2],many:strips.geometry.instanceCount}
 }
 test('a stone is drawn after its own shadow, or the shadow lies across its foot',()=>{
-  const {strips,stones,many}=lay(0)
-  assert.equal(many,1);assert.ok(stones.length>1)
-  for(const m of stones){assert.ok(m.renderOrder>strips.renderOrder);assert.equal(m.material.transparent,strips.material.transparent)}
+  const {stones,shadows,many}=lay(0)
+  assert.equal(many,1);assert.ok(stones.length>1);assert.equal(shadows.length,2,'those of the near stones and those of the far ones')
+  for(const m of stones)for(const s of shadows){assert.ok(m.renderOrder>s.renderOrder);assert.equal(m.material.transparent,s.material.transparent);assert.ok(m.material.depthWrite&&!s.material.depthWrite)}
 })
 test('the shadow of a stone ends where the ground meets it',()=>{
   const high=.5*.6*.8,level=high/Math.tan(10*Math.PI/180)
@@ -37,9 +37,10 @@ const far=Array.from({length:900},(_,i)=>{const a=i*2.39996,r=40+i%90;return {x:
 const eye=(heading,pitch=0,fov=60)=>{const c=new T.PerspectiveCamera(fov,16/9,.05,6000);c.position.set(0,1.6,0);c.rotation.set(pitch,-heading,0,'YXZ');c.updateMatrixWorld();return c}
 test('of the far stones only those before the camera are drawn, and none of them is left out',()=>{
   const rocks=outside(far);rocks.update(0,0)
-  const crowd=rocks.group.children.find(m=>m.geometry.attributes.more?.isInterleavedBufferAttribute),sees=new T.Vector3()
-  assert.equal(crowd.geometry.instanceCount,far.length)
-  for(let k=0;k<24;k++){
+  const sees=new T.Vector3(),crowds=rocks.group.children.filter(m=>m.geometry.attributes.more?.isInterleavedBufferAttribute)
+  assert.equal(crowds.length,2,'the stones, and before them their shadows')
+  for(const crowd of crowds)assert.equal(crowd.geometry.instanceCount,far.length)
+  for(const crowd of crowds)for(let k=0;k<24;k++){
     const camera=eye(k*Math.PI/12),{geometry}=crowd;crowd.onBeforeRender(null,null,camera)
     const place=geometry.attributes.place,drawn=new Set()
     for(let i=0;i<geometry.instanceCount;i++)drawn.add(place.getX(i).toFixed(3)+','+place.getZ(i).toFixed(3))
@@ -49,7 +50,7 @@ test('of the far stones only those before the camera are drawn, and none of them
     }
     assert.ok(geometry.instanceCount<far.length*.5)
   }
-  crowd.onBeforeRender(null,null,eye(1,-1.2));assert.equal(crowd.geometry.instanceCount,far.length,'an eye that looks down may see any of them')
+  for(const crowd of crowds){crowd.onBeforeRender(null,null,eye(1,-1.2));assert.equal(crowd.geometry.instanceCount,far.length,'an eye that looks down may see any of them')}
   rocks.dispose()
 })
 test('stones, their shadows and the lumps of far soil follow the curve of the Moon, as the ground does',()=>{
@@ -57,11 +58,11 @@ test('stones, their shadows and the lumps of far soil follow the curve of the Mo
   for(const m of rocks.group.children)assert.match(m.material.vertexShader,/dot\((p,p|world\.xz,world\.xz)\)\/3474800\.0/)
   rocks.dispose()
 })
-test('all stones and lumps in one view cost at most a hundred and thirty thousand triangles',()=>{
+test('all stones and lumps in one view cost at most a hundred and fifty thousand triangles',()=>{
   const rocks=createRocks({T,sun:{direction:new T.Vector3(.97,.25,0).normalize(),tangent:.25,uniforms:{}},regolith:{uniforms:{}},ground,stones:stonesOn(ground),quality:'medium'})
   assert.ok(rocks.group.children.length<=9,'no more pieces of work for the graphics card than before')
   let most=0
-  for(const [x,z] of [[0,0],[17,10],[-14,4]]){
+  for(const [x,z] of [[0,0],[17,10],[-14,4],[-1.3,-12],[5,5]]){
     rocks.update(x,z)
     for(let k=0;k<12;k++){
       let sum=0;const camera=eye(k*Math.PI/6,0,50);camera.position.set(x,2,z);camera.updateMatrixWorld()
@@ -69,7 +70,7 @@ test('all stones and lumps in one view cost at most a hundred and thirty thousan
       most=Math.max(most,sum)
     }
   }
-  assert.ok(most<130000,`${most} triangles`)
+  assert.ok(most<150000,`${most} triangles`)
   rocks.dispose()
 })
 test('from forty metres on there lies as much as the photographs show: much in the north-east, little in the west',()=>{

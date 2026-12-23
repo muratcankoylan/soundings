@@ -63,7 +63,7 @@ test('it costs little',()=>{
   assert.ok(weight<3000,weight+' characters of data')
   const text=readFileSync(new URL('../walk/moon/scour.js',import.meta.url),'utf8')
   assert.ok(text.length<14000,text.length+' characters in all')
-  // The ground has one sampler left out of sixteen, and this takes none.
+  // All sixteen samplers of the ground are taken, the last one by the photographs of the key P. This takes none.
   assert.doesNotMatch(sweptCode+grainCode+haloCode,/uniform/)
   const field=readFileSync(new URL('../walk/moon/regolith.js',import.meta.url),'utf8')
   assert.match(field,/#ifndef FLIGHT\s+tone\*=moonHalo\(p\)/)

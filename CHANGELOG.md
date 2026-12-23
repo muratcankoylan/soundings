@@ -16,7 +16,7 @@
 - Shadows are four times finer round the visitor. The shadow of a strut has a clean edge now, also when the Sun is low.
 - Find a pin in the dust and stand where a camera stood. The clock goes to the second in which the picture was taken. The photograph lies on the place that it shows, and you can draw it across the view.
 - **Five times one of them turned on the spot** and photographed all round. Stand there, and his prints come up about you one by one, until you're inside the panorama. Where the prints end, our Moon begins.
-- Press **P** to see what the photographs really know. The ground that they show well stays lit, and all that we had to work out goes dark. Walk into the dark and take the picture that is missing.
+- Press **P** and walk on the crew’s own photographs. They lie flat on the ground that they show, each from the second in which it was taken. From where its camera stood a piece looks right. As you walk away it smears, because that is all it knows. The ground that we had to work out goes dark. Walk into the dark and take the picture that is missing.
 - Type a word out there. All 1,361 photographs weigh it, and the ones that were taken there answer from where their camera stood.
 - Jump, throw a stone, shake the seismometer and see it drawn, take twelve pictures of your own, run to the crater in the east. In Houston somebody asked for one jump at 111:24. Nobody passed it on. You could make it.
 - Back in the room the print shows your own walk as television sent it in 1969. Save it as a film. Your grey footprints follow you in.

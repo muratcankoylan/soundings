@@ -37,7 +37,7 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 | Out there | What happens |
 | --- | --- |
 | Step up to a pin | A camera stood here. Its photograph lies on the place that it shows. Five times one of the crew turned on the spot, and there his whole panorama comes up around you. |
-| Press **P** | Only the ground that the photographs know stays lit. The rest is our work, and now you can see how much that is. |
+| Press **P** | The crew’s own photographs lie flat on the ground, and you walk on them. The rest goes dark. That is our work, and now you can see how much it is. |
 | Press **[** or **]** | The mission clock turns. The Sun climbs, and footprints come one at a time, each at the second it was made. After the liftoff comes this very minute. After that comes the next sunset or sunrise at Tranquility Base, eight hours of it in one minute. |
 | Press **/** and type a word | The photographs that were taken out there answer from where their cameras stood. |
 | Hold **F** and press **Space** | You take a picture. **Escape** turns it into a link, and whoever opens the link can walk into your photograph. At home it hangs to dry in *Shadow*, and you can walk into it as well. |

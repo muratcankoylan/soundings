@@ -25,7 +25,7 @@ export default {
     // For somebody who has been out on the Moon, see lines-outside.js
     'photographs.there':{text:'You stood where this was taken. Out there you could turn round. This print can’t.',source:stood},
     'photographs.there.these':{text:'You stood where these were taken. Out there you could turn round. A print can’t.',source:stood},
-    'photographs.there.ground':{text:'You’ve walked on a copy of this ground. The small stones in ours are made up. These are real.',source:ground},
+    'photographs.there.ground':{text:'You’ve walked on a copy of this ground. Its stones lie where photographs like these show them. The soil between is made up.',source:ground},
     'photographs.walk':{text:'No title in this museum has his name. Shall I show you what we have instead?',source:titles},
     'photographs.way':{text:'This way. Follow the light.',source:'host'},
     'photographs.alone':{text:'No title in this museum has his name. Go to The Photographs and ask me there.',source:titles},

@@ -22,6 +22,7 @@ float eagleShade(vec3 world){
 import {layCode,calmCode} from './field.js'
 import {sweptCode,grainCode,haloCode} from './scour.js'
 import {witnessCode} from './witness.js'
+import {underfootCode} from './underfoot.js'
 import {treadCode} from './prints.js'
 import {REACH,roughMap} from './rough.js'
 
@@ -97,7 +98,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     soil:{value:new T.Color(...SOIL)},sunLight:{value:new T.Color(1,.985,.955)},
     trails:{value:null},trailsAt:{value:new T.Vector4(0,0,0,0)},
     moonRough:{value:rough},
-    seenGround:{value:null},seenHow:{value:0}
+    seenGround:{value:null},seenHow:{value:0},seenLaid:{value:0},
+    seenPhotos:{value:null},seenWhole:{value:new T.Vector4()},seenNear:{value:new T.Vector4()},seenEdge:{value:new T.Vector4()},seenLight:{value:new T.Color(.032,.0315,.0306)}
   }
   // How steep the tiles are from east to west, once they are too far away to be seen.
   const usual=(map,step,of)=>{let sum=0,n=0;for(let i=0;i<map.length;i+=step){sum+=of(i);n++}return (sum/n).toFixed(5)},number=T.DataUtils.fromHalfFloat
@@ -151,6 +153,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       ${layCode}${treadCode}
       ${witnessCode}
       #ifndef FLIGHT
+      ${underfootCode}
       ${sweptCode}${grainCode}${haloCode}
       // The grooves that the jet cut are the fine tile, laid along rays from the engine and drawn out to twice
       // its length. In 5921 they are as wide as a finger and wander. Five tiles go round, so there is no seam.
@@ -193,6 +196,20 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       float dull(float x){return x<1.?x:1.+(x-1.)/(1.+.8*(x-1.));}
       void main(){
         vec2 p=world.xz;
+        #ifndef FLIGHT
+        // P is pressed, and a photograph lies here. Where it covers all four points of a square of the picture nothing else is worked out.
+        vec4 photo=vec4(0.);float counts=1.;
+        if(seenHow>0.&&seenLaid>0.){
+          vec2 q=dFdx(p),r=dFdy(p);float b=seenAt(p).b*seenLaid*seenHow;
+          if(b>0.)photo=underfoot(p,q,r);
+          photo.a*=b;
+          // The light meter looks at sunlit ground and not at a shadow. So it stands still while one walks over the photographs.
+          // What it does not look at also gets less of the blue of a night (film.js), and so less against it.
+          counts=photo.g>seenLight.g*.16?1.:.45;photo.rgb=mix(photo.ggg,photo.rgb,counts);
+          vec2 slope=vec2(dFdx(photo.a),dFdy(photo.a)),odd=mod(floor(gl_FragCoord.xy),2.);
+          if(photo.a-dot(odd,slope)+min(slope.x,0.)+min(slope.y,0.)>.996){gl_FragColor=vec4(photo.rgb,counts);return;}
+        }
+        #endif
         vec4 big=moonShape(p);float ridge=big.y*big.y;
         #ifndef FLIGHT
         // Seen low from afar, one point of the picture covers metres of ground. A single look at it
@@ -255,11 +272,11 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           float stands=1.-smoothstep(9.,14.,away);
           if(stands>0.){
             float k=pick*8.,i=floor(k);vec2 at=p/spans.x+moonHash(smoothstep(.38,.62,fract(k))<.5?i:i+1.),rise=line*min(cot,8.)/spans.x;
-            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.x)),level=textureLod(shapeA,at,5.5).x,t=.017,was=1.;
-            for(int j=0;j<7;j++){
+            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.x)),level=textureLod(shapeA,at,5.5).x,t=.014,was=1.;
+            for(int j=0;j<4;j++){
               float over=left*(textureLod(shapeA,at+rise*t,blur).x-level)-t;
-              if(over>0.){t+=.005*over/(over+was);break;}
-              was=-over;t-=.005;
+              if(over>0.){t+=.007*over/(over+was);break;}
+              was=-over;t-=.007;
             }
             q0+=rise*t*stands*spans.x;met=q0;
           }
@@ -277,11 +294,11 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           vec2 bx=dx/nearAt.z,by=dy/nearAt.z;
           n+=.5;under=n;
           #ifdef BREAK
-          vec2 rise=line*min(cot,4.)/nearAt.z;float t=.020,was=1.,blur=max(0.,log2(length(by)*float(textureSize(nearMore,0).x)));
-          for(int i=0;i<6;i++){
+          vec2 rise=line*min(cot,4.)/nearAt.z;float t=.018,was=1.,blur=max(0.,log2(length(by)*float(textureSize(nearMore,0).x)));
+          for(int i=0;i<4;i++){
             float over=(textureLod(nearMore,n+rise*t,blur).b-.5)*.08-t;
-            if(over>0.){t+=.008*over/(over+was);break;}
-            was=-over;t-=.008;
+            if(over>0.){t+=.010*over/(over+was);break;}
+            was=-over;t-=.010;
           }
           n+=rise*t;met=mix(met,p+rise*t*nearAt.z,nk);
           #endif
@@ -297,14 +314,14 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           float pick=moonWash(p/3.3+9.1);
           #ifdef BREAK
           // Crumbs are seen from the side, like the lumps they lie on.
-          float stands=1.-smoothstep(5.,8.,away);
+          float stands=1.-smoothstep(3.,4.5,away);
           if(stands>0.){
             float k=pick*8.,i=floor(k);vec2 at=met/spans.y+moonHash(smoothstep(.38,.62,fract(k))<.5?i:i+1.),rise=line*min(cot,6.)/spans.y;
-            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.y)),t=.006,was=1.;
-            for(int j=0;j<5;j++){
+            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.y)),t=.005,was=1.;
+            for(int j=0;j<3;j++){
               float over=still*textureLod(shapeB,at+rise*t,blur).x-t;
-              if(over>0.){t+=.002*over/(over+was);break;}
-              was=-over;t-=.002;
+              if(over>0.){t+=.003*over/(over+was);break;}
+              was=-over;t-=.003;
             }
             met+=rise*t*stands*spans.y;
           }
@@ -384,7 +401,10 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           a0=max(dot(level,earth),.02);b0=max(dot(face,earth),0.);
           c+=soil*tone*earthLight*moonSoil(a0,a1,acos(clamp(dot(earth,toEye),-1.,1.)))*dull(pow(b0/(b0+b1)*(a0+a1)/a0,.9));
         }
-        gl_FragColor=witness(c,world);
+        gl_FragColor=witness(c,world,0.);
+        #ifndef FLIGHT
+        gl_FragColor=mix(gl_FragColor,vec4(photo.rgb,counts),photo.a);
+        #endif
       }`
   })
   const material=recipe(uniforms)

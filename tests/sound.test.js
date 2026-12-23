@@ -67,6 +67,7 @@ test('a step is short, soft at its beginning, never the same twice and never sha
     for(let i=0;i<4;i++)room.step([0,0,0],1.6,i%2?1:-1,floor)
     const steps=nodes.filter(n=>n.kind==='BufferSource');assert.equal(steps.length,4)
     assert.equal(new Set(steps.map(n=>n.playbackRate.value)).size,4,floor)
+    assert.equal(new Set(steps.map(n=>n.buffer)).size,4,floor+' has three takes of each foot')
     for(const {buffer,onended} of steps){
       const x=buffer.getChannelData(0),peak=Math.max(...x.map(Math.abs))
       assert.ok(Math.abs(x[0])<.002&&Math.abs(x.at(-1))<.01*peak,floor+' begins and ends with nothing')

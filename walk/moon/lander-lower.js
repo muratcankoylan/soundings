@@ -1222,12 +1222,14 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   if(regolith){
     soil.onBeforeCompile=(shader,r)=>{
       plain.call(soil,shader,r)
-      const {shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight}=regolith.uniforms
-      Object.assign(shader.uniforms,{shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight})
+      const {shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight,seenHow,seenLaid}=regolith.uniforms
+      Object.assign(shader.uniforms,{shapeA,shadeA,shapeB,shadeB,spans,sunLight,moonSunTangent,earth,earthLight,seenHow,seenLaid})
       shader.fragmentShader=shader.fragmentShader.replace('void main() {',`${soilCode}
-        uniform sampler2D shapeA,shadeA,shapeB,shadeB;uniform vec2 spans;uniform vec3 sunLight,earth,earthLight;uniform float moonSunTangent;
+        uniform sampler2D shapeA,shadeA,shapeB,shadeB;uniform vec2 spans;uniform vec3 sunLight,earth,earthLight;uniform float moonSunTangent,seenHow,seenLaid;
         float clears(vec2 h,float rise){return smoothstep(-1.15,1.15,(moonSunTangent-h.x-rise)/(sqrt(max(h.y-h.x*h.x,0.))+.0047));}
-        void main() {`).replace('#include <opaque_fragment>',`
+        void main() {
+          // This soil is ours. When the photographs lie on the ground it makes room for them (underfoot.js).
+          if(seenHow*seenLaid>.5)discard;`).replace('#include <opaque_fragment>',`
         vec3 level=inverseTransformDirection(normalize(vNormal),viewMatrix),toEye=normalize(cameraPosition-moonAt);
         vec2 sunWay=normalize(moonSun.xz),tilt=-level.xz/max(level.y,.35),A=moonAt.xz/spans.x,B=moonAt.xz/spans.y;
         vec4 a=texture2D(shapeA,A),b=texture2D(shapeB,B);

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {sight,createWitness,SIDE,CELLS,FIST} from '../walk/moon/witness.js'
+import {readFileSync} from 'node:fs'
+import {sight,createWitness,stayCode,SIDE,CELLS,FIST} from '../walk/moon/witness.js'
 
 const CELL=SIDE/CELLS,LENS={focal:1280,centre:[612,640],width:1224,height:1280}
 const camera=(x,y,z,bearing,pitch=0,more={})=>{
@@ -12,7 +13,10 @@ const seen=(pose,level=()=>0,more={})=>{
   const cells=new Set();for(const _ of sight(pose,level,c=>cells.add(c),more));
   return {size:cells.size,at:(x,z)=>cells.has((Math.floor(z/CELL)+CELLS/2)*CELLS+Math.floor(x/CELL)+CELLS/2)}
 }
-const rules=()=>({seenGround:{value:null},seenHow:{value:0}})
+const rules=()=>({seenGround:{value:null},seenHow:{value:0},seenLaid:{value:0}})
+// The picture of the ground has four numbers to a square: whether the crew's photographs know it, whether the
+// visitor's own do, and how much of a photograph lies there.
+const CREW=0,OWN=1,FLAT=2
 
 test('a photograph lights what lies in front of the lens and nothing behind it',()=>{
   const west=seen(camera(0,1.6,0,270,-8))
@@ -43,7 +47,7 @@ test('the ground grows light in the order in which the pictures were taken',()=>
   const uniforms=rules(),w=createWitness({T,level:()=>0,uniforms,poses:[{...camera(0,1.6,0,90,-8),t:200},{...camera(0,1.6,0,270,-8),t:100},{...camera(0,1.6,0,0,-8)}]})
   assert.equal(w.total,2,'a picture without a time has no place in this')
   while(!w.ready)w.work(50)
-  const lit=(x,z)=>uniforms.seenGround.value.image.data[2*((Math.floor(z/CELL)+CELLS/2)*CELLS+Math.floor(x/CELL)+CELLS/2)]
+  const lit=(x,z)=>uniforms.seenGround.value.image.data[4*((Math.floor(z/CELL)+CELLS/2)*CELLS+Math.floor(x/CELL)+CELLS/2)+CREW]
   w.show(true)
   w.update(1,50);assert.equal(w.taken,0);assert.equal(w.share(),0);assert.equal(lit(-10,0),0);assert.equal(w.knows(-10,0),false)
   w.update(1,150);assert.equal(w.taken,1);assert.ok(lit(-6,0)>200&&lit(6,0)===0);assert.ok(w.knows(-6,0)&&!w.knows(6,0))
@@ -60,7 +64,7 @@ test('the visitor’s own picture counts only where no other one looked',()=>{
   assert.ok(w.add(camera(0,1.6,0,270,-8))<1,'the same picture again shows next to nothing new')
   const m=w.add(camera(0,1.6,0,90,-8));assert.ok(m>25&&m<60,String(m))
   assert.equal(w.add(camera(0,1.6,0,90,-8)),0)
-  const row=2*(CELLS/2*CELLS+Math.floor(6/CELL)+CELLS/2);assert.ok(uniforms.seenGround.value.image.data[row+1]>200&&uniforms.seenGround.value.image.data[row]===0)
+  const cell=4*(CELLS/2*CELLS+Math.floor(6/CELL)+CELLS/2),{data}=uniforms.seenGround.value.image;assert.ok(data[cell+OWN]>200&&data[cell+CREW]===0)
 })
 test('the sums can be done in small helpings',()=>{
   const w=createWitness({T,level:()=>0,uniforms:rules(),poses:Array.from({length:20},(_,i)=>({...camera(i,1.6,0,i*18,-8),t:i}))})
@@ -71,7 +75,43 @@ test('the sums can be done in small helpings',()=>{
 test('the light of pictures that were thrown away goes with them',()=>{
   const uniforms=rules(),w=createWitness({T,level:()=>0,uniforms,poses:[{...camera(0,1.6,0,270,-8),t:100}]})
   while(!w.ready)w.work(50)
-  w.show(true);w.update(1,200);w.add(camera(0,1.6,0,90,-8));const lit=()=>uniforms.seenGround.value.image.data.filter((v,i)=>i&1&&v).length
+  w.show(true);w.update(1,200);w.add(camera(0,1.6,0,90,-8));const lit=()=>uniforms.seenGround.value.image.data.filter((v,i)=>i%4===OWN&&v).length
   assert.ok(lit()>20);w.forget();assert.equal(lit(),0);assert.ok(uniforms.seenGround.value.image.data.some(v=>v>200),'that of the crew stays')
   assert.ok(w.add(camera(0,1.6,0,90,-8))>25,'and the next picture there counts again')
+})
+// Two photographs lie on eight squares of a metre, one in the west and one in the east.
+const TABLE={box:[-8,-1,8,1],perMetre:1,photographs:['east','west','unknown'],who:['02020202020202000001010101010101','02020202020202000003010101010101']}
+const laying=()=>{
+  const uniforms=rules(),w=createWitness({T,level:()=>0,uniforms,poses:[{...camera(0,1.6,0,90,-8),id:'east',t:200},{...camera(0,1.6,0,270,-8),id:'west',t:100}]})
+  while(!w.ready)w.work(50)
+  return {w,uniforms,flat:(x,z)=>uniforms.seenGround.value.image.data[4*((Math.floor(z/CELL)+CELLS/2)*CELLS+Math.floor(x/CELL)+CELLS/2)+FLAT]}
+}
+test('a photograph comes to lie on the ground in the second in which it was taken, and goes when the clock is turned back',()=>{
+  const {w,uniforms,flat}=laying()
+  w.show(true);w.update(1,250);assert.equal(uniforms.seenLaid.value,0,'the table is not there yet');assert.equal(w.lying,0);assert.equal(w.lies(-5,0),null)
+  w.lay(TABLE);assert.ok(flat(-5,0)===255&&flat(5,0)===255);assert.equal(w.lying,2)
+  w.update(9,99);w.update(9,99);assert.equal(uniforms.seenLaid.value,1);assert.ok(flat(-5,0)===0&&flat(5,0)===0);assert.equal(w.lying,0);assert.equal(w.lies(-5,0),null)
+  // It fades in, and it is all there after little more than a second.
+  w.update(.3,100);const first=flat(-5,0);assert.ok(first>20&&first<120,first+'');assert.equal(flat(5,0),0)
+  for(let i=0;i<4;i++)w.update(.3,100);assert.equal(flat(-5,0),255);assert.equal(w.lying,1);assert.equal(w.lies(-5,0).id,'west');assert.equal(w.lies(5,0),null)
+  w.update(9,201);w.update(9,201);assert.ok(flat(-5,0)===255&&flat(5,0)===255);assert.equal(w.lies(5,0).id,'east')
+  w.update(9,150);w.update(9,150);assert.ok(flat(-5,0)===255&&flat(5,0)===0)
+  // Nobody watches a clock that was turned while P was off: the pieces are right at once.
+  w.show(false);w.update(9,150);w.show(true);w.update(.01,250);assert.equal(flat(5,0),255)
+})
+test('where no photograph lies the ground stays ours, and the edge between the two is soft',()=>{
+  const {w,flat}=laying();w.show(true);w.update(1,250);w.lay(TABLE)
+  // A square between the two belongs to nobody, and one to a photograph that has no known place.
+  assert.equal(w.lies(.4,-.5),null);assert.equal(w.lies(1.5,.5),null);assert.equal(w.lies(0,30),null);assert.equal(w.lies(999,0),null);assert.equal(flat(0,30),0)
+  // One piece fades into the next, and away from the last there is no light of a photograph that is not there.
+  const across=[];for(let x=-3;x<3;x+=CELL)across.push(flat(x,-.6));assert.ok(across.some(v=>v===255));assert.ok(across.every(v=>v===0||v===255),across+'')
+  w.update(9,150);w.update(9,150)
+  const edge=[];for(let x=-3;x<5;x+=CELL)edge.push(flat(x,-.6));assert.ok(edge.every((v,i)=>!i||v<=edge[i-1]),edge+'');assert.equal(edge.at(-1),0)
+  // Where two of them meet and only one lies there by now, it fades out towards the place of the other.
+  const near=laying(),who='02'.repeat(8)+'01'.repeat(8);near.w.show(true);near.w.update(1,150);near.w.lay({...TABLE,who:[who,who]})
+  const fade=[];for(let x=-3;x<3;x+=CELL)fade.push(near.flat(x,-.6));assert.ok(fade[0]===255&&fade.at(-1)===0&&fade.some(v=>v>0&&v<255),fade+'')
+})
+test('a stone that would stop a boot can be seen, also where a photograph lies',()=>{
+  const world=readFileSync(new URL('../walk/moon/world.js',import.meta.url),'utf8')
+  assert.equal(/wide<([\d.]+)/.exec(stayCode)[1],/boulders=.*stones\.within\(x,z,\(\)=>6,([\d.]+)\)/.exec(world)[1])
 })

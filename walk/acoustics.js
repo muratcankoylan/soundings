@@ -186,14 +186,14 @@ function impulse(ctx){
 }
 const sin=(hz,t)=>Math.sin(2*Math.PI*hz*t)
 // Synthetic heel loading a metal plate, followed by weight on the forefoot.
-// Cache one pair. Decay factors and filter poles follow the device rate.
-function metal(ctx,side){
-  const random=noise(28913+side),rate=ctx.sampleRate
+// Decay factors and filter poles follow the device rate.
+function metal(ctx,side,take){
+  const random=noise(28913+side+613*take),rate=ctx.sampleRate
   const pole=hz=>1-Math.exp(-2*Math.PI*hz/rate)
   const edge=pole(810),mid=pole(300),low=pole(75)
   const a=Math.exp(-41/rate),b=Math.exp(-32/rate),c=Math.exp(-88/rate)
   const pulse=u=>Math.abs(u)>5?0:(1-u*u)*Math.exp(-.5*u*u)
-  const roll=.091+.004*side
+  const roll=.091+.004*side+unlike[take]
   const clip=ctx.createBuffer(1,Math.round(rate*.31),rate),out=clip.getChannelData(0)
   let grit=0,sole=0,load=0,heelDecay=1,toeDecay=1,ring=.073
   for(let i=0;i<out.length;i++){
@@ -212,12 +212,15 @@ function metal(ctx,side){
   }
   return clip
 }
-function contact(ctx,material,side){
-  if(material==='metal')return metal(ctx,side)
-  const [low,high,decay,bright,much]=modes[material],random=noise(75031+low+side)
+// Three takes of every foot. Steps are the sound that comes back most often in this museum, and
+// between heel and toe nobody is a machine.
+const unlike=[0,-.007,.008]
+function contact(ctx,material,side,take){
+  if(material==='metal')return metal(ctx,side,take)
+  const [low,high,decay,bright,much]=modes[material],random=noise(75031+low+side+613*take)
   const step=side<0?.976:1.019,one=pole(bright,ctx.sampleRate),two=pole(bright*1.6,ctx.sampleRate)
   return generated(ctx,.31,1,t=>{
-    const toe=Math.max(0,t-.071)
+    const toe=Math.max(0,t-.071-unlike[take])
     // A sole is soft. White noise here sounded like a sheet of paper.
     const n=much*two(one(random()))
     const strike=(.48*sin(low*step,t)+.12*sin(high*step,t)+.55*n)*Math.exp(-t*4/decay)
@@ -390,7 +393,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     set(leaves[1].level.gain,.28*Math.min(1,nerves)**.6,.03)
   }
   const motorPosition=vector(motorPoint)
-  let running=false,env=true,guided=false,clean=false,dead=false,spinner=null,breeze=null
+  let running=false,env=true,guided=false,clean=false,dead=false,spinner=null,breeze=null,footfalls=0
   function roomTone(){
     if(!dead)set(ambient.gain,env?(guided?.24:1):0,.014,ctx.currentTime===0)
   }
@@ -491,8 +494,8 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     const beside=yaw===null?null:trace(ear,position,yaw)
     vector(position)
     if(!Object.hasOwn(modes,material)||!Number.isFinite(speed)||![-1,1].includes(side))throw Error('Foot contact')
-    const key=material+side
-    if(!contacts.has(key))contacts.set(key,contact(ctx,material,side))
+    const take=footfalls++%unlike.length,key=material+side+take
+    if(!contacts.has(key))contacts.set(key,contact(ctx,material,side,take))
     const src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),level=gain(ctx,.23*(1+.14*stride())*clamp(speed/1.55,.18,1.35)*(beside?.62*Math.min(1,beside.gain):1))
     pan.pan.value=beside?beside.pan:.23*side
     src.buffer=contacts.get(key)

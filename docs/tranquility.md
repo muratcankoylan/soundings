@@ -13,7 +13,8 @@ the other rooms came from.
 2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars by day.
 3. Listens. No sound outside, breath and radio inside. The first second holds nothing.
 4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
-   among all the prints of a panorama. Darkens the ground that no photograph knows.
+   among all the prints of a panorama. Walks on the photographs themselves, laid flat, while the
+   ground that none of them knows goes dark.
 5. Types a word. All 1,361 photographs weigh it, and those that were taken here
    answer from the places where their cameras stood.
 6. Takes pictures of their own, with the crosses of the plate, and sends one as a link that
@@ -94,7 +95,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `poses.js`, `views.js` | Where photographs were taken, by whom and when, and the photographs at those places | views |
 | `ring.js` | All the prints of one panorama round the visitor, on one sheet of the graphics card | `createRing` |
 | `scan.js` | Takes the teal cast out of the museum's scans | yes |
-| `witness.js` | How well the photographs know each spot of the ground, and the light that shows it | yes |
+| `witness.js` | How well the photographs know each spot of the ground, which of them lies there by now, and the light that shows it | yes |
+| `underfoot.js` | The photographs laid flat under a visitor's feet, on one sheet of the graphics card | yes |
 | `seek.js` | A typed word and the photographs that answer it | not `answers()` |
 | `magazine.js` | The visitor's own camera and its twelve pictures | yes |
 | `postcard.js` | One of those pictures as twenty letters: the second, the place and the direction | no |
@@ -385,13 +387,6 @@ nearer is on top. The film was exposed for each direction by hand, so some are l
 He held the camera before his chest, so while he turned the lens went round on a circle
 about a metre across. The visitor's eye goes round it with him, looking the same way.
 
-The key P shows only the ground that a photograph knows well: a stone as large as a fist
-must be two points high in the museum's scan. All other ground goes dark and keeps lines of
-equal height, five to a metre. So a visitor sees where the archive ends and the
-reconstruction begins. It follows the clock, and photographs that the visitor takes in the
-dark light up in amber. They are pictures of our Moon, not of the real one. Television and
-the film from Eagle's window are not counted.
-
 Then the whole place was drawn from all 118 cameras, each at its own second, and laid over the
 photographs. In half of them the horizon is right to 0.1 degrees, and Eagle's outlines lie
 within 4 pixels of the scan, which is 3 centimetres at ten metres. Chance alone would give 19
@@ -400,6 +395,45 @@ were moved in groups, so that the points they share stay where they were; three 
 because the photographs then fitted better. In `site/tranquility.json` their
 `source` says so. The weakest near Eagle are 5895 and 5896: a foot pad in deep shade, almost
 black on the film. [How the photographs were measured, and what to doubt](site-survey.md)
+
+### On the photographs
+
+The key P lays the crew's photographs on the ground, and a visitor walks on them. They are the
+two pictures that the map page shows as well: `site/above.webp` and, for the middle of the site,
+`site/above-near.webp`. Each photograph was carried back through its lens onto the measured
+ground, and for every spot the one was kept that looks down on it most steeply and from closest
+by. Nothing is painted in. Only brightness, contrast and colour were made to match, and the small
+crosses of the camera were taken out. Seen from the place of its camera a piece looks like the
+photograph. As a visitor walks away from there it smears, because that is all that it knows.
+
+- **Time.** A piece comes to lie on the ground in the second in which its photograph was taken,
+  and goes when the clock is turned back. The first two were taken through Eagle's window.
+- **Our own ground goes dark** where no photograph knows it, and keeps lines of equal height,
+  five to a metre. Where one knows it well, but its own piece comes later or never, the ground
+  glows in a weak amber. "Well" means that a stone as large as a fist is two points high in the
+  museum's scan. Grey is what the film saw, amber is ours. Pictures that the visitor takes in the
+  dark light up in full amber. They are pictures of our Moon, not of the real one. Television
+  and the moving film from Eagle's window are not counted.
+- **What stood up lies on its back** in such a picture. So our own stones that are narrower than
+  45 centimetres sink into the ground there, and with them the soil round Eagle's pads and all
+  drawn shadows. A larger stone would stop a boot, so it stays, a little dimmed. So does a stone
+  that the visitor throws there. Eagle, the flag and the instruments stay as they are.
+- **Near the boots** a point of the picture is two to four centimetres wide. Sixteen of them are
+  weighed by a soft curve, so a visitor sees soft photograph there and no squares. We tried to
+  lay the fine relief of our own soil over it. It looked sharper, but nobody could have told any
+  more which grain the film had seen. So there is none.
+- **Light.** A photograph is as bright as level soil that the Sun lights at that moment. When the
+  Sun goes and at night it keeps a light of its own, like a slide on a table. The film's light
+  meter looks only at its sunlit parts, so it stands still while one walks over a black shadow.
+  A picture that the visitor takes shows our own ground, as if P had not been pressed.
+- **What does not fit.** A photograph keeps the shadows of its own second. At another hour they lie
+  beside the ones that Eagle throws. And there are small holes where one of the two stood and turned
+  round with his camera: no picture shows the ground at his own feet well.
+- **Loading.** Nothing of it is asked for before somebody presses P for the first time. Then the
+  table comes, the coarse picture, and after it the finer one, but not at low quality and not
+  when the browser asks to save data. A strip of 128 rows goes to the graphics card in each
+  frame. If a file does not come, P shows our own ground where a photograph knows it, as it did
+  before.
 
 ## The ground
 

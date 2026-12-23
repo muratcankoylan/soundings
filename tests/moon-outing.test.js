@@ -14,6 +14,7 @@ import {clockOf} from '../walk/moon/today.js'
 import {twilight} from '../walk/moon/hours.js'
 import {LANDING,HATCH,parse} from '../walk/moon/frame.js'
 import {flight,CONTACT} from '../walk/moon/landing.js'
+import {YOURS} from '../walk/moon/witness.js'
 
 globalThis.Image??=class{decode(){return Promise.resolve()}}
 console.warn=()=>{}
@@ -29,8 +30,11 @@ tape.heard=s=>played.push([s,m.outside.scenes.snapshot().goal])
 const home=[],read=[],ticks=[],issues=[],kept=new Map(),storage={getItem:k=>kept.get(k)??null,setItem(k,v){if(full)throw Error('QuotaExceededError');kept.set(k,v)},removeItem(k){kept.delete(k)}}
 let photo=null,weigh=null,still=false,refuse='',glass=false,full=false
 const letter={clock:LANDING+1800,position:[.4,1.66,.3],quaternion:[0,0,0,1]},far=Array.from({length:30},(_,i)=>({x:20+i*.7,z:30,yaw:0,side:i%2,deep:.5,kind:0,mine:true}))
+// One photograph that covers all of the ground, for the key P. It may be lost as well.
+let lost=false
+const cover={box:[-28,-34,92,38],perMetre:1},flat={lean:true,table:async()=>{if(lost)throw Error('offline');return {...cover,whole:{...cover,file:'whole'},near:null,photographs:['as11-40-5850'],who:Array.from({length:72},()=>'01'.repeat(120))}},picture:async()=>({width:120,height:72,close(){}})}
 let m=null
-m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link:{card:pack(letter,()=>0),guest:packTrail(far),storage,quality:'medium',device:{get coarse(){return glass}},
+m=await moon('_site',{walk:new URL('../walk',import.meta.url).pathname,issue:text=>issues.push(text),link:{card:pack(letter,()=>0),guest:packTrail(far),storage,flat,quality:'medium',device:{get coarse(){return glass}},
   sound:()=>loud?tape:null,tape:tape.tape,tell:line=>home.push(line),reduced:()=>still,record(what,v){if(what===refuse){refuse='';throw Error('refused')}ticks.push([what,v])},
   photo:async(id,signal)=>photo?photo(id,signal):new m.T.Texture(),seek:text=>weigh(text)}})
 const {outside}=m,{scenes,gait,world}=outside,{views,words}=scenes,v=visitor(m,{x:4,z:9,rate:20}),el=id=>document.getElementById(id)
@@ -114,6 +118,18 @@ test('a stone leaves the hand only when it is thrown, and only a throw counts',a
   await turn('now',6);await run(3);assert.equal(hand.held,null);assert.equal(scenes.story().today.stone,null);assert.ok(!scenes.story().today.done.includes('stone'))
   assert.ok(!scenes.story().today.done.includes('liftoff'),'and our own time is not the liftoff')
 })
+test('no stone is offered that lies below a photograph, but one that the visitor threw lies on top of it',async()=>{
+  const hand=world.part('throw'),look=s=>{put(s.x,s.z+.75);const e=[s.x-gait.state.x,world.ground.height(s.x,s.z)-world.ground.height(gait.state.x,gait.state.z)-1.64,s.z-gait.state.z],p=v.body.pose();v.look(Math.atan2(-e[0],-e[2])-p.yaw,Math.asin(e[1]/Math.hypot(...e))-p.pitch)}
+  const offered=()=>/^Pick up/.test(offer()),mine=()=>[...hand.laid.values()].at(-1)
+  await out();let stone=null
+  for(let x=-22;x<0&&!stone;x+=.5)for(const s of world.stones.within(x,-11,1.5,.05).filter(s=>s.d<.12)){look(s);await run(.2);if(offered()){stone=s;break}}
+  // As long as no photograph comes, our own ground is lit where one knows it, and the stone stays in sight.
+  assert.ok(stone);lost=true;read.length=0;scenes.key('KeyP');await run(12,()=>read.length);assert.match(read.at(-1).line,/photographs have been taken out here/);assert.match(issues.pop(),/photographs on the ground: offline/);assert.ok(offered())
+  scenes.key('KeyP');await run(.3);lost=false;scenes.key('KeyP');await run(6,()=>!offered());assert.ok(!offered(),'nobody can see it now: '+offer());assert.equal(scenes.snapshot().seen.lying,1)
+  scenes.key('KeyP');await run(.3);assert.ok(offered());scenes.key('KeyE');await run(.5);assert.ok(hand.held)
+  scenes.key('KeyP');const before=hand.laid.size;scenes.key('KeyE');await run(.4);scenes.up('KeyE');await run(20,()=>hand.laid.size>before);assert.equal(hand.laid.size,before+1)
+  assert.ok(mine().yaw>YOURS-1,'a shader knows it by this');look(mine());await run(.4);assert.ok(offered(),'it lies there for everybody to see: '+offer());scenes.key('KeyP');await run(.2)
+})
 test('what stands on the screen is what the key does, also in the moment after a photograph',async()=>{
   await out();await turn('inside');const place=views.places.find(p=>!p.pose.own&&!p.stand.ring&&p.pose.t<scenes.clock);put(place.stand.p.x+.1,place.stand.p.z+.1);v.look(place.yaw-v.body.pose().yaw);await run(4,()=>offer().startsWith('See '))
   scenes.key('KeyE');await run(3);assert.ok(scenes.snapshot().match);assert.match(line(),/Your eye is where the lens was/);assert.equal(offer(),'Step back')
@@ -186,7 +202,7 @@ test('without motion no edge sweeps across the view by itself',async()=>{
   assert.ok(edges.size>1&&edges.size<4,[...edges].join());still=false;scenes.key('KeyE');await run(2)
 })
 test('what the photographs know is explained for as long as it takes to read',async()=>{
-  await out();read.length=0;scenes.key('KeyP');await run(12,()=>read.length);const said=read.at(-1);assert.match(said.line,/photographs have been taken out here/)
+  await out();read.length=0;scenes.key('KeyP');await run(12,()=>read.length);const said=read.at(-1);assert.match(said.line,/^Now one of the crew’s own photographs lies on the ground/)
   let t=0;await run(40,()=>{t+=.05;return line()!==said.line});assert.ok(t>said.line.length/18,t+' s for '+said.line.length+' letters');scenes.key('KeyP')
 })
 test('Eagle is boarded only by those who still want to, and what was open outside is closed there',async()=>{
