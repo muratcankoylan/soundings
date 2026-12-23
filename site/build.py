@@ -114,12 +114,14 @@ def files():
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
-                 'docs/frames.jpg', 'docs/alignment.jpg', 'LICENSE']:
+                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'
     for name in ['three.module.js', 'three.core.js']:
         result['vendor/' + name] = (vendor/'build'/name).read_bytes()
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
+    for path in sorted((ROOT/'museum/licences').glob('*.txt')):
+        result['museum/licences/' + path.name] = path.read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
     add_voice(result, origin)

@@ -579,6 +579,8 @@ async function main(){
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
+    // The printed map beside the museum, open at this place and this second.
+    const spot=outside.place?.map;el('map').hidden=!spot;if(spot)el('map').hash=spot
     el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.prints.length;el('tvfilm').hidden=!outside.film()
     tidy()
     pictures()

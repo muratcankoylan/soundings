@@ -18,6 +18,7 @@
 - In *The Photographs*, a print whose camera has a known place lets you walk on into it.
 - **Send a photograph that somebody can step into.** Take a picture out there, press **Escape** and choose it. The link holds twenty letters and no image. Whoever opens it finds your photograph on an easel in *Shadow*, still wet. It comes up while they walk toward it, and then they walk into it and stand where you stood, at the same second of the mission. The footprints that end at their feet are yours.
 - **Your own pictures hang to dry in *Shadow*.** Come home, and they come up on a cord by the door to *The Photographs*. Walk on against one of them, and you stand where you took it, at its second. They are still there on your next visit.
+- **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)** is a map of the walk, on a page of its own. Turn the time, and both men go their ways over it, each in a circle as wide as the doubt. Choose a photograph or press on any spot, and **Walk in here** opens the museum at that place and that second. You can read the walk line by line, hear the tapes that were kept, print the map on one sheet and take all its numbers with you.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
 
 ### The five rooms

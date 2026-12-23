@@ -55,7 +55,7 @@ def entry(source):
     # The static site uses explicit module URLs. All navigation stays under
     # the same project prefix, including illustrated notes in the pause menu.
     source = re.sub('<script type="importmap">.*?</script>', '<link rel="icon" href="../mark.svg">', source)
-    source = source.replace('/paper/#', './illustrations/#')
+    source = source.replace('/paper/#', './illustrations/#').replace('href="/tranquility/"', 'href="../tranquility/"')
     source = change(source, 'id="pause-title" tabindex="-1" autofocus>Soundings',
                     'id="pause-title" tabindex="-1" autofocus>Paused')
     source = change(source, '<p class="figures">Infographics',

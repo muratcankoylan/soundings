@@ -2,6 +2,17 @@
 from hashlib import sha256
 import json
 
+# These titles in the archive belong to the next picture, or leave out what else it shows.
+# Checked against the photographs. The caption query was measured with the old ones.
+TITLES = {
+    'AS11-40-5882A': 'The shadow of Eagle',
+    'AS11-40-5883': 'Stones beside the shadow of Eagle',
+    'AS11-40-5884': 'The television camera and the shadow of the flag',
+    'AS11-40-5886': 'An astronaut at Eagle’s equipment table, and the flag',
+    'AS11-40-5916': 'The solar wind collector, and an astronaut walking past',
+    'AS11-40-5928': 'Eagle, and an astronaut at its equipment bay',
+}
+
 
 def apply(data, parts, plan):
     plates, lab, room = (json.loads(data[k]) for k in ('plates.json', 'lab/data.json', 'room.json'))
@@ -20,6 +31,8 @@ def apply(data, parts, plan):
         if (atlas['cells'][i] != [row['frame'], row['crop']] or
                 any(row[k] != shelf[k] for k in ('sha', 'label', 'id'))):
             raise ValueError('Mismatched scan and label for ' + row['frame'])
+        if row['frame'] in TITLES:
+            row['label'] = shelf['label'] = TITLES[row['frame']]
         if not 0 <= plan['groups'][i] < len(plan['phases']):
             raise ValueError('Unknown mission phase')
         visual, title = record['visual'], record['title']

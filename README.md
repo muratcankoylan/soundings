@@ -46,6 +46,8 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 
 Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. [How the place was made](docs/tranquility.md)
 
+The same place is also a map: **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)**. Turn the time and both men go their ways over it. Choose a photograph, or press on any spot, and walk into the museum there. It needs no fast computer, prints on one sheet, and all its numbers are in [one file](site/tranquility.json).
+
 ## Walk with the guide
 
 In the [museum](https://muratcankoylan.github.io/soundings/museum/), open **Guide** and type **Show me the first steps**. There’s a room called *The First Step*, but it holds 52 clocks. To show you the photographs, the guide walks the other way.

@@ -17,7 +17,7 @@ import {createList,createPage} from './checklist.js'
 import {hours,coming,today,evening,twilight,dated,kept,desks} from './hours.js'
 import {tape as landing} from './landing.js'
 import {poses,nearest} from './poses.js'
-import {print,smooth,clamp,HATCH,LIFTOFF,GONE} from './frame.js'
+import {print,smooth,clamp,HATCH,INSIDE,LIFTOFF,GONE} from './frame.js'
 
 const LIGHT=299792.458 // kilometres a second
 // Who speaks, by the code that NASA's transcript prints: see voices.js.
@@ -198,6 +198,13 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     look:()=>({hour:(goal??clock)>=evening.t-5?evening.id:(goal??clock)>GONE?today.id:hours.findLast(h=>h.t<=(goal??clock)+5)?.id??null,clock:Math.round(clock),near:labels.on?.id??null,match:views.match&&!views.near?.pose.own?views.near?.pose.id??null:null,
       metres:Math.round(Math.hypot(gait.state.x,gait.state.z)),holding:!!world.part('throw')?.held,done:list.done}),
     where,
+    // The address of this very spot and second on the printed map beside the museum. The
+    // map knows the two and a half hours of the walk.
+    get map(){
+      if(ride()?.on||clock<HATCH||clock>INSIDE)return ''
+      const {x,z}=gait.state;eye.getWorldDirection(forward)
+      return '#at='+print(clock)+'&spot='+[x,z,(Math.atan2(forward.x,-forward.z)*180/Math.PI+360)%360].map(n=>+n.toFixed(2))
+    },
     // Turns the clock to one of the hours. False when there is none of that name, and
     // in Eagle, where the clock is that of the flight.
     turn(id){const h=all.find(h=>h.id===id);if(!h||ride()?.on)return false;show(h);return true},

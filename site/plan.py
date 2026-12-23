@@ -974,8 +974,8 @@ def render(data, words, doors, size):
 <meta property="og:title" content="{attr(data['title'])} · Soundings">
 <meta property="og:description" content="{about}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/cover.jpg">
-<meta property="og:image:alt" content="Illuminated reels hang above an aisle of photographs leading to a view of Earth.">
+<meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/plan.jpg">
+<meta property="og:image:alt" content="A printed map of Tranquility Base with both men’s ways, the places of the photographs and the craters.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../mark.svg">
 <link rel="stylesheet" href="./plan.css">

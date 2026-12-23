@@ -12,7 +12,7 @@ import {packTrail} from '../walk/moon/prints.js'
 import {unfold} from '../walk/moon/radio.js'
 import {clockOf} from '../walk/moon/today.js'
 import {twilight} from '../walk/moon/hours.js'
-import {LANDING,HATCH} from '../walk/moon/frame.js'
+import {LANDING,HATCH,parse} from '../walk/moon/frame.js'
 import {flight,CONTACT} from '../walk/moon/landing.js'
 
 globalThis.Image??=class{decode(){return Promise.resolve()}}
@@ -171,6 +171,14 @@ test('after this very minute comes the next sunset or sunrise, and it takes abou
   const begins=()=>scenes.snapshot().goal===null
   scenes.key('BracketLeft');await run(6,begins);assert.ok(Math.abs(scenes.clock-soon.from)<900);await run(1);scenes.key('BracketLeft');await run(6,begins);assert.ok(Math.abs(scenes.clock-clockOf(Date.now()))<9)
   assert.ok(!scenes.story().today.done.includes('liftoff'));await turn('flag',6)
+})
+test('the printed map beside the museum opens at the spot and the second where somebody stands',async()=>{
+  await out();await turn('flag');put(4,9);v.look(.9,-.1);await run(.4)
+  const at=new URLSearchParams(scenes.place.map.slice(1)),[x,z,turned]=at.get('spot').split(',').map(Number),ahead=new m.T.Vector3();outside.eye.getWorldDirection(ahead)
+  assert.ok(Math.abs(parse(at.get('at'))-scenes.clock)<1.1,at.get('at'));assert.ok(Math.hypot(x-gait.state.x,z-gait.state.z)<.02)
+  assert.ok(Math.abs(Math.sin(turned*Math.PI/180)-ahead.x/Math.hypot(ahead.x,ahead.z))<.001&&Math.abs(Math.cos(turned*Math.PI/180)+ahead.z/Math.hypot(ahead.x,ahead.z))<.001)
+  // It knows the walk alone: not the hours before and after it, and not our own time.
+  for(const id of ['landed','before','now']){await turn(id,9);assert.equal(scenes.place.map,'',id)}
 })
 test('without motion no edge sweeps across the view by itself',async()=>{
   await out();await turn('inside');still=true;const place=views.places.find(p=>!p.pose.own&&!p.stand.ring&&p.pose.t<scenes.clock),edges=new Set(),fades=new Set()

@@ -190,6 +190,22 @@ is not seen by the light meter.
 `#walk=` and a trail of prints in the address shows somebody else's walk. `&eagle=` after it
 shows where they came down by hand, and `&photo=` holds a photograph.
 
+## The map
+
+`/soundings/tranquility/` is this place as a printed chart. It needs no WebGL. `site/plan.py`
+writes the whole page from `site/tranquility.json` while the site is built: the chart, the walk
+as a list, the sources, and a way into the museum for every row. The page is complete without
+JavaScript. `site/plan.js` then turns the clock.
+
+| | |
+| --- | --- |
+| `#photo=<20 letters>&from=plan` | A place, a direction and a second that somebody chose on the map. Packed by the museum's own `postcard.js` |
+| `#frame=as11-40-5872&from=plan` | A photograph of the list in `poses.js`. Its scan hangs on the easel. The map takes this way for every photograph that it finds there, and letters for all others |
+| `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin` |
+
+`node --test tests/plan.test.js` checks that every way in leads to its place, direction and
+second. `node tests/plan-browser.mjs _site` visits the built page with Chromium.
+
 ## A photograph that somebody can step into
 
 A picture that a visitor takes is a second of the mission, a place and a direction. Those are

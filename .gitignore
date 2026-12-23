@@ -26,6 +26,7 @@ walk/*.json
 !docs/alignment.jpg
 !docs/asking.jpg
 !docs/first-steps.jpg
+!docs/plan.jpg
 /_site/
 
 # Files listed in museum/checksums.json
