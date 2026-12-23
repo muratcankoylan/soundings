@@ -4,7 +4,7 @@ import * as T from 'three'
 import {body} from '../walk/body.js'
 import {createGait,EYE} from '../walk/moon/gait.js'
 import {GRAVITY} from '../walk/moon/frame.js'
-import {blocker,GIRTH} from '../walk/moon/solid.js'
+import {blocker,setDown,GIRTH} from '../walk/moon/solid.js'
 
 function visitor(make=body,constrain=(p,q)=>{p.x=Math.max(-3,Math.min(3,p.x))}){
   const camera=new T.PerspectiveCamera(60,1.6,.05,100)
@@ -149,4 +149,14 @@ test('boots go round what stands there, and over what is low',()=>{
   for(let i=0;i<54;i++)g.update(1/120,{...go,jump:true})
   for(let i=0;i<120*5;i++)g.update(1/120,go)
   assert.ok(g.state.z<-6.5,'leapt over it')
+})
+
+test('whoever arrives where something stands is set down beside it, on the nearer side',()=>{
+  const block=blocker(()=>[{x:0,z:0,r:.4,top:.16},{from:[2,-1],to:[2,1],r:.1}],()=>0),far=(x,z)=>Math.hypot(...setDown(block,x,z,0))
+  assert.deepEqual(setDown(block,-3,.2,0),[-3,.2],'free ground stays as it is')
+  for(const [x,z] of [[.3,0],[0,-.5],[0,0]]){
+    const d=far(x,z);assert.ok(d>=.4+GIRTH-.012&&d<.4+GIRTH+.02,`${x}, ${z}: ${d}`)
+  }
+  assert.ok(setDown(block,.3,0,0)[0]>.6,'to the side on which they were')
+  const [x]=setDown(block,1.9,.3,0);assert.ok(Math.abs(2-x-.1-GIRTH)<.02,'before the rail: '+x)
 })

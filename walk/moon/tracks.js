@@ -55,7 +55,7 @@ export function tracks(stops,{seed=1,speed=.75,pace=.62,every=6.5,free=()=>true}
     side=-side
     const c=Math.cos(yaw),n=Math.sin(yaw),wide=side*(.10+.025*bell())
     const p={x:x+c*wide,z:z-n*wide,yaw:yaw+.09*bell()-side*.10,side,deep:Math.max(.15,Math.min(1,deep+.16*bell())),kind:kinds.crew,time,going}
-    if(free(p.x,p.z))out.push(p)
+    if(free(p.x,p.z,time))out.push(p)
   }
   stops.forEach((stop,i)=>{
     const next=stops[i+1],points=next&&route(stop,next),length=next?long(points):0

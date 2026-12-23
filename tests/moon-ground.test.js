@@ -30,7 +30,7 @@ test('a doorway can stand where the photograph was taken',()=>{
     assert.ok(worst<most,`uneven by ${worst} within ${far} m`);assert.ok(Math.hypot(east,south)/far<.18,'too steep')
   }
   assert.ok(Math.abs(Math.hypot(...portrait.quaternion)-1)<1e-6);assert.ok(azimuth(portrait)>=0&&azimuth(portrait)<360)
-  assert.ok(Math.abs(hung(portrait,4.69).distance-4.85)<.1)
+  assert.ok(Math.abs(hung(portrait,4.69).distance-5)<.05)
 })
 test('the Sun’s horizon is exact',()=>{
   const n=128,cell=.25,grid=Float32Array.from({length:n*n},(_,k)=>Math.sin(k*12.9898)*.1+Math.sin((k%n)*.21+(k/n|0)*.13)*.5)

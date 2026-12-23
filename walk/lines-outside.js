@@ -186,7 +186,8 @@ export const rules=[
   ['outside.looked','you',always],
   ['outside.pins','next',c=>!c.matched.length],
   ['outside.stone','next',c=>!c.stone&&then(c)],
-  ['outside.picture','next',c=>!c.matched.some(id=>/-592[34]$/.test(id))],
+  // Their pins are there from the second on in which the pictures were taken.
+  ['outside.picture','next',c=>c.t>=at(110,51,15)&&!c.matched.some(id=>/-592[34]$/.test(id))],
   ['outside.jump','next',c=>!c.leap],
   ['outside.instrument','next',c=>c.t>=at(111,1)&&!c.did('quake')&&then(c)],
   ['outside.crater','next',c=>c.metres<25&&!c.did('crater')&&then(c)],

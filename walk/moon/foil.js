@@ -272,7 +272,7 @@ vec3 coverLook(vec3 way,float rough,int rays){
       vec3 p=moonAt+w*(high/-w.y);p.xz+=d*.05;
       vec3 s=(moonStillFrom*vec4(p,1.)).xyz,m=(moonMovingFrom*vec4(p,1.)).xyz;
       float on=1.;
-      if(s.x>.001&&s.y>.001&&s.z>.001&&s.x<.999&&s.y<.999)on*=step(s.z-.06/moonStillSize.z,textureLod(moonStill,s.xy,0.).r);
+      if(s.x>.001&&s.y>.001&&s.z>.001&&s.x<.999&&s.y<.499)on*=step(s.z-.06/moonStillSize.z,textureLod(moonStill,s.xy,0.).r);
       if(m.x>.001&&m.y>.001&&m.z>.001&&m.x<.999&&m.y<.999)on*=step(m.z-.06/moonMovingSize.z,textureLod(moonMoving,m.xy,0.).r);
       lit+=on;all+=1.;
     }

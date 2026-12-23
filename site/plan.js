@@ -92,11 +92,10 @@ export const origin=(c,way='')=>`${clock(c.t)}. ${c.on==='window'?'Through a win
 
 // --- light ---
 
-// Its bearing on the chart and its height. The file gives it for true north, and 'turned'
-// says how far the chart is off.
+// Its bearing from true north, and its height.
 export function sun(data,t){
   const rows=data.sun,i=rows.findIndex(r=>r.t>=t),b=rows[i<0?rows.length-1:Math.max(1,i)],a=rows[rows.indexOf(b)-1],f=clamp((t-a.t)/(b.t-a.t),0,1)
-  return {azimuth:a.azimuth+(b.azimuth-a.azimuth)*f+(data.turned??0),elevation:a.elevation+(b.elevation-a.elevation)*f}
+  return {azimuth:a.azimuth+(b.azimuth-a.azimuth)*f,elevation:a.elevation+(b.elevation-a.elevation)*f}
 }
 // How far a point throws its shadow for each metre of its height, to the east and to the
 // south. The ground may rise: 'slope' says by how much, for each metre east and south.
@@ -306,7 +305,7 @@ async function start(){
     const long=size===1?'1 metre':size+' metres'
     signs=[[w-76-aside,y-28,w-10-aside,y+28],[w-38,18,w-12,83],[16,h-foot-25,l+30+long.length*6,h-foot-11],...corner]
     return `<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
-      <g class="north" transform="translate(${w-26} 24)"><path transform="rotate(${data.turned??0} 0 20)" d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
+      <g class="north" transform="translate(${w-26} 24)"><path d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
       <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
       <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${l+8}" y="4">${long}</text></g>`
   }

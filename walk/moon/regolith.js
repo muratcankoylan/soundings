@@ -96,7 +96,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
   const tilts=tiles.map(({shape})=>{let sum=0,n=0;for(let i=1;i<shape.length;i+=68){const v=T.DataUtils.fromHalfFloat(shape[i]);sum+=v*v;n++}return (sum/n).toFixed(5)})
   const recipe=(uniforms,more={})=>new T.ShaderMaterial({
     uniforms,
-    defines:{...more,TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?4:6,TAPS:quality==='low'?5:8,...(quality==='low'?{}:{BREAK:1})},
+    defines:{...more,TILTS:`vec2(${tilts})`,...(quality==='low'?{}:{GRAIN:1}),BLOCK:BLOCK.toFixed(1),SEARCH:quality==='low'?5:8,TAPS:quality==='low'?5:8,...(quality==='low'?{}:{BREAK:1})},
     vertexShader:`
       attribute vec4 place; // corner, side, whether the outer ring is coarser
       uniform vec3 eye;
@@ -217,6 +217,13 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           #ifdef GRAIN
           vec4 b;vec2 hb;
           lay(shapeB,shadeB,p/spans.y,dx/spans.y,dy/spans.y,moonWash(p/3.3+9.1),b,hb);
+          #ifndef FLIGHT
+          // The firm crumbs that the jet laid bare go on where the window round the visitor ends.
+          if(more.z>0.){
+            float k=.6*more.z,stand=1.+k*smoothstep(.10,.30,hb.x);
+            hb*=vec2(stand,stand*stand);b.yz*=1.+k*smoothstep(.0006,.0018,b.x);
+          }
+          #endif
           rise=dot(here.xy,sunWay);
           here+=vec4(b.yz*(1.-.5*more.y),0.,b.w*.6);here.z*=clears(hb,rise,0.);more.x=max(more.x,hb.x+rise);
           #ifndef FLIGHT

@@ -56,24 +56,33 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
   }))
   // A long shadow behind each large stone that lies beyond the composed ground.
   const strip=new T.InstancedBufferGeometry(),many=700
-  strip.setAttribute('position',new T.Float32BufferAttribute([0,0,-1, 1,0,-1, 1,0,1, 0,0,1],3));strip.setIndex([0,2,1,0,3,2])
-  const from=new T.InstancedBufferAttribute(new Float32Array(many*4),4),size=new T.InstancedBufferAttribute(new Float32Array(many*2),2)
+  // Eight pieces each, so that it lies on the ground and does not hang over a hollow.
+  const parts=Array.from({length:9},(_,i)=>i),steps=parts.slice(1).map(i=>i*2)
+  strip.setAttribute('position',new T.Float32BufferAttribute(parts.flatMap(i=>[i/8,0,-1,i/8,0,1]),3));strip.setIndex(steps.flatMap(i=>[i-2,i+1,i,i-2,i-1,i+1]))
+  const from=new T.InstancedBufferAttribute(new Float32Array(many*3),3),size=new T.InstancedBufferAttribute(new Float32Array(many*2),2)
   from.setUsage(T.DynamicDrawUsage);size.setUsage(T.DynamicDrawUsage)
   strip.setAttribute('from',from);strip.setAttribute('size',size);strip.instanceCount=0
   const dark=new T.ShaderMaterial({
-    uniforms:{moonSun:sun.uniforms.moonSun,moonSunTangent:sun.uniforms.moonSunTangent,moonShare:sun.uniforms.moonShare,eye:u.eye},
-    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,
+    uniforms:{moonSun:sun.uniforms.moonSun,moonSunTangent:sun.uniforms.moonSunTangent,moonShare:sun.uniforms.moonShare,eye:u.eye,moonNear:u.moonNear,moonWide:u.moonWide,moonFar:u.moonFar},
+    depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,
     blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
-    vertexShader:`attribute vec4 from;attribute vec2 size;uniform vec3 moonSun,eye;uniform float moonSunTangent;varying vec2 at;varying float far;
+    vertexShader:`attribute vec3 from;attribute vec2 size;uniform vec3 moonSun,eye;uniform float moonSunTangent;varying vec2 at;varying float far,sunlit;
+      ${heightCode}
       void main(){
-        vec2 way=-normalize(moonSun.xz),side=vec2(-way.y,way.x);float reach=size.y/moonSunTangent;
-        vec2 p=from.xz+way*position.x*reach+side*position.z*size.x*.5;
-        at=position.xz;far=distance(eye.xz,p);
-        gl_Position=projectionMatrix*viewMatrix*vec4(p.x,mix(from.y,from.w,position.x)+.012,p.y,1.);
+        vec2 way=-normalize(moonSun.xz),side=vec2(-way.y,way.x);
+        vec2 p=from.xy+way*position.x*from.z+side*position.z*size.x*.5;vec4 land=moonShape(p);
+        // Where a hill or a crater wall hides the Sun, there is no light left to take away.
+        sunlit=smoothstep(-.012,.012,moonSunTangent-land.y);
+        // A stone in the composed ground throws its shadow there. One outside it needs the whole strip.
+        at=position.xz;far=size.y>0.?20.:distance(eye.xz,p);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p.x,land.x+.012,p.y,1.);
       }`,
-    fragmentShader:'uniform float moonShare;varying vec2 at;varying float far;void main(){float wide=sqrt(max(0.,1.-at.x*at.x*.92));gl_FragColor=vec4(0.,0.,0.,.96*moonShare*(1.-smoothstep(wide-.22,wide,abs(at.y)))*smoothstep(11.5,13.8,far));}'
+    fragmentShader:'uniform float moonShare;varying vec2 at;varying float far,sunlit;void main(){float wide=sqrt(max(0.,1.-at.x*at.x*.92));gl_FragColor=vec4(0.,0.,0.,.96*moonShare*sunlit*(1.-smoothstep(wide-.22,wide,abs(at.y)))*smoothstep(11.5,13.8,far));}'
   })
-  const strips=new T.Mesh(strip,dark);strips.frustumCulled=false;strips.renderOrder=2;group.add(strips)
+  const strips=new T.Mesh(strip,dark);strips.frustumCulled=false;group.add(strips)
+  // First the ground, then the shadows on it, then the stones. A stone drawn before its own
+  // shadow has a black bar across its foot, seen from the side of the Sun.
+  strips.renderOrder=1;for(const m of group.children)if(m!==strips)m.renderOrder=2
   let atX,atZ
   return {
     group,
@@ -94,11 +103,18 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         b.place.array[o]=s.x;b.place.array[o+1]=y+tall*(.5-s.sunk);b.place.array[o+2]=s.z;b.place.array[o+3]=s.yaw
         b.look.array[o]=s.d;b.look.array[o+1]=s.wide;b.look.array[o+2]=tall;b.look.array[o+3]=s.tone
         if(s.d>.16&&dark<many&&Math.hypot(s.x-x,s.z-z)>10){
-          const high=tall*(1-s.sunk),long=high/sun.tangent,way=sun.direction,h=Math.hypot(way.x,way.z)
-          from.array[dark*4]=s.x;from.array[dark*4+1]=y;from.array[dark*4+2]=s.z;from.array[dark*4+3]=ground.height(s.x-way.x/h*long,s.z-way.z/h*long)
+          // The shadow ends where the line from the Sun over the stone meets the ground: sooner on
+          // rising land than on a level, later on land that falls away.
+          const high=tall*(1-s.sunk),way=sun.direction,h=Math.hypot(way.x,way.z),step=high/sun.tangent/4
+          let long=0,over=high
+          for(let i=1;i<13&&over>0;i++){
+            const next=y+high-i*step*sun.tangent-ground.height(s.x-way.x/h*i*step,s.z-way.z/h*i*step)
+            long=(next>0?i:i-1+over/(over-next))*step;over=next
+          }
+          from.array[dark*3]=s.x;from.array[dark*3+1]=s.z;from.array[dark*3+2]=long
           // As wide as the stone is, seen from the Sun.
           const c=Math.cos(s.yaw),n=Math.sin(s.yaw),a=way.x/h,b=way.z/h
-          size.array[dark*2]=s.d*Math.hypot(b*c+a*n,s.wide*(b*n-a*c));size.array[dark*2+1]=high;dark++
+          size.array[dark*2]=s.d*Math.hypot(b*c+a*n,s.wide*(b*n-a*c));size.array[dark*2+1]=Math.max(Math.abs(s.x-x),Math.abs(s.z-z))>17?1:0;dark++
         }
       }
       for(const b of batches){b.geometry.instanceCount=b.count;b.place.needsUpdate=b.look.needsUpdate=true}

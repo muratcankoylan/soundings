@@ -50,7 +50,7 @@ export const hours=Object.freeze({
     'The President calls from the White House. It takes almost two minutes.',
     'At about 110:16. It lasted almost two minutes, and both of them stood in front of the camera for it.',
     'Transcript 110:16:30, printed page 391. Tape 110:16:28 to 110:18:21'),
-  door:hour(at(110,43),'the big photograph in Shadow',/\b((?:photo(?:graph)?|picture|portrait|image)(?: that| which)? (?:i|(?:did|have) i) (?:came?|come|walk(?:ed)?|step(?:ped)?) (?:through|in|out of)|frame 5903|5903|(?:the )?(?:visor|famous) (?:photo(?:graph)?|picture|portrait|image|shot))\b/,
+  door:hour(at(110,42,33),'the big photograph in Shadow',/\b((?:photo(?:graph)?|picture|portrait|image)(?: that| which)? (?:i|(?:did|have) i) (?:came?|come|walk(?:ed)?|step(?:ped)?) (?:through|in|out of)|frame 5903|5903|(?:the )?(?:visor|famous) (?:photo(?:graph)?|picture|portrait|image|shot))\b/,
     'Frame 5903 was taken in this minute. It’s quiet, because no tape of it was kept.',
     'Frame 5903 was taken at about 110:43. Whoever took it is in it too, very small, in the gold visor.',
     'AS11-40-5903, “the photographer reflected in his visor”. walk/moon/hours.js, door and kept'),
@@ -761,7 +761,7 @@ export function beside({hour,clock},step){
   const next=order[order.indexOf(hour)+1],turning=hour&&(clock<hours[hour].t-5||next&&clock>=hours[next].t-5),t=turning?hours[hour].t:clock
   return step>0?order.find(h=>hours[h].t>t+5)??null:order.findLast(h=>hours[h].t<t-5)??null
 }
-// “110:43, the big photograph in Shadow”
+// “110:42, the big photograph in Shadow”
 export const nameOf=h=>h==='twilight'?'the next '+(dusk().goes?'sunset, '+sinks(hours.now.t):'sunrise, '+rises(hours.now.t)):print(hours[h].t).slice(0,-3)+', '+hours[h].name
 const minute=t=>print(t).slice(0,-3)
 // When something came and went, for things that no hour is named after.

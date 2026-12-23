@@ -146,6 +146,8 @@ test('every line is true whenever it is said',()=>{
     const p=poses.find(p=>p.id===id).position
     assert.ok(p[0]>4&&p[0]<8&&Math.abs(p[2])<3,id)
     assert.ok(!when('outside.picture',{matched:[id]}).length)
+    // Before the second in which it was taken there is no pin to look for.
+    assert.ok(when('outside.picture').length&&when('outside.picture').every(t=>t>=poses.find(p=>p.id===id).t),id)
   }
   // The crater one of them ran to, seen against the Sun.
   const west=mapped.find(c=>c.name==='Little West')

@@ -2,6 +2,7 @@
 // about. Then the photograph opens, they step through it, and they come back.
 import {createOutside} from './world.js'
 import {createGait,EYE} from './gait.js'
+import {setDown} from './solid.js'
 import {doorway,opening,apply,invert} from './gate.js'
 import {createPane,grown} from './pane.js'
 import {createDust} from './carpet.js'
@@ -183,11 +184,11 @@ export async function openMoon(kit){
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
     scenes.enter(place)
-    // A link may name a place inside something that stands there at its hour. Its visitor
-    // is set down beside it.
-    if(place?.pose.own){
-      let {x,z,y}=gait.state
-      for(let i=0;i<600;i++){const [a,b]=world.block(x,z,[x,z,y]);if(a===x&&b===z)break;x=a;z=b}
+    // The crew took some of their pictures from a foot pad or with an arm against a strut,
+    // and a link may name a place inside something that stands there at its hour. The boots
+    // are set down beside it. The eye stays with the camera until the picture is drawn aside.
+    if(place){
+      const [x,z]=setDown(world.block,mx,mz,gait.state.y)
       if(x!==mx||z!==mz){Object.assign(here,gait.place(x,z));beside.splice(0,3,...near(x,z))}
     }
     if(flown===null)record('outside/step',place?.pose.id??portrait.id)

@@ -7,7 +7,7 @@ import {layCode} from './field.js'
 // The eye of whoever stands at the left window, from the middle of the four feet:
 // metres forward, to the right and up.
 export const WINDOW={fore:1.33,side:-.56,up:5.15}
-const AXIS=3.6 // about which height Eagle leans
+export const AXIS=3.6 // about which height Eagle leans
 
 // The engine reaches the dust from about thirty metres on, and stirs it in
 // earnest under ten.
@@ -18,20 +18,25 @@ export function createApproach({T,renderer,world}){
   const outline=new T.WebGLRenderTarget(N,N,{format:T.RedFormat,type:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,depthBuffer:false})
   const white=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false}),box=new T.Scene(),lamp=new T.OrthographicCamera(-8,8,8,-8,0,60)
   box.overrideMaterial=white;box.matrixWorldAutoUpdate=false;lamp.layers.enable(1)
-  const middle=new T.Vector3(),side=u.eagleSide.value,rise=u.eagleRise.value,before=new T.Color()
+  const side=u.eagleSide.value,rise=u.eagleRise.value,before=new T.Color(),drawn=new T.Quaternion(),ahead=new T.Quaternion(0,-1,0,0)
   u.eagle.value=outline.texture;u.eagleWide.value=16
-  // Its outline as the Sun sees it, drawn once from the real shape.
+  // Its outline as the Sun sees it, drawn from the real shape. Eagle stands turned and
+  // leaning, so for this one picture it goes to where the ship flies.
   function trace(){
-    const eagle=world.part('lander')?.group,at=ground.height(0,0)+AXIS,auto=renderer.autoClear,alpha=renderer.getClearAlpha()
+    const eagle=world.part('lander')?.group,auto=renderer.autoClear,alpha=renderer.getClearAlpha(),{position:at,quaternion:turn}=ship
+    drawn.copy(turn)
     side.set(0,1,0).cross(sun.direction).normalize();rise.copy(sun.direction).cross(side).normalize()
-    lamp.position.set(0,at,0).addScaledVector(sun.direction,30);lamp.up.copy(rise);lamp.lookAt(0,at,0);lamp.updateMatrixWorld();lamp.updateProjectionMatrix()
+    lamp.position.copy(at).addScaledVector(sun.direction,30);lamp.up.copy(rise);lamp.lookAt(at);lamp.updateMatrixWorld();lamp.updateProjectionMatrix()
     renderer.getClearColor(before);renderer.setClearColor(0x000000,1);renderer.autoClear=true;renderer.setRenderTarget(outline)
     if(eagle){
-      const parent=eagle.parent,seen=[];eagle.updateMatrixWorld(true)
+      const parent=eagle.parent,seen=[],place=eagle.position.clone(),stand=eagle.quaternion.clone()
       eagle.traverse(o=>{if(o.userData.clear&&o.visible){o.visible=false;seen.push(o)}})
       box.children.length=0;box.children.push(eagle);eagle.parent=box
+      // Its ladder points forward along +z, and the ship flies along -z.
+      eagle.position.set(0,-AXIS,0).applyQuaternion(turn).add(at);eagle.quaternion.multiplyQuaternions(turn,ahead);eagle.updateMatrixWorld(true)
       renderer.render(box,lamp)
       box.children.length=0;eagle.parent=parent;for(const o of seen)o.visible=true
+      eagle.position.copy(place);eagle.quaternion.copy(stand);eagle.updateMatrixWorld(true)
     }else renderer.clear()
     renderer.setRenderTarget(null);renderer.setClearColor(before,alpha);renderer.autoClear=auto
   }
@@ -64,18 +69,22 @@ export function createApproach({T,renderer,world}){
   // The body of the ship, as something that the cabin and the eye hang on to.
   const ship=new T.Group();ship.name='Eagle in flight';ship.rotation.order='YXZ'
   const eye=new T.Object3D();eye.position.set(WINDOW.side,WINDOW.up-AXIS,-WINDOW.fore);ship.add(eye)
-  let on=false
+  let on=false,fresh=false,wait=0
   return {
     ship,eye,outline,
     get on(){return on},
     async prime(target,camera){world.fly(true);const m=regolith.mesh.material;renderer.setRenderTarget(target);const ready=renderer.compileAsync(scene,camera);renderer.setRenderTarget(null);await ready;return m},
-    begin(){on=true;world.fly(true);trace();scene.add(ship,sheet)},
+    begin(){on=fresh=true;world.fly(true);scene.add(ship,sheet)},
     // height is that of the feet above the plain. lean is back, roll is to the
     // right, heading clockwise from north. dust is from 0 to 1.
-    pose({x,z,height,lean=0,roll=0,heading=270,dust=null,seconds=0}){
+    pose({x,z,height,lean=0,roll=0,heading=270,dust=null,seconds=0,still=false},dt=1){
       const floor=ground.height(0,0)
       ship.position.set(x,floor+height+AXIS,z);ship.rotation.set(lean,-heading*Math.PI/180,-roll);ship.updateMatrixWorld(true)
       u.eagleAt.value.copy(ship.position)
+      // The outline follows the ship in steps. From high up nobody sees small ones, and in
+      // the end it is drawn once more.
+      wait-=dt;const off=drawn.angleTo(ship.quaternion)
+      if(fresh||wait<=0&&off>(height<40?.045:.15)||still&&off>.002){fresh=false;wait=.2;trace()}
       // The dust lies where the axis of the engine meets the ground.
       const k=clamp((height+1)*Math.tan(lean),-60,60),a=heading*Math.PI/180
       blast.value.set(x+Math.sin(a)*k,z-Math.cos(a)*k,dust??stir(height),seconds%4096);sheet.visible=blast.value.z>.002

@@ -17,6 +17,7 @@ import {stoneShape} from './stones.js'
 import {soilCode} from './regolith.js'
 import {shadowCode} from './sun.js'
 import {kinds} from './prints.js'
+import {toSite} from './lander.js'
 
 export const REACH=1.9,LEAST=.02,MOST=.14 // metres: how far a hand goes, and what it can hold
 // Of the twelve rocks above a centimetre in the first bag that was filled here
@@ -314,7 +315,7 @@ export function create({T,ground,stones,rocks,field,prints,sun,regolith,film,mov
   // Boots need not know how high a thing is, or that there is room below the
   // lander: it stands on legs, and only the engine's bell hangs lower.
   const names=['lander','flag','solarwind','seismometer','reflector','tools','way back']
-  const tops={lander:3.4,flag:2.2,solarwind:1.5,'way back':5.3},bell={x:0,z:0,r:.72,base:.4,top:1.4,part:'lander'}
+  const tops={lander:3.4,flag:2.2,solarwind:1.5,'way back':5.3},[bx,,bz]=toSite(0,.9,0),bell={x:bx,z:bz,r:.72,base:.4,top:1.4,part:'lander'}
   function solids(){
     const all=(parts??names.map(n=>part(n)).filter(Boolean)).flatMap(p=>(p.solid??[]).map(s=>({top:tops[p.name]??2,...s,...(s.r>1.3?{base:1.2,top:7}:{}),part:p.name})))
     if(part('lander'))all.push(bell)

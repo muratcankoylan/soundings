@@ -196,14 +196,13 @@ def near_ground(data):
 
 
 def sun(data, t):
-    """Its bearing on the chart and its height. The file gives it for true north, and 'turned' says how far the chart is off."""
+    """Its bearing from true north, and its height."""
     rows = data['sun']
     for a, b in zip(rows, rows[1:]):
         if t <= b['t']:
             break
     f = max(0, min(1, (t - a['t']) / (b['t'] - a['t'])))
-    azimuth, elevation = (a[k] + (b[k] - a[k]) * f for k in ('azimuth', 'elevation'))
-    return azimuth + data.get('turned', 0), elevation
+    return tuple(a[k] + (b[k] - a[k]) * f for k in ('azimuth', 'elevation'))
 
 
 def beside(data, t, target):
@@ -676,7 +675,7 @@ def chart(data, view, minute):
 </g>
 <g class="fixed">{frame(view)}
 <g class="light" transform="translate({w:.1f} {-view["z"] * k:.1f})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">{elevation:.1f}° high</text></g>
-<g class="north" transform="translate({w - 26:.1f} 24)"><path transform="rotate({data.get('turned', 0):g} 0 22)" d="M0 44V0M-4 9L0 0L4 9"/><text y="58" text-anchor="middle">N</text></g>
+<g class="north" transform="translate({w - 26:.1f} 24)"><path d="M0 44V0M-4 9L0 0L4 9"/><text y="58" text-anchor="middle">N</text></g>
 {beyond(data, view)}
 <g class="bar" transform="translate(20 {h - 20:.1f})"><path class="half" d="M0 0H{5 * k:.1f}"/><path d="M0 -4V4M{5 * k:.1f} -4V4M{10 * k:.1f} -4V4M0 -2.5H{10 * k:.1f}V2.5H0Z"/><text x="{10 * k + 8:.1f}" y="4">10 metres</text></g></g>
 <g id="rim"></g>

@@ -33,7 +33,7 @@ parentPort.on('message',data=>globalThis.onmessage({data}))`)))
 // four pads are 0.94 m wide and stand 4.25 m from the middle, on the headings of
 // the landed Eagle. The struts come down to them, and the descent stage hangs
 // 1.2 m over the soil, too low to walk under. (NASA, LM Handbook LMA790-3-LM.)
-const standins=[257,347,77,167].flatMap(deg=>{
+const standins=[255.4,345.4,75.4,165.4].flatMap(deg=>{
   const x=Math.sin(deg*Math.PI/180),z=-Math.cos(deg*Math.PI/180)
   return [{x:x*4.25,z:z*4.25,r:.47,top:.25},{from:[x*4.1,z*4.1],to:[x*3,z*3],r:.1}]
 }).concat({x:0,z:0,r:2.1})

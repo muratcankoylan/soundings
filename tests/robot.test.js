@@ -33,7 +33,9 @@ function shadow(change=()=>{}){
 
 // The museum and the Moon take a few seconds to load. A thread makes the ground,
 // and the first test has its turn meanwhile.
-const ready=installed(site),coming=(ready?both:moon)(site)
+// The rooms need the built museum. The Moon is always the one in walk/: what was built last
+// may be older than what is tested.
+const ready=installed(site),coming=(ready?both:moon)(site,{walk:new URL('../walk',import.meta.url).pathname})
 
 test('the robot finds a post that nobody sees and a pocket that lets nobody out, and nothing in the real floor',()=>{
   const within=(x,z)=>x>-1&&x<5&&z>-4,plain=tray(shadow(),{within})

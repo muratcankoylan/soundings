@@ -10,9 +10,9 @@ import {hours,kept} from '../walk/moon/hours.js'
 import {sky} from '../walk/moon/ephemeris.js'
 import {whereabouts} from '../walk/moon/tracks.js'
 import {HEADING} from '../walk/moon/lander.js'
-import {PLACE as SEISMOMETER,TIMES as OUT} from '../walk/moon/seismometer.js'
-import {PLACE as REFLECTOR,TIMES as AIMED} from '../walk/moon/reflector.js'
-import {PLACES as TOOLS} from '../walk/moon/tools.js'
+import {PLACES} from '../walk/moon/places.js'
+import {TIMES as OUT} from '../walk/moon/seismometer.js'
+import {TIMES as AIMED} from '../walk/moon/reflector.js'
 import * as crew from '../walk/moon/crew.js'
 
 const root=fileURLToPath(new URL('..',import.meta.url)),read=name=>readFileSync(join(root,name),'utf8')
@@ -25,7 +25,7 @@ const known=l=>l.map(s=>({...s,x:s.east,z:s.south,off:s.on==='ladder'?1:0,via:s.
 const at=(who,t)=>whereabouts(known(paths[who]),t)
 
 test('the file is whole, a row to a line, and says in which frame and on which terms',()=>{
-  assert.deepEqual(Object.keys(data),['title','frame','turned','clock','from','to','licence','made','slope','paths','events','cameras','things','ground','radio','sun','sources','fields'])
+  assert.deepEqual(Object.keys(data),['title','frame','clock','from','to','licence','made','slope','paths','events','cameras','things','ground','radio','sun','sources','fields'])
   assert.equal(data.from,HATCH);assert.equal(data.to,INSIDE)
   assert.equal(Date.parse(data.clock.start),Date.UTC(1969,6,16,13,32))
   for(const s of [data.title,data.frame,data.clock.text,data.licence,data.made,data.slope.text])assert.match(s,/^\S.+$/s)
@@ -98,15 +98,15 @@ test('every photograph hangs in the museum, and was taken where its photographer
     assert.ok(c.heading>=0&&c.heading<360&&Math.abs(c.tilt)<60&&Math.abs(c.roll)<40&&c.across>40&&c.across<60&&c.turn>0&&c.title,c.id)
     if(c.on==='window'){assert.ok(c.t>LANDING&&c.t<HATCH&&c.up>4.4&&c.up<6&&far(c.east,c.south,0,0)<2,c.id);continue}
     assert.ok(c.up>.7&&c.up<2.3&&c.sure<=.8,c.id+' '+c.up)
-    // In 5896 the two solutions are 1.6 metres apart. All others are closer.
-    const p=at(c.by,c.t);assert.ok(p&&far(p.x,p.z,c.east,c.south)<1.7,`${c.id}: ${p&&far(p.x,p.z,c.east,c.south).toFixed(2)} metres from the photographer`)
+    // A panorama has one stop, in the middle of the circle on which the lens went round.
+    const p=at(c.by,c.t);assert.ok(p&&far(p.x,p.z,c.east,c.south)<1.1,`${c.id}: ${p&&far(p.x,p.z,c.east,c.south).toFixed(2)} metres from the photographer`)
   }
 })
 test('the Earth stands where two photographs show it',()=>{
   // Read in the museum's copies: so many degrees from the middle of the picture.
   for(const [id,apart] of [['as11-40-5923',14.6],['as11-40-5924',14.5]]){
     const c=cameras.find(c=>c.id===id),{earth}=sky(c.t),r=Math.PI/180
-    const cos=Math.sin(c.elevation*r)*Math.sin(earth.elevation*r)+Math.cos(c.elevation*r)*Math.cos(earth.elevation*r)*Math.cos((c.azimuth-earth.azimuth)*r)
+    const cos=Math.sin(c.tilt*r)*Math.sin(earth.elevation*r)+Math.cos(c.tilt*r)*Math.cos(earth.elevation*r)*Math.cos((c.heading-earth.azimuth)*r)
     assert.ok(Math.abs(Math.acos(cos)/r-apart)<1,`${id}: ${(Math.acos(cos)/r).toFixed(1)} degrees`)
   }
 })
@@ -121,7 +121,7 @@ test('a man who is in a photograph stands in front of its lens at that second',(
   assert.ok(found.includes('5886')&&found.length>=20,'only '+found)
 })
 test('what stands on the plan stands in the museum at the same place',()=>{
-  // These modules keep their places to themselves. Their constants are read from the text.
+  // This module keeps the place on the table to itself. The constant is read from the text.
   const kept=(file,name)=>{
     const m=read(`walk/moon/${file}.js`).match(new RegExp(`(?:const|,)\\s*${name}=(\\{[^}]*\\}|\\[[\\s\\S]*?\\n\\])`));assert.ok(m,`${file}.js has no ${name}`)
     return Function('return '+m[1])()
@@ -129,15 +129,14 @@ test('what stands on the plan stands in the museum at the same place',()=>{
   // Eagle's own frame has x to the south leg and z to the ladder.
   const [e,s]=toward(HEADING),eagle=(x,z)=>({x:s*x+e*z,z:s*z-e*x})
   const lander=read('walk/moon/lander-lower.js'),label=id=>{const m=lander.match(new RegExp(`see\\('${id}',([-\\d.]+),[-\\d.]+,([-\\d.]+),`));assert.ok(m,id);return eagle(+m[1],+m[2])}
-  const left=read('walk/moon/left.js'),packet=left.match(/packet:at\(([-\d.]+),([-\d.]+)\)/),dropped=left.match(/DROPPED=parse\('([\d:]+)'\)/),table=kept('television','TABLE'),course=kept('television','COURSE')
+  const left=read('walk/moon/left.js'),packet=left.match(/packet:at\(([-\d.]+),([-\d.]+)\)/),dropped=left.match(/DROPPED=parse\('([\d:]+)'\)/),table=kept('television','TABLE'),course=[...PLACES.cable.then,...PLACES.cable.north]
   const here={
     eagle:{x:0,z:0},'eagle-engine':label('bell'),'eagle-plaque':label('plaque'),table:label('table'),
     'eagle-pad-north':label('pad'),'eagle-pad-west':label('bare-leg'),'eagle-pad-south':eagle(4.23,0),'eagle-pad-east':eagle(0,-4.23),
-    television:kept('television','FOOT'),'television-table':eagle(table.x,table.z),
-    'solar-wind':kept('solarwind','FOOT'),'solar-wind-staff':kept('solarwind','LATER'),flag:kept('flag','FOOT'),
-    seismometer:SEISMOMETER,reflector:REFLECTOR,
-    'stereo-camera-1':TOOLS.camera[0],'stereo-camera-2':TOOLS.camera[1],'stereo-camera-3':TOOLS.camera[2],'stereo-camera-4':TOOLS.camera[3],
-    'jettison-bag':TOOLS.bag,'sampler-ring':TOOLS.ring,boom:TOOLS.boom,strip:TOOLS.strip,'core-tube':TOOLS.core,
+    television:PLACES.television,'television-table':eagle(table.x,table.z),
+    'solar-wind':PLACES.sheet,'solar-wind-staff':PLACES.staff,flag:PLACES.flag,seismometer:PLACES.seismometer,reflector:PLACES.reflector,
+    'stereo-camera-1':PLACES.camera[0],'stereo-camera-2':PLACES.camera[1],'stereo-camera-3':PLACES.camera[2],'stereo-camera-4':PLACES.camera[3],
+    'jettison-bag':PLACES.bag,'sampler-ring':PLACES.ring,boom:PLACES.boom,strip:PLACES.strip,'core-tube':PLACES.core,
     packet:{...eagle(+packet[1],+packet[2]),from:parse(dropped[1])}
   }
   for(const [id,p] of Object.entries(here)){
@@ -203,8 +202,7 @@ test('the map for other programs has Eagle where the orbiter saw it',{skip:!pyth
       for(const p of list)assert.ok(metres(p,[SITE.lon,SITE.lat])<600,JSON.stringify(f.properties).slice(0,80))
     }
     assert.equal(find('first-step').properties.begin,'1969-07-21T02:56:15Z')
-    // Outside the museum a camera looks where it truly looked.
-    const c=cameras.find(c=>c.id==='as11-40-5924'),{heading,tilt}=find(c.id).properties;assert.deepEqual([heading,tilt],[c.azimuth,c.elevation])
+    const c=cameras.find(c=>c.id==='as11-40-5924'),{heading,tilt}=find(c.id).properties;assert.deepEqual([heading,tilt],[c.heading,c.tilt])
   }finally{rmSync(folder,{recursive:true})}
 })
 test('a time that the file quotes can be read back',()=>{

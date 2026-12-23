@@ -105,7 +105,7 @@ test('time and light are calculated, not remembered',()=>{
   assert.match(told('there',{way:1.3}),/2\.6 seconds ago/)
   assert.equal(Math.round(radio.sunHeight(hours.step.t)),14)
   assert.equal(Math.round(radio.sunHeight(LIFTOFF)),22)
-  assert.equal(nameOf('door'),'110:43, the big photograph in Shadow')
+  assert.equal(nameOf('door'),'110:42, the big photograph in Shadow')
   // The Sun comes up in the east and climbs evenly, so a day can be read off it.
   const [a,b]=[LANDING,LIFTOFF].map(t=>sky(t).sun),day=360/(b.elevation-a.elevation)*(LIFTOFF-LANDING)/86400
   assert(Math.abs(day-29.5)<.2,'a day of '+day);assert.match(told('day',facts[0]),/29 and a half days\.$/)

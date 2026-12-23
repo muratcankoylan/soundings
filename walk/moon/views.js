@@ -4,14 +4,17 @@
 // it lies on the world without a seam. Where somebody photographed all round, all of
 // his prints come up: see ring.js.
 // Pins and photographs belong to the museum, so they throw no shadow.
-import {clamp,smooth,HATCH,ours} from './frame.js'
+import {clamp,smooth,toward,HATCH,ours} from './frame.js'
 import {sheet,REACH} from './poses.js'
-import {createRing,LEAST} from './ring.js'
+import {createRing,along,LEAST} from './ring.js'
+import {HEADING} from './lander.js'
 import {scanCode} from './scan.js'
 
 const SEEN=3.4,NEAR=.95 // metres from a pin
 const STEP=.55,REST=.35 // one spot is this wide, and a look has to rest this long
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+// Eagle's four foot pads. Whoever photographed the plaque held the camera over one of them.
+const PADS=[0,90,180,270].map(a=>toward(HEADING+a).map(v=>v*4.23))
 
 // Photographs from one spot share a pin. A panorama has one, however wide the small
 // circle was in which he turned. First to last, as they were taken. What was taken
@@ -76,7 +79,9 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       s.p.addScaledVector(p,1/poses.length)
       return {pose,q,p,stand:s,yaw:Math.atan2(-forward.x,-forward.z)}
     })
-    const {yaw}=s.places[0],{x,z}=s.p,px=x+Math.sin(yaw)*.12+Math.cos(yaw)*.34,pz=z+Math.cos(yaw)*.12-Math.sin(yaw)*.34
+    // On his right hand, and a step back where a foot pad is in the way.
+    const {yaw}=s.places[0],{x,z}=s.p,beside=back=>[x+Math.sin(yaw)*back+Math.cos(yaw)*.34,z+Math.cos(yaw)*back-Math.sin(yaw)*.34]
+    const [px,pz]=[.12,.9].map(beside).find(([a,b],i)=>i||PADS.every(([c,d])=>Math.hypot(a-c,b-d)>.6))
     s.yaw=yaw;s.pin=[px,ground.height(px,pz),pz]
     for(const p of s.places)p.pin=s.pin
     return s
@@ -108,7 +113,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
 
   const round=order.length/Math.max(1,stands.length)
   let away=9,near=null,job=null,image=null,ghost=0,lock=null,glide=0,time=0,turned=0,edge=1,entering=false,idea=null,rest=0,taken=-1,fine=0,fresh=false
-  const seen=new Set(),home=new Set(),from=new T.Vector3(),aim=new T.Quaternion(),up=new T.Vector3(1,1,1)
+  const seen=new Set(),home=new Set(),from=new T.Vector3(),stay=new T.Vector3(),aim=new T.Quaternion(),up=new T.Vector3(1,1,1)
   function hang(place){
     const s=sheet(place.pose,REACH)
     picture.matrix.compose(new T.Vector3(...s.middle),place.q,up).scale(new T.Vector3(s.width,s.height,1))
@@ -161,7 +166,9 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       let best=null,least=SEEN
       for(const s of stands){
         if(s.t>clock&&!s.asked)continue
-        const d=Math.hypot(s.p.x-x,s.p.z-z)-(s===near?.stand?.5:0)
+        // The one that is up keeps its place for a hand's breadth or two. Some pins are only
+        // two thirds of a metre apart.
+        const d=Math.hypot(s.p.x-x,s.p.z-z)-(s===near?.stand?.2:0)
         // Whoever comes back may ask once more for what did not arrive.
         if(d>SEEN+1)for(const p of s.places)p.failed=false
         // Whoever has just come out sees the place first. The photographs that were
@@ -201,7 +208,10 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       hole.visible=picture.visible=!!image&&ghost>0
       // Now it lies on everything that it showed, whatever stands there.
       hole.material.depthTest=!lock&&glide<.5
-      if(ring.on)ring.update(dt,{show:whole?1:smooth(0,1,glide),start:whole&&(time>.9||reduced()),still:reduced(),fine})
+      if(ring.on){
+        if(!reduced())stay.lerp(from.set(...along(near.stand.places,yaw)),1-Math.exp(-dt/.3))
+        ring.update(dt,{show:whole?1:smooth(0,1,glide),start:whole&&(time>.9||reduced()),still:reduced(),fine})
+      }
     },
     // Somebody looks out through the door, at that second.
     until:standing,
@@ -231,6 +241,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       lock=near;time=0
       if(near.stand.ring){
         const s=near.stand,first=s.places.some(p=>!seen.has(p.pose.id));for(const p of s.places)seen.add(p.pose.id)
+        // Without motion the eye stays in the middle of his circle.
+        stay.copy(s.p);if(!reduced())stay.set(...along(s.places,turned))
         ring.open(s,{onTrouble:p=>{p.failed=true;say('One photograph of this panorama could not be loaded.')}})
         onRing(s,first)
         return true
@@ -248,7 +260,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       if(glide<=0||!near)return
       const k=smooth(0,1,glide)
       // In a panorama the visitor looks where they like.
-      if(ring.on){eye.position.copy(from.copy(eye.position).lerp(near.stand.p,k));return}
+      if(ring.on){eye.position.copy(from.copy(eye.position).lerp(stay,k));ring.follow(eye.position);return}
       from.copy(eye.position).lerp(near.p,k);aim.copy(eye.quaternion).slerp(near.q,k)
       eye.position.copy(from);eye.quaternion.copy(aim)
     },

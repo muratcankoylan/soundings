@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPilot,TAKEOVER,LIMITS} from '../walk/moon/pilot.js'
-import {flight,FEET,LAST} from '../walk/moon/landing.js'
+import {createPilot,course,TAKEOVER,LIMITS} from '../walk/moon/pilot.js'
+import {flight,FEET,LAST,CONTACT,STOP} from '../walk/moon/landing.js'
+import {before} from '../walk/moon/scour.js'
+import {HEADING} from '../walk/moon/lander.js'
 import {createGround,west} from '../walk/moon/ground.js'
 
 const flat=()=>0
@@ -22,6 +24,29 @@ test('the visitor takes over at the second at which Armstrong did',()=>{
   assert.ok(Math.abs(p.height/FEET-400)<12&&Math.abs(p.forward-f.forward)<1e-9&&Math.abs(p.state.rate/FEET-9)<3)
   assert.ok(Math.abs(p.state.left-(LAST-TAKEOVER))<1e-9&&p.state.left>150&&p.state.left<160)
   assert.ok(p.state.x>650&&p.state.x<850,'still to go '+p.state.x)
+})
+test('the way over the ground goes through everything that is known of it',()=>{
+  const at=s=>course(LAND+s),LAND=369780,D=180/Math.PI;let last=null
+  for(let t=TAKEOVER;t<STOP+2;t+=1/60){
+    const c=course(t),f=flight(t)
+    assert.ok(Math.abs(c.height-f.height)<1e-9&&Math.abs(c.roll*D)<6.5&&Math.abs(c.forward-f.forward)<.45,'at '+t)
+    // Place and speed belong together, or the picture would slip.
+    if(last)assert.ok(Math.abs(c.x-last.x-c.vx/60)<1e-3&&Math.abs(c.z-last.z-c.vz/60)<1e-3,'a jump at '+t)
+    // From half a second after the end on it lies on its feet: see settle() in ride.js.
+    if(last&&t<STOP+.6)assert.ok(Math.abs(c.lean-last.lean)*D<.25&&Math.abs(c.roll-last.roll)*D<.1&&Math.abs(c.lean-f.lean)*D<4,'it leans as the speeds ask, at '+t)
+    last=c
+  }
+  assert.ok(at(147).right/FEET>1&&at(147).right/FEET<3,'‘Drifting to the right a little’')
+  const c=course(CONTACT);assert.ok(Math.hypot(c.x-before[0],c.z-before[1])<1e-6);assert.ok(Math.abs(c.heading-HEADING)<1e-6)
+  // NASA has 2.2 feet a second across, most of it to the left.
+  assert.ok(Math.abs(Math.hypot(c.vx,c.vz)/FEET-2.2)<.2&&c.right<0,c.right/FEET+' feet a second')
+  const end=course(STOP+2);assert.ok(!end.x&&!end.z&&!end.vx&&!end.vz)
+})
+test('whoever takes over late goes on from there, turned as Eagle is',()=>{
+  const t=CONTACT-6,p=createPilot({height:flat,takeover:t}),c=course(t)
+  assert.ok(Math.abs(p.forward-c.forward)<1e-9&&Math.abs(p.right-c.right)<1e-9&&p.state.heading<260)
+  const [on,off]=[1,-1].map(fore=>{const q=createPilot({height:()=>-50,takeover:t});for(let i=0;i<150;i++)q.update(1/60,{fore});return q})
+  assert.ok(on.forward>off.forward+.8&&Math.abs(on.right-off.right)<.05,'forward is where the window looks')
 })
 test('leaning gives speed, letting go keeps it, and the descent stays as asked',()=>{
   const p=createPilot({height:flat});let v=p.forward

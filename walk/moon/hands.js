@@ -196,7 +196,7 @@ function visor({T,sun,quality='high'}){
           vec3 p=(moonStillFrom*vec4(at,1.)).xyz;
           for(int i=0;i<8;i++){
             vec2 q=p.xy+vec2(cos(float(i)*2.4),sin(float(i)*2.4))*.05*sqrt(float(i)+.5)/moonStillSize.xy;
-            open+=any(lessThan(vec3(q,p.z),vec3(0.)))||any(greaterThan(vec3(q,p.z),vec3(1.)))||p.z-.25/moonStillSize.z<textureLod(moonStill,q,0.).r?.125:0.;
+            open+=any(lessThan(vec3(q,p.z),vec3(0.)))||any(greaterThan(vec3(q,p.z),vec3(1.,.5,1.)))||p.z-.25/moonStillSize.z<textureLod(moonStill,q,0.).r?.125:0.;
           }
         }
       }`,

@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRide,LAND,BEGIN,END,NOTES} from '../walk/moon/ride.js'
+import * as T from 'three'
+import {createRide,LAND,BEGIN,END,NOTES,REST} from '../walk/moon/ride.js'
 import {TAKEOVER} from '../walk/moon/pilot.js'
 import {CONTACT,STOP,FEET,LAST} from '../walk/moon/landing.js'
 import {createGround} from '../walk/moon/ground.js'
+import {pose as standing} from '../walk/moon/lander.js'
+import {before} from '../walk/moon/scour.js'
+import {AXIS} from '../walk/moon/approach.js'
 
 // A visitor in Eagle, with everything that they see and read written down.
 function board(more={}){
@@ -29,7 +33,7 @@ test('without sound the landing runs by its own clock, and every printed word is
     const p=v.poses,down=p.findIndex(s=>s.contact)
     assert.ok(p.every((s,i)=>!i||s.height<=p[i-1].height+.6),'it comes down')
     assert.ok(p[down].height<1.8&&p[down].x<2,'contact at '+p[down].height)
-    assert.ok(p.at(-1).height===0&&p.at(-1).dust===0&&p.at(-1).thrust===0)
+    assert.ok(Math.abs(p.at(-1).height-REST.up)<1e-9&&p.at(-1).above===0&&p.at(-1).dust===0&&p.at(-1).thrust===0)
     for(const [,line] of NOTES)if(line)assert.ok(v.told.includes(line),line)
   })
 })
@@ -59,6 +63,42 @@ test('whoever takes the stick flies on from the same place, and comes down softl
   assert.ok(v.told.some(t=>/^\d+ feet · down \d+ · forward \d+ .*seconds$/.test(t)),v.told.at(-1))
   assert.ok(v.poses.some(p=>p.ahead&&typeof p.ahead.fit==='boolean'))
   v.ride.key('KeyE');v.run(1);assert.equal(ride.phase,'yours');assert.ok(Math.abs(ride.clock-TAKEOVER)<2,'and may try again')
+})
+// Where the ship is and how it lies, as approach.js draws it, and the same for the ship
+// that stands outside. The ship flies along -z, and the lander's ladder points along +z.
+const ship=(s,floor)=>{const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(s.lean,-s.heading*Math.PI/180,-s.roll,'YXZ'));return m.setPosition(s.x,floor+s.height+AXIS,s.z)}
+const stands=standing(T).multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(0,AXIS,0))
+const apart=(a,b)=>{const [p,q]=[a,b].map(m=>{const v=new T.Vector3(),r=new T.Quaternion();m.decompose(v,r,new T.Vector3());return {v,r}});return {metres:p.v.distanceTo(q.v),degrees:p.r.angleTo(q.r)*180/Math.PI}}
+test('Eagle turns, slides and tips over into the pose of the photographs, without a jump',async()=>{
+  const ground=createGround(),floor=ground.height(0,0),v=board({height:ground.height});v.ride.begin();await new Promise(r=>setTimeout(r));v.run(7)
+  let last=null,turned=270,most={metres:0,degrees:0},rate=null,jolt=0,low=9
+  while(v.ride.phase==='tape'){
+    v.ride.update(1/60);const s=v.ride.state,m=ship(s,floor),t=v.ride.clock
+    assert.ok(s.heading<=turned+2e-3,'it turns one way only');turned=s.heading
+    if(last){
+      const d=apart(m,last);if(t>CONTACT-30)for(const k in most)most[k]=Math.max(most[k],d[k])
+      if(rate!==null&&t>CONTACT-30)jolt=Math.max(jolt,Math.abs(d.degrees-rate));rate=d.degrees
+    }
+    last=m
+    if(Math.abs(t-CONTACT)<1/60)assert.ok(Math.hypot(s.x-before[0],s.z-before[1])<.03,'where the probe first touched: '+s.x+' '+s.z)
+    // The feet hang .1 metres lower in flight than they stand. None may go deep into the ground.
+    if(t>CONTACT)for(const [x,z] of [[0,4.27],[0,-4.27],[4.27,0],[-4.27,0]]){const p=new T.Vector3(x,-AXIS,z).applyMatrix4(m);low=Math.min(low,p.y-ground.height(p.x,p.z))}
+  }
+  const end=apart(last,stands);assert.ok(end.metres<1e-3&&end.degrees<.01,JSON.stringify(end))
+  assert.ok(most.metres*60<2.2&&most.degrees*60<8,'faster than a ship turns: '+JSON.stringify(most));assert.ok(jolt*60<2,'a jolt: '+jolt*60)
+  assert.ok(low>-.27,'a foot '+low+' m under the ground')
+})
+test('a ship that comes down on a slope lies on it with all four feet',async()=>{
+  const slope=(x,z)=>x*-.09+z*.05,v=await flown({height:slope}),{ride}=v,s=ride.pilot.state;let last=null,most=0,down=0
+  for(let t=0;t<400&&down<3;t+=1/60){
+    const togo=s.x-300,want=Math.min(14,Math.sqrt(.5*Math.max(0,togo)))*(togo>0?1:0),slow=s.rate/FEET>(ride.pilot.height>40?6:3)
+    ride.steer({forward:Math.max(-1,Math.min(1,(want+s.vx)*.5)),across:0,jump:slow&&Math.round(t*60)%20===0,crouch:s.rate<0&&Math.round(t*60)%20===10})
+    ride.update(1/60);const m=ship(ride.state,0)
+    if(ride.phase==='down'){if(last&&down)most=Math.max(most,apart(m,last).degrees);down+=1/60}
+    last=m
+  }
+  assert.equal(ride.phase,'down');const heights=[[0,4.7],[0,-4.7],[4.7,0],[-4.7,0]].map(([x,z])=>{const p=new T.Vector3(x,-AXIS,z).applyMatrix4(last);return p.y-slope(p.x,p.z)})
+  assert.ok(Math.max(...heights)-Math.min(...heights)<.05&&Math.abs(heights[0]+.17)<.06,heights.join(' '));assert.ok(most*60<16,'tips over at '+most*60)
 })
 test('one press is one click, however long the key is held',async()=>{
   const v=await flown(),s=v.ride.pilot.state,rate=()=>Math.round(s.rate/FEET),was=rate()

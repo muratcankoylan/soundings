@@ -5,7 +5,7 @@
 // lies in shadow: a point is dark when the height of the shadow over it, carried
 // away from the Sun from each obstacle and sinking with its angle, is above the ground.
 // Doubling the distance at every pass makes that exact in eight.
-import {SPAN,CELLS} from './ground.js'
+import {SPAN,WIDE,FAR} from './ground.js'
 import {sweptCode,grainCode,markCode,pieces,room} from './scour.js'
 
 export const layCode=`
@@ -16,14 +16,23 @@ float moonWash(vec2 p){
   return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
 }
 `
-// Smooth height from the coarse grid, without its corners.
-const baseCode=`
-uniform sampler2D moonNear;
-float moonBase(vec2 p){
-  vec2 g=(p/${SPAN.toFixed(1)}+.5)*${CELLS.toFixed(1)}-.5,i=floor(g),f=g-i,o=1.-f;
+// Smooth height from the coarse grids, without their corners. Far out the near one gives way to
+// the wider ones as in heightCode (regolith.js), or a visitor there would stand beside the ground.
+export const baseCode=`
+uniform sampler2D moonNear,moonWide,moonFar;
+float moonSpline(sampler2D map,vec2 at){
+  float n=float(textureSize(map,0).x);
+  vec2 g=at*n-.5,i=floor(g),f=g-i,o=1.-f;
   vec2 w0=o*o*o/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,g0=w0+w1,g1=1.-g0;
-  vec2 a=(i-.5+w1/g0)/${CELLS.toFixed(1)},b=(i+1.5+w3/g1)/${CELLS.toFixed(1)};
-  return mix(mix(textureLod(moonNear,b,0.).r,textureLod(moonNear,vec2(a.x,b.y),0.).r,g0.x),mix(textureLod(moonNear,vec2(b.x,a.y),0.).r,textureLod(moonNear,a,0.).r,g0.x),g0.y);
+  vec2 a=(i-.5+w1/g0)/n,b=(i+1.5+w3/g1)/n;
+  return mix(mix(textureLod(map,b,0.).r,textureLod(map,vec2(a.x,b.y),0.).r,g0.x),mix(textureLod(map,vec2(b.x,a.y),0.).r,textureLod(map,a,0.).r,g0.x),g0.y);
+}
+float moonBase(vec2 p){
+  float d=max(abs(p.x),abs(p.y)),k=smoothstep(${(SPAN*.4).toFixed(1)},${(SPAN*.49).toFixed(1)},d),m=smoothstep(${(WIDE*.42).toFixed(1)},${(WIDE*.49).toFixed(1)},d),h=0.;
+  if(k<1.)h=(1.-k)*moonSpline(moonNear,p/${SPAN.toFixed(1)}+.5);
+  if(k>0.&&m<1.)h+=k*(1.-m)*moonSpline(moonWide,p/${WIDE.toFixed(1)}+.5);
+  if(m>0.)h+=m*moonSpline(moonFar,p/${FAR.toFixed(1)}+.5);
+  return h;
 }
 `
 export function createField({T,renderer,ground,regolith,stones,prints,sun,quality='high'}){
@@ -54,11 +63,14 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       float pick=moonWash(p/21.+3.7);
       vec4 a=lay(shapeA,p/spans.x,pick,max(0.,log2(wide*1024./spans.x)));
       vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(wide*1024./spans.y)));
+      // A coarse window blurs the finest relief, so it stands higher there. Without that the soil
+      // at the feet is smoother than the land behind it, and than in the photographs.
+      float fine=b.x;b.x*=clamp(.5+100.*wide,1.,1.6);
       vec2 s=swept(p,wide);
       if(s.x>0.){
         float low=lay(shapeA,p/spans.x,pick,log2(.16*1024./spans.x)).x,clod=a.x-low,far=firm(p);
         a.x=mix(a.x,.6*low/(1.+abs(low)/.015)+.08*clod+far*max(clod-.004,0.),s.x);a.w*=1.-.4*s.x;
-        b.x+=s.x*(.1*b.x+(.7+.3*far)*(grain(p,wide)+min(350.*wide,4.)*max(b.x-.0012,0.)));
+        b.x+=s.x*(.1*b.x+(.7+.3*far)*(grain(p,wide)+min(350.*wide,4.)*max(fine-.0012,0.)));
       }
       return vec4(a.x+b.x+s.y,s.x,0.,a.w+b.w*.6);
     }
@@ -66,7 +78,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     uniform sampler2D dug;uniform float part,marked;
     float mark(vec2 uv){vec2 c=marked>0.?textureLod(dug,uv*part,0.).rg:vec2(0.);return c.x-c.y*exp(c.x*140.);}`
   const drawn={dug:{value:null},part:{value:1},marked:{value:0}}
-  const soil=pass({moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},`
+  const soil=pass({moonNear:u.moonNear,moonWide:u.moonWide,moonFar:u.moonFar,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},`
     uniform vec2 middle;uniform float span,datum,texel,whole;varying vec2 at;
     ${layCode}${baseCode}${tileCode}
     void main(){
@@ -109,7 +121,7 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       }`
   })
   const soles=new T.ShaderMaterial({
-    uniforms:{...frame,moonNear:u.moonNear,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},depthTest:false,depthWrite:false,transparent:true,side:T.DoubleSide,
+    uniforms:{...frame,moonNear:u.moonNear,moonWide:u.moonWide,moonFar:u.moonFar,shapeA:tileA,shapeB:tileB,spans:u.spans,...drawn},depthTest:false,depthWrite:false,transparent:true,side:T.DoubleSide,
     blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
     vertexShader:'uniform float whole;varying float level;'+layCode+tileCode+turnVertex('max(.30,look.w*2.7)').replace('ground=p;',`ground=p;level=small(place.xy,.25).x*whole;
       vec2 uv=(place.xy-middle)/span+.5,o=vec2(.07,0.)/span;level+=.25*(mark(uv+o)+mark(uv-o)+mark(uv+o.yx)+mark(uv-o.yx));`),

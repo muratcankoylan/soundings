@@ -4,7 +4,8 @@
 // seen them: black and white, 320 lines, ten pictures a second, and slow to
 // forget whatever was bright. It is drawn anew from the notes. Whoever wants to
 // keep it can save it as a film: see souvenir.js.
-import {clamp,print} from './frame.js'
+import {clamp,print,toward} from './frame.js'
+import {PLACES} from './places.js'
 import {createSouvenir} from './souvenir.js'
 
 export const RATE=10,KEEP=RATE*300,CUT=RATE*24
@@ -176,7 +177,8 @@ export function createBroadcast({T,renderer,world,film,sheet,over,reduced=()=>fa
     note(s,clock,dt){tape.note(s,clock,dt)},boot(e){tape.boot(e)},
     // Is there anything worth showing? Then it starts with the next picture.
     ready(){
-      const camera=world.part('television')?.lens?.()??{position:new T.Vector3(-15.45,world.ground.height(-15.45,-19.37)+1.215,-19.37),direction:new T.Vector3(.56,-.05,.82).normalize(),fov:21.4,aspect:4/3}
+      const {x,z}=PLACES.television,[east,south]=toward(143.7)
+      const camera=world.part('television')?.lens?.()??{position:new T.Vector3(x,world.ground.height(x,z)+1.175,z),direction:new T.Vector3(east,-.06,south).normalize(),fov:21.4,aspect:4/3}
       cut=choose(tape,camera);if(!cut)return false
       build();title();runs=0
       eye.position.copy(camera.position);eye.fov=cut.fov;eye.aspect=cut.aspect

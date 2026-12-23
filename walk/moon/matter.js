@@ -48,11 +48,11 @@ export function createMatter({T,renderer,sun,soil,near=null,earth=new T.Vector3(
   const low={value:new T.Vector4(0,1,.005,0)}
   const taps=quality==='high'?10:quality==='medium'?7:4
   function patch(material){
-    material.defines={...material.defines,SEARCH:quality==='low'?3:5,TAPS:taps}
+    material.defines={...material.defines,SEARCH:quality==='low'?4:7,TAPS:taps}
     const before=material.onBeforeCompile,key=material.customProgramCacheKey?.()??''
     material.onBeforeCompile=(shader,r)=>{
       before?.call(material,shader,r)
-      Object.assign(shader.uniforms,{moonStill:sun.uniforms.moonStill,moonMoving:sun.uniforms.moonMoving,moonStillFrom:sun.uniforms.moonStillFrom,moonMovingFrom:sun.uniforms.moonMovingFrom,moonStillSize:sun.uniforms.moonStillSize,moonMovingSize:sun.uniforms.moonMovingSize,moonSun:sun.uniforms.moonSun,moonSunHalf:sun.uniforms.moonSunHalf})
+      Object.assign(shader.uniforms,{moonStill:sun.uniforms.moonStill,moonMoving:sun.uniforms.moonMoving,moonStillFrom:sun.uniforms.moonStillFrom,moonCloseFrom:sun.uniforms.moonCloseFrom,moonMovingFrom:sun.uniforms.moonMovingFrom,moonStillSize:sun.uniforms.moonStillSize,moonCloseSize:sun.uniforms.moonCloseSize,moonMovingSize:sun.uniforms.moonMovingSize,moonSun:sun.uniforms.moonSun,moonSunHalf:sun.uniforms.moonSunHalf})
       Object.assign(shader.uniforms,{moonLand:near,moonLow:low})
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
         varying vec3 moonAt;varying float moonClear;uniform sampler2D moonLand;uniform vec4 moonLow;`).replace('#include <project_vertex>',`#include <project_vertex>

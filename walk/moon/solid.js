@@ -7,6 +7,12 @@ export const GIRTH=.24 // half the width of a visitor in a suit
 // is about a metre a second.
 const SLIDE=.008,TOUCH=.01
 
+// Where boots end up that are set down at (x,z): there, or beside what stands in the way.
+export function setDown(block,x,z,y){
+  for(let i=0;i<600;i++){const [a,b]=block(x,z,[x,z,y]);if(a===x&&b===z)break;x=a;z=b}
+  return [x,z]
+}
+
 export function blocker(list,height){
   let mx=0,mz=0
   // Distance from the middle of a post or a rail. Leaves the middle in mx and mz.

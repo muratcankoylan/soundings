@@ -1,8 +1,7 @@
 // A panorama. Five times one of the two turned on the spot and photographed all
-// round. From the middle of his small circle the prints lie on the world, each in
-// the direction in which it was taken, and they open one after another in the order
-// in which he took them. Where two overlap, the one whose middle is nearer is on
-// top, so they join like tiles.
+// round. The prints lie on the world, each in the direction in which it was taken, and
+// they open one after another in the order in which he took them. Where two overlap, the
+// one whose middle is nearer is on top, so they join like tiles.
 import {clamp} from './frame.js'
 import {scanCode} from './scan.js'
 
@@ -13,6 +12,15 @@ export const LEAST=4,MOST=12
 const MID=[.4804,.507],HALF=[.4428,.4195],CORNER=.53
 const ACROSS=4,DOWN=3,EACH=.3 // seconds between one print and the next
 const PATIENCE=20 // seconds for one print to arrive. Three at a time need as long on a slow line
+// He did not turn on one point. His lens went round a circle of one to two metres, and
+// whatever stands near fits only from where the lens was. So the eye goes round with the
+// look: the lens whose bearing is nearest counts most, and its neighbours a little.
+const BLEND=.19
+export function along(places,yaw){
+  const off=places.map(p=>Math.atan2(Math.sin(p.yaw-yaw),Math.cos(p.yaw-yaw))**2),least=Math.min(...off),sum=[0,0,0,0]
+  places.forEach(({p},i)=>{const w=Math.exp((least-off[i])/(2*BLEND*BLEND));[p.x,p.y,p.z,1].forEach((v,k)=>{sum[k]+=v*w})})
+  return sum.slice(0,3).map(v=>v/sum[3])
+}
 // Where a look falls on one print: 0 to 1 across it and up, or null behind it.
 export function onPrint({focal,centre:[cx,cy],width,height},[x,y,z]){
   return z<0?[cx/width-x/z*focal/width,1-cy/height-y/z*focal/height]:null
@@ -102,7 +110,6 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
       })
       sheet=new T.WebGLRenderTarget(ACROSS*wide,DOWN*high,{colorSpace:T.SRGBColorSpace,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
       uniforms.sheet.value=sheet.texture
-      all.position.copy(next.p);hole.position.copy(next.p)
       let at=0
       const work=()=>{
         if(at>=list.length||mine.signal.aborted)return
@@ -136,6 +143,8 @@ export function createRing({T,renderer,parent,layer,photo,quality='high'}){
       uniforms.show.value=clamp(show,0,1);uniforms.fine.value=fine
       all.visible=hole.visible=uniforms.up.value>0&&show>0
     },
+    // The prints hang round the eye, wherever on the circle it is.
+    follow(eye){all.position.copy(eye);hole.position.copy(eye)},
     // How many points of the sheet fall on one of the screen, as a power of two.
     fine:(eye,rows)=>clamp(Math.log2(wide/(stand?.places[0].pose.width??1224)*(stand?.places[0].pose.focal??1280)*2*Math.tan(eye.fov*Math.PI/360)/eye.zoom/rows),0,2),
     close:clear,

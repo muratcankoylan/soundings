@@ -5,6 +5,9 @@ import {swept,grain,border,blown,firm,bright,edge,marks,pieces,room,kinds,before
 import {bearing} from '../walk/moon/frame.js'
 import {pieces as made} from '../walk/moon/make.js'
 import {lens,mapped,SMALLEST,SPAN,CELLS} from '../walk/moon/ground.js'
+import {baseCode} from '../walk/moon/field.js'
+import {packPrints,unpackPrints} from '../walk/moon/prints.js'
+import {heightCode} from '../walk/moon/regolith.js'
 
 const ring=(r,step=5)=>Array.from({length:360/step},(_,i)=>{const a=i*step*Math.PI/180;return [Math.sin(a)*r,-Math.cos(a)*r,i*step]})
 
@@ -103,6 +106,29 @@ test('the Sun sees the ground that is drawn',()=>{
     for(let n=1;n<CELLS-i;n++)up=Math.max(up,(seen[k+n]-seen[k])/(n*step))
     assert.ok(Math.abs(number(near[k*4+1])-up)<.002,`the crater at ${c.x} ${c.z}: ${number(near[k*4+1])}, not ${up}`)
   }
+})
+test('far from Eagle a visitor stands on the ground that is drawn',()=>{
+  // The window round the visitor and the land behind it go over from grid to grid at the same places.
+  // While the window knew only the nearest grid, it hung up to metres beside the land past 125 m.
+  const seams=code=>code.match(/smoothstep\([\d.]+,[\d.]+,d\)/g),spans=code=>code.match(/p\/[\d.]+/g)
+  assert.equal(seams(heightCode).length,2);assert.deepEqual(seams(baseCode),seams(heightCode))
+  assert.equal(spans(heightCode).length,3);assert.deepEqual(spans(baseCode),spans(heightCode))
+  for(const map of ['moonNear','moonWide','moonFar'])assert.match(baseCode,new RegExp(`moonSpline\\(${map},`))
+})
+test('a visitor leaves prints out there too',()=>{
+  const list=[0,1,2,3].map(i=>({x:-290+i*.7,z:298.5,yaw:4,side:i%2?1:-1,deep:.5,kind:0})),back=unpackPrints(packPrints(list))
+  assert.equal(back.length,4);back.forEach((p,i)=>assert.ok(Math.hypot(p.x-list[i].x,p.z-list[i].z)<.0072))
+})
+test('in a coarse window the finest relief stands higher',()=>{
+  // Beside 5917, 5918 and 5921 the soil had four fifths of their contrast at medium and half at low.
+  const code=readFileSync(new URL('../walk/moon/field.js',import.meta.url),'utf8'),[,sum]=code.match(/b\.x\*=(.+?);/)
+  const rise=new Function('wide','clamp',`return ${sum}`),clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+  for(const [wide,more] of [[7.68/1536,1],[8.192/1024,1.3],[7.68/640,1.6],[.25,1.6]])assert.ok(Math.abs(rise(wide,clamp)-more)<1e-9,`${rise(wide,clamp)} at ${wide} m`)
+})
+test('the crumbs of the swept soil do not end where the window round the visitor ends',()=>{
+  const read=f=>readFileSync(new URL('../walk/moon/'+f,import.meta.url),'utf8')
+  const near=+read('field.js').match(/max\(fine-([.\d]+),0\.\)/)[1],[,from,to]=read('regolith.js').match(/b\.yz\*=1\.\+k\*smoothstep\(([.\d]+),([.\d]+),b\.x\)/)
+  assert.ok(Math.abs((+from+ +to)/2-near)<1e-9,`grains stand out from ${near} m in the window, from ${from} to ${to} m beyond it`)
 })
 test('a stone does not darken the ground on its sunny side',()=>{
   // Its own height stands over that ground, at no distance. One sample to the west it throws a shadow.

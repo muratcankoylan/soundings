@@ -371,7 +371,7 @@ export function* steps({T,group,foil,matter,quality,at,sun,sky}){
   midsection();tank();yield
   bay();cabin();yield
   thrusters();yield
-  roof();aerials();yield
+  roof();aerials();engine();yield
   close(goes);yield
   deflectors();close(stays)
   const hatch=swing(),dish=steerable()
@@ -430,11 +430,11 @@ export function* steps({T,group,foil,matter,quality,at,sun,sky}){
       seam(...list('ta tf'),heart,.012,PALE);seam(...list('ra rf'),[0,4.9,0],.009,PALE)
     }
     // The aft wall, with a bright strip down its crew-left corner. Below the
-    // equipment bay everything is black.
+    // equipment bay all is black, but for the hole through which engine() is seen.
     const z=-.832,back=(list,what,d=0,how)=>plate(look(list.map(([x,y])=>[x,y,z-d]),[0,0,-1]),what,{bend:.01,step:.16,...how})
     back([[1.375,5.1],[0,5.1],[0,5.77],[1.375,5.77]],lavender);back([[0,5.1],[-1.396,5.1],[-1.396,5.75],[0,5.77]],lavender)
     back([[1.375,5.77],[-1.396,5.75],[-.79,6.13],[.79,6.13]],lavender)
-    shut(look([[1.375,4.6,z],[-1.396,4.6,z],[-1.396,5.1,z],[1.375,5.1,z]],[0,0,-1]),lavender);shut(look([[1.375,3.45,z],[-1.704,3.447,z],[-1.58,3.962,z],[-1.39,4.437,z],[-1.392,4.6,z],[1.375,4.6,z]],[0,0,-1]),black)
+    shut(look([[1.375,4.6,z],[-1.396,4.6,z],[-1.396,5.1,z],[1.375,5.1,z]],[0,0,-1]),lavender);for(const l of [[[-.454,3.447],[-1.704,3.447],[-1.58,3.962],[-1.39,4.437],[-1.392,4.6],[-.335,4.6],[-.335,3.865]],[[-.335,3.865],[-.335,4.6],[.95,4.6],[.95,3.865]],[[.95,3.45],[.95,4.6],[1.375,4.6],[1.375,3.45]]])shut(look(l.map(([x,y])=>[x,y,z]),[0,0,-1]),black)
     tape([[1.366,5.77,z],[1.372,4.72,z],[1.38,4.3,z]],[0,0,-1],.02,CREAM,{lift:.006});rivets([1.366,5.74,z-.007],[1.372,4.72,z-.007],[0,0,-1],{gap:.11,size:.007})
     tape([[1.37,5.773,z],[.79,6.132,z],[-.79,6.132,z],[-1.39,5.752,z]],[0,0,-1],.009,PALE,{lift:.005})
     // On crew right it has a crease, and two strips of silver tape low down.
@@ -458,6 +458,29 @@ export function* steps({T,group,foil,matter,quality,at,sun,sky}){
     // Its belly and its roof.
     under([[-1.39,3.37,-.83],[1.4,3.45,-.83],[1.4,3.45,f],[-1.355,3.365,g],[-1.391,3.38,.405]])
     plate(look([[.785,6.105,.8],[.79,6.13,-.82],[-.79,6.13,-.82],[-.785,6.105,.785]],[0,1,0]),tanned,{step:.25})
+  }
+
+  // The gap between the stages shows the bell of the engine for the way up, in a
+  // box of orange film. Where the bay hides them from the Sun both still shine like the
+  // sunlit film outside, because the foil on the deck throws its light up at them. Our
+  // light does not bounce like that, so these faces are turned down and take many times
+  // the light of the ground. The edge of the film and the bell's outline are measured in
+  // AS11-40-5927, 5928, 5929, 5931 and 5962, to 5 centimetres. How far the film goes on
+  // behind the bell is reconstructed.
+  function engine(){
+    const z=-.832,f=.22,lit=matter({vertexColors:true,roughness:.7,envMapIntensity:18});lit.name='upper_lit'
+    const film={on:lit,rgb:WHITE},q=pen(film)
+    const wall=(s,nu,nv,a,b,c,d)=>{
+      const fold=folds(s,{size:.12,depth:.034}),n=face(a,b,c),w=far(a,b),h=far(a,d)
+      weave((u,v)=>add(mix(mix(a,b,u),mix(d,c,u),v),n,Math.min(1,9*Math.min(u,1-u,v,1-v))*fold(u*w,v*h)),low?Math.round(nu/6):nu,low?1:nv,film,{facets:true,uv:[s*.37,s*.19,w,h],
+        tint:(x,y)=>{const k=low?.45:.2+.6*blot(x*6,y*19);return [.36*k,.1*k,.058*k]}})
+    }
+    const a=[-.465,3.41,z],b=[-.335,3.865,z],c=[-.29,4.02,f],d=[-.465,3.41,f],e=[.95,3.41,z],g=[.95,3.865,z],h=[.95,4.02,f],i=[.95,3.41,f]
+    // On crew right, in front, above, and on crew left: AS11-40-5922 looks up into it.
+    wall(301,13,7,d,a,b,c);wall(302,5,2,i,d,c,h);wall(303,5,3,b,g,h,c);wall(304,5,2,e,i,h,g)
+    spin(low?[[.385,0],[.24,.33],[.185,.68]]:[[.385,0],[.305,.15],[.24,.33],[.205,.47],[.185,.68]],[.02,3.33,0],[0,1,0],{on:lit,rgb:[.7,.64,.58]},low?9:14)
+    for(let i=0;i<q.n*3;i+=3)unit([q.q[i],q.q[i+1]-.7,q.q[i+2]]).forEach((v,j)=>q.q[i+j]=v)
+    if(!low)rod([-.46,3.447,z-.004],[-.338,3.865,z-.004],.007,PALE,4)
   }
 
   // The big fuel tank stands out on crew left under flat plates with taped

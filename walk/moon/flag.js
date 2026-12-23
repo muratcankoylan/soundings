@@ -2,7 +2,7 @@
 // aluminium. A rod along the top was to hold it out. It would not extend fully,
 // so the cloth hangs in folds, and with no air those folds never change.
 //
-// The place, the pole and every fold were measured for this museum on NASA's
+// The pole and every fold were measured for this museum on NASA's
 // photographs AS11-40-5874, 5905 and 5886, which see the flag from the north,
 // the north-east and the south-west. Thirteen photographs were solved together
 // for their cameras. The fifty stars and the edges of the stripes were then found
@@ -14,20 +14,26 @@ import {GIRTH} from './solid.js'
 import {WIDTH,shadowCode} from './sun.js'
 import {heightCode} from './regolith.js'
 import {time as at,LIFTOFF,clamp,dice} from './frame.js'
+import {PLACES,stands} from './places.js'
 
 // What    | Value                | How well it is known
-// Foot    | 8.21 m west, 6.96 m  | Measured here, within 0.3 m. That is 10.77 m from the
-//         | north                | centre. NASA's survey found 10.7 m, within 0.2 m:
+// Foot    | 8.21 m west, 6.49 m  | Measured here on twelve photographs, within 0.12 m: see
+//         | north                | places.js. That is 10.5 m from the centre. NASA's survey found
+//         |                      | 10.7 m, within 0.2 m:
 //         |                      | https://history.nasa.gov/alsj/a11/a11Photogrammetry.html
 // Top     | 2.18 m up            | Measured here, within 0.05 m
-// Lean    | Under one degree     | Measured here against the horizon. The survey says two
-//         |                      | degrees to the west. The photographs do not settle it
-// Rod     | 1.18 m, to bearing   | Measured here, within 0.03 m and 2 degrees. The cloth on
-//         | 111, 4 degrees down  | it is 1.52 m wide
+// Lean    | 2.5 degrees, to the  | Measured here against the horizon, within one degree. NASA's
+//         | east                 | survey says two degrees to the west
+// Rod     | 1.18 m, to bearing   | Measured here, within 0.03 m and 1 degree. The cloth on
+//         | 109, 5 degrees down  | it is 1.52 m wide
 // Up      | 110:09:43 at the latest| Houston: "They've got the flag up now". Air-to-ground
 //         |                      | transcript, 110:09:43, printed page 390
 // Down    | 124:22:01            | It fell when Eagle left: https://www.lroc.asu.edu/images/537
-const FOOT={x:-8.21,z:-6.96},TOP=2.18,LEAN=[.025,-.017],ROD={long:1.18,bearing:110.7,drop:.0737}
+const FOOT=PLACES.flag,TOP=2.18,LEAN=[.025,-.017],ROD={long:1.18,bearing:110.7,drop:.0737}
+// All shapes below were measured in an older frame, against Eagle's upright instead of
+// gravity's. They belong together. So the whole flag is turned to the bearing of the rod and
+// to the lean of the pole that the survey of the site gives.
+const DRAWN={bearing:ROD.bearing,lean:[Math.atan2(Math.hypot(...LEAN),TOP)*180/Math.PI,Math.atan2(LEAN[0],-LEAN[1])*180/Math.PI]}
 const RAISED=at(110,9,43),FELL=LIFTOFF
 const WIDE=1.524,TALL=.9144
 
@@ -467,10 +473,13 @@ export function create(kit){
   const [across,down,paper,slopes,fine,tile]={high:[150,58,1536,256,1024,128],medium:[90,34,1024,224,640,96],low:[56,14,512,160,320,64]}[quality]
   const root=new T.Group(),swing=new T.Group();root.name='flag'
   const y=ground.height(FOOT.x,FOOT.z)
-  root.position.set(FOOT.x,y,FOOT.z);root.add(swing);standing.add(root)
+  root.position.set(FOOT.x,y,FOOT.z);root.quaternion.copy(stands(T,FOOT,DRAWN));root.add(swing);standing.add(root)
 
   // Everything is built on the pole, and the pole turns about its foot.
   const top=new T.Vector3(LEAN[0],TOP,LEAN[1]),turn=(90-ROD.bearing)*Math.PI/180
+  // The same out here: along the rod, away from it to the north, and points of the pole.
+  const facing=(90-FOOT.bearing)*Math.PI/180,axis=[Math.cos(facing),-Math.sin(facing)],north=[-Math.sin(facing),-Math.cos(facing)]
+  const pose0=new T.Matrix4().compose(root.position,root.quaternion,root.scale),stood=h=>new T.Vector3(LEAN[0]*h/TOP,h,LEAN[1]*h/TOP).applyMatrix4(pose0)
   const {g:woven,rows,wide}=weave(T,across,down),cloth=new T.Mesh(woven)
   cloth.position.copy(top);cloth.rotation.y=turn;swing.add(cloth)
   const shade=foldShade(kit,cloth,fine),map=paint(T,paper),normalMap=crease(T,slopes),tiny=wrinkle(T,tile)
@@ -503,13 +512,13 @@ export function create(kit){
       // at the hem that is too small for the net: first dim, then red from the cloth, then
       // bright. How far down each begins was measured on 5874, 5886 and 5905.
       .replace(/directLight\.color\*=moonEclipse\([^;]*;/,`{
-        float down=${(y+TOP).toFixed(3)}-moonAt.y;
+        float down=${stood(TOP).y.toFixed(3)}-moonAt.y;
         vec3 gap=mix(mix(vec3(.35)*smoothstep(.435,.455,down),vec3(.32,.17,.19),smoothstep(.505,.515,down)),vec3(1.),smoothstep(.53,.545,down))*(1.-smoothstep(.705,.72,down));
         directLight.color*=max(vec3(foldCast(moonAt,inverseTransformDirection(geometryNormal,viewMatrix))),gap)*foldPerson(moonAt);
       }`)
       // The lit cloth throws some of its light on the side of the pole that faces it.
       .replace('#include <opaque_fragment>',`{
-        float to=.5+.5*dot(inverseTransformDirection(normal,viewMatrix).xz,vec2(${Math.cos(turn).toFixed(3)},${(-Math.sin(turn)).toFixed(3)}));
+        float to=.5+.5*dot(inverseTransformDirection(normal,viewMatrix).xz,vec2(${axis.map(v=>v.toFixed(3))}));
         outgoingLight+=diffuseColor.rgb*.06*to*to*smoothstep(${(y+1.3).toFixed(3)},${(y+1.6).toFixed(3)},moonAt.y);
       }
       #include <opaque_fragment>`)
@@ -556,8 +565,7 @@ export function create(kit){
     [1.35,.009,.022],[1.35,.009,.022], // the pole, to the east and to the south
     [.46,.010,.14], // the pole, about itself
     [.262,.0085,.15],[.71,.010,.07] // the cloth, whole and in a wave
-  ]),{parts,still,stop}=swinging,drawn=[0,0,0,0,0],reach=[2,2,1.1,1,1],least=reach.map(r=>.0006/r)
-  const axis=[Math.cos(turn),-Math.sin(turn)],north=[-Math.sin(turn),-Math.cos(turn)],light=new T.Vector3()
+  ]),{parts,still,stop}=swinging,drawn=[0,0,0,0,0],reach=[2,2,1.1,1,1],least=reach.map(r=>.0006/r),light=new T.Vector3()
   let there=false,last=null,bent=false,stale=true
   const lay=()=>{swing.updateWorldMatrix(true,false);thin.lay(swing.matrixWorld)}
   function pose(){
@@ -585,23 +593,25 @@ export function create(kit){
   }
   // A shoulder that passes through the cloth takes it along.
   function brush(x,z,vx,vz,dt){
-    const dx=x-FOOT.x,dz=z-FOOT.z,s=dx*axis[0]+dz*axis[1],n=dx*north[0]+dz*north[1]
+    const dx=x-hang.x,dz=z-hang.z,s=dx*axis[0]+dz*axis[1],n=dx*north[0]+dz*north[1]
     if(s<.12||s>1.3||Math.abs(n)>.3||Math.hypot(vx,vz)>8)return
     const push=(vx*north[0]+vz*north[1])*dt*3.2
     parts[3].v+=push*.5;parts[4].v+=push*.35;parts[2].v+=push*.5
   }
   // Nobody walks through the cloth. Two rails follow the way it hangs, so that the
   // eyes stay in front of it and a shoulder still moves it.
-  const [near,middle,end]=[[.1,.08],[.65,.2],[1.2,.07]].map(([s,n])=>[FOOT.x+axis[0]*s+north[0]*n,FOOT.z+axis[1]*s+north[1]*n])
+  const hang=stood(1.6),[near,middle,end]=[[.1,.08],[.65,.2],[1.2,.07]].map(([s,n])=>[hang.x+axis[0]*s+north[0]*n,hang.z+axis[1]*s+north[1]*n])
   const pole={x:FOOT.x,z:FOOT.z,r:.03},solid=[pole,{from:near,to:middle,r:-.03},{from:middle,to:end,r:-.03}],touched=bump(pole,nudge)
   return {
     nudge,group:root,
     get solid(){return there?solid:[]},
+    // Where no stone of ours may lie: x, z and how many metres round it.
+    clear:[{x:FOOT.x,z:FOOT.z,r:.12}],
     spots:[
-      {id:'flag',x:FOOT.x+axis[0]*.6,y:y+1.8,z:FOOT.z+axis[1]*.6,r:.7,from:RAISED,until:FELL,name:'The flag',kind:'photographed',
+      {id:'flag',x:hang.x+axis[0]*.6,y:y+1.8,z:hang.z+axis[1]*.6,r:.7,from:RAISED,until:FELL,name:'The flag',kind:'photographed',
         line:'The rod along the top would not pull out all the way, so the cloth kept its folds.',
         source:'The crew at 110:10:16 to 110:10:33, technical air-to-ground transcript, printed page 390. Photographs AS11-40-5874, 5875, 5905 and 5886'},
-      {id:'flag-light',x:FOOT.x+axis[0]*.3,y:y+1.98,z:FOOT.z+axis[1]*.3,r:.35,from:RAISED,until:FELL,name:'Sunlight through nylon',kind:'photographed',
+      {id:'flag-light',x:hang.x+axis[0]*.3,y:y+1.98,z:hang.z+axis[1]*.3,r:.35,from:RAISED,until:FELL,name:'Sunlight through nylon',kind:'photographed',
         line:'The cloth is so thin that the Sun shines through it, but less where the stars are sewn on.',source:'Photograph AS11-40-5886, taken from the shaded side'},
       {id:'flag-pole',x:FOOT.x,y:y+.35,z:FOOT.z,r:.3,from:RAISED,until:FELL,name:'The pole',kind:'measured',
         line:'It went only a hand deep into the ground, which is hard below the first few centimetres of dust.',source:'NASA report CR-188251, Where No Flag Has Gone Before: https://ntrs.nasa.gov/citations/19940008327'}

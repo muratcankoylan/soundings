@@ -2,20 +2,22 @@
 // caught atoms that the Sun blows out, was rolled up again after 77 minutes and
 // went home. The bare staff stayed.
 //
-// Its place, lean and shape were measured for this museum on NASA's photographs
-// AS11-40-5872 and 5873 (the shaded side), 5916 (the sunlit side), 5885 and 5886.
+// Its shape was measured for this museum on NASA's photographs AS11-40-5872 and 5873
+// (the shaded side), 5916 (the sunlit side), 5885 and 5886. Its place and lean come from
+// the survey of the whole site: see places.js.
 import {bar,folds,gather} from './shapes.js'
-import {time as at,LIFTOFF} from './frame.js'
+import {time as at,LIFTOFF,toward} from './frame.js'
 import {among,bump,crumple,dots,finer,strips,swings} from './flag.js'
+import {PLACES,stands} from './places.js'
 
 // What   | Value               | How well it is known
-// Foot   | 3.86 m west, 7.84 m | Measured here, within 0.2 m: 8.7 m from the centre and
-//        | north               | 4.4 m from the flag
-// Staff  | 1.475 m, leaning    | Measured here, within 0.05 m and 2 degrees. Its joints were
-//        | 2.4 degrees         | measured on 5967 to 5969, within 0.01 m, and its five tubes,
-//        |                     | 34 to 28 mm thick, on 5873, 5916 and 5967, within 3 mm
-// Arm    | 0.35 m, to the      | Measured here, within 3 degrees. The foil hangs from it and
-//        | north, at 1.45 m    | so faces bearing 91. The Sun stood at 89
+// Foot   | 3.99 m west, 7.54 m | Measured here on nineteen photographs, within 0.1 m: 8.5 m
+//        | north               | from the centre and 4.3 m from the flag
+// Staff  | 1.475 m, leaning    | Measured here, within 0.05 m and 1 degree. Its joints were
+//        | 3.7 degrees to the  | measured on 5967 to 5969, within 0.01 m, and its five tubes,
+//        | south-east          | 34 to 28 mm thick, on 5873, 5916 and 5967, within 3 mm
+// Arm    | 0.35 m, to the      | Measured here, within 2 degrees. The foil hangs from it and
+//        | north, at 1.45 m    | so faces bearing 87. The Sun stood at 89
 // Foil   | 0.30 x 1.40 m       | NASA SP-214: https://www.lpi.usra.edu/lunar/documents/NASA-SP-214.pdf
 // Edges  | see EDGE            | Its four corners were measured here from three photographs,
 //        |                     | within 0.02 m. The foil turns by 14 degrees on its way down
@@ -27,13 +29,14 @@ import {among,bump,crumple,dots,finer,strips,swings} from './flag.js'
 // Down   | 111:20:25           | "Move the solar wind in", 111:20:11, printed page 405, and the 77 minutes that
 //        |                     | NASA published. Within 10 seconds. Rolled up by 111:26:22
 // Staff  | from 111:21:20,     | Planted again. The time is the one of crew.js, within 10 seconds. The
-// again  | 0.36 m to the       | place was measured here against eleven marks on the ground that 5963,
-//        | east-south-east     | 5964, 5967 and 5968 share, within 0.06 m. What the start of Eagle at
-//        |                     | 124:22 did to it is not known, so it is not shown after that
-// Its    | 2.5 degrees, to the | Measured here on 5967, within 1.5 degrees. How far it leaned to the
-// lean   | west                | north or south is not known
-const FOOT={x:-3.86,z:-7.835},UP=1.475,LEAN=[.041,.046],ARM={long:.352,up:1.463,end:1.439,bearing:1}
-const LATER={x:-3.53,z:-7.685},BARE=[-.064,0]
+// again  | 0.34 m to the       | place was measured here on 5967 to 5969, within 0.25 m. What the start
+//        | east-south-east     | of Eagle at 124:22 did to it is not known, so it is not shown after that
+// Its    | 5.5 degrees, to the | Measured here on 5967 to 5969: 3 degrees to the west, within one, and
+// lean   | north-west          | 4.5 to the north, within two
+const FOOT=PLACES.sheet,LATER=PLACES.staff,UP=1.475,LEAN=[.041,.046],ARM={long:.352,up:1.463,end:1.439,bearing:1}
+// The shapes were measured in an older frame, against Eagle's upright instead of gravity's.
+// They belong together, so all of them are turned as one to what the survey of the site says.
+const DRAWN={bearing:ARM.bearing,lean:[Math.atan2(Math.hypot(...LEAN),UP)*180/Math.PI,Math.atan2(LEAN[0],-LEAN[1])*180/Math.PI]}
 const SET=at(110,3,20),TAKEN=at(111,20,25),AGAIN=at(111,21,20)
 const WIDE=.30,LONG=1.36,BAND=.10
 // North, out to the Sun, and up from the foot of the staff, for both ends of the
@@ -232,12 +235,12 @@ export function create(kit){
   // ---- time and touch ----
   const swinging=swings([[2.1,.012,.016],[2.1,.012,.016]]),{parts,still,stop}=swinging,least=[.0005,.0005]
   let there=false,hung=false,drawn=0
-  const light=new T.Vector3()
+  const light=new T.Vector3(),rest=[FOOT,LATER].map(p=>stands(T,p,DRAWN)),push=new T.Euler()
   function lay(){lines[1].off=lines[2].off=!hung;root.updateWorldMatrix(true,false);thin.lay(root.matrixWorld)}
   // The bare staff stands in another place and leans another way than before.
   function pose(){
-    const [e,s]=hung?[0,0]:[0,1].map(i=>(BARE[i]-LEAN[i])/UP)
-    behind.value=hung?1:0;root.position.copy(places[hung?0:1]);root.rotation.set(parts[1].x+s,0,-parts[0].x-e);lay()
+    const i=hung?0:1
+    behind.value=hung?1:0;root.position.copy(places[i]);root.quaternion.setFromEuler(push.set(parts[1].x,0,-parts[0].x)).multiply(rest[i]);lay()
     const now=Math.hypot(parts[0].x,parts[1].x)
     if(Math.abs(now-drawn)>.006||!now&&drawn){drawn=now;sun.touch()}
   }
@@ -248,9 +251,11 @@ export function create(kit){
     const s=Math.min(1.3,strength)*.13;parts[0].v+=x/l*s;parts[1].v+=z/l*s
     return true
   }
-  const staffs=[FOOT,LATER].map(({x,z})=>({x,z,r:.03})),touched=staffs.map(s=>bump(s,nudge)),rail={from:[FOOT.x,FOOT.z],to:[FOOT.x+Math.sin(turn)*.30,FOOT.z-Math.cos(turn)*.30],r:.04}
+  const staffs=[FOOT,LATER].map(({x,z})=>({x,z,r:.03})),touched=staffs.map(s=>bump(s,nudge)),[armEast,armSouth]=toward(FOOT.bearing),rail={from:[FOOT.x,FOOT.z],to:[FOOT.x+armEast*.30,FOOT.z+armSouth*.30],r:.04}
   return {
     nudge,group:root,
+    // Where no stone of ours may lie: x, z and how many metres round it.
+    clear:[{x:FOOT.x,z:FOOT.z,r:.12},{x:LATER.x,z:LATER.z,r:.1}],
     get solid(){return !there?[]:hung?[staffs[0],rail]:[staffs[1]]},
     spots:[
       {id:'solar-wind',x:FOOT.x,y:y+.95,z:FOOT.z-.15,r:.5,from:SET,until:TAKEN,name:'The solar wind sheet',kind:'photographed',

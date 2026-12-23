@@ -13,12 +13,13 @@ import {stonesOn} from './stones.js'
 import {createField} from './field.js'
 import {createRocks} from './rocks.js'
 import {blocker} from './solid.js'
-import {parse,time} from './frame.js'
+import {parse,time,toward} from './frame.js'
+import {azimuth,portrait} from './poses.js'
 import {parts as standard} from './parts.js'
 
 // 'site' comes from make.js. 'next' is awaited between the pieces of work, so
 // that the room in which the visitor still stands keeps moving.
-export async function createOutside({T,renderer,shared,site,quality='high',parts:list=standard,skip=[],only=[],next=async()=>{},reduced=()=>false,issue=console.warn,at=time(110,43)}={}){
+export async function createOutside({T,renderer,shared,site,quality='high',parts:list=standard,skip=[],only=[],next=async()=>{},reduced=()=>false,issue=console.warn,at=time(110,42,33)}={}){
   const wanted=name=>only.length?only.includes(name):!skip.includes(name)
   site??=collect([...pieces()])
   const ground=groundFrom(site.ground)
@@ -63,6 +64,13 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
     catch(error){issue(`${name}: ${error.stack||error}`)}
     await next()
   }
+  // A stone that nobody photographed is one of ours. None of those may lie where a foot of
+  // something stands, where the crew stood, or in the frame of the way back, which is 4.9 m
+  // wide and stands where the camera of its photograph stood.
+  const [px,,pz]=portrait.position,[right,back]=toward(azimuth(portrait)+90)
+  const frame=Array.from({length:22},(_,i)=>i*.234-2.457).map(u=>({x:px+right*u,z:pz+back*u,r:.2}))
+  for(const {x,z,r} of [...parts.flatMap(p=>p.clear??[]),...frame])for(const s of stones.within(x,z,()=>r+1))
+    if(!s.id.startsWith('photographed')&&Math.hypot(s.x-x,s.z-z)<r+s.d/2)stones.gone.add(s.id)
   const size=new T.Vector2(),turn=new T.Euler(),view={},drawn=new T.Vector3()
   let high=false
   const world={
@@ -108,8 +116,8 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       if(to)other.resize(to.width,to.height)
       else{renderer.getDrawingBufferSize(size);other.resize(size.x,size.y)}
       matter.follow();matter.surround()
-      sun.cast(high?empty:standing)
       const {x,y,z}=view.here??camera.position
+      sun.cast(high?empty:standing,high?null:view.here??{x,y:ground.height(x,z),z})
       sun.follow(view.here&&!high?moving:null,x,y,z)
       if(high)rocks?.update(x,z,y)
       else{prints.update(x,z);field?.update(x,z);rocks?.update(x,z)}

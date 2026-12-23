@@ -3,50 +3,15 @@
 // hammer were used too, but nothing says where they came to lie, and no source
 // was found that the crew set up a gnomon on this flight. So they are missing.
 //
-// Places come from one common solution of the cameras of 118 frames, made for this
-// museum with the lander's known corners as the ruler. Shapes were measured for this
+// Where each of them stood and when: see places.js. Shapes were measured for this
 // file on the photographs named below, at full size. The walking-stick camera's length is the museum's own:
 // https://airandspace.si.edu/collection-objects/camera-stereo-35mm-lunar-surface-apollo/nasm_A19720842000
 import {folds} from './shapes.js'
-import {parse,dice,toward} from './frame.js'
+import {bearing,dice,toward} from './frame.js'
+import {PLACES,stands} from './places.js'
+export {PLACES}
 
-// In the photographs the ladder points to 255.4 degrees, give or take .3. The Eagle that
-// stands here points to 257, as published. So that both fit together in a photograph,
-// all places farther out are turned about the lander by the same 1.6 degrees.
-export const TURNED=-1.6*Math.PI/180
 const JOURNAL='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/'
-// from, until: when it stood there. x, z: metres east and south of the lander's
-// middle. error: metres it may be off. face: where the grip points, in degrees.
-export const PLACES={
-  camera:[
-    // Put down and taken up again in the television picture.
-    {from:parse('110:55:34'),until:parse('110:57:40'),x:10.36,z:4.34,error:.3,face:215,seen:'AS11-40-5931'},
-    // Set down on a stone. He looks at the stone in the television picture, and takes
-    // the camera up again at 111:10:50.
-    {from:parse('111:00:00'),until:parse('111:10:50'),x:.3,z:19.66,error:.25,face:301,seen:'AS11-40-5946 to 5952'},
-    // Two photographs meet its foot 3 cm apart. How it is turned is seen, but not measured.
-    {from:parse('111:11:55'),until:parse('111:13:12'),x:58.29,z:8.37,error:.5,face:320,seen:'AS11-40-5954, 5957 and 5959'},
-    // At the left end of the shelf in the television picture, "underneath the MESA" on
-    // the radio. How it lay is not known, nor where it went when its film was out.
-    {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.85,z:-2.05,error:.6,face:200,lying:true,seen:'the television picture, and the radio at 111:22:34'}
-  ],
-  // One fit to seven photographs whose cameras are known. The real bag lies in a hollow
-  // about .15 m deep, which the ground here does not have.
-  bag:{from:parse('109:31:00'),x:-1.1,z:2.01,error:.1,seen:'AS11-40-5850, 5865, 5872, 5915, 5927 to 5931'},
-  // The ring of the scoop for the first soil. Its lean is from its outline in 5864, and
-  // it stands where that line of sight meets the ground as it is here. The size is that of
-  // the one in the museum, 14.3 by 12.1 cm and 3.2 cm high:
-  // https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
-  // The scoop's handle was pushed into the soil in the lander's shadow at 109:35:56, and
-  // kicked away at 110:04:48. It may be the thin line on the left of 5869. Not built yet.
-  ring:{from:parse('109:36:08'),x:-2.80,z:2.20,error:.2,seen:'AS11-40-5864'},
-  // Beside the reflector, from the plate to the red tip.
-  boom:{from:parse('111:04:30'),x:-1.59,z:21.18,tip:[-1.33,21.73],error:.3,seen:'AS11-40-5952'},
-  strip:{from:parse('111:02:00'),x:.35,z:22.62,tip:[.75,22.73],error:.4,seen:'AS11-40-5946 to 5953'},
-  // The first of two, nine tenths of a metre in front of the solar wind sheet. It
-  // leans a little. The hammer is seen on television from 111:15:04 to 111:15:36.
-  core:{from:parse('111:14:50'),until:parse('111:15:45'),x:-3.66,z:-7.06,error:.2,seen:'AS11-40-5963 and 5964'}
-}
 
 // --- Things that all three parts of this kind share ---
 
@@ -303,10 +268,10 @@ vec4 coatEase(float t){float s=1.-t;return vec4(s*s*s,4.-3.*t*t*(2.-t),4.-3.*s*s
 // mirror shows an even edge and no grain. 'wide' metres lie between two of them.
 float coatSun(vec3 g,float wide){
   vec3 a=(moonStillFrom*vec4(g,1.)).xyz;
-  if(any(lessThan(a,vec3(.002)))||any(greaterThan(a,vec3(.998))))return 1.;
+  if(any(lessThan(a,vec3(.002)))||any(greaterThan(a,vec3(.998,.498,.998))))return 1.;
   vec2 size=vec2(textureSize(moonStill,0)),far=vec2(max(1.,floor(wide/moonStillSize.w+.5)),1.),p=a.xy*size/far-.5,o=floor(p);
   vec4 x=coatEase(p.x-o.x),y=coatEase(p.y-o.y);float z=a.z-.02/moonStillSize.z,sum=0.;
-  for(int j=0;j<4;j++)for(int i=0;i<4;i++)sum+=x[i]*y[j]*step(z,texelFetch(moonStill,ivec2(clamp((o+vec2(i,j)-.5)*far,vec2(0.),size-1.)),0).r);
+  for(int j=0;j<4;j++)for(int i=0;i<4;i++)sum+=x[i]*y[j]*step(z,texelFetch(moonStill,ivec2(clamp((o+vec2(i,j)-.5)*far,vec2(0.),size*vec2(1.,.5)-1.)),0).r);
   return sum;
 }
 // A white channel from a to b, half as wide as w, before what is 'seen' behind it:
@@ -441,14 +406,15 @@ function walkingStick(h,fine){
   h.box(.02,.228,.104,0,.12,0,DARK)
   h.slab(.142,.128,.142,0,.236,0,.024,n,WHITE);h.slab(.150,.007,.150,0,.364,0,.026,n,PALE)
   for(const y of [.112,.127])for(const x of [-.0335,.0335])h.slab(.0636,.0045,.1296,x,y,0,.017,n,ORANGE)
-  // What stands out on the shaded side: film door, latch, a strip of label.
-  h.box(.030,.205,.008,.014,.262,-.0725,DARK);h.box(.012,.05,.008,.026,.17,-.067,WHITE);h.box(.012,.012,.012,-.03,.205,.068,DARK)
+  // What stands out on the side of the stick: film door, latch, a strip of label.
+  h.box(.008,.205,.030,.0725,.262,.014,DARK);h.box(.008,.05,.012,.067,.17,.026,WHITE);h.box(.012,.012,.012,-.066,.205,-.03,DARK)
   // A loop to carry it by.
   h.cord([[-.05,.368,.02],[-.05,.405,.02],[-.035,.423,.02],[.035,.423,.02],[.05,.405,.02],[.05,.368,.02]],.0048,fine?20:10,fine?8:5,WHITE)
-  h.rod([.012,.30,-.079],[.012,.575,-.079],.0088,{sides:m},WHITE)
-  h.rod([.012,.575,-.079],[.012,.815,-.079],.0095,{sides:m},GREEN)
-  // The grip with its trigger.
-  h.box(.150,.030,.026,.074,.826,-.079,PALE);h.box(.034,.036,.032,.012,.823,-.079,PALE);h.box(.020,.014,.010,.048,.803,-.079,WHITE)
+  // The stick stands beside the body, and the grip with its trigger points away from it.
+  // 5931, 5946, 5951, 5952 and 5957 show it so from five sides.
+  h.rod([.079,.30,0],[.079,.575,0],.0088,{sides:m},WHITE)
+  h.rod([.079,.575,0],[.079,.815,0],.0095,{sides:m},GREEN)
+  h.box(.150,.030,.026,.141,.826,0,PALE);h.box(.034,.036,.032,.079,.823,0,PALE);h.box(.020,.014,.010,.115,.803,0,WHITE)
 }
 // The bag of rubbish that went out first, a long white sack with a knot at its western
 // end. Its body is one shape for seven photographs, 5850, 5864, 5872, 5915, 5927, 5929
@@ -512,7 +478,7 @@ const SCRAPS=[
   [[73,54,43],[71,59,39],[74,57,35],[76,54,37],[76,50,42],[73,48,48],[67,48,57],[70,51,50]],
   [[65,64,41],[64,66,39],[66,67,33],[68,65,34],[68,63,36]]
 ]
-function sack(h,T,quality){
+async function sack(h,T,quality,next){
   const [nu,nv]=quality==='high'?[112,72]:quality==='medium'?[68,46]:[32,20],MID=.148,roll=dice(7)
   const unit=([x,y,z])=>{const l=1/Math.sqrt(x*x+y*y+z*z);return [x*l,y*l,z*l]},from=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
   const faces=new Float64Array(FACES.flatMap(([x,y,z,d])=>[x*10/d,y*10/d,z*10/d])),stains=STAINS.map(v=>({at:unit(v),wide:(v[3]/100)**2,k:v[4]-1}))
@@ -572,7 +538,9 @@ function sack(h,T,quality){
   // the step or near the edge of the light move onto it, so that the edge is sharp.
   const knot=new T.Vector3(...unit([94,32,13])),e1=new T.Vector3(0,1,0).cross(knot).normalize(),e2=new T.Vector3().crossVectors(knot,e1),p=[],c=[],uv=[],dirs=[],index=[],low=[],on=new Map(),snap=1.45/nv
   const rays=Array.from({length:40},()=>roll()) // small wrinkles round the knot: where, and how deep
+  // This is the longest piece of work in here, so the room draws its frames in between.
   for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
+    if(!i&&j%12===11)await next?.()
     const v=j/nv,b=Math.PI*v*(.74+.26*v),a=i%nu/nu*Math.PI*2,s=Math.sin(b),o=Math.cos(b),u=Math.cos(a)*s,w=Math.sin(a)*s
     let x=knot.x*o+e1.x*u+e2.x*w,y=knot.y*o+e1.y*u+e2.y*w,z=knot.z*o+e1.z*u+e2.z*w
     if(y>.4&&near(valley,x,y,z)&&beside){
@@ -672,37 +640,47 @@ export function stout(T,rods,quality){
   return m
 }
 
-export function create(kit){
+export async function create(kit){
   const {T,ground,standing,sun,quality}=kit,loan=borrow(T),fine=quality!=='low'
   const group=new T.Group();group.name='tools';standing.add(group)
   const height=ground.height
-  // One object: its own group, so that it can come and go. Dust on it follows
+  // One object: its own group, so that it can come and go. All are drawn with their
+  // own x to the east. What only lies there lies as the ground slopes. Dust on it follows
   // the ground it stands on.
-  const thing=(name,x,z,build,{turn=0,dust=.55,back=0,options}={})=>{
-    const o=new T.Group(),y=height(x,z),h=heap(T);o.name=name
-    o.position.set(x,y,z);o.rotation.y=turn*Math.PI/180
+  const up=new T.Vector3(0,1,0),slope=(x,z)=>new T.Quaternion().setFromUnitVectors(up,new T.Vector3(...ground.normal(x,z)))
+  const thing=(name,p,build,{flat=false,dust=.55,back=0,options,h=heap(T)}={})=>{
+    const {x,z}=p,o=new T.Group(),y=height(x,z);o.name=name
+    o.position.set(x,Math.min(y,p.y??y),z);o.quaternion.copy(stands(T,p));if(flat)o.quaternion.premultiply(slope(x,z))
     const m=coat(kit,{floor:y,dust,top:.16,back},{vertexColors:true,roughness:.62,map:loan.holes,alphaTest:.5,...options})
-    build(h);lay(T,o,h,m)
+    build?.(h);lay(T,o,h,m)
     o.visible=false;group.add(o);return o
   }
   const {camera:stations,bag,ring,boom,strip:ribbon,core}=PLACES,round=fine?12:6
-  const stick=thing('stereo camera',0,0,h=>walkingStick(h,fine),{dust:.8})
-  stick.add(stout(T,[[[.012,.36,-.079],[.012,.826,-.079]],[[.0,.826,-.079],[.146,.826,-.079]]],quality))
-  const sackOf=thing('jettison bag',bag.x,bag.z,h=>sack(h,T,quality),{turn:166,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.025,.025)}})
-  // An oval hoop, dug in with its north-east side. In 5864 it leans by 15 degrees, but
-  // the ground falls that way there and is level here, so ten must do. Its wall has one
-  // dark joint, a little to the right of the middle.
-  const hoop=thing('sampler ring',ring.x,ring.z,h=>{
-    const up=new T.Vector3(...ground.normal(ring.x,ring.z)).add(new T.Vector3(.141,0,-.106)).normalize(),n=quality==='high'?44:fine?28:12,k=[.62,.585,.545],top=.0318
-    const m=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up)).setPosition(0,-.003,0).multiply(new T.Matrix4().makeRotationY(1.4)).multiply(new T.Matrix4().makeScale(1,1,.845))
+  const stick=thing('stereo camera',{x:0,z:0},h=>walkingStick(h,fine),{dust:.8})
+  // The room in which the visitor still stands draws a frame in between.
+  await kit.next?.()
+  stick.add(stout(T,[[[.079,.36,0],[.079,.826,0]],[[.067,.826,0],[.213,.826,0]]],quality))
+  const skin=heap(T);await sack(skin,T,quality,kit.next)
+  const sackOf=thing('jettison bag',bag,null,{h:skin,dust:.35,back:.055,options:{map:null,alphaTest:0,roughness:.75,normalMap:loan.film,normalScale:new T.Vector2(.025,.025)}})
+  await kit.next?.()
+  // An oval hoop, dug in with its north-east side. Its size is that of the one in the
+  // museum, 14.3 by 12.1 cm and 3.2 cm high, and its lean is from its outline in 5864:
+  // https://www.si.edu/object/soil-sampler-contingency-apollo:nasm_A19740860000
+  // In 5864 its short side lies across, and its wall has one dark joint there, a little to
+  // the right of the middle.
+  // The scoop's handle was pushed into the soil in the lander's shadow at 109:35:56, and
+  // kicked away at 110:04:48. It may be the thin line on the left of 5869. Not built yet.
+  const hoop=thing('sampler ring',ring,h=>{
+    const n=quality==='high'?44:fine?28:12,k=[.62,.585,.545],top=.0318
+    const m=new T.Matrix4().makeRotationY(2.97).setPosition(0,-.003,0).multiply(new T.Matrix4().makeScale(1,1,.845))
     h.at(m)
     h.rod([0,-.006,0],[0,top,0],.0715,{sides:n,open:true},k);h.pipe([0,-.006,0],[0,top,0],.0692,{sides:n},k)
     h.rod([0,top,0],[0,top+.0004,0],.0715,{sides:n,end:.0692,open:true},[.75,.72,.68])
-    h.at(m.multiply(new T.Matrix4().makeRotationY(2.78)));h.box(.0014,.0260,.0062,.0714,.0142,0,[.13,.118,.108])
+    h.at(m.multiply(new T.Matrix4().makeRotationY(1.308)));h.box(.0014,.0260,.0062,.0714,.0142,0,[.13,.118,.108])
   },{dust:.35,options:{map:null,alphaTest:0,metalness:.45,roughness:.42}})
-  const along=(o,tip)=>-Math.atan2(tip[1]-o.z,tip[0]-o.x)*180/Math.PI
+  const along=o=>({x:o.x,z:o.z,bearing:bearing(o.tip[0]-o.x,o.tip[1]-o.z)})
   // Taken off the reflector once it stood: a plate, a rod, foil and a red end.
-  const rod=thing('boom',boom.x,boom.z,h=>{
+  const rod=thing('boom',along(boom),h=>{
     h.at(new T.Matrix4().makeRotationX(.35))
     h.box(.066,.004,.085,.005,.022,0,WHITE);for(const z of [-.036,.036])h.box(.066,.018,.004,.005,.026,z,WHITE)
     h.at()
@@ -710,35 +688,47 @@ export function create(kit){
     h.ball(.53,.026,.012,.027,[.6,.6,.6],fine?10:6,.75)
     h.rod([.55,.02,.012],[.578,.016,.012],.007,{sides:6},ORANGE);h.rod([.578,.016,.012],[.60,.015,.012],.0045,{sides:6},WHITE)
     h.cord([[.45,.02,-.03],[.50,.075,-.05],[.56,.05,-.02],[.60,.012,.0]],.0014,fine?12:6,4,PALE)
-  },{turn:along(boom,boom.tip)})
-  // A strip, red and white. No source was found that says what it is.
-  const band=thing('strip',ribbon.x,ribbon.z,h=>{
-    for(let i=0;i<7;i++)h.box(.0585,.0016,.028,i*.0585+.029,.010+.007*Math.sin(i*1.9),.004*Math.sin(i*2.3),i%2?WHITE:ORANGE)
-  },{turn:along(ribbon,ribbon.tip)})
+  },{flat:true})
+  // A red strip, two fingers wide. It arches a little, its west end is bare, and at the
+  // east end pale tags hang on it. No source was found that says what it is.
+  const band=thing('strip',along(ribbon),h=>{
+    const long=.426,n=fine?9:5,at=t=>[t*long,.006+.022*Math.sin(Math.PI*Math.min(1,t*1.15)),.006*Math.sin(t*5)]
+    for(let i=0;i<n;i++){
+      const a=at(i/n),b=at((i+1)/n),l=Math.hypot(b[0]-a[0],b[1]-a[1])
+      h.at(new T.Matrix4().makeRotationZ(Math.atan2(b[1]-a[1],b[0]-a[0])).setPosition((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2));h.box(l+.002,.0016,.036,0,0,0,i?RED:PALE)
+    }
+    for(const [x,z,w,d,t,k] of [[.395,.016,.034,.016,.5,WHITE],[.418,-.012,.040,.015,-.3,[.66,.56,.30]],[.440,.004,.030,.013,.1,WHITE]]){h.at(new T.Matrix4().makeRotationY(t).setPosition(x,.014,z));h.box(w,.0014,d,0,0,0,k)}
+    h.at()
+  },{flat:true})
   // Driven in with the hammer: a tube for the soil, and the handle on top.
-  const probe=thing('core tube',core.x,core.z,h=>{
-    h.rod([0,-.12,0],[0,.205,0],.0125,{sides:round},[.55,.55,.54]);h.rod([0,.20,0],[0,.245,0],.017,{sides:round},PALE)
-    h.rod([0,.245,0],[0,.70,0],.0088,{sides:round},[.60,.60,.58]);h.rod([0,.68,0],[0,.745,0],.0145,{sides:round},GREY)
-    h.box(.010,.075,.012,-.018,.70,0,PALE);h.rod([0,.745,0],[0,.862,0],.0078,{sides:round},PALE)
-    for(const k of [-1,1])h.rod([0,.80,0],[k*.020,.858,0],.0045,{sides:5},PALE)
-  },{turn:29,dust:.7,options:{roughness:.4,metalness:.4}})
-  probe.rotation.order='YXZ';probe.rotation.z=-.2;probe.add(stout(T,[[[0,0,0],[0,.85,0]]],quality))
+  const probe=thing('core tube',core,h=>{
+    h.rod([0,-.16,0],[0,.178,0],.0125,{sides:round},[.55,.55,.54]);h.rod([0,.174,0],[0,.213,0],.017,{sides:round},PALE)
+    h.rod([0,.213,0],[0,.609,0],.0088,{sides:round},[.60,.60,.58]);h.rod([0,.592,0],[0,.648,0],.0145,{sides:round},GREY)
+    h.box(.010,.065,.012,-.018,.609,0,PALE);h.rod([0,.648,0],[0,.75,0],.0078,{sides:round},PALE)
+    for(const k of [-1,1])h.rod([0,.696,0],[k*.020,.746,0],.0045,{sides:5},PALE)
+  },{dust:.7,options:{roughness:.4,metalness:.4}})
+  probe.add(stout(T,[[[0,0,0],[0,.74,0]]],quality))
 
   const solid=[],spots=[]
   const spot=(id,o,p,high,r,name,line,source,kind,from,until)=>spots.push({id,x:p.x,y:height(p.x,p.z)+high,z:p.z,r,name,line,source,kind,from,until})
-  spot('jettison-bag',sackOf,bag,.2,.5,'A bag of rubbish','Empty food packets and other waste went out in this sack, and it lay here from the first photograph on.','Shape and place measured on AS11-40-5850, 5864, 5872, 5915, 5927, 5929 and 5931. '+JOURNAL+'images11.html','photographed',bag.from)
+  spot('jettison-bag',sackOf,bag,.15,.5,'A bag of rubbish','Empty food packets and other waste went out in this sack, and it lay here from the first photograph on.','Shape and place measured on AS11-40-5850, 5864, 5872, 5915, 5927, 5929 and 5931. '+JOURNAL+'images11.html','photographed',bag.from)
   spot('sampler-ring',hoop,ring,.03,.35,'The ring Armstrong threw','This ring held open the bag for the first soil, and when Armstrong had thrown it away he said: “You can really throw things a long way up here.”','AS11-40-5864. His words, 109:36:08: https://apollo11.spacelog.org/page/04:13:34:54/. That it is this ring was found by a reader of the journal: https://flic.kr/photos/apollo4ever/54181731220','photographed',ring.from)
   spot('boom',rod,boom,.05,.5,'Part of the reflector’s handle','Once the mirror was aimed, this boom had done its work and was dropped.','AS11-40-5952. That it is the boom is our reading of the crew handbook: '+JOURNAL+'a11EASEPHandbkCrew.pdf','photographed',boom.from)
   spot('strip',band,ribbon,.02,.4,'A red and white strip','It lies in several photographs, and we found no word about what it was.','AS11-40-5946 to 5953','photographed',ribbon.from)
-  spot('core-tube',probe,core,.6,.45,'A core tube','Aldrin drove it fifteen to twenty centimetres into the ground, and the blows left dents in the handle.','AS11-40-5963 and 5964. Two cores, six to eight inches deep: https://www.lpi.usra.edu/lunar/documents/NASA-SP-214.pdf. The dents: https://apollo11.spacelog.org/04:18:29:04/','photographed',core.from,core.until)
+  spot('core-tube',probe,core,.5,.45,'A core tube','Aldrin drove it fifteen to twenty centimetres into the ground, and the blows left dents in the handle.','AS11-40-5963 and 5964. Two cores, six to eight inches deep: https://www.lpi.usra.edu/lunar/documents/NASA-SP-214.pdf. The dents: https://apollo11.spacelog.org/04:18:29:04/','photographed',core.from,core.until)
   stations.forEach((s,i)=>spot('stereo-camera-'+(i+1),stick,s,s.lying?.1:.6,.45,'The walking-stick camera',
     ['Pressed on the soil, this camera took pairs of pictures of a patch no wider than a hand.','Armstrong had put it down on a stone while the instruments were set up.','He took it along to the crater and stood it here while he photographed the rim.','Here it was put down for the last time that we can place. Its film went home, and the camera stayed on the Moon.'][i],
-    s.seen+'. Seventeen pairs, 72 by 83 mm: https://an.rsl.wustl.edu/apollo/data/a11/stationLM/csp/docs/csp_psr.pdf',s.lying?'reconstructed':'photographed',s.from,s.until))
+    (s.lying?'The television picture, and the radio at 111:22:34':'AS11-40-'+s.seen)+'. Seventeen pairs, 72 by 83 mm: https://an.rsl.wustl.edu/apollo/data/a11/stationLM/csp/docs/csp_psr.pdf',s.lying?'reconstructed':'photographed',s.from,s.until))
 
   let station=null
-  const shown=[[sackOf,bag,[.17,-.17].map(d=>({x:bag.x-.97*d,z:bag.z-.24*d,r:.26,top:.41}))],[hoop,ring],[rod,boom],[band,ribbon],[probe,core,[{x:core.x,z:core.z,r:.04,top:.88}]]]
+  const [knotEast,knotSouth]=toward(bag.bearing),side=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2)
+  const shown=[[sackOf,bag,[.17,-.17].map(d=>({x:bag.x+knotEast*d,z:bag.z+knotSouth*d,r:.26,top:.41+sackOf.position.y-height(bag.x,bag.z)}))],[hoop,ring],[rod,boom],[band,ribbon],[probe,core,[{x:core.x,z:core.z,r:.04,top:.88}]]]
   return {
-    places:PLACES,solid,spots,
+    solid,spots,
+    // Where no stone of ours may lie: x, z and how many metres round it. The stones by the
+    // second camera and the strip were photographed.
+    clear:[...stations.map(s=>({x:s.x,z:s.z,r:s.lying?.4:.14})),...[.2,-.2].map(d=>({x:bag.x+knotEast*d,z:bag.z+knotSouth*d,r:.32})),{x:ring.x,z:ring.z,r:.1},{x:core.x,z:core.z,r:.08},
+      ...[boom,ribbon].flatMap(o=>[0,.5,1].map(k=>({x:o.x+(o.tip[0]-o.x)*k,z:o.z+(o.tip[1]-o.z)*k,r:.12})))],
     time(t){
       let changed=false
       solid.length=0
@@ -751,10 +741,9 @@ export function create(kit){
       if(at!==station){
         station=at;stick.visible=!!at;changed=true
         if(at){
-          const y=height(at.x,at.z),[ex,ez]=toward(at.face)
-          stick.position.set(at.x,y+(at.lying?.075:.0),at.z)
-          stick.rotation.set(0,Math.atan2(-ez,ex),0,'YXZ')
-          if(at.lying)stick.rotation.x=Math.PI/2
+          const y=height(at.x,at.z)
+          stick.position.set(at.x,y+(at.lying?.075:0),at.z);stick.quaternion.copy(stands(T,at))
+          if(at.lying)stick.quaternion.premultiply(slope(at.x,at.z)).multiply(side)
           stick.traverse(o=>{if(o.isMesh)o.material.userData.floor?.(y)})
         }
       }

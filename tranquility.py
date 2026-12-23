@@ -11,7 +11,7 @@ Usage: python tranquility.py FOLDER
 FOLDER receives crew.js and poses.js. The functions and comments in them come from the
 present modules, only the tables are new. Compare them, then copy them into walk/moon/.
 The second form writes every place as longitude and latitude on the Moon, for programs
-that draw maps. There Eagle stands as the photographs have it, not as in the museum.
+that draw maps.
 """
 import argparse
 from collections import Counter
@@ -20,6 +20,8 @@ import json
 from math import cos, degrees, hypot, radians, sin
 from pathlib import Path
 import re
+from statistics import median
+from textwrap import wrap
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'site/tranquility.json'
@@ -90,7 +92,10 @@ def quaternion(heading, tilt, roll):
 POSES = '''// The second of the mission in which it was taken, and by whom: A is Neil
 // Armstrong, B is Buzz Aldrin. Photographs of one panorama share a number after that.
 // Before the walk began the camera stood at Eagle's window. The table is made by
-// tranquility.py from site/tranquility.json.
+// tranquility.py from site/tranquility.json, which knows how sure each row is.
+//
+// Half of the places are good to %s m, and half of the directions to %s degrees. Weaker are
+%s
 const shot=(id,t,by,position,quaternion,ring=0,focal=%s,centre=[588,646])=>({id,t,by,ring,position,quaternion,focal,centre,width:1224,height:1280})
 export const poses=[
 %s
@@ -98,6 +103,21 @@ export const poses=[
 // The photograph in Shadow that is a door.
 export const portrait=poses.find(p=>p.id==='as11-40-5903')
 '''
+
+
+def weak(cameras, least=.4):
+    """The places that are least sure, as lines of a comment. Neighbours on the film go together."""
+    groups = []
+    for c in cameras:
+        n, sure = int(c['id'][8:12]), short(c['sure'], 1)
+        if c['sure'] < least:
+            continue
+        if groups and groups[-1][1] == n - 1 and groups[-1][2] == sure:
+            groups[-1][1] = n
+        else:
+            groups.append([n, n, sure])
+    told = [(str(a) if a == b else f'{a} to {b}') + f' ({sure} m)' for a, b, sure in sorted(groups, key=lambda g: -float(g[2]))]
+    return '\n'.join('// ' + line for line in wrap(', '.join(told[:-1]) + f' and {told[-1]}.', 88))
 
 
 def poses(data, text):
@@ -118,7 +138,8 @@ def poses(data, text):
     text = re.sub(r'export const portrait=\{[\s\S]*?\n\}\n(?=//|export)', '', text)
     head = text[:text.index('\nconst shot=') + 1]
     head = re.sub(r'(?:^//.*\n)+\Z', '', head, flags=re.M)
-    return head + POSES % (usual, ',\n'.join(rows))
+    half = [short(median(c[k] for c in cameras), 2) for k in ('sure', 'turn')]
+    return head + POSES % (*half, weak(cameras), usual, ',\n'.join(rows))
 
 
 # --- the same on the Moon ---
@@ -149,21 +170,13 @@ def whereabouts(stops, t):
 
 
 def geojson(data):
-    """Every place of the file as a point or a line, with true headings and with dates."""
+    """Every place of the file as a point or a line, with dates."""
     start = datetime.fromisoformat(data['clock']['start'].replace('Z', ''))
-    a = radians(data['turned'])
     date = lambda t: (start + timedelta(seconds=round(t))).isoformat() + 'Z'
-    # The museum turned the site clockwise with its Eagle. This turns it back.
-    place = lambda east, south: on_moon(east * cos(a) + south * sin(a), south * cos(a) - east * sin(a))
-    true = lambda heading: round((heading - data['turned']) % 360, 2)
     out = []
 
     def add(layer, kind, spots, row, skip=()):
         told = {k: v for k, v in row.items() if v not in (None, '') and k not in ('east', 'south', 'via', *skip)}
-        if 'heading' in told:  # an azimuth is from true north already, an elevation from the true horizon
-            told['heading'] = told.pop('azimuth', true(told['heading']))
-        if 'tilt' in told:
-            told['tilt'] = told.pop('elevation')
         for old, new in (('t', 'begin'), ('from', 'begin'), ('until', 'end')):
             if old in told:
                 told[new] = date(told[old])
@@ -171,26 +184,25 @@ def geojson(data):
 
     for who, stops in data['paths'].items():
         way = [spot for s in stops for spot in [*s.get('via', ()), (s['east'], s['south'])]]
-        add('way', 'LineString', [place(*p) for p in way], dict(who=who, t=stops[0]['t'], until=stops[-1]['until']))
+        add('way', 'LineString', [on_moon(*p) for p in way], dict(who=who, t=stops[0]['t'], until=stops[-1]['until']))
         for s in stops:
-            add('stop', 'Point', place(s['east'], s['south']), dict(who=who, **s), ('speed', 'pace', 'most', 'pages'))
+            add('stop', 'Point', on_moon(s['east'], s['south']), dict(who=who, **s), ('speed', 'pace', 'most', 'pages'))
     for e in data['events']:
         men = [who for who in data['paths'] if e['who'] in (who, 'both')]
-        spots = [place(*p) for p in (whereabouts(data['paths'][who], e['t']) for who in men) if p]
+        spots = [on_moon(*p) for p in (whereabouts(data['paths'][who], e['t']) for who in men) if p]
         if spots:
             add('moment', 'Point' if len(spots) == 1 else 'MultiPoint', spots[0] if len(spots) == 1 else spots, e, ('pages',))
-    spot = lambda row: on_moon(*row['true']) if 'true' in row else place(row['east'], row['south'])
+    spot = lambda row: on_moon(row['east'], row['south'])
     for c in data['cameras']:
-        add('photograph', 'Point', spot(c), c, ('focal', 'centre', 'scan', 'level', 'roll', 'true'))
+        add('photograph', 'Point', spot(c), c, ('focal', 'centre', 'scan', 'level', 'roll'))
     for row in data['things']:
         line = row.get('via')
-        add('thing', 'LineString' if line else 'Point', [place(*p) for p in line] if line else place(row['east'], row['south']), row, ('main',))
+        add('thing', 'LineString' if line else 'Point', [on_moon(*p) for p in line] if line else spot(row), row, ('main',))
     for row in data['ground']:
-        add('ground', 'Point', spot(row), row, ('true',))
+        add('ground', 'Point', spot(row), row)
     used = {k for f in out for k in f['properties']}
     fields = {k: v for k, v in data['fields'].items() if k in used}
-    fields |= dict(tilt='How far the camera looked up, in degrees over the true horizon. Below zero it looked down.',
-                   begin='The same second as a date, in Universal Time (UTC).', end='The date for until.',
+    fields |= dict(begin='The same second as a date, in Universal Time (UTC).', end='The date for until.',
                    layer='way: the whole way of one man. stop: a place where he stayed. moment: something that happened. photograph: where the camera was. thing: what stood there. ground: a crater or a stone.')
     # Today's GeoJSON has no 'crs' any more: every file is a map of the Earth. GDAL, on
     # which QGIS is built, still reads the old entry and then knows that this is the Moon.

@@ -2,14 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {oblique,doorway,opening,apply,invert,multiply} from '../walk/moon/gate.js'
+import {portrait,azimuth,hung} from '../walk/moon/poses.js'
 
-// The large print in Shadow and a camera that could have taken it.
-const mm=4.69/1224
-const pose=()=>{
-  const q=new T.Quaternion().setFromEuler(new T.Euler(-20.2*Math.PI/180,-250*Math.PI/180,-6.6*Math.PI/180,'YXZ'))
-  return {room:{x:4.38,z:-6.36},sheet:{width:4.69,height:4.904,y:2.858},
-    photo:{position:[-4,1.5,3],quaternion:q.toArray(),distance:60*20.924*mm,centre:[(587.6-612)*mm,(640-637.6)*mm]},
-    moon:{x:-4,y:0,z:3,yaw:-250*Math.PI/180}}}
+// The large print in Shadow, and the ground under the lens that took it.
+const [x,lens,z]=portrait.position
+const pose=()=>({room:{x:4.38,z:-6.36},sheet:{width:4.69,height:4.904,y:2.858},
+  photo:{...portrait,...hung(portrait,4.69)},moon:{x,y:lens-1.3,z,yaw:-azimuth(portrait)*Math.PI/180}})
 const cam=(p,l)=>{const c=new T.PerspectiveCamera(60,16/9,.06,9000);c.position.set(...p);c.lookAt(...l);c.updateMatrixWorld(true);return c}
 const ndc=(v,p)=>{const m=multiply(v.projection,invert(v.world)),c=[0,1,2,3].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);return [c[0]/c[3],c[1]/c[3],c[2]/c[3],c[3]]}
 test('closed, every point outside lands where the photograph shows it',()=>{
@@ -38,9 +36,10 @@ test('at any opening the camera is square, the sheet stays put and depth keeps i
   for(let i=0;i<=200;i++){
     const o=i/200,z=-3.96-1.1*o,c=cam([4.5,1.64,z],[4.38,1.9,-6.36]),v=d.view(c.matrixWorld.elements,c.projectionMatrix.elements,o)
     const m=v.world,dot=(a,b)=>m[a*4]*m[b*4]+m[a*4+1]*m[b*4+1]+m[a*4+2]*m[b*4+2]
-    for(const [a,b,w] of [[0,0,1],[1,1,1],[2,2,1],[0,1,0],[1,2,0],[0,2,0]])assert.ok(Math.abs(dot(a,b)-w)<1e-9)
+    // As square as six digits of a quaternion are.
+    for(const [a,b,w] of [[0,0,1],[1,1,1],[2,2,1],[0,1,0],[1,2,0],[0,2,0]])assert.ok(Math.abs(dot(a,b)-w)<1e-5)
     const eye=[m[12],m[13],m[14]];if(previous)worst=Math.max(worst,Math.hypot(...eye.map((x,k)=>x-previous[k])));previous=eye
-    assert.ok(eye[1]>.8,'eye above ground '+eye)
+    assert.ok(eye[1]-s.moon.y>.8,'eye above ground '+eye)
     const at=ndc(v,eye.map((x,k)=>x-2*m[8+k])),far=ndc(v,eye.map((x,k)=>x-90*m[8+k]))
     assert.ok(at[3]>0&&far[2]>at[2])
   }

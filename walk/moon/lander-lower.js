@@ -2,7 +2,8 @@
 // stands on, the ladder with its plaque, and what the crew folded out of its sides.
 //
 // The frame is the lander's own, in metres: +y up from the underside of the
-// foot pads, +z to the ladder leg, +x to the crew's left. The ground is at .08.
+// foot pads as they hung in flight, +z to the ladder leg, +x to the crew's left. Eagle
+// leans, so the ground runs askew through this frame: high(x,z) says where.
 //
 // Measured on photographs with solved cameras: the body, the legs, every rung, the
 // bands of tape on the ladder strut, the plaque, the pads (AS11-40-5862, 5863,
@@ -284,18 +285,29 @@ const LADDER=[
   [1.165,'tape','tight',.089,.003],[1.2,'foil_silver','smooth',.088,.004],[1.5,'foil_silver','smooth',.087,.007],[1.635,'tape','tight',.085,.003],
   [1.675,'foil_silver','smooth',.086,.004],[1.71,'foil_silver','collar',.09,.006],[1.8,'kapton_gold','bunch',.088,.004],[1.82,'foil_silver','smooth',.087,.006],
   [1.875,'tape','tight',.083,.003],[1.925,'foil_silver','smooth',.083,.004],[1.955,'kapton_gold','bunch',.084,.003],
-  [1.985,'pad_gold','sleeve',.082,.02],[2.44,'tape','tight',.083,.003],[2.485,'pad_gold','sleeve',.082,.02],[2.965,'tape','tight',.08,.003],[2.99]]
+  [1.985,'pad_gold','sleeve',.082,.02],[2.42,'tape','tight',.083,.003],[2.465,'pad_gold','sleeve',.082,.02],[2.83,'tape','tight',.08,.003],[2.855]]
 // The other three as in 5917 to 5920, 5925 and 5927: silver with tape about
-// every quarter of a metre, then two sleeves of loose gold foil.
-const OTHERS=[
+// every quarter of a metre, then two sleeves of loose gold foil. The lower end of a
+// strut slid into the upper one while it landed, so they are not equally long.
+const others=(long,few)=>[
   [.335,'tape','tight',.0835,.002],[.36,'foil_silver','smooth',.085,.007],[.565,'tape','tight',.085,.003],[.59,'foil_silver','smooth',.085,.007],
   [.83,'tape','tight',.085,.003],[.852,'foil_silver','smooth',.085,.007],[1.11,'tape','tight',.085,.003],[1.132,'foil_silver','smooth',.085,.007],
   [1.38,'tape','tight',.085,.003],[1.402,'foil_silver','smooth',.085,.008],[1.66,'tape','tight',.085,.003],[1.682,'foil_silver','smooth',.085,.008],
-  [1.945,'tape','tight',.084,.003],[1.98,'pad_gold','sleeve',.082,.02],[2.435,'tape','tight',.083,.003],[2.465,'pad_gold','sleeve',.082,.02],[2.93,'tape','tight',.08,.003],[2.955]]
+  [1.95,'tape','tight',.085,.003],[1.972,'foil_silver','smooth',.085,.008],[2.05,'tape','tight',.084,.003],[2.085,'pad_gold','sleeve',.082,.02],[2.48,'tape','tight',.083,.003],[2.51,'pad_gold','sleeve',.082,.02],[long-.06,'tape','tight',.08,.003],[long-.035]].filter(([s])=>!few||s<1.9||s>2)
 // The nine rungs: height and distance to the front. Published are 9 inches from
 // rung to rung. The photographs give 8.5, and they win here.
 const RUNGS=[[2.615,3.01],[2.459,3.14],[2.304,3.28],[2.116,3.38],[1.928,3.479],[1.74,3.584],[1.552,3.689],[1.364,3.794],[1.176,3.898]]
 const RAIL=.251
+// All four legs are turned .8 degrees clockwise against the body. So the ladder does not
+// hang quite in the middle: this far aside at each height (5862, 5866, 5869).
+const askew=y=>.025*y-.0814
+// Where each foot came to rest, as [aside, up, out] for the middle of its metal rim, and
+// how high the soil stands against it: ladder, left, rear, right. The right one was read in
+// 18 photographs, the rear one in 5914, 5915 and 5925 to 5929, the left one in 5850, 5865
+// and 5927, all to 3 cm. The one under the ladder stands in the shade: 5859 to 5861 and
+// 5869, to 4 cm.
+// UPPER is how far aside the upper end of each strut sits.
+const FEET=[[-.06,.355,4.3,.215],[-.05,.3,4.27,.215],[-.045,.322,4.3,.2],[-.062,.247,4.212,.145]],UPPER=[-.012,-.045,-.045,-.07]
 // Leaves of film that shine in 5862, 5863 and 5866: their corners in centimetres,
 // to the right of the left end of a wall and up from the pads. Read off the
 // photographs after they had been drawn flat onto the wall. First the golden ones
@@ -559,11 +571,11 @@ const paintPlaque=(T,renderer,w)=>board(T,renderer,w,Math.round(w*.194/.2286),g=
 export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,group,foil,at,sun,reduced}){
   const low=quality==='low',fine=low?.32:quality==='high'?1.5:.94
   // On a small computer coverings that look alike are drawn as one.
-  const same=low?{tape:'kapton_amber',pad_gold:'film',inconel_dark:'inconel_black',strut_sleeve_grey:'inconel_black',panel_lavender:'blanket_grey_q2',blanket_grey_q3:'blanket_grey_q2',rack:'aluminium_grey',crushed_film:'kapton_copper',satin:'ladder',sack:'inconel_black',panel_pale:'aluminium_grey',steel:'aluminium_grey',case:'rack'}:{}
+  const same=low?{tape:'kapton_amber',pad_gold:'film',inconel_dark:'inconel_black',strut_sleeve_grey:'inconel_black',panel_lavender:'blanket_grey_q2',blanket_grey_q3:'blanket_grey_q2',rack:'aluminium_grey',crushed_film:'kapton_copper',satin:'ladder',sack:'inconel_black',panel_pale:'aluminium_grey',steel:'aluminium_grey',case:'rack',rail:'aluminium_grey'}:{}
   const still=workshop(T,fine,same),{skin,cloth,line,wind,turned,cord,quad,facets,box,rod,beam,pebble,knots,face}=still
   // Where a place of this frame lies on the site, and how high the ground is there.
-  const o=at(0,0,0),ex=at(1,0,0).sub(o),ez=at(0,0,1).sub(o),site=(x,z)=>[o.x+ex.x*x+ez.x*z,o.z+ex.z*x+ez.z*z]
-  const high=(x,z)=>ground.height(...site(x,z))-o.y
+  const o=at(0,0,0),ex=at(1,0,0).sub(o),ey=at(0,1,0).sub(o),ez=at(0,0,1).sub(o)
+  const high=(x,z)=>(ground.height(o.x+ex.x*x+ez.x*z,o.z+ex.z*x+ez.z*z)-o.y-ex.y*x-ez.y*z)/ey.y
 
   // ---- the body: an octagon, corner after corner as seen from outside ----
   const ring=(a,b)=>[[-a,b],[a,b],[b,a],[b,-a],[a,-b],[-a,-b],[-b,-a],[-b,a]]
@@ -690,6 +702,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       LINES[n].forEach(([t,...q],i)=>fold('kapton_copper',k,q,i+n*150+80,{...o,off:.036,dull:t/100}))
       if(n===3)FAR.forEach((list,m)=>list.forEach(([t,...q],i)=>leaf(m&&t<62?'kapton_copper':'kapton_amber',k,q,i+m*50+900,{lean:.1,more:.03,turn:.05,over,bent:1.2,off:.026,curl:.2,dull:t/62,fade:.6,crack:m?.012:.04,line:!low&&t>70})))
     }
+    if(n%2<1)yield
   }
   yield
   // Quad 1: a black panel with rows of rivets. The film of the leg bay runs over
@@ -815,12 +828,18 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
 
   // ---- the four legs ----
   // What hides the ball at the end of a strut: a ring of honeycomb round a cup.
-  function pad(k,z){
-    const l=line([0,.3,z],[0,0,z]),[cs,sn]=[[1,0],[0,1],[-1,0],[0,-1]][k]
-    const level=(a,r)=>{const x=Math.sin(a)*r,y=z+Math.cos(a)*r;return high(cs*x+sn*y,cs*y-sn*x)} // the ground beside this pad
+  function pad(k){
+    const [aside,rim,z,soil]=FEET[k],up=rim-.208,l=line([aside,.3+up,z],[aside,up,z]),[cs,sn]=[[1,0],[0,1],[-1,0],[0,-1]][k]
+    // The ground beside this pad, from its underside up. The soil it pushed aside: the report
+    // says where, outboard on the left, inboard on the right, on the crew's left at the back.
+    // On two sides scour.js has drawn the soil of the photographs, and only a narrow edge
+    // of soil leans against the foot.
+    const level=(a,r)=>{const x=aside+Math.sin(a)*r,y=z+Math.cos(a)*r;return high(cs*x+sn*y,cs*y-sn*x)-up}
+    const [way,much]=[[0,.012],[0,.03],[-Math.PI/2,.025],[Math.PI,.02]][k],free={2:.83,3:0}[k],own=a=>free===undefined?0:smooth(.7,.9,Math.cos(a-free))
+    const lift=a=>Math.max(.017,soil-up-level(a,.5))+much*Math.pow(Math.max(0,Math.cos(a-way)),1.5)
     const lay=(name,from,to,n,rows,bend,o)=>skin(name,n,rows.length-1,(u,v,i,j)=>{
       const a=mix(from,to,u),q=bend(a,rows[j][0],rows[j][1],i,j),t=q[2]??a
-      Q[0]=Math.sin(t)*q[0];Q[1]=q[1];Q[2]=z+Math.cos(t)*q[0];Q[3]=q[3]??1;return Q
+      Q[0]=aside+Math.sin(t)*q[0];Q[1]=up+q[1];Q[2]=z+Math.cos(t)*q[0];Q[3]=q[3]??1;return Q
     },{wide:(to-from)*.45,tall:.4,crisp:.7,...o})
     turned('panel_lavender',l,[[.092,.473],[.17,.462],[.24,.43],[.288,.385],[.3,.34],[.3,0]],{sides:34})
     // Inside, foil with creases that run to the middle.
@@ -833,38 +852,40 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     const open=1.72,bn=low?12:30
     lay('panel_lavender',open,Math.PI*2-open,bn,[[.474,.105],[.483,.19],[.477,.214],[.452,.212],[.418,.176],[.375,.138]],(a,r,y,i,j)=>[r+spot(i,j,k+131)*.0035,y+.002+spot(i,j,k+132)*.0035],{crisp:.5})
     for(let q=0;q<5;q++){const a=open+.12+q*.66+spot(q,k,133)*.1,w=.035+.02*spot(q,k,134);lay(q&1?'film':'kapton_amber',a-w,a+w,2,[[.489,.17],[.484,.217],[.452,.217],[.41,.176]],(b,r,y,i,j)=>[r+spot(i,j,q+135)*.003,y+.002],{crisp:.8})}
-    // Away from it the foil hangs over the rim in flat faces, almost to the soil.
-    const faces=6,m=low?2:4,step=(open*2+.1)/faces,down=level(0,.4)
-    lay('film',-open-.05,open+.05,faces*m,[[.45,down-.025],[.468,mix(down,.2,.45)],[.489,.184],[.484,.22],[.455,.219],[.41,.172],[.38,.146]],(a,r,y,i,j)=>{
-      const q=((i%m)/m-.5)*step,edge=i%m?0:1,fold=j<3?Math.cos(step/2)/Math.cos(i%m?q:step/2)*1.035:1
-      return [r*fold+spot(i,j,k+141)*(j<2?.003:.007),y+(j?spot(i,j,k+142)*(j<2?.004:.008):spot(i,j,k+143)*.012)-(edge&&j===3?.008:0),a+spot(i,j,k+144)*.02]
+    // Away from it the foil hangs over the rim in flat faces, almost to the soil. At the
+    // rear foot it stands far out on one side (5925, 5927, 5929), and under the ladder it
+    // ends a hand above the soil (5869).
+    const faces=6,m=low?2:4,step=(open*2+.1)/faces
+    lay('film',-open-.05,open+.05,faces*m,[[.45,-.025],[.479,.45],[.489,.184],[.484,.22],[.455,.219],[.41,.172],[.38,.146]],(a,r,y,i,j)=>{
+      const q=((i%m)/m-.5)*step,edge=i%m?0:1,fold=j<3?Math.cos(step/2)/Math.cos(i%m?q:step/2)*1.035:1,down=k?level(a,.5)+lift(a):.1,out=k===2&&j<4?[.1,.15,.1,.04][j]*Math.exp(-(((a-1.5)/.6)**2)):0
+      return [r*(fold+out)+spot(i,j,k+141)*(j<2?.003:.007),(j?j>1?y:mix(down,.2,y):down+y)+(j?spot(i,j,k+142)*(j<2?.004:.008):spot(i,j,k+143)*.012)-(edge&&j===3?.008:0),a+spot(i,j,k+144)*.02]
     },{crisp:.62})
-    turned('lid',line([0,.15,z],[0,0,z]),[[0,0],[0,.402]],{sides:20})
+    turned('lid',line([aside,.15+up,z],[aside,up,z]),[[0,0],[0,.402]],{sides:20})
     // The ring stands upright like a paper frill, with a cup and a dark ball in it.
     const rn=low?12:36
     lay('ladder',0,Math.PI*2,rn,[[.093,.074],[.093,.122],[.084,.122],[.08,.09]],(a,r,y,i,j)=>[r+((i%rn)&1?.0035:-.0035)*(j<2?1:.6),y-(j&&j<3&&(i%rn>>1)%5===2?.011:0)],{ring:true,crisp:.95})
     turned('ladder',l,[[.206,.081],[.212,.052],[.222,.046]],{sides:16,inside:true})
     turned('inconel_black',l,[[.216,.0],[.217,.02],[.222,.047]],{sides:12,inside:false})
-    for(const a of [.5,2.5,4.5])rod('panel_pale',[Math.sin(a)*.05,.095,z+Math.cos(a)*.05],[Math.sin(a+2)*.012,.086,z+Math.cos(a+2)*.012],.0022)
-    // The soil it pushed aside. The report says where: outboard on the left,
-    // inboard on the right, on the crew's left at the back.
-    const heap=[[0,.012],[0,.04],[-Math.PI/2,.034],[Math.PI,.042]][k],n2=low?18:quality==='high'?36:31
+    for(const a of [.5,2.5,4.5])rod('panel_pale',[aside+Math.sin(a)*.05,up+.095,z+Math.cos(a)*.05],[aside+Math.sin(a+2)*.012,up+.086,z+Math.cos(a+2)*.012],.0022)
+    // It stands highest against the foot and runs out over the ground, the farther the more
+    // there is. Its outer edge lies under the ground, or it would show as a step.
+    const n2=low?18:quality==='high'?36:31
     lay('soil',0,Math.PI*2,n2,[[.98,-.02],[.8,.0],[.66,.35],[.555,.85],[.5,1],[.44,.7],[.36,-.4]],(a,r,y,i,j)=>{
-      const w=i%n2,more=Math.pow(Math.max(0,Math.cos(a-heap[0])),1.5)*heap[1],rough=j>0&&j<6?spot(w,j,k+151)*.006+soft(w/3,j/2,k+152)*.007:0,q=r+spot(w,j,k+153)*.03+soft(w/5,1,k+154)*.05
-      return [q,level(a,q)+(.017+more)*y+rough*Math.max(.3,y)-(j?0:.012)]
+      const w=i%n2,tall=lift(a),f=own(a),rough=j>0&&j<6?spot(w,j,k+151)*.006+soft(w/3,j/2,k+152)*.007:0,wide=Math.max(0,tall-.04)*[3.5,2.6,1.2,.3,0,0,0][j]*(1-f),q=r+wide+(spot(w,j,k+153)*.03+soft(w/5,1,k+154)*.05)*(1-.7*f)
+      return [q,level(a,q)+tall*mix(y,[-1.2,-1,-.1,.7,1,.7,-.4][j],f)+rough*Math.max(.3,y)*(1-.6*f)-(j?0:.012)]
     },{ring:true,crisp:.4})
     for(let q=0;q<(low?7:22);q++){
-      const a=heap[0]+spot(q,1,k+161)*(q&1?1.2:3),r=.53+.3*Math.abs(spot(q,2,k+161)),d=.007+.017*Math.pow(Math.abs(spot(q,3,k+161)),2)
-      pebble('soil',[Math.sin(a)*r,level(a,r)+.012+d*.4,z+Math.cos(a)*r],d*1.15,q+k*50)
+      const a=way+spot(q,1,k+161)*(q&1?1.2:3),r=.53+.3*Math.abs(spot(q,2,k+161)),d=.007+.017*Math.pow(Math.abs(spot(q,3,k+161)),2),t=1-smooth(.5,.8,r)
+      pebble('soil',[aside+Math.sin(a)*r,up+level(a,r)+lift(a)*t*(own(a)>.5?t:1)+d*.4,z+Math.cos(a)*r],d*1.15,q+k*50)
     }
     // A few crumbs that rolled onto the foil. The photographs show hardly any.
-    if(!low)for(let q=0;q<14;q++){const a=spot(q,1,k+171)*3.1,r=.3+.13*spot(q,2,k+171);pebble('soil',[Math.sin(a)*r,.102+Math.max(0,r-.3)*.45,z+Math.cos(a)*r],.004+.004*Math.abs(spot(q,3,k+171)),q+k*50+30)}
+    if(!low)for(let q=0;q<14;q++){const a=spot(q,1,k+171)*3.1,r=.3+.13*spot(q,2,k+171);pebble('soil',[aside+Math.sin(a)*r,up+.102+Math.max(0,r-.3)*.45,z+Math.cos(a)*r],.004+.004*Math.abs(spot(q,3,k+171)),q+k*50+30)}
   }
-  const shin=line([0,2.85,2.9],[0,.14,4.24])
+  const strut=k=>{const [x,y,z]=FEET[k];return line([UPPER[k],2.85,2.9],[x,y-.068,z-.06])},shin=strut(0)
   function leg(k){
     face(k)
-    const foot=k?4.17:4.24,l=k?line([0,2.85,2.9],[0,.14,foot]):shin
-    pad(k,foot+.06)
+    const l=k?strut(k):shin,aside=UPPER[k],by=y=>l.on((2.85-y)/(2.85-l.to[1])*l.length)
+    pad(k)
     // The strut: a fitting, a cone, a collar, and from there on wound in foil.
     turned('aluminium_grey',l,[[.055,.02],[.056,.03],[.1,.037],[.19,.0655],[.245,.081],[.335,.082]],{sides:22})
     if(!low)turned('inconel_dark',l,[[.186,.064],[.188,.071],[.2,.073],[.202,.068]],{sides:22})
@@ -874,14 +895,14 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       const near=Math.exp(-(((s-at)/.034)**2)),a=Math.abs(turn),c=Math.atan2(wide,far)
       const out=a<c?far/Math.cos(a):mix(Math.hypot(far,wide),r,smooth(c,1.75,a));return Math.max(r,mix(r,out+(r-.094)*.8,near))
     }
-    wind(l,k?OTHERS:LADDER,{around:k?16:low?24:30,coarse:k?2.3:1,seed:k+1,hull:k?null:(s,turn,r)=>s>1&&s<1.17?over(s,turn,r,1.083,.137,.08):s>1.66&&s<1.83?over(s,turn,r,1.733,.17,.086):r,
+    wind(l,k?others(l.length,low):LADDER,{around:k?16:low?24:30,coarse:k?2.3:1,seed:k+1,hull:k?null:(s,turn,r)=>s>1&&s<1.17?over(s,turn,r,1.083,.137,.08):s>1.66&&s<1.83?over(s,turn,r,1.733,.17,.086):r,
       pick:k?null:(s,turn,name)=>name==='satin'&&Math.abs(s-.47-turn*.05)<.013&&Math.abs(turn)<.7?'inconel_black':name})
     turned('film',l,[[l.length-.05,.081],[l.length-.022,.077],[l.length-.012,.06],[l.length-.01,0]],{sides:16})
     // Behind it a flat channel of smooth copper film runs all the way down. Beside the
     // two gold sleeves only its edge looks out (5918).
     const f=k?.036:-.02,e=k?.1:.087,cx=[e,.083,.07,.024,-.024,-.07,-.083,-e],cr=[f,-.08,-.117,-.123,-.123,-.117,-.08,f],rows=knots(2.5,.15)
     skin('kapton_copper',7,rows,(u,v,i,j)=>{
-      const s=mix(2.94,.37,v),n=smooth(1.8,2.05,s),x=cx[i]*(1-.32*n)*(1+.05*soft(j*.7,i,k+181)),r=mix(cr[i],Math.min(-.03,cr[i]*.9),n)*(1+.1*soft(j*.8,3,k+182))-(i&&i<7?spot(i,j,k+183)*.004:0)
+      const s=mix(l.length-.07,.37,v),n=smooth(1.8,2.05,s),x=cx[i]*(1-.32*n)*(1+.05*soft(j*.7,i,k+181)),r=mix(cr[i],Math.min(-.03,cr[i]*.9),n)*(1+.1*soft(j*.8,3,k+182))-(i&&i<7?spot(i,j,k+183)*.004:0)
       return [...l.on(s,x,r),(k?.48:.36)+.14*soft(j*.6,i*.5,k+184)+.26*soft(j*.12,i*1.7,k+185)]
     },{crisp:.42,wide:.4,tall:2.57})
     shreds(l,k)
@@ -893,7 +914,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       // it that looks at the name on the panel mirrors the lit plain (5863, 5866), the rest
       // the shadow and the dark wall. A mirror here knows neither, so that is leaned
       // toward the sky.
-      const brace=line([e*.606,1.62,2.092],[e*.045,2.845,2.922],[0,-.57,.82]),deep=k?.75:.45,half=smooth.bind(null,.35,.65),own=k*2+e+60
+      const brace=line([e*.606,1.62,2.092],[aside+e*.045,2.845,2.922],[0,-.57,.82]),deep=k?.75:.45,half=smooth.bind(null,.35,.65),own=k*2+e+60
       wind(brace,[[0,k?'kapton_copper':'crushed_film',k?'pleat':'loose',k?.073:.056,k?.01:.024],[brace.length-.03]],{around:k?20:24,seed:own,oval:[.74,.62],coarse:k?4.4:3.8,grain:k?null:[1.7,.42],
         back:k?0:e<0?.6:u=>u<.12?.4:.6*smooth(.42,.54,u),pick:k?(s,turn,name)=>soft(turn*2+7,s*3,own+50)>.22?'crushed_film':name:undefined,
         // Long creases, some of them dark, run from one end to the other.
@@ -910,7 +931,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
         }
         facets('kapton_copper',band,list,q=>unit([.1+q[3]*2+.05*soft(q[4]*5,1,66),-.08+.02*soft(q[4]*4,2,66),1]))
       }
-      const arm=line([e*.6,3.152,2.0],[e*.05,2.925,2.89],[0,1,.3])
+      const arm=line([e*.6,3.152,2.0],[aside+e*.05,2.925,2.89],[0,1,.3])
       // At the ladder they are hidden in a black shroud, its hem taped.
       if(!k){
         const hem=[[e*.05,2.893,2.87],[e*.259,2.862,2.554],[e*.458,2.834,2.255]],top=[[e*.61,3.25,2.12],[e*.06,3.045,2.88]],four=[hem[0],hem[2],...top]
@@ -933,8 +954,11 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       // knee. At the ladder the foil is dark film that was bunched up by hand, with
       // torn edges that glint silver, gold and dark orange (5866, 5899). On the left
       // it is smooth blanket, at the others silver and blanket (5915, 5927, 5929).
-      const side=k?line([e*.12,1.19,3.755],[e*.881,1.311,2.777],[0,1,0]):line([e*.117,1.257,3.735],[e*.89,1.385,2.775],[0,1,0]),n=side.length,m=n-.73
-      box('inconel_dark',[.05,.1,.075],[e*.098,k?1.18:1.245,3.685],[0,e*.36,0,.93])
+      // On the right leg the one toward the back meets the strut a hand and a half lower
+      // than the others do (5902, 5903, 5917, 5920).
+      const low1=k===3&&e<0?1.04:k?1.19:1.257,[x1,,z1]=by(low1)
+      const side=k?line([x1+e*.12,low1,z1+.05],[e*.881,1.311,2.777],[0,1,0]):line([x1+e*.117,low1,z1+.04],[e*.89,1.385,2.775],[0,1,0]),n=side.length,m=n-.73
+      box('inconel_dark',[.05,.1,.075],[x1+e*.098,low1-.011,z1-.01],[0,e*.36,0,.93])
       turned('aluminium_grey',side,[[0,.028],[.05,.044],[.11,.055],[.112,.046]],{sides:12})
       const scrap=(s,turn,name)=>{
         const q=spot(Math.round(s*24),Math.round(turn*2),sd),w=soft(s*9,turn*1.3+5,sd+6)
@@ -1015,20 +1039,21 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   {
     const section=[[-.003,-.0135],[.003,-.0135],[.0048,-.0117],[.0048,.0117],[.003,.0135],[-.003,.0135],[-.0048,.0117],[-.0048,-.0117]] // as thin as in 5899
     for(const e of [-1,1]){
-      beam('ladder',[[e*RAIL,2.637,2.991],[e*RAIL,2.304,3.28],[e*RAIL,1.15,3.912]],section)
-      if(!low)for(const [y,z] of RUNGS)turned('panel_pale',line([e*(RAIL+.004),y,z],[e*(RAIL+.01),y,z]),[[0,.0072],[.0045,.0066],[.006,0]],{sides:6})
+      beam('ladder',[[2.637,2.991],[2.304,3.28],[1.15,3.912]].map(([y,z])=>[askew(y)+e*RAIL,y,z]),section)
+      if(!low)for(const [y,z] of RUNGS)turned('panel_pale',line([askew(y)+e*(RAIL+.004),y,z],[askew(y)+e*(RAIL+.01),y,z]),[[0,.0072],[.0045,.0066],[.006,0]],{sides:6})
     }
     RUNGS.forEach(([y,z],i)=>{
+      const x=askew(y)
       // The two highest end at the strut, one half on each side.
-      if(i<2)for(const e of [-1,1])turned('ladder',line([e*.247,y,z],[e*.07,y,z]),[[0,.0066],[.012,.0068],[.075,.012],[.13,.012],[.131,.0165],[.152,.0165],[.153,.0118],[.174,.0118]],{sides:12})
-      else turned('ladder',line([-.247,y,z],[.247,y,z]),[[0,.0066],[.012,.0068],[.085,.012],[.409,.012],[.482,.0068],[.494,.0066]],{sides:12})
+      if(i<2)for(const e of [-1,1])turned('ladder',line([x+e*.247,y,z],[x+e*.07,y,z]),[[0,.0066],[.012,.0068],[.075,.012],[.13,.012],[.131,.0165],[.152,.0165],[.153,.0118],[.174,.0118]],{sides:12})
+      else turned('ladder',line([x-.247,y,z],[x+.247,y,z]),[[0,.0066],[.012,.0068],[.085,.012],[.409,.012],[.482,.0068],[.494,.0066]],{sides:12})
       // Clamps hold the plaque to the rungs above and below it.
       if(i===5||i===6)for(const e of [-1,1]){
-        turned('panel_pale',line([e*.0602,y,z],[e*.0748,y,z]),[[0,.012],[.0002,.0133],[.0144,.0133],[.0146,.012]],{sides:12})
-        const a=e*.0675/.0957,s=i===5?1.316:1.494;box('ladder',[.0135,.03,.0016],blend(shin.on(s,Math.sin(a)*.097,Math.cos(a)*.097),[e*.067,y,z],.45),[-.24,a*.35,0,.95])
+        turned('panel_pale',line([x+e*.0602,y,z],[x+e*.0748,y,z]),[[0,.012],[.0002,.0133],[.0144,.0133],[.0146,.012]],{sides:12})
+        const a=e*.0675/.0957,s=i===5?1.316:1.494;box('ladder',[.0135,.03,.0016],blend(shin.on(s,Math.sin(a)*.097,Math.cos(a)*.097),[x+e*.067,y,z],.45),[-.24,a*.35,0,.95])
       }
     })
-    box('ladder',[.03,.032,.04],[-RAIL,1.243,3.858],[.24,0,0,.97])
+    box('ladder',[.03,.032,.04],[askew(1.243)-RAIL,1.243,3.858],[.24,0,0,.97])
     // A small bright tab of tape on the black foil above the plaque.
     box('foil_silver',[.018,.011,.002],shin.on(1.256,.004,.0945),[-.05,0,0,1])
   }
@@ -1049,14 +1074,15 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   shut.cloth('crushed_film',patch(7,.7,1.4,1.94,2.16,.075),{cell:.12,deep:.018,big:.04,seed:301})
   door.cloth('blanket_grey_q2',patch(3,.1,1.4,1.89,2.39,.03),{cell:.13,deep:.01,big:.02,seed:302})
 
-  // ---- the porch: its rails were fitted to 5862, 5863 and 5866 ----
+  // ---- the porch: its rails were fitted to 5862, 5863 and 5866, their tan to the white
+  // suit beside them in 5862 ----
   beam('inconel_dark',[[0,3.274,1.846],[0,3.062,2.79]],[[-.385,-.02],[.385,-.02],[.385,.018],[-.385,.018]])
   for(let i=0;i<(low?6:13);i++){const t=(i+.5)/(low?6:13);box('panel_pale',[.75,.012,low?.05:.026],[0,mix(3.302,3.09,t),mix(1.846,2.79,t)],[.11,0,0,.994])}
   for(const e of [-1,1]){
-    rod('panel_pale',[e*.385,3.297,1.846],[e*.385,3.085,2.79],.013)
-    cord('panel_pale',[[3.28,1.88],[3.4,1.93],[3.55,2.05],[3.63,2.17],[3.575,2.39],[3.5,2.6],[3.42,2.69],[3.25,2.73],[3.1,2.78]].map(([y,z])=>[e*.392,y,z]),.012,18)
+    rod('rail',[e*.385,3.297,1.846],[e*.385,3.085,2.79],.013)
+    cord('rail',[[3.28,1.88],[3.4,1.93],[3.55,2.05],[3.63,2.17],[3.575,2.39],[3.5,2.6],[3.42,2.69],[3.25,2.73],[3.1,2.78]].map(([y,z])=>[e*.392,y,z]),.012,18)
   }
-  rod('panel_pale',[-.4,3.092,2.787],[.4,3.092,2.787],.018)
+  rod('rail',[-.4,3.092,2.787],[.4,3.092,2.787],.018)
 
   // ---- the equipment table, folded down, and everything tied to it ----
   // A soft bundle: a box with round corners, crumpled all over.
@@ -1132,30 +1158,33 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   // ---- probes: rods of 1.7 m that touched first. The ladder leg had none ----
   const behind=workshop(T,fine,same)
   {
-    const stub=line([3.45,.02,.2],[3.45,.74,.25],[1,0,0])
-    wind(stub,[[0,'tape','bunch',.016,.004],[.2,'kapton_gold','tight',.018,.002],[.23,'tape','bunch',.016,.004],[.63,'kapton_gold','tight',.018,.002],[.66]],{around:8,seed:251,pick:(s,turn,name)=>name==='tape'&&spot(Math.round(s*20),Math.round(turn),252)>.6?'kapton_gold':name})
-    turned('rack',stub,[[.65,.019],[.655,.024],[.69,.026],[.71,.02],[.722,0]],{sides:12})
-    const back=line([-.42,.13,-4.6],[-1.77,.49,-4.95],[0,1,0])
-    turned('rack',back,[[0,.018],[back.length-.09,.018],[back.length-.089,.021]],{sides:9});turned('panel_pale',back,[[back.length-.09,.021],[back.length-.01,.021],[back.length,.012],[back.length+.001,0]],{sides:9})
-    beam('kapton_gold',[back.on(.05,0,-.019),back.on(back.length-.12,0,-.019)],[[-.014,-.003],[.014,-.003],[.014,.003],[-.014,.003]],back.side)
-    turned('rack',back,[[.92,.018],[.921,.028],[.97,.028],[.971,.018]],{sides:9})
+    // The one on the left broke off and stands bent up beside its foot: 5850, 5887, 5927.
+    const stub=line([3.62,high(3.62,-.05)-.02,-.05],[3.38,.86,.42],[1,0,0]),tall=stub.length
+    wind(stub,[[0,'tape','bunch',.016,.004],[.26,'kapton_gold','tight',.018,.002],[.29,'tape','bunch',.016,.004],[tall-.1,'kapton_gold','tight',.018,.002],[tall-.07]],{around:8,seed:251,pick:(s,turn,name)=>name==='tape'&&spot(Math.round(s*20),Math.round(turn),252)>.6?'kapton_gold':name})
+    turned('rack',stub,[[tall-.08,.019],[tall-.075,.024],[tall-.03,.026],[tall-.01,.02],[tall,0]],{sides:12})
+    // The one behind comes up out of the soil beside the foot, grey film above and golden tape
+    // below, with a switch on top. Its line is from 5914, 5925, 5926, 5927 and 5931, good to
+    // 3 centimetres, and its end throws the end of the shadow in 5925.
+    const back=line([-.56,.08,-4.227],[-1.344,.574,-5.085],[0,1,0]),far=back.length
+    turned('panel_lavender',back,[[0,.019],[.75,.02],[.765,.015],[.78,.022],[far-.09,.022]],{sides:9});turned('panel_pale',back,[[far-.09,.021],[far-.01,.021],[far,.012],[far+.001,0]],{sides:9})
+    beam('kapton_gold',[back.on(.05,0,-.019),back.on(far-.12,0,-.019)],[[-.014,-.003],[.014,-.003],[.014,.003],[-.014,.003]],back.side)
+    if(!low)rod('panel_pale',back.on(.81,0,.014),back.on(.813,0,.088),.007,{sides:5})
     // The shadow map has one dot for every 14, 28 or 57 millimetres, and the shadow of a
     // thinner rod falls to pieces there. So a stouter one stands behind each of these two,
     // a little farther from the Sun, which nobody else sees.
-    const r=low?.038:quality==='high'?.0125:.024,stout=(a,b,side)=>behind.beam('sack',[a,b].map(p=>add(p,[-.19,-.25,.95],r+.004)),[[-r,-r],[r,-r],[r,r],[-r,r]],side)
-    stout([3.45,.05,.2],[3.45,.73,.25],[1,0,0]);stout([-.42,.13,-4.6],[-1.77,.49,-4.95],[0,1,0])
-    // Of the one on the right only the end shows. The rest lies under a furrow.
-    const end=line([-5.185,high(-5.185,-.14)+.024,-.14],[-5.455,high(-5.455,-.205)+.03,-.205],[0,1,0]),tray=[[-.036,-.012],[.036,-.012],[.041,.012],[.035,.012],[.031,-.005],[-.031,-.005],[-.035,.012],[-.041,.012]]
-    wind(end,[[0,'kapton_gold','bunch',.034,.006],[.1,'kapton_copper','bunch',.035,.006],[.17,'kapton_gold','bunch',.034,.008],[.272]],{around:10,seed:254,oval:[1,.85],hull:(s,turn,r)=>r*(.4+.6*smooth(0,.12,s))})
-    beam('panel_lavender',[end.on(.07,0,-.014),end.on(.288,0,-.014)],tray,end.side)
-    skin('soil',5,low?6:12,(u,v,i,j)=>{const x=mix(-4.72,-5.24,v),z=mix(-.055,-.15,v)+(u-.5)*.36+.02*spot(i,j,255),end=Math.min(1,4*Math.min(v,1-v));return [x+.015*spot(i,j,256),high(x,z)-.014+end*([0,.03,.05,.022,.034,0][i]+.012*spot(i,j,257)*(i%5?1:0)),z]},{crisp:.4,wide:.36,tall:.6})
-    if(!low)for(let q=0;q<16;q++){const x=-4.75-.5*(spot(q,1,258)*.5+.5),z=mix(-.055,-.15,(-4.72-x)/.52)+.13*(q&1?1:-1)+.05*spot(q,2,258),d=.006+.012*Math.pow(Math.abs(spot(q,3,258)),2);pebble('soil',[x,high(x,z)+.006+d*.4,z],d,q+400)}
+    const r=low?.038:quality==='high'?.0125:.024,away=[ex,ey,ez].map(a=>-.97*a.x-.25*a.y+.02*a.z),stout=(l,s,side)=>behind.beam('sack',[l.on(s),l.on(l.length)].map(p=>add(p,away,r+.004)),[[-r,-r],[r,-r],[r,r],[-r,r]],side)
+    stout(stub,.03,[1,0,0]);stout(back,0,[0,1,0])
+    // Of the one on the right only the end shows, read in nine photographs. The rest lies in
+    // the trench that scour.js draws.
+    const lie=(x,z,y)=>[x,Math.max(y,high(x,z)+.028),z],end=line(lie(-5.27,.047,.139),lie(-5.593,.065,.161),[0,1,0]),tray=[[-.036,-.012],[.036,-.012],[.041,.012],[.035,.012],[.031,-.005],[-.031,-.005],[-.035,.012],[-.041,.012]]
+    wind(end,[[0,'kapton_gold','bunch',.034,.006],[.12,'kapton_copper','bunch',.035,.006],[.2,'kapton_gold','bunch',.034,.008],[end.length-.01]],{around:10,seed:254,oval:[1,.85],hull:(s,turn,r)=>r*(.4+.6*smooth(0,.12,s))})
+    beam('panel_lavender',[end.on(.08,0,-.014),end.on(end.length+.01,0,-.014)],tray,end.side)
   }
 
   // Lines that hang loose: a strap from the ladder leg, a cable loop, and once
   // the bay was open the white tapes with which its door had been raised.
-  cord('inconel_black',[[.12,1.17,3.72],[.2,.8,3.86],[.24,.4,3.96],[.3,high(.3,4.02)+.006,4.02],[.42,high(.42,4.2)+.006,4.2],[.38,high(.38,4.5)+.006,4.5]],.006,16)
-  cord('inconel_dark',[[.1,1.2,3.74],[.19,1.08,3.79],[.2,.92,3.86],[.13,.93,3.87],[.105,1.1,3.8]],.006,14)
+  cord('inconel_black',[[.075,1.17,3.73],[.17,.8,3.87],[.24,.42,3.96],[.3,high(.3,4.02)+.006,4.02],[.42,high(.42,4.2)+.006,4.2],[.38,high(.38,4.5)+.006,4.5]],.006,16)
+  cord('inconel_dark',[[.055,1.2,3.75],[.15,1.08,3.8],[.16,.92,3.87],[.09,.93,3.88],[.06,1.1,3.81]],.006,14)
   // Where they lie: 5927 and 5929. Some have black marks every three centimetres.
   const tapes=workshop(T,fine,same),strip=(name,wide,...points)=>tapes.beam(name,points,[[-wide/2,-.0015],[wide/2,-.0015],[wide/2,.0015],[-wide/2,.0015]],[.8,0,.6])
   const marked=(a,b,wide)=>{const n=Math.max(2,Math.round(apart(a,b)/(low?.06:.03)));for(let q=0;q<n;q++)strip(q&1?'panel_pale':'inconel_black',wide,blend(a,b,q/n),blend(a,b,(q+1)/n))}
@@ -1170,7 +1199,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   // Dark straps hang from the sleeve beside the equipment table in 5872. In 5869,
   // an hour earlier, they are not there yet. Each is given as places along the
   // sleeve, counted from the knee, and how far below it.
-  const straps=workshop(T,fine,same),beside=line([-.117,1.257,3.735],[-.89,1.385,2.775],[0,1,0])
+  const straps=workshop(T,fine,same),beside=line([-.158,1.257,3.745],[-.89,1.385,2.775],[0,1,0])
   if(!low)for(const [r,...q] of [[.006,-.01,0,-.01,.17,-.035,.27,-.065,.25,-.05,.1,-.045,0],[.006,-.12,0,-.115,.1,-.1,.16],[.006,-.2,0,-.225,.1,-.24,.17],[.0045,-.255,0,-.24,.17,-.28,.27,-.37,.34,-.47,.28,-.52,.15,-.535,0],[.009,-.62,0,-.61,.2,-.595,.4,-.565,.55,-.58,.72,-.555,.8]])
     straps.cord('inconel_black',Array.from({length:q.length/2},(_,i)=>add(beside.on(beside.length+q[i*2],.02*spot(i,q.length,290),-.07),[0,-q[i*2+1],0])),r,q.length)
   // A drum of silver film with a rag of copper film was left beside the rear pad
@@ -1236,7 +1265,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
       // At the edge of a very thin fold the tone is read beside it, far below 0 or
       // above 1. That made single glaring points, so it is held.
       shader.fragmentShader=shader.fragmentShader.replace('void main() {','uniform vec2 filmGlow;uniform vec3 filmLamp;\nvoid main() {').replace('#include <color_fragment>','#ifdef USE_COLOR\ndiffuseColor.rgb*=clamp(vColor.rgb,0.,1.);\n#endif').replace('#include <opaque_fragment>',`
-        vec2 toLeg=vec2(${Math.sin(257*Math.PI/180).toFixed(4)},${(-Math.cos(257*Math.PI/180)).toFixed(4)});
+        vec2 toLeg=vec2(${ez.x.toFixed(4)},${ez.z.toFixed(4)});
         vec3 fold=inverseTransformDirection(normal,viewMatrix),lie=inverseTransformDirection(normalize(vNormal),viewMatrix);
         float deep=clamp(dot(fold,normalize(vec3(-moonSun.x,.45,-moonSun.z))),0.,1.)*smoothstep(-.1,.6,lie.y)*(1.-smoothstep(2.4,3.2,dot(moonAt.xz,toLeg)));
         outgoingLight+=filmLamp*vec3(.092,.029,.0105)*deep*deep*filmGlow.x+reflectedLight.indirectDiffuse*(vec3(1.,.7,.85)*filmGlow.y*(.5+1.3*clamp(.35-.9*fold.y,0.,1.))-.8);
@@ -1256,7 +1285,7 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
     kapton_copper:like(foil('kapton_copper'),[.84,.37,.24],.11,.94,{toned:true,dusk:3.2,deep:.25,calm:.26,bend:.006}),
     crushed_film:like(foil('kapton_copper'),[.68,.31,.21],.1,.95,{toned:true,deep:.35,calm:1.2,bend:.03,dusk:4}),
     rack:matter({color:new T.Color().setRGB(.085,.084,.087),roughness:.6}),
-    case:matter({color:new T.Color().setRGB(.27,.2,.18),roughness:.5}),steel:matter({color:new T.Color().setRGB(.42,.41,.43),metalness:.95,roughness:.3}),
+    case:matter({color:new T.Color().setRGB(.27,.2,.18),roughness:.5}),rail:matter({color:new T.Color().setRGB(.215,.157,.12),roughness:.55}),steel:matter({color:new T.Color().setRGB(.42,.41,.43),metalness:.95,roughness:.3}),
     tape:like(foil('kapton_gold'),[.5,.2,.06],.28,.7),satin:like(silver,[.8,.8,.86],.3,.8),sack:like(silver,[.085,.08,.095],.3,.75),
     ladder:matter({color:new T.Color().setRGB(.44,.41,.41),metalness:.35,roughness:.55}),blanket_grey_q2:like(foil('blanket_grey_q2'),[.0268,.0236,.0275],.74,0),
     blanket_grey_q3:like(foil('blanket_grey_q3'),[.0282,.0256,.0289],.78,0),plaque:matter({map:engraved,metalness:.35,roughness:.5}),
@@ -1289,21 +1318,23 @@ export function* steps({T,matter,patch:light,quality,renderer,ground,regolith,gr
   let lean=0,rate=0,flicked=false
 
   // ---- where nobody walks through, and what there is to look at ----
-  const post=(x,z,r,o)=>{const [a,b]=site(x,z);return {x:a,z:b,r,...o}},rail=(a,b,r,o)=>({from:site(...a),to:site(...b),r,...o})
-  const solid=[post(0,0,2.08),rail([0,3.3],[0,3.78],.26)]
+  // Obstacles are upright, and Eagle leans. So each part counts where it is at the height
+  // at which it meets a visitor: knee, hip or helmet.
+  const under=p=>{const q=at(...p);return [q.x,q.z]},post=(p,r,o)=>{const [x,z]=under(p);return {x,z,r,...o}},rail=(a,b,r,o)=>({from:under(a),to:under(b),r,...o})
+  const solid=[post([0,1.5,0],2.08),rail([-.01,2.2,3.3],[-.04,1.15,3.78],.26)]
   for(let k=0;k<4;k++){
-    const t=(x,z)=>[[x,z],[z,-x],[-x,-z],[-z,x]][k]
-    solid.push(post(...t(0,k?4.23:4.3),k?.42:.34,{top:.16}));if(k)solid.push(rail(t(0,3.2),t(0,3.95),.12))
-    for(const e of [-1,1])solid.push(rail(t(e*.12,3.75),t(e*.95,2.775),.09),rail(t(e*.95,2.775),t(e*.78,2.1),.07))
+    const t=([x,y,z])=>[[x,y,z],[z,y,-x],[-x,y,-z],[-z,y,x]][k],l=strut(k),by=y=>t(l.on((2.85-y)/(2.85-l.to[1])*l.length)),[x,y,z]=FEET[k]
+    solid.push(post(t([x,y,z]),k?.42:.38,{top:.16}));if(k)solid.push(rail(by(2),by(.55),.12))
+    for(const e of [-1,1])solid.push(rail(t([l.on(1.8)[0]+e*.12,1.2,3.73]),t([e*.95,1.36,2.775]),.09),rail(t([e*.95,1.36,2.775]),t([e*.78,1.45,2.1]),.07))
   }
-  solid.push(rail([-2.1,1.52],[-1.33,2.33],.5),post(3.45,.2,.05,{top:.68}),rail([-.8,-4.7],[-1.77,-4.95],.04,{top:.5}))
+  solid.push(rail([-2.1,1.14,1.52],[-1.33,1.14,2.33],.5),rail([3.62,.3,-.05],[3.38,.86,.42],.05,{top:.66}),rail([-.64,.14,-4.32],[-1.344,.574,-5.085],.04,{top:.45}))
   const see=(id,x,y,z,r,name,line,source,kind,o)=>{const p=at(x,y,z);return {id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind,...o}}
   const spots=[
     see('ladder',0,2,3.45,.5,'The ladder','Nine rungs lead down, and the lowest still hangs about a metre above the ground.','Measured on AS11-40-5862, 5863, 5866, 5869, 5897, 5899 and 5900','measured'),
     see('plaque',0,1.63,3.6,.16,'The plaque','Here men from the planet Earth first set foot upon the Moon, it says, and it is still there.','AS11-40-5899. Read aloud at 109:52:40 of the flight','photographed',{from:UNVEILED}),
-    see('pad',-4.23,.15,0,.5,'A foot pad','The pads sank only a few centimetres into the soil.','AS11-40-5917 to 5920. Apollo 11 Mission Report, section 11. Said from the ladder at 109:23:38','photographed'),
-    see('bare-leg',0,.2,4.3,.45,'The leg without a probe','Three legs carried a rod to feel for the ground, and the one under the ladder had none.','Apollo 11 Mission Report, appendix A.2.1. AS11-40-5866','photographed'),
-    see('probe',3.45,.4,.22,.3,'A broken probe','This rod touched the Moon first, broke off and was bent back up.','Described from the ground at 109:46:30 and 109:56:25. AS11-40-5850 and 5865','photographed'),
+    see('pad',-4.212,.19,-.06,.5,'A foot pad','The pads sank only a few centimetres into the soil.','AS11-40-5917 to 5920. Apollo 11 Mission Report, section 11. Said from the ladder at 109:23:38','photographed'),
+    see('bare-leg',-.06,.3,4.3,.45,'The leg without a probe','Three legs carried a rod to feel for the ground, and the one under the ladder had none.','Apollo 11 Mission Report, appendix A.2.1. AS11-40-5866','photographed'),
+    see('probe',3.5,.55,.19,.3,'A broken probe','This rod touched the Moon first, broke off and was bent back up.','Described from the ground at 109:46:30 and 109:56:25. AS11-40-5850 and 5865','photographed'),
     see('table',-1.75,1.05,2.0,.6,'The equipment table',()=>flicked?'With a sixth of its weight and no air around it, the loose film swings slowly and for long.':'Tools, sample boxes and the television camera travelled on this table, which folded down from the side.','AS11-40-5872 and 5900. Reported down at 109:21:18. The bundle is reconstructed in its details','photographed',{from:TABLE,act:{name:'Flick the loose film',run(){rate=reduced?.()?-.4:-1;flicked=true}}}),
     see('bell',0,.3,0,.7,'Under the engine','The engine left no crater here, only ground swept clean by its exhaust.','AS11-40-5921. Described at 109:25:45','photographed'),
     see('united-states',1.35,1.78,1.48,.35,'The name on the side','The name of the country stands beside the ladder in black letters on white.','AS11-40-5863 and 5894','photographed'),

@@ -60,7 +60,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | File | Does | Needs a browser |
 | --- | --- | --- |
 | `frame.js` | Units, times, bearings, a seeded die | no |
-| `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 151 craters and 163 stones. Written by a program, see [the ground](#the-ground) | no |
+| `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 152 craters and 492 stones. Written by a program, see [the ground](#the-ground) | no |
 | `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater, eight kilometres in steps of 16. Measured where a photograph looked, carried on calmly beyond. `height(x,z)` for everybody | no |
 | `tiles.js` | Two tiles of soil | no |
 | `make.js`, `worker.js` | The sums that take a second | no |
@@ -77,7 +77,8 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `matter.js`, `foil.js` | The one material that all objects use, and what the lander is wrapped in | yes |
 | `film.js` | From light to a picture on slide film | yes |
 | `suit.js`, `hands.js`, `gait.js` | The visitor's body, gloves and camera, and how they move | not `gait.js` |
-| `lander.js`, `lander-lower.js`, `lander-upper.js` | Eagle, as it stood | yes |
+| `lander.js`, `lander-lower.js`, `lander-upper.js` | Eagle, as it stood. `HEADING`, `LEAN`, and `toSite()` and `toEagle()` between its frame and the site | yes |
+| `places.js` | One table with the place of every such thing: metres, how far off that may be, where it points and how it leans, the photographs that show it, and its seconds. See [where things stand](#where-things-stand) | no |
 | `flag.js`, `television.js`, `solarwind.js`, `seismometer.js`, `reflector.js`, `tools.js` | What the crew set up, and what they put down | yes |
 | `left.js` | What was left behind: the things that went out of the hatch at 114:14, and after liftoff the fallen flag, torn film and the bare deck. The sources name the things. Where they lie is a guess, and each label says so | yes |
 | `dust.js`, `throw.js` | Dust in flight, and a stone in the hand | yes |
@@ -139,6 +140,7 @@ reported, and the Moon stays open.
 | `time(t,before)` | The mission clock was moved. Show what stood here at `t` seconds and nothing else |
 | `update(dt,view)` | Once for each picture. `view.here` is the visitor's gait state, or null while they are still inside |
 | `solid` | What boots cannot pass: `{x,z,r}`, or `{from:[x,z],to:[x,z],r}`. With `top`, in metres above the ground, a leap clears it |
+| `clear` | Where no invented stone may lie and no boot of the crew left a print: `{x,z,r,until?}`. `world.js` takes the stones away once all parts stand, `company.js` leaves the prints out |
 | `spots` | What can be looked at: `{id,x,y,z,r,name,line,source,kind,act?,from?,until?}`. `kind` is `photographed`, `measured` or `reconstructed` |
 | `dispose()` | Frees what the part made itself. Materials from `matter()` are freed for it |
 
@@ -157,7 +159,7 @@ The kit:
 | `sun.direction`, `sky.earth` | Unit vectors toward them |
 | `sky.now` | Bearings and heights of both, in degrees |
 | `prints.add({x,z,yaw,deep,side,kind})`, `prints.crew(list)` | Boots. `deep` is 0 to 1, `side` is -1 or 1 |
-| `stones.within(x,z,reach,least)`, `stones.gone` | Loose stones, and the ids of those that were picked up |
+| `stones.within(x,z,reach,least)`, `stones.gone` | Loose stones, and the ids of those that were picked up or that lay in the way of something |
 | `regolith` | The ground as drawn, with `moonSoil` for anything that has to match it |
 | `parts` | The parts that already stand, by name |
 | `film.uniforms` | `exposure`, `crosses`, `veil`, `fade`, `fadeTo`, `tint` |
@@ -242,6 +244,38 @@ made here, and the labels say *reconstructed*. While the clock runs they appear 
 time, each at its own second, and the dust that the boot threw flies again. Whoever looks at
 the place where nobody seems to stand reads who it is and what he does there.
 
+## Where things stand
+
+`places.js` holds the place of everything that the two of them set up or put down. The numbers
+come from the common solution of all 118 cameras (`site/tranquility.json` has them too). A better
+survey changes that one file, and every part follows. `tests/moon-places.test.js` holds the table
+against the survey and the built things against the ground.
+
+| Thing | East, south in metres | Within | Points, leans |
+| --- | --- | --- | --- |
+| Flag, foot of the pole | -8.21, -6.49 | 0.12 | rod to 109, leans 2.5 degrees to the east |
+| Television camera | -15.52, -18.39 | 0.27 | looks to 144 |
+| Solar wind sheet | -3.99, -7.54 | 0.10 | face to 87, leans 3.7 degrees to the south-east |
+| Its bare staff, later | -3.68, -7.41 | 0.25 | leans 5.5 degrees to the north-west |
+| Seismometer, middle of the drum | -0.04, 28.30 | 0.32 | north, within 8 degrees |
+| Reflector, middle of the tray | -2.28, 21.08 | 0.24 | to 265, within 1.5 degrees |
+| Close-up camera, four times | 11.51, 5.03; 0.79, 19.63; 58.31, 8.41; -1.91, -2.00 | 0.2 to 0.6 | the last one lay on its side |
+| Core tube | -3.83, -6.95 | 0.16 | leaned about 21 degrees |
+
+Heights are not in the table: a foot stands on `ground.height` at its own point, what only lies
+there follows the slope, and what was levelled by hand stands level. Only the white bag has a
+height of its own: it lay in a hollow, and its top was measured in seven photographs.
+
+The television cable has two courses. Armstrong's foot was caught in it at 110:22:41, and then
+Aldrin pulled it straight past the flag. Both courses were traced where 5872, 5874, 5905, 5907
+and 5920 show its white pieces, within 0.3 metres. Each point is where that line of sight meets
+our ground, so a new ground asks for new points. In Eagle's shadow, for the first five to six
+metres, the course is a guess.
+
+Not built: the handle of the first soil sampler. A straight line of a metre in 5869, from
+(-6.15, -4.18) to (-5.8, -3.3), may be it. No other photograph shows it, and nobody knows where
+it came to lie after Aldrin had kicked it away at 110:04:48.
+
 ## What the photographs know
 
 Pins stand where a camera stood, each from the second in which it was first used there.
@@ -252,6 +286,8 @@ Five times one of the two turned on the spot and photographed all round. From th
 prints of that panorama come up, in his order and in the directions in which he took them.
 Nothing is stretched or blended to make them fit. Where two overlap, the one whose middle is
 nearer is on top. The film was exposed for each direction by hand, so some are lighter.
+He held the camera before his chest, so while he turned the lens went round on a circle
+about a metre across. The visitor's eye goes round it with him, looking the same way.
 
 The key P shows only the ground that a photograph knows well: a stone as large as a fist
 must be two points high in the museum's scan. All other ground goes dark and keeps lines of
@@ -259,6 +295,14 @@ equal height, five to a metre. So a visitor sees where the archive ends and the
 reconstruction begins. It follows the clock, and photographs that the visitor takes in the
 dark light up in amber. They are pictures of our Moon, not of the real one. Television and
 the film from Eagle's window are not counted.
+
+Then the whole place was drawn from all 118 cameras, each at its own second, and laid over the
+photographs. In half of them the horizon is right to 0.1 degrees, and Eagle's outlines lie
+within 4 pixels of the scan, which is 3 centimetres at ten metres. Chance alone would give 19
+pixels. Eighteen cameras had stood a little askew. They were moved by 2 to 24 centimetres, drawn
+again, and kept because the photographs then fitted better. In `site/tranquility.json` their
+`source` says so. The weakest near Eagle are 5895 and 5896: a foot pad in deep shade, almost
+black on the film.
 
 ## The ground
 
@@ -270,9 +314,27 @@ except West crater.
 | Heights within 40 metres | Points seen from two or more places, and the shadows of the low Sun. Half of the metres are right to 2 centimetres against the survey, whose own error is 5 to 20 |
 | The slope | It falls to the east by 4.3 degrees, with an error of 0.6. That is why Eagle leans |
 | The line between land and sky | From where the crew stood it runs within a tenth of a degree of the photographs on average, and up to four tenths off at a few places where the photographs contradict each other |
-| Craters | 151, from Little West with 36 metres to dishes of 12 centimetres. The scale of Little West is known to a tenth |
-| Stones | 163, counting both halves of a split one. Where a photograph shows a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture |
-| Made up | Stones that no photograph could show: under 13 centimetres close to a camera, under a fiftieth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The grain of the soil |
+| Craters | 152, from Little West with 36 metres to dishes of 12 centimetres. The scale of Little West is known to a tenth |
+| Stones | 492. The survey crossed 163 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 329 between 3 and 26 centimetres were read from single photographs: their places are good to about 15 centimetres, their sizes to a third |
+| Made up | Stones that no photograph could show: under 5 centimetres close to a camera, under a hundredth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The grain of the soil |
+
+## Eagle
+
+Where it stands and how is measured in the same photographs. `lander.js` holds the pose, and all
+the rest follows from it: what a visitor bumps into, the labels, the soil at the feet, the shadow
+of the engine, the porch and the end of the ride.
+
+| What | Value | Error |
+| --- | --- | --- |
+| The ladder points to | 255.4 degrees | 0.3 |
+| It leans back, to the east | 4.4 degrees | 0.2 |
+| It leans to the south | 1.7 degrees | 0.35 |
+| The four feet, each for itself | The front one from 5859, 5860, 5861 and 5869, the one behind from 5914, 5915 and 5925 to 5929, the others from the survey | 3 to 4 centimetres |
+| How deep they stand in the soil | 3 to 12 centimetres, the southern one deepest | 5 centimetres |
+| The three broken probes | South and north from the survey, east from 5914, 5925 to 5927 and 5931 | 3 to 4 centimetres |
+
+In eleven photographs the middle distance between its outlines and the edges on film is 1.5 to
+4.5 pixels, in scans 1224 pixels wide. For an outline laid at random it would be 4 to 7.5.
 
 ## The landing
 
@@ -283,6 +345,13 @@ said them, and the lean of the ship follows from the curve: only its one engine 
 down. Only at his first two heights, 750 and 700 feet, it passes at 786 and 690. The camera
 hangs behind the measured window, about where the commander's eye was, 5.15 metres above
 the feet. That place is an estimate.
+
+Where Eagle came to rest is measured, the way to it is not. It stands 15 degrees to the left of
+its way, and nobody wrote down when it turned. Here it turns in the 25 seconds before the probes
+touch. The trench of the northern probe shows that it slid 2.7 metres to the south while it came
+down. `course()` in `pilot.js` is a smooth way through these places and Aldrin's numbers, and it
+goes to the right when he says so (“Drifting to the right a little”). Then the ship tips over onto the
+slope and rests as the photographs show it. Whoever lands by hand comes to rest on the plane through the ground under the four feet.
 
 While the tape runs, the clock of the ride is the tape's own. The visitor may take the
 stick at any second. Then the tape ends, because no voice is played at a time that is not

@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {makeGround,groundFrom,lens,mapped,sight,watched,west,SPAN,CELLS,WIDE} from '../walk/moon/ground.js'
+import {makeGround,groundFrom,lens,mapped,relief,sight,watched,west,SMALLEST,SPAN,CELLS,WIDE} from '../walk/moon/ground.js'
 import {stonesOn,surveyed,shown,stoneShape} from '../walk/moon/stones.js'
 import {sky} from '../walk/moon/ephemeris.js'
 
@@ -20,7 +20,10 @@ function skyline([x,y,z],bearing){
 
 test('the ground is as high as the photographs say',()=>{
   const off=survey.heights.map(([x,z,y])=>Math.abs(height(x,z)-y))
-  assert.ok(off.length>150);assert.ok(Math.abs(height(0,0))<.01,'the origin lies at '+height(0,0))
+  assert.ok(off.length>150);
+  // Eagle hides the soil under it from most cameras, so its own metres are asked again.
+  const under=survey.heights.filter(([x,z])=>Math.hypot(x,z)<7).map(([x,z,y])=>height(x,z)-y)
+  assert.ok(under.length>4&&Math.abs(mean(under))<.025,`round Eagle the ground is ${mean(under)} m off on average`)
   assert.ok(share(off,.5)<.03,'half of them are off by '+share(off,.5));assert.ok(share(off,.9)<.10,'one in ten by '+share(off,.9));assert.ok(share(off,1)<.3,'the worst by '+share(off,1))
   const fall=Math.atan((height(-6,0)-height(6,0))/12)/rad
   assert.ok(fall>3.5&&fall<5.5,`under the lander it falls to the east by ${fall} degrees`)
@@ -99,6 +102,21 @@ test('no stone stands inside another',()=>{
   for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length&&sorted[j].x-sorted[i].x<2;j++){
     const a=sorted[i],b=sorted[j],x=b.x-a.x,z=b.z-a.z,l=Math.hypot(x,z),deep=half(a,x/l,z/l)+half(b,x/l,z/l)-l
     assert.ok(deep<.02,`${a.id} and ${b.id} share ${deep} m`)
+  }
+})
+
+test('no stone hangs in the air',()=>{
+  // Craters too narrow for the grid of heights are pressed into the soil that is drawn.
+  const pits=mapped.filter(c=>c.d<SMALLEST),shapes=[0,1,2,3].map(k=>stoneShape(k).position)
+  const soil=(x,z)=>pits.reduce((q,c)=>{const r=Math.hypot(x-c.x,z-c.z)*2/c.d;return r<2.6?q+relief(r,c.depth,c.fresh):q},height(x,z))
+  const list=stonesOn(ground).within(0,0,()=>34,.06);assert.ok(list.length>900)
+  for(const s of list){
+    const p=shapes[s.shape%4],tall=s.d*s.tall,y=height(s.x,s.z)+tall*(.5-s.sunk),c=Math.cos(s.yaw),n=Math.sin(s.yaw),ring=Array(6).fill(9)
+    for(let i=0;i<p.length;i+=3){
+      const a=p[i]*s.d,b=p[i+2]*s.d*s.wide,x=a*c+b*n,z=b*c-a*n,k=Math.floor((Math.atan2(z,x)/Math.PI/2+1)*6)%6
+      ring[k]=Math.min(ring[k],y+p[i+1]*tall-soil(s.x+x,s.z+z))
+    }
+    assert.ok(ring.filter(gap=>gap>.005).length<2,`${s.id}, ${s.d} m, at ${s.x}, ${s.z} hangs ${Math.max(...ring)} m over the ground`)
   }
 })
 

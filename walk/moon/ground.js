@@ -46,7 +46,7 @@ vec3 dish(vec2 at,float told,float wide,float seed,float texel){
   // beside the hole they are as low as anywhere.
   float near=smoothstep(.02,.01,texel),low=min(1.,9.*depth);
   float lump=crumbs(at*11.+seed*31.)-.5,clod=near*(crumbs(mat2(.8,.6,-.6,.8)*at*46.+seed*7.)-.5);
-  float r=length(at)/wide*(1.+.26*(crumbs(at/wide*1.6+seed*19.)-.5))+.07*(lump+clod);
+  float r=length(at)/wide*(1.+.26*(crumbs(at/wide*1.6+seed*19.)-.5))+.07*lump+.018*clod;
   float sharp=mix(depth*(min(r*r,1.)-1.)+rim,rim*pow(max(r,1.),-3.2),smoothstep(1.-soft,1.+soft,r));
   float old=.10*depth*exp(-pow((r-1.15)/.38,2.))-depth*exp(-pow(r/.72,2.2));
   // It ends soon, so that the soil around keeps its own small relief.

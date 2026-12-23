@@ -5,7 +5,7 @@
 // are part of the soil (tiles.js); a few of them lie on top of it here.
 import {dice} from './frame.js'
 import {stones} from './land.js'
-import {heaped,sight,watched,west,whole,words} from './ground.js'
+import {SMALLEST,heaped,mapped,relief,sight,watched,west,whole,words} from './ground.js'
 import {blown} from './scour.js'
 
 // Twelve letters each: x, z, longest side and height above the ground in cm, the way
@@ -26,10 +26,18 @@ const heap=()=>{
   }
   return out
 }
-// Every stone of this size would be in the photographs, so none may be made up. The
-// surveyors found those from 13 cm on within ten metres of a camera, and those of
-// half a metre within 25.
-export const shown=(x,z)=>Math.max(.13,.02*watched(x,z))
+// A stone of this size would be longer than a hundredth of the width of a photograph, and
+// none may be made up. Closer to a lens than five metres that is less than a clod of soil.
+export const shown=(x,z)=>Math.max(.05,.01*watched(x,z))
+// Craters too narrow for the grid of heights: how deep the soil lies in them there.
+const narrow=mapped.filter(c=>c.d<SMALLEST),hollow=(x,z)=>{
+  let q=0
+  for(const c of narrow){
+    const a=x-c.x,b=z-c.z,r=(a*a+b*b)*4/c.d/c.d
+    if(r<1)q=Math.max(q,-relief(Math.sqrt(r),c.depth,c.fresh))
+  }
+  return q
+}
 
 const layers=[ // side of a cell, smallest and largest stone, how far they are drawn, all in metres
   {cell:1,least:.024,most:.06,see:7,few:.22},
@@ -46,8 +54,16 @@ export const count=(d,rate=1)=>rate*(d<.03?3.82*(d/.03)**-2.11:3.82*(d/.03)**-2.
 const key=(i,j,l)=>(Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(l+1,83492791))>>>0
 // 'rich' says how many times more stones than usual lie near a place. 'clear' keeps
 // a place free of stones that are made up.
-export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1}={}){
+export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1,hole=()=>0}={}){
   const cells=new Map()
+  // On a slope or over a hollow a stone goes in deeper, or its lower side would hang in the
+  // air. It looks out of the ground as far as before.
+  const seat=s=>{
+    if(s.d<.06)return s
+    const {x,z}=s,r=s.d*.4,low=hole(x,z)+Math.max(0,height(x,z)-Math.min(height(x+r,z),height(x-r,z),height(x,z+r),height(x,z-r)))
+    const tall=s.tall+low/s.d;s.sunk=1-s.tall*(1-s.sunk)/tall;s.tall=tall
+    return s
+  }
   // No stone stands inside another.
   const apart=(list,x,z,d)=>list.every(s=>(s.x-x)**2+(s.z-z)**2>((s.d+d)*.5)**2)
   function cell(l,i,j){
@@ -71,14 +87,14 @@ export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1
       // Whole inside its own cell, so that it cannot meet one of the next.
       const d=(a-roll()*(a-b))**(-1/q),x=x0+d/2+roll()*(side-d),z=z0+d/2+roll()*(side-d)
       const s={x,z,d,yaw:roll()*Math.PI*2,wide:.62+.36*roll(),tall:.40+.36*roll(),sunk:.16+.46*roll()**1.3,tone:.80+.36*roll(),shape:roll()*8|0,id:`${id},${k}`}
-      if(apart(near,x,z,d)&&apart(list,x,z,d)&&!clear(x,z,d))list.push(s)
+      if(apart(near,x,z,d)&&apart(list,x,z,d)&&!clear(x,z,d))list.push(seat(s))
     }
     for(const p of placed)if(p.layer===l&&Math.floor(p.x/side)===i&&Math.floor(p.z/side)===j)list.push(p)
     if(cells.size>9000)cells.clear()
     cells.set(id,list)
     return list
   }
-  for(const p of placed)p.layer??=Math.max(0,layers.findIndex(l=>p.d<l.most))
+  placed=placed.map(p=>seat({...p,layer:p.layer??Math.max(0,layers.findIndex(l=>p.d<l.most))}))
   const gone=new Set()
   return {
     layers,gone,
@@ -108,8 +124,8 @@ export function stonesOn(ground){
     return .55*(r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2)))
   }
   // None is made up that a photograph would show, on the ground or against the sky.
-  const clear=(x,z,d)=>Math.hypot(x,z)<2.4+d||d>shown(x,z)||d>.2&&ground.height(x,z)+d*.6>sight(x,z)||blown(x,z,d)
-  return createStones({height:ground.height,rich,clear,placed:[...surveyed,...heap()]})
+  const clear=(x,z,d)=>Math.hypot(x,z)<2.4+d||d>shown(x,z)||d>.2&&ground.height(x,z)+d*.6>sight(x,z)||blown(x,z,d)||hollow(x,z)>.02
+  return createStones({height:ground.height,rich,clear,hole:hollow,placed:[...surveyed,...heap()]})
 }
 
 // Four broken lumps in each fineness: a rounded one, two blocks and a low one with a broad

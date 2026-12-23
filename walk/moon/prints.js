@@ -1,9 +1,10 @@
 // Footprints. There is no wind here, so nothing is ever swept away: a print
 // stays until something else lands on it.
 import {GONE} from './frame.js'
-import {SPAN} from './ground.js'
 
-const BYTES=8,reach=SPAN/2-2
+// How far out prints are kept, and how far out a trail in a link may lie, in metres.
+// Centimetres in two bytes end at 327.
+const BYTES=8,reach=300,linked=126
 // Two bytes each for the place in centimetres, then the heading, how deep it is
 // and what made it.
 export const kinds={pace:0,leap:1,crew:2,scuff:3,pit:4}
@@ -40,7 +41,7 @@ export function unpackPrints(text){
 const UNIT=.04,LIFT=-128,ROOM=6750 // bytes, or nine thousand letters: outside.js reads no more
 export const LONGEST=3000
 export function packTrail(list,most=LONGEST){
-  const bytes=[],kept=list.filter(p=>p.kind!==kinds.pit).slice(-most),whole=v=>Math.round(v/UNIT)
+  const bytes=[],kept=list.filter(p=>p.kind!==kinds.pit&&Math.abs(p.x)<linked&&Math.abs(p.z)<linked).slice(-most),whole=v=>Math.round(v/UNIT)
   const word=v=>{const n=Math.round(v*100)&0xffff;bytes.push(n>>8,n&255)}
   let x=0,z=0,begun=false
   for(const p of kept){
@@ -60,7 +61,7 @@ export function unpackTrail(text){
   try{raw=atob(String(text??'').replace(/-/g,'+').replace(/_/g,'/'))}catch{return []}
   const out=[],byte=i=>raw.charCodeAt(i),small=i=>byte(i)<<24>>24,word=i=>(byte(i)<<8|byte(i+1))<<16>>16
   let i=0,x=0,z=0,side=1,lifted=true
-  const put=yaw=>{side=-side;if(Math.abs(x*UNIT)<reach&&Math.abs(z*UNIT)<reach)out.push({x:x*UNIT,z:z*UNIT,yaw,side,deep:.5,kind:0})}
+  const put=yaw=>{side=-side;if(Math.abs(x*UNIT)<linked&&Math.abs(z*UNIT)<linked)out.push({x:x*UNIT,z:z*UNIT,yaw,side,deep:.5,kind:0})}
   while(i<raw.length&&out.length<LONGEST){
     if(lifted){
       if(i+4>raw.length)break

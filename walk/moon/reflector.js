@@ -4,9 +4,9 @@
 // who looks into it meets a hundred times the visor of their own helmet.
 //
 // Measured for this file on AS11-40-5952, a camera 3.8 m away, with the 46 cm
-// tray as the ruler: the face looks to 264 degrees from true north and 64.5 up, give
-// or take one. A second reading, by the common solution of all cameras, gives 259 and
-// 66.7. The Earth stands on average at 268 and 66. The base came out 64 by 62 cm.
+// tray as the ruler: it leans by 25.5 degrees, so the face looks 64.5 up, give or take
+// one. Where it points: see places.js. The common solution of all cameras gives 66.7 up.
+// The Earth stands on average at 268 and 66. The base came out 64 by 62 cm.
 // Places on it are good to about two centimetres. The north side is in none of the
 // photographs used here. It is taken to be like the south side, but without a strut:
 // through the gap under the tray 5952 shows none.
@@ -17,18 +17,17 @@
 import {panel,sheet,folds} from './shapes.js'
 import {parse} from './frame.js'
 import {soilCode} from './regolith.js'
-import {TURNED,coat,heap,lay,borrow,stout,SUIT} from './tools.js'
+import {coat,heap,lay,borrow,stout,SUIT} from './tools.js'
+import {PLACES} from './places.js'
 
-// The middle of the tray, in metres east and south of the lander's middle. Six
-// photographs that also show the lander say x -2.33, z 21.16 from true north, and the
-// orbiter saw it at x -2.1, z 21.8 or x -1.5, z 20.6. Here it is turned with the
-// lander, see TURNED in tools.js.
+// The middle of the tray. The crew's own photographs put it there, and the orbiter saw it
+// at x -2.1, z 21.8 or x -1.5, z 20.6.
 // https://pdfs.semanticscholar.org/da05/350af666349aada3d5fc8247878487aaac76.pdf
-export const PLACE={x:-2.92,z:21.09,error:.25}
+export const PLACE=PLACES.reflector
 // In 5945, at 110:59:28, it still stands folded two metres farther east. "Installed,
 // levelled, aligned" is heard at 111:03:57. The minutes between are not shown.
 export const TIMES={down:parse('111:00:30'),aimed:parse('111:03:57')}
-const TURN=.087+TURNED,TILT=.446,HIGH=.43 // radians, radians, metres
+const TURN=(270-PLACE.bearing)*Math.PI/180,TILT=.446,HIGH=.43 // radians, radians, metres
 const WHITE=[.76,.76,.74],GREY=[.36,.36,.36],DARK=[.035,.03,.028],SILVER=[.88,.88,.88],OLIVE=[.19,.145,.075],RED=[.60,.06,.03]
 
 // A hundred cubes in one flat pane. For every spot of it the way of the light is
@@ -154,11 +153,14 @@ const FILM=[
 export function create(kit){
   const {T,ground,standing,sun,sky,regolith,patch,quality}=kit
   const n=(low,medium,high)=>quality==='high'?high:quality==='medium'?medium:low
-  const {x:X,z:Z}=PLACE,floor=[[-.15,-.23],[-.15,.23],[.45,-.2],[.45,.2],[.15,0]].reduce((s,[x,z])=>s+ground.height(X+x,Z+z)/5,0)
+  const {x:X,z:Z}=PLACE,turned=(x,z)=>[X+x*Math.cos(TURN)+z*Math.sin(TURN),Z-x*Math.sin(TURN)+z*Math.cos(TURN)]
+  const FEET=[[-.15,-.23],[-.15,.23],[.45,-.2],[.45,.2]],under=[...FEET,[.15,0]].map(p=>ground.height(...turned(...p)))
+  // On the slope no foot hangs more than two centimetres over the soil.
+  const floor=Math.min(under.reduce((s,h)=>s+h/5,0),Math.min(...under)+.018)
   // Heights below were read with a zero that lies seven centimetres under the soil.
   const SINK=.070,group=new T.Group();group.name='reflector';group.position.set(X,floor-SINK,Z);group.rotation.y=TURN;group.visible=false;standing.add(group)
   const loan=borrow(T),{film,holes}=loan
-  const near={floor,dust:.42,top:.09,deck:[X+.17,floor+.112-SINK,Z-.01],half:[.32,.31],shine:8,back:.055}
+  const near={floor,dust:.42,top:.09,deck:[turned(.17,0)[0],floor+.112-SINK,turned(.17,0)[1]],half:[.32,.31],shine:8,back:.055}
   const painted=coat(kit,near,{vertexColors:true,roughness:.55,map:holes,alphaTest:.5})
   const metal=coat(kit,near,{vertexColors:true,metalness:.56,roughness:.34,normalMap:film,normalScale:new T.Vector2(.18,.18)})
   const paint=heap(T),plain=heap(T),thin=heap(T),fine=quality!=='low'
@@ -326,18 +328,20 @@ export function create(kit){
   group.updateMatrixWorld(true)
   // From the world to the pane. Nothing is stretched, so the turn alone will do.
   uniforms.cubeTurn.value.setFromMatrix4(face.matrixWorld).transpose()
-  const turned=(x,z)=>[X+x*Math.cos(TURN)+z*Math.sin(TURN),Z-x*Math.sin(TURN)+z*Math.cos(TURN)],solid=[]
+  const solid=[]
   const shape=[{from:turned(.02,-.05),to:turned(.02,.05),r:.27,top:.56},{from:turned(.36,-.13),to:turned(.36,.13),r:.15,top:.43},{from:turned(-.25,-.29),to:turned(-.80,-.29),r:.03,top:.50}]
   const spot=(id,x,y,z,r,name,line,source,kind)=>{const [wx,wz]=turned(x,z);return {id,x:wx,y:floor-SINK+y,z:wz,r,name,line,source,kind,from:TIMES.down}}
   const LASER='https://ilrs.gsfc.nasa.gov/missions/satellite_missions/current_missions/ap11_reflector.html',HAND='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11EASEPHandbkCrew.pdf'
   const spots=[
     spot('reflector',.02,.40,0,.36,'The mirror for lasers','A hundred corners of glass send a beam back exactly where it came from, and lasers on Earth still use them.','AS11-40-5952. '+LASER,'photographed'),
     spot('reflector-cubes',-.06,.44,.02,.16,'What a corner shows','Stand on the Earth’s side and look in: each cube shows you your own visor, and one of them may catch the Earth.','Traced through glass of the published size: '+LASER+'. What is mirrored is calculated.','reconstructed'),
-    spot('reflector-tilt',.13,.30,.26,.12,'Tilted toward home','It leans 25 degrees to the west, because the Earth hangs almost still over that side of the sky.','Measured on AS11-40-5952: it faces 264 degrees from true north and 64.5 up. The mean Earth is at 268 and 66.','measured'),
+    spot('reflector-tilt',.13,.30,.26,.12,'Tilted toward home','It leans 25 degrees to the west, because the Earth hangs almost still over that side of the sky.','Measured on AS11-40-5952: it faces 265 degrees from true north and 64.5 up. The mean Earth is at 268 and 66.','measured'),
     spot('reflector-pin',-.09,.13,.29,.09,'A pin and its shadow','The crew turned the whole mirror until the shadow of this pin fell on a mark, made for this place and this day.','The pin and its plate are in AS11-40-5952. How it was used, and that it stood level to half a degree: https://an.rsl.wustl.edu/apollo/data/a11/stationLM/lrr/docs/lrr_psr.pdf. The marks are reconstructed.','photographed')
   ]
   return {
-    group,solid,spots,
+    group,solid,spots,feet:FEET.map(p=>[...turned(...p),floor]),
+    // Where no stone of ours may lie: x, z and how many metres round it.
+    clear:[[.05,0,.38],[.36,0,.36],[-.55,-.29,.2]].map(([x,z,r])=>({x:turned(x,z)[0],z:turned(x,z)[1],r})),
     time(t){
       const here=t>=TIMES.down
       if(group.visible!==here){group.visible=here;solid.length=0;if(here)solid.push(...shape);sun.touch()}

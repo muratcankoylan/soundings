@@ -7,8 +7,9 @@ import {heap,coat,borrow,paint} from './tools.js'
 import {gather,folds} from './shapes.js'
 import {createFoils} from './foil.js'
 import {strips,dots} from './flag.js'
-import {HEADING} from './lander.js'
-import {parse,dice,toward,clamp,smooth,LIFTOFF} from './frame.js'
+import {beside as at,pose as eagle} from './lander.js'
+import {PLACES} from './places.js'
+import {parse,dice,toward,bearing,clamp,smooth,LIFTOFF} from './frame.js'
 
 // The cabin stood open a second time from 114:10:37 to some minutes before 114:18:27.
 // The Lunar Surface Journal puts the throw at about 114:14.
@@ -17,14 +18,14 @@ export const THROWN=parse('114:14:00')
 // he asks "Okay?" at the foot of the ladder, so it lay there by then: scan page 410.
 export const DROPPED=parse('111:37:12')
 const YEAR=365.25*86400
-// Metres to the crew's left and out from Eagle's middle, along the ladder.
-const [E,S]=toward(HEADING),at=(left,out)=>[S*left+E*out,S*out-E*left],far=(p,d,l)=>[p[0]+d[0]*l,p[1]+d[1]*l]
-// What is pushed over the end of the porch falls for two seconds, so it comes down
+const far=(p,d,l)=>[p[0]+d[0]*l,p[1]+d[1]*l],spot=({x,z})=>[x,z]
+// Metres to the crew's left and out from Eagle's middle, along the ladder. What is pushed over the end of the porch falls for two seconds, so it comes down
 // round the foot of the ladder. The way from there to the north stays free.
 const THINGS={packet:at(.62,5.25),pack:at(.15,6.4),second:at(1.35,5.3),bag:at(1.05,6.75),filter:at(-.35,5.9)}
 // The flag stood at FOOT, and its pole fell away from Eagle. Then the rod that held the
-// cloth out turned to one side. The staff of the solar wind sheet stood at STAFF.
-const FOOT=[-8.21,-6.96],STAFF=[-3.53,-7.685],AWAY=toward(310),ACROSS=toward(40),TALL=.9144,ROD=1.18,POLE=2.18
+// cloth out turned to one side. The staff of the solar wind sheet stood at STAFF, and it
+// leaned away from Eagle already.
+const FOOT=spot(PLACES.flag),STAFF=spot(PLACES.staff),OUT=toward(PLACES.staff.lean[1]),AWAY=toward(bearing(...FOOT)),ACROSS=toward(bearing(...FOOT)+90),TALL=.9144,ROD=1.18,POLE=2.18
 export const LEFT={...THINGS,flag:far(far(FOOT,AWAY,1.8),ACROSS,.55),staff:STAFF}
 // How the cloth lies. Its fall was calculated once: threads that do not stretch, a
 // sixth of the weight, no air, the exhaust for a second, and dust that holds what
@@ -45,8 +46,9 @@ const SACK=[[-.40,0,0],[-.395,.10,.06],[-.375,.17,.10],[-.32,.225,.135],[-.22,.2
 const PACKET=[[-.08,0,0],[-.08,.045,.005],[-.066,.054,.013],[0,.057,.017],[.066,.054,.013],[.08,.045,.005],[.08,0,0]]
 const JOURNAL='https://www.nasa.gov/wp-content/uploads/static/history/alsj/',RADIO=', air-to-ground transcript, scan page ',TAPE_PDF='https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf'
 
-export function create(kit){
-  const {T,quality,standing,ground,sun}=kit,{PI}=Math,low=quality==='low',n=(a,b,c=b)=>low?a:quality==='high'?c:b,roll=dice(1969),height=ground.height,mix=(a,b,k)=>a+(b-a)*k,loan=borrow(T)
+export async function create(kit){
+  // Between two pieces of work the page draws a frame.
+  const {T,quality,standing,ground,sun,next=async()=>{}}=kit,{PI}=Math,low=quality==='low',n=(a,b,c=b)=>low?a:quality==='high'?c:b,roll=dice(1969),height=ground.height,mix=(a,b,k)=>a+(b-a)*k,loan=borrow(T)
   // A skin over a net of points, and at(u,v) says where each of them is, and how far
   // down its wrinkles have come there.
   function skin(at,nu,nv,{wide=1,tall=1,flat=false}={}){
@@ -83,7 +85,7 @@ export function create(kit){
   const mesh=(h,material)=>{const m=new T.Mesh(h.take(),material);group.add(m);return m}
   // The ground round a place as one slanting plane.
   const plane=(x,z,l)=>{const o=height(x,z),a=(height(x+l,z)-height(x-l,z))/(2*l),b=(height(x,z+l)-height(x,z-l))/(2*l);return (u,v)=>o+(u-x)*a+(v-z)*b}
-  const group=new T.Group(),torn=new T.Group(),porch=new T.Matrix4().makeRotationY(PI-HEADING*PI/180).setPosition(0,height(0,0)-.08,0)
+  const group=new T.Group(),torn=new T.Group(),porch=eagle(T)
   group.name='Left behind';group.visible=torn.visible=false;standing.add(group)
 
   // --- What was thrown out ---
@@ -96,7 +98,9 @@ export function create(kit){
   }
   const rag=h.size()
   put(loft(PACKET,n(12,20),5,undefined,{wide:.25,tall:1}),pose(THINGS.packet[0],height(...THINGS.packet)+.02,THINGS.packet[1],-PI/2+.05,.9,0),CLOTH)
-  const packet=h.size()
+  // The middle of each bundle of hoses in the frame of its backpack, how wide, how high.
+  const packet=h.size(),loops=[]
+  await next()
   // A hose ends in a coupling: blue where oxygen went into the suit, red where it came out.
   const hose=(points,k)=>{
     const [a,b]=points.slice(-2),d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),on=f=>b.map((v,i)=>v+d[i]/l*f),sides=n(6,9,12)
@@ -104,13 +108,14 @@ export function create(kit){
   }
   {
     // One lies on its back and shows the side that he carried against his own.
-    const [x,z]=THINGS.pack,m=pose(x,height(x,z)+.135,z,PI/2+.05,.5,0).multiply(pose(0,-.33,0)),body=()=>loft(PACK,n(20,32,36),7,(t,y)=>1+.005*Math.sin(5*t+y*14))
+    const [x,z]=THINGS.pack,m=pose(x,height(x,z)+.135,z,PI/2+.05,.5,0).multiply(pose(0,-.33,0));loops.push([m,.12,-.24,.05,.17,.12],[m,-.2,-.26,.05,.15,.12],[m,-.42,-.23,.1,.06,.06])
+    const body=()=>loft(PACK,n(20,32,36),7,(t,y)=>1+.005*Math.sin(5*t+y*14))
     put(body(),m,WHITE);h.at(m);h.box(.30,.20,.012,0,.42,-.152,WEB)
     hose([[.17,.13,-.135],[.20,.05,-.20],[.23,-.09,-.13],[.25,-.21,.05],[.16,-.36,.125],[.02,-.40,.128]],DEEP);hose([[-.17,.13,-.135],[-.20,.04,-.21],[-.19,-.10,-.10],[-.23,-.22,.08],[-.36,-.28,.125],[-.47,-.20,.125]],RED)
     strap(m,[[-.12,.64,-.140],[-.15,.60,-.20],[-.17,.42,-.215],[-.15,.22,-.17],[-.19,.10,-.146]]);strap(m,[[.12,.64,-.140],[.10,.61,-.19],[.07,.46,-.20],[.05,.30,-.165],[.13,.15,-.147]])
     // The other one fell on its side. On its back are pads of brown tape, five rows of two.
-    const [a,b]=THINGS.second,o=pose(a,height(a,b)+.235,b,0,-2.3,0).multiply(pose(0,0,0,0,0,-PI/2-.09)).multiply(pose(0,-.33,0))
-    put(body(),o,WHITE);h.at(o)
+    const [a,b]=THINGS.second,o=pose(a,height(a,b)+.235,b,0,-2.3,0).multiply(pose(0,0,0,0,0,-PI/2-.09)).multiply(pose(0,-.33,0));loops.push([o,.1,.18,-.32,.13,.25],[o,.2,-.2,-.12,.12,.1])
+    await next();put(body(),o,WHITE);h.at(o)
     for(let i=0;i<5;i++)for(const c of [-.085,.140])h.box(.108,.024,.004,c+(i%2)*.012,.625-i*.079,.150,TAPE)
     hose([[-.10,.10,-.135],[-.09,.02,-.24],[.06,-.02,-.34],[.20,.08,-.42],[.228,.24,-.44],[.225,.38,-.37]],RED);hose([[.12,.10,-.135],[.14,-.02,-.22],[.20,-.16,-.22],[.226,-.27,-.10],[.225,-.30,.06]],DEEP)
     strap(o,[[-.1,.62,-.14],[-.06,.55,-.26],[.10,.45,-.33],[.215,.52,-.36],[.232,.66,-.31]],[0,.042,0]);h.at()
@@ -118,6 +123,7 @@ export function create(kit){
   {
     // Boots push at the sack from inside, so its skin is drawn into flat faces between
     // blunt ridges. It is slack, and lies flat on the ground.
+    await next()
     const [x,z]=THINGS.bag,sides=Array.from({length:16},(_,i)=>{const y=1-2*(i+.5)/16,a=i*2.4+roll(),r=Math.sqrt(1-y*y);return [r*Math.cos(a),y,r*Math.sin(a),.86+.24*roll()]})
     const crease=folds(8,{size:.13,depth:.08}),push=(a,b,c)=>sides.reduce((s,[x,y,z,d])=>s+Math.max(0,(a*x+b*y+c*z)/d)**16,0)**(-1/16),g=loft(SACK,n(22,40,44),2.2,(t,y)=>{
       const f=clamp(y/.42,-1,.8),r=Math.sqrt(1-f*f);return mix(push(r*Math.cos(t),f,r*Math.sin(t))+crease(.26*Math.cos(t),y+.2*Math.sin(t)),1,smooth(.2,.32,y))*(1+.2*smooth(.12,.34,y)*Math.sin(9*t+2*Math.sin(2*t)))
@@ -131,6 +137,7 @@ export function create(kit){
     h.rod([0,-.143,0],[0,.143,0],.0925,{sides},GREY);for(const y of [-.144,.113])h.rod([0,y,0],[0,y+.031,0],.0945,{sides},GOLD)
     h.at();strap(m,[[-.075,.146,0],[-.04,.175,.01],[.03,.18,-.008],[.075,.146,0]],[0,0,.03])
   }
+  await next()
   const thrown=h.size(),things=mesh(h,stuff(height(...THINGS.pack)+.08,{back:.008}))
 
   // --- What fell when Eagle left ---
@@ -143,13 +150,14 @@ export function create(kit){
     line.push({points:dots(new T.Vector3(...p(0)),new T.Vector3(...p(1)),n(8,24)),r:parts[0][1]})
     return p
   }
-  const tip=far(STAFF,toward(335),1.475),top=far(FOOT,AWAY,POLE)
+  const tip=far(STAFF,OUT,1.475),top=far(FOOT,AWAY,POLE)
   // The staff of the solar wind sheet has a red clip near its top.
   rod(STAFF,tip,.02,.02,[[.93,.0165,[.63,.60,.50]],[.965,.024,[.42,.022,.034]],[1,.0145,[.63,.60,.50]]])
   rod(FOOT,top,.02,.05,[[.09,.0125,[.30,.24,.18]],[.573,.0125,[.655,.44,.283]],[1,.0108,[.55,.44,.33]]])
   const bar=rod(top,far(top,ACROSS,ROD),.05,.05,[[1,.0085,[.55,.44,.33]]])
   const rods=mesh(sticks,stuff(height(...FOOT),{dust:.3,top:.04})),thin=strips(kit,line),light=new T.Vector3()
   rods.userData.clear=true;rods.visible=thin.mesh.visible=false
+  await next()
   // The deck on which the upper half stood. From orbit it is more than five times as
   // bright as the ground, so it cannot be a sooty plate. How it is torn is a guess.
   const f=heap(T),TOP=3.277,D=2.112,edge=t=>{const c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));return Math.min(D/Math.max(c,s),(D+.704)/(c+s))},bump=folds(31,{size:.34,depth:.05})
@@ -158,6 +166,7 @@ export function create(kit){
     return [x,TOP+.02+Math.max(0,bump(x,z)+.03)*(m>.99?.3:1),z]
   },n(7,12),n(7,12),{wide:2,tall:2}).applyMatrix4(porch),[.52,.51,.49])
   const bare=f.size()
+  await next()
   // The place of the cloth s of its width from the pole and v of its height from the
   // rod. Between the knots it bends softly. Its hem goes round the rod, and its middle
   // keeps off the ground, which is drawn rougher than height() knows.
@@ -173,12 +182,14 @@ export function create(kit){
     return [x,mix(bar(clamp(s+across/ROD,0,1))[1]+.01,Math.max(under(x,z)+up+.004,least(x,z,Math.min(s*ROD,(1-s)*ROD,v*TALL,(1-v)*TALL))),smooth(0,.17,v)),z]
   }
   {
-    const whole=skin((u,v)=>cloth(1-u,v),n(20,30),n(13,26),{wide:1.5,tall:.9}),g=whole.toNonIndexed(),{position:{count},uv}=g.attributes,c=new Float32Array(count*3)
+    const nu=n(20,30),nv=n(13,26),knots=[]
+    for(let j=0;j<=nv;j++){for(let i=0;i<=nu;i++)knots.push(cloth(1-i/nu,j/nv));if(j%7===6)await next()}
+    const whole=skin((u,v)=>knots[Math.round(v*nv)*(nu+1)+Math.round(u*nu)],nu,nv,{wide:1.5,tall:.9}),g=whole.toNonIndexed(),{position:{count},uv}=g.attributes,c=new Float32Array(count*3)
     for(let i=0;i<count;i+=3){
       const s=1-(uv.getX(i)+uv.getX(i+1)+uv.getX(i+2))/4.5,v=(uv.getY(i)+uv.getY(i+1)+uv.getY(i+2))/2.7
       for(let j=0;j<9;j++)c[i*3+j]=(s<.4&&v<7/13?BLUE:STRIPES[(v*13|0)%2])[j%3]
     }
-    g.setAttribute('color',new T.BufferAttribute(c,3));whole.dispose();f.add(g,null)
+    g.setAttribute('color',new T.BufferAttribute(c,3));whole.dispose();f.add(g,null);await next()
     for(let i=0;i<99&&!low;i+=2){
       const star=new T.CircleGeometry(1,10),p=star.attributes.position,s=.4*(i%11+1)/12,v=7/13*((i/11|0)+1)/10
       for(let j=0;j<p.count;j++){const r=!j?0:j%2?.0282:.011,t=j*PI/5,[x,y,z]=cloth(s+Math.sin(t)*r/1.524,v-Math.cos(t)*r/TALL);p.setXYZ(j,x,y+.003,z)}
@@ -187,6 +198,7 @@ export function create(kit){
   }
   const flag=mesh(f,stuff(height(...LEFT.flag),{dust:.3,top:.08,back:.05},loan.film,.3,T.DoubleSide)),{color}=flag.geometry.attributes,own=color.array.slice(),first=flag.geometry.index.array[bare]*3
   // The Sun takes the colours out of nylon, and nobody knows how fast it did.
+  await next()
   let faded=0
   function fade(k){
     if(k===faded)return
@@ -199,7 +211,7 @@ export function create(kit){
   const foil=createFoils(kit),amber=foil('kapton_amber'),silver=foil('foil_silver'),film=gather(T)
   const sheet=(on,nu,nv,wide,tall,matrix)=>{const how={wide,tall,flat:true},turn=roll()<.5;film.add(skin(on,nu,nv,how),turn?amber:silver,matrix);film.add(skin((u,v)=>on(1-u,v),nu,nv,how),turn?silver:amber,matrix)}
   // Nothing lies in the way, on the instruments or on the things above.
-  const KEEP=[[-4.6,.6,1.9],[-5.6,1.9,2.1],[-3,-4,2.6],[-3.5,-1.8,1.5],[...LEFT.flag,1.5],[...FOOT,.7],[-3.8,-8.3,1.1],[-.82,28.28,1.7],[-2.92,21.09,1.2],[-15.8,-19.8,1.2],[-.4,22.3,1.2]],large=[]
+  const KEEP=[[-4.6,.7,1.9],[-5.6,2,2.1],[-3,-4,2.6],[-3.5,-1.8,1.5],[...LEFT.flag,1.5],[...FOOT,.7],[...far(STAFF,OUT,.7),1.1],[...spot(PLACES.sheet),.6],[...spot(PLACES.seismometer),1.7],[...spot(PLACES.reflector),1.2],[...spot(PLACES.television),1.2],[...spot(PLACES.strip),1.2]],large=[]
   for(let made=0,i=0,most=n(56,104);made<most&&i<999;i++){
     const big=made%13===4,r=big?7+(made<56?17:30)*roll():made%6===5?30+95*roll():5.2+26*roll()**1.35,a=roll()*PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r,size=big?.6+.6*roll():.07+.30*roll()**1.8
     if(r<5.2+size/2||KEEP.some(([a,b,l])=>Math.hypot(x-a,z-b)<l+size/2))continue
@@ -211,7 +223,9 @@ export function create(kit){
       return [X,under(X,Z)+.016+Math.max(0,bend(a,b)+size*.09+curl[0]*u*Math.abs(u)+curl[1]*v*v),Z]
     },big?n(4,6):r>30?2:n(2,3),big?n(4,5):r>30?2:n(2,3),wide,tall)
     if(big&&made<56)large.push([x,height(x,z)+size*.12,z,size])
+    if(made%16===0)await next()
   }
+  await next()
   // Shreds round the edge of the deck.
   for(let i=0,m=n(20,38);i<m;i++){
     const t=(i+roll())/m*PI*2,r=edge(t),x=Math.cos(t)*r,z=Math.sin(t)*r,a=Math.abs(x),b=Math.abs(z)
@@ -222,23 +236,28 @@ export function create(kit){
     const rip=Array.from({length:5},()=>.3+.7*roll()) // how far up each part of it was torn off
     sheet((u,v)=>{const l=v*rip[Math.round(u*4)],a=(u-.5)*wide*(1-.35*v)+slant*l,o=-.03+(hang?.045*smooth(0,.3,l):0)+lean*l*l+bend(u*wide,l*tall)*(v?1:.2);return [x-oz*a+ox*o,TOP+.02+tall*l*(1-.2*l),z+ox*a+oz*o]},big?n(2,4):n(2,3),big?n(3,5):n(2,3),wide,Math.abs(tall),porch)
   }
+  await next()
   film.build(torn);group.add(torn)
+  await next()
 
   // --- What somebody would bump into, and what they read ---
   const long=(p,turn,l,r,top)=>({from:far(p,[Math.sin(turn),Math.cos(turn)],-l),to:far(p,[Math.sin(turn),Math.cos(turn)],l),r,top}),post=([x,z],r,top)=>({x,z,r,top})
-  const lying=[post(THINGS.packet,.05,.04),long(THINGS.pack,.5,.12,.24,.3),long(THINGS.second,PI/2-2.3,.15,.17,.5),post(THINGS.bag,.27,.28),post(THINGS.filter,.12,.19)]
-  const fallen=[{from:FOOT,to:top,r:.03,top:.05},{from:far(LEFT.flag,ACROSS,-.3),to:far(LEFT.flag,ACROSS,.3),r:.4,top:.19},{from:STAFF,to:tip,r:.03,top:.05}]
-  const on=(...p)=>new T.Vector3(...p).applyMatrix4(porch),rest=(id,p,r,name,line,source,from,until)=>({id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind:'reconstructed',from,until}),spot=(id,[x,z],up,...more)=>rest(id,{x,y:height(x,z)+up,z},...more)
+  // The packet is four centimetres high. One steps over it.
+  const lying=[long(THINGS.pack,.5,.12,.24,.3),long(THINGS.second,PI/2-2.3,.15,.17,.5),post(THINGS.bag,.27,.28),post(THINGS.filter,.12,.19),
+    ...loops.map(([m,x,y,z,r,top])=>{const p=new T.Vector3(x,y,z).applyMatrix4(m);return post([p.x,p.z],r,top)})]
+  // The pole and the staff are as thin as a finger, so boots go over them.
+  const fallen=[{from:far(LEFT.flag,ACROSS,-.3),to:far(LEFT.flag,ACROSS,.3),r:.4,top:.19}]
+  const on=(...p)=>new T.Vector3(...p).applyMatrix4(porch),rest=(id,p,r,name,line,source,from,until)=>({id,x:p.x,y:p.y,z:p.z,r,name,line,source,kind:'reconstructed',from,until}),mark=(id,[x,z],up,...more)=>rest(id,{x,y:height(x,z)+up,z},...more)
   const spots=[
-    spot('packet',THINGS.packet,.02,.13,'The small packet','In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five who died.','Lunar Surface Journal, EASEP Deployment and Closeout. Its size and place are a guess: '+JOURNAL+'a11/a11.clsout.html',DROPPED),
-    spot('backpack',THINGS.pack,.2,.35,'A backpack','It gave air, water and radio for the walk. Then it went out of the hatch, to save weight.','Houston, 114:18:31'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
-    spot('backpack-second',THINGS.second,.3,.35,'The other backpack','The seismometer felt each of them fall. “You can’t get away with anything anymore, can you?” said Armstrong.','The radio, 114:18:47'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
-    spot('overshoes',THINGS.bag,.15,.35,'The bag with the boots','The overshoes that made the prints were thrown out in a bag. They never went home.','NASA, 50 Years Ago: One Small Step, One Giant Leap. Shape and place are a guess: https://www.nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/',THROWN),
-    spot('air-filter',THINGS.filter,.1,.2,'A used air filter','It cleaned the cabin’s air. Aldrin told Houston that it lies in front of this leg.','Aldrin, 123:31:52'+RADIO+'455. Its exact place is a guess: '+TAPE_PDF,THROWN),
+    mark('packet',THINGS.packet,.02,.13,'The small packet','In it are a disc with messages from 73 countries, a gold olive branch, and keepsakes for five who died.','Lunar Surface Journal, EASEP Deployment and Closeout. Its size and place are a guess: '+JOURNAL+'a11/a11.clsout.html',DROPPED),
+    mark('backpack',THINGS.pack,.2,.35,'A backpack','It gave air, water and radio for the walk. Then it went out of the hatch, to save weight.','Houston, 114:18:31'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
+    mark('backpack-second',THINGS.second,.3,.35,'The other backpack','The seismometer felt each of them fall. “You can’t get away with anything anymore, can you?” said Armstrong.','The radio, 114:18:47'+RADIO+'424. Where it lies is a guess: '+TAPE_PDF,THROWN),
+    mark('overshoes',THINGS.bag,.15,.35,'The bag with the boots','The overshoes that made the prints were thrown out in a bag. They never went home.','NASA, 50 Years Ago: One Small Step, One Giant Leap. Shape and place are a guess: https://www.nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/',THROWN),
+    mark('air-filter',THINGS.filter,.1,.2,'A used air filter','It cleaned the cabin’s air. Aldrin told Houston that it lies in front of this leg.','Aldrin, 123:31:52'+RADIO+'455. Its exact place is a guess: '+TAPE_PDF,THROWN),
     rest('porch-piece',on(-.13,3.05,2.8),.22,'What stayed on the porch','One small piece of a stowage bag did not make it over the edge.','Armstrong, debriefing of 1969, in the Lunar Surface Journal, Trying to Rest: '+JOURNAL+'a11/a11.posteva.html',THROWN,LIFTOFF),
-    spot('flag-fallen',LEFT.flag,.08,.6,'The flag, fallen','Buzz Aldrin looked up long enough to see it fall. How it lies here was calculated. Nobody has seen it.','Aldrin, Return to Earth, 1973, quoted in Six Flags on the Moon: '+JOURNAL+'ApolloFlags-Condition.html',LIFTOFF,LIFTOFF+YEAR),
-    spot('flag-today',LEFT.flag,.08,.6,'The flag today','It fell when Eagle left. Nobody knows what colour it has now, so the museum’s pale cloth is a guess.','Paul Spudis, Faded Flags on the Moon, 2011, expects it to be white: https://www.smithsonianmag.com/air-space-magazine/faded-flags-on-the-moon-32929921/',LIFTOFF+YEAR),
-    spot('bare-staff-fallen',far(STAFF,toward(335),.7),.03,.3,'The bare staff','It stood closer to Eagle than the flag did. Whether it still stands, nobody knows.','No word about it was found. It lies here because the flag behind it fell: '+JOURNAL+'ApolloFlags-Condition.html',LIFTOFF),
+    mark('flag-fallen',LEFT.flag,.08,.6,'The flag, fallen','Buzz Aldrin looked up long enough to see it fall. How it lies here was calculated. Nobody has seen it.','Aldrin, Return to Earth, 1973, quoted in Six Flags on the Moon: '+JOURNAL+'ApolloFlags-Condition.html',LIFTOFF,LIFTOFF+YEAR),
+    mark('flag-today',LEFT.flag,.08,.6,'The flag today','It fell when Eagle left. Nobody knows what colour it has now, so the museum’s pale cloth is a guess.','Paul Spudis, Faded Flags on the Moon, 2011, expects it to be white: https://www.smithsonianmag.com/air-space-magazine/faded-flags-on-the-moon-32929921/',LIFTOFF+YEAR),
+    mark('bare-staff-fallen',far(STAFF,OUT,.7),.03,.3,'The bare staff','It stood closer to Eagle than the flag did. Whether it still stands, nobody knows.','No word about it was found. It lies here because the flag behind it fell: '+JOURNAL+'ApolloFlags-Condition.html',LIFTOFF),
     ...large.map(([x,y,z,size])=>rest('torn-film',{x,y,z},size*.6,'Torn film','Armstrong saw pieces of the lander fly out “in all directions, usually for great distances”.','Armstrong, 137:18:02'+RADIO+'514. Each piece is a guess: '+TAPE_PDF,LIFTOFF)),
     rest('deck',on(0,TOP+.1,1.2),1.1,'Where the upper half stood','From orbit this deck is more than five times as bright as the ground. Its shreds are a guess.','Lunar Reconnaissance Orbiter Camera team, High Noon at Tranquility Base: https://lroc.im-ldi.com/images/65',LIFTOFF)
   ]
@@ -246,7 +265,7 @@ export function create(kit){
   let now=0
   return {
     group,spots,
-    get solid(){return now<1?[]:now<2?lying.slice(0,1):now<3?lying:[...lying,...fallen]},
+    get solid(){return now<2?[]:now<3?lying:[...lying,...fallen]},
     time(t,before){
       const next=t<DROPPED?0:t<THROWN?1:t<LIFTOFF?2:3
       if(next===3)fade(Math.round(.7*(1-Math.exp((LIFTOFF-t)/(8*YEAR)))*25)/25)

@@ -2,6 +2,7 @@
 // climbing out of craters, walking far away, big stones, the things to look at,
 // and the photograph that is the way there and back.
 import {dice} from '../walk/moon/frame.js'
+import {setDown} from '../walk/moon/solid.js'
 import {EYE,clusters,flood as spreads,middle} from './robot-flood.mjs'
 import {LIMITS,visitor} from './robot-body.mjs'
 import {heading,look,send,sight,stroll,sum,walls} from './robot-plans.mjs'
@@ -89,8 +90,9 @@ function returned(c,v,tell){
   else return true
 }
 
-// Whoever walks on against a framed photograph comes out where its camera stood.
-// Is that place free at every hour, and can they walk off? And with the museum
+// Whoever walks on against a framed photograph comes out where its camera stood, or
+// beside what stands in the way there: the crew leaned on struts and stood on foot pads.
+// Is that place near and free at every hour, and can they walk off? And with the museum
 // round it: does the real way in lead there, and does the button that leads home
 // from anywhere set them down where they can go on? They have walked against the
 // print to get in, so the key is still down. Others go home at once, with the
@@ -104,11 +106,12 @@ export async function frames(c){
     if(place===beyond){
       for(const t of clocks){
         beyond.time(t)
-        const [fast,best]=settle(beyond,x,z),hour=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,wall=beyond.solids().find(o=>beyond.gap(o,x,z)<-.02)
+        const [a,b]=setDown(beyond.world.block,x,z,level(x,z)),aside=Math.hypot(a-x,b-z),[fast,best]=settle(beyond,a,b),hour=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,wall=beyond.solids().find(o=>beyond.gap(o,a,b)<-.02)
         n.clocks++
         if(fast>beyond.pace.hurry*1.35+.3)tell('thrown',`at ${hour} whoever comes in here goes off at up to ${fast.toFixed(0)} m/s without touching a key`)
         if(best<.4)tell('trapped',`at ${hour} whoever comes in here gets away in none of 16 directions`)
-        else if(wall)tell('through',`at ${hour} whoever comes in here stands ${(-beyond.gap(wall,x,z)*100).toFixed(0)} cm inside an obstacle of "${wall.part}"`)
+        else if(wall)tell('through',`at ${hour} whoever comes in here stands ${(-beyond.gap(wall,a,b)*100).toFixed(0)} cm inside an obstacle of "${wall.part}"`)
+        else if(aside>.8)tell('thrown',`at ${hour} whoever comes in here is set down ${aside.toFixed(2)} m beside the camera`)
       }
       beyond.time(now)
       const tall=y-level(x,z)
@@ -122,7 +125,10 @@ export async function frames(c){
       if(!await outside.into(id)||!outside.active)tell('door','the photograph does not lead there')
       else{
         const off=Math.hypot(pose().x-x,pose().z-z),turned=Math.abs(wrap(pose().yaw-yaw))
+        // The eye is where the camera was, and the boots are on free ground.
+        const boots=beyond.gait.state,[a,b]=setDown(beyond.world.block,x,z,level(x,z)),beside=Math.hypot(boots.x-a,boots.z-b)
         if(off>.05||turned>.05)tell('thrown',`one comes out ${off.toFixed(2)} m beside its place, turned by ${(turned*180/Math.PI).toFixed(0)}°`)
+        else if(beside>.05)tell('through',`the boots are set down ${beside.toFixed(2)} m beside the free place`)
         else n.in++
         if(hasty)go(30)
         else{
@@ -369,8 +375,11 @@ export function doorway(c){
       w.go(150,['KeyW',...keys])
       // Turn round on the spot and walk back into the frame.
       const back=carry(door.enter,{x,z:pz})
-      for(let i=0;i<2;i++)w.go(60,[],undefined,facing(w.pose,back)/60)
-      if(w.go(720*slow,['KeyW',...keys],()=>!outside.active)){w.go(90*slow,['KeyW',...keys]);if(!w.wrong)n.back++}
+      const home=()=>{for(let i=0;i<2;i++)w.go(60,[],undefined,facing(w.pose,back)/60);return w.go(720*slow,['KeyW',...keys],()=>!outside.active)}
+      // A leg of Eagle can stand in the straight way. People step aside and walk round it.
+      let found=home()
+      for(const key of ['KeyA','KeyD'])if(!found&&!w.wrong){w.go(150,[key]);found=home()}
+      if(found){w.go(90*slow,['KeyW',...keys]);if(!w.wrong)n.back++}
       else if(!w.wrong)w.tell('door','there is no way back through the frame')
     // Whoever slides along the wall is past the print before it has opened.
     }else if(!w.wrong&&Math.abs(w.pose.x-px)<1.9)w.tell('door',`still in the museum, although the photograph is ${(outside.open*100).toFixed(0)} % open`)

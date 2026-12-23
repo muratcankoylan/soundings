@@ -13,19 +13,18 @@
 // Two heaters of 15 watts, plutonium-238: https://science.nasa.gov/?p=306180.
 import {panel,sheet,folds} from './shapes.js'
 import {parse,clamp,smooth,dice,GONE} from './frame.js'
-import {TURNED,SOLID,coat,paint,heap,lay,borrow,strip,stout} from './tools.js'
+import {SOLID,coat,paint,heap,lay,borrow,strip,stout} from './tools.js'
+import {PLACES} from './places.js'
 
-// Metres east and south of the lander's middle. Five photographs that also show the
-// lander say x -.03, z 28.29 from true north, and the orbiter saw it at x .3, z 28.5.
-// Here both are turned with the lander, see TURNED in tools.js. The 16.8 m of the 1969
-// report fits neither.
+// The middle of the drum. The crew's own photographs put it there, and the orbiter saw it
+// at x .3, z 28.5. The 16.8 m of the 1969 report fits neither.
 // https://lroc.im-ldi.com/data/support/downloads/2016_LROC_Coordinates_of_Human_Features.pdf
-export const PLACE={x:-.82,z:28.28,error:.3}
+export const PLACE=PLACES.seismometer
 // Mission time, as heard on the radio and seen from frame to frame.
 export const TIMES={
   down:parse('111:00:00'), // still carried in 5945, at 110:59:28, error 20 s
-  west:parse('111:05:40'), // open in 5947, still shut in 5946, error 30 s
-  east:parse('111:06:20')  // still shut in 5947, open in 5948, error 20 s
+  west:parse('111:06:06'), // still shut in 5946, open in 5947, error 16 s
+  east:parse('111:06:25')  // still shut in 5947, open in 5948 and at 111:06:31, error 6 s
 }
 const COPPER=[.77,.285,.17],DEEP=[.60,.19,.105],SILVER=[.80,.80,.79],WHITE=[.68,.68,.65],BLACK=[.018,.018,.02],DARK=[.07,.05,.045],BACK=[.66,.59,.54],RED=[.55,.07,.05],ORANGE=[.62,.17,.05],STAR=[.125,.150,.210]
 const TAPE=[.44,.06,.04]
@@ -44,9 +43,14 @@ const THEN=[.967,.252,-.022]
 export function create(kit){
   const {T,ground,standing,sun,quality,reduced}=kit,fine=quality!=='low'
   const n=(low,medium,high)=>quality==='high'?high:quality==='medium'?medium:low
-  const {x:X,z:Z}=PLACE,floor=[[0,0],[.24,.28],[-.24,.28],[.24,-.22],[-.24,-.22]].reduce((s,[x,z])=>s+ground.height(X+x,Z+z)/5,0)-.012
-  const group=new T.Group();group.name='seismometer';group.position.set(X,floor,Z);group.rotation.y=TURNED;group.visible=false;standing.add(group)
-  const at=(x,z)=>[X+x*Math.cos(TURNED)+z*Math.sin(TURNED),Z-x*Math.sin(TURNED)+z*Math.cos(TURNED)]
+  // Its own x runs east and its z south while it points to north. The drum does not stand
+  // in the middle of that frame. The base was levelled by hand, so it does not follow the slope.
+  const TURN=-PLACE.bearing*Math.PI/180,DRUM=[.0385,.005],turned=(x,z)=>[x*Math.cos(TURN)+z*Math.sin(TURN),z*Math.cos(TURN)-x*Math.sin(TURN)]
+  const [X,Z]=turned(...DRUM).map((v,i)=>(i?PLACE.z:PLACE.x)-v),at=(x,z)=>turned(x,z).map((v,i)=>(i?Z:X)+v)
+  const FEET=[[.24,.28],[-.24,.28],[.24,-.22],[-.24,-.22]],under=[[0,0],...FEET].map(p=>ground.height(...at(...p)))
+  // On the slope no foot hangs more than two centimetres over the soil.
+  const floor=Math.min(under.reduce((s,h)=>s+h/5,-.012),Math.min(...under)+.018)
+  const group=new T.Group();group.name='seismometer';group.position.set(X,floor,Z);group.rotation.y=TURN;group.visible=false;standing.add(group)
 
   const loan=borrow(T),{film,holes}=loan
   // One mirror tile of the base, with the pale seam round it.
@@ -64,7 +68,7 @@ export function create(kit){
   // Both wings as the mirrors see them: x and y of the foot, then of the top.
   const WING=[[-.850,.110,-.680,.385],[1.016,.0805,.862,.364]],ARM=[-.202,.150],open={value:new T.Vector2()}
   const near={
-    floor,dust:.62,top:.20,deck:[at(.025,0)[0],floor+TOP,at(0,-.0545)[1]],half:[.277,.3455],drum:[X+.0385,Z+.005,R,floor+low.y,floor+high.y],open,ends:[Z-1.02,Z+.89],
+    floor,dust:.62,top:.20,deck:[at(.025,0)[0],floor+TOP,at(0,-.0545)[1]],half:[.277,.3455],drum:[...at(...DRUM),R,floor+low.y,floor+high.y],open,ends:[Z-1.02,Z+.89],
     wings:WING.map(([a,b,c,d])=>[X+a,floor+b,X+c,floor+d]),// The two white channels in the south.
     bars:[[-.161,.200,.282,-.161,.154,.607],[.329,.200,.285,.361,.154,.608]].map(([a,b,c,d,e,f])=>{const [p,q]=at(a,c),[r,s]=at(d,f);return [p,floor+b,q,r,floor+e,s,.032]})
   }
@@ -521,9 +525,11 @@ export function create(kit){
     c.restore()
   }
 
-  const body={x:X+.03,z:Z,r:.27,top:.68},solids={
+  const body={x:at(.03,0)[0],z:at(.03,0)[1],r:.27,top:.68},solids={
     west:{from:at(-.77,-1.0),to:at(-.77,.86),r:.11,top:.42},east:{from:at(.95,-.95),to:at(.95,.88),r:.11,top:.42},
-    tube:{x:X+.09,z:Z-.40,r:.13,top:1.16}
+    tube:{x:at(.09,-.40)[0],z:at(.09,-.40)[1],r:.13,top:1.16},
+    // The ends of the two girders that reach out to the south.
+    girders:{from:at(-.22,.55),to:at(.30,.55),r:.10,top:.30}
   },solid=[]
   const spot=(id,x,y,z,r,name,line,source,kind,from=TIMES.down,until)=>({id,x:at(x,z)[0],y:floor+y,z:at(x,z)[1],r,name,line,source,kind,from,until})
   const HAND='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11EASEPHandbkCrew.pdf',SAID='https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.clsout.html'
@@ -538,7 +544,10 @@ export function create(kit){
 
   let moment=null
   return {
-    group,solid,spots,feel,trace,draw,rate:RATE,
+    group,solid,spots,feel,trace,draw,rate:RATE,feet:FEET.map(p=>[...at(...p),floor]),
+    // Where no stone of ours may lie: x, z and how many metres round it. The wings nearly
+    // touch the ground.
+    clear:[[0,0,.42],[.04,.55,.32],[-.77,-.7,.3],[-.77,-.1,.3],[-.77,.55,.3],[.94,-.7,.3],[.94,-.1,.3],[.94,.55,.3]].map(([x,z,r])=>({x:at(x,z)[0],z:at(x,z)[1],r})),
     time(t,before){
       const was=here,live=moment!==null&&t>=moment&&t-moment<3&&!reduced?.()
       here=t>=TIMES.down;moment=t
@@ -551,7 +560,7 @@ export function create(kit){
       })
       solid.length=0
       if(here){
-        solid.push(body,solids.tube)
+        solid.push(body,solids.tube,solids.girders)
         const [west,east]=wings.map(w=>w.want)
         if(west)solid.push(solids.west);if(east)solid.push(solids.east)
         if(west||east)solid.push({from:at(west?-.70:0,-.03),to:at(east?.88:0,-.03),r:.17,top:.26})
