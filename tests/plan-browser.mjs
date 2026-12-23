@@ -250,8 +250,9 @@ for(const [width,height] of [[390,664],[360,560],[320,568],[640,360],[844,390]])
   ok(await free(page)<=0,'the page is wider than the window');let lost=await over();ok(!lost.length,'with a spot: '+lost);await page.evaluate(()=>document.querySelector('#shut').click());await page.waitForTimeout(500);lost=await over();ok(!lost.length,'with nothing chosen: '+lost)
   ok(await lies(page)<1,`the photographs lie ${await lies(page)} pixels from their place`)
 },'#at=110:42:33&spot=-9,4,65&ground=real')
-// The chart of a phone, as it opens and closer. Every five minutes of the walk nothing lies over the names of the two men.
-await visit('names on a small chart',{viewport:{width:360,height:640},hasTouch:true,isMobile:true},async page=>{
+// The chart of a phone and of a laptop, as it opens and closer. Every five minutes of the walk nothing lies over the
+// names of the two men, and no number of the edge over a name.
+for(const [width,height] of [[360,640],[1366,768]])await visit(`names on a chart, ${width}`,{viewport:{width,height},...width<600&&{hasTouch:true,isMobile:true}},async page=>{
   await page.evaluate(()=>document.querySelector('#shut').click())
   for(const closer of [0,1,2]){
     if(closer){await page.evaluate(()=>document.querySelector('#closer').click());await page.waitForTimeout(500)}
@@ -259,8 +260,8 @@ await visit('names on a small chart',{viewport:{width:360,height:640},hasTouch:t
       const time=document.querySelector('#time'),glass=document.querySelector('#stage').getBoundingClientRect(),over=[];let men=0
       const words=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length&&!e.classList.contains('waits')).map(e=>{const b=e.getBoundingClientRect(),d=b.height*.18;return {text:e.textContent,l:b.left,r:b.right,t:b.top+d,b:b.bottom-d}}).filter(b=>b.r>glass.left+3&&b.l<glass.right-3&&b.b>glass.top+3&&b.t<glass.bottom-3)
       for(let t=+time.min;t<=+time.max;t+=300){
-        time.value=t;time.dispatchEvent(new Event('input'));const names=words('#men .name,#rim .off text'),all=[...names,...words('#rim .numbers text,#rim .light text,#rim .north text,.names text')];men+=names.length
-        names.forEach((a,i)=>all.slice(i+1).forEach(b=>{if(Math.min(a.r,b.r)-Math.max(a.l,b.l)>1.5&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1.5)over.push(`${a.text} over ${b.text} at ${t}`)}))
+        time.value=t;time.dispatchEvent(new Event('input'));const names=words('#men .name,#rim .off text'),places=words('.names text'),edge=words('#rim .numbers text'),all=[...names,...places,...edge,...words('#rim .light text,#rim .north text')];men+=names.length
+        for(const [i,a] of [...names,...places].entries())(i<names.length?all.slice(i+1):edge).forEach(b=>{if(Math.min(a.r,b.r)-Math.max(a.l,b.l)>1.5&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1.5)over.push(`${a.text} over ${b.text} at ${t}`)})
       }
       return [men,over]
     })
@@ -383,9 +384,9 @@ await visit('a ninth place',{viewport:{width:1280,height:800},...owns(tale(8))},
   await there(page,'#photo=as11-40-5847');ok(!await page.isVisible('#add'),'the page offers a photograph from the window for a walk');await there(page,'#photo=as11-40-5872');ok(await page.isVisible('#add'),'the key does not come back')
 })
 await visit('a walk that somebody was sent',{viewport:{width:1280,height:800}},async(page,asked)=>{
-  // Whatever is in it stays words.
+  // Whatever is in it stays words. A name loses its quotation marks: the page puts it into some.
   const title=await page.title(),live='<img src=x onerror="document.title=1">',tour=tale(3,{title:'<b>Look</b>',by:live}),open=t=>page.goto('about:blank').then(()=>page.goto(url+'#tour='+t)).then(()=>page.waitForSelector('html.given'));tour.stops[1].words=live
-  const letters=write(tour);await open(letters);await page.waitForTimeout(500);ok(await text(page,'#tour-band h2')==='<b>Look</b>'&&(await text(page,'#tour-band .by')).replace(/[\u2068\u2069]/g,'')===`Three places. Written by a visitor, signed “${live}”.`,'the head says '+await text(page,'#tour-band'))
+  const letters=write(tour);await open(letters);await page.waitForTimeout(500);ok(await text(page,'#tour-band h2')==='<b>Look</b>'&&(await text(page,'#tour-band .by')).replace(/[\u2068\u2069]/g,'')===`Three places. Written by a visitor, signed “${live.replaceAll('"','')}”.`,'the head says '+await text(page,'#tour-band'))
   ok((await words(page)).join('|')===`Sentence 1|${live}|Sentence 3`&&!await page.$('img[src="x"]')&&!asked.some(a=>a.endsWith('/x'))&&await page.title()===title,'words became more than words')
   const goes=async()=>carried(await page.$eval('#tour-band .tour-go',e=>new URL(e.href).hash));ok((await goes()).tour===letters&&(await goes()).from==='plan','“Walk it” leads somewhere else');ok(!await page.isVisible('#add')&&!await page.isVisible('textarea'),'somebody else’s walk can be changed at once')
   // From place to place. The chart, the clock and the way in go along.

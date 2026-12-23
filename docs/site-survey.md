@@ -12,7 +12,8 @@ results are in one file, [`tranquility.json`](../site/tranquility.json), describ
 
 An AI model did this work in December 2026, and later runs with code of their own tried to
 prove it wrong. [What they found](#what-the-checks-found) stands below. No surveyor has gone
-over it yet. If you are one, the data and the tests are all here.
+over it yet. If you are one, the data, the tests and [the programs](../survey/README.md) that turn
+the data into the ground are all here.
 
 ## In short
 
@@ -21,9 +22,9 @@ over it yet. If you are one, the data and the tests are all here.
 | Photographs with a place and a direction | 118 of the 125 that magazine 40 took at Tranquility Base |
 | How well the places are known | 112 to half a metre, 95 to a quarter, 47 to a tenth. The middle one to 15 centimetres |
 | Points that two or more pictures share | 30,490, seen 78,798 times. Middle miss 0.13 pixels |
-| Craters and hollows | 150, from the size of a hand to Little West |
+| Craters and hollows | 152, from the size of a hand to Little West |
 | Stones | 64 boulders and 90 smaller ones, each seen from two or more places. Another 329 small ones were read from single photographs |
-| Small stones round Eagle | 1,356 more, 572 of them seen in two or more photographs |
+| Small stones round Eagle | 1,329 more, 562 of them seen in two or more photographs |
 | Farther than 25 metres from Eagle | 272 stones and 55 hollows more, 218 of the stones seen from two or more places |
 | The walk | 187 stops, 56 moments and about 940 metres for the two men together |
 
@@ -239,15 +240,20 @@ not been given:
   shadows, and 28 crosses of the glass plate in the camera.
 - To check our own eyes we mixed 55 that had stayed with 55 that had gone, and looked for them in
   another photograph without knowing which was which. 32 and 12 looked like stones there as well.
+- At the end each stone was held against the other photographs that ought to show it just as sharply.
+  Of 207 such stones 60 had nothing like a stone at the place. Looked at one by one, most were there
+  after all, some pixels beside. Seven went: one was the edge of a boot print, one the end of a
+  shadow. Twenty more went because they stood there twice. Most of them were older small stones, read
+  before the cameras were corrected, and so 6 to 10 pixels beside their place.
 - 17 went although they are there. Eagle's foot pads have pushed soil aside, and in our model it
   would cover them.
 
 | Width | Stones | Seen in two or more photographs |
 | --- | --- | --- |
 | under 2 centimetres | 184 | 30 percent |
-| 2 to 3 | 316 | 38 |
-| 3 to 6 | 595 | 43 |
-| 6 to 12 | 217 | 53 |
+| 2 to 3 | 315 | 38 |
+| 3 to 6 | 581 | 43 |
+| 6 to 12 | 205 | 53 |
 | 12 to 28 | 44 | 57 |
 
 Where the photographs are best, there are half as many stones from 6 to 11 centimetres as we used to
@@ -277,8 +283,15 @@ make up after the counts from Surveyor's pictures. What we make up follows that 
   another photograph, so nobody can check it this way.
 - **The 329 small stones** were each read from one photograph, 1.5 to 9.5 metres away. How far out
   they lie hangs on the height of the soil: at five metres, 5 centimetres of height are 15
-  centimetres of way.
-- **The 1,356 small stones.** 784 were seen in one photograph only. Their direction is good to a
+  centimetres of way. They were read before the cameras were corrected, so in 5851, 5888, 5911, 5913,
+  5934, 5937 and 5938 they stand 8 to 17 pixels beside the stones of the photograph. Twelve were moved
+  to where sharper photographs show them, the others were left.
+- **Photographs that contradict each other.** Laid on the same soil, 5911 and 5912 put the same small
+  stones 18 to 20 pixels apart, 5890 and 5891 9 to 16, 5881 and 5891 13, 5883 and 5884 8. The
+  panorama from 17 metres east and 10 south, 5930 to 5941, seems to have been taken 30 to 40
+  centimetres farther south than our list says. All of these cameras would have to be solved again
+  together with the small stones.
+- **The 1,329 small stones.** 767 were seen in one photograph only. Their direction is good to a
   pixel or two. How far away they are hangs on the height of the soil, as above. How long they are
   along the line of sight and how deep they sit is made up. A few will be clods: under 5 centimetres
   the two look alike.

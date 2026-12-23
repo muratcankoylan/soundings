@@ -1,5 +1,5 @@
 // The ground of Tranquility Base against the survey of the crew's photographs.
-// land/make-land.py writes moon-land.json next to walk/moon/land.js.
+// survey/make_land.py writes moon-land.json next to walk/moon/land.js.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'

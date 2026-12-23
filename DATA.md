@@ -95,7 +95,7 @@ The seconds come from NASA’s transcript, the Mission Control tapes and the pho
 
 Then the place was rebuilt from these numbers, drawn from all 118 cameras, each at its own second, and laid over the photographs. Thirteen cameras stood a little askew and were moved, by 3 to 19 centimetres, ten of them together with the neighbours whose points they share. Their `source` says so. Now the horizon is right to 0.1 degrees in half of the photographs. Eagle’s outlines lie within 4 pixels of the scan in half of them, which is 3 centimetres at a distance of ten metres. Chance alone would give 19 pixels.
 
-**An AI model worked this out in December 2026. No person has checked it.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs and their single measurements are not in this repository yet. This is how it compares with what others found:
+**An AI model worked this out in December 2026. No person has checked it.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs that turn these numbers into the museum’s ground, and what they read off each photograph, are in [`survey/`](survey/README.md). This is how it compares with what others found:
 
 | Distance | Here | Others |
 | --- | ---: | --- |

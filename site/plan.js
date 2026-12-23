@@ -535,15 +535,17 @@ async function start(){
       word.setAttribute('x',best[0]);word.setAttribute('y',best[1]);word.setAttribute('text-anchor',['start','middle','end'][best[2]+1])
       taken.push(box(best))
     }
-    // A number at the edge gives way to all of them.
-    $('rim').querySelector('.numbers').innerHTML=numbers.filter(([b])=>![...plates,...taken.slice(signs.length)].some(t=>cover(b,t))).map(([,text])=>text).join('')
     // The names were set for three scales. At the edge a name changes sides. Under a sign, a man or his name it waits.
+    const read=[]
     for(const n of names){
       if(n.level!==map.dataset.level)continue
       const py=(n.z-z)*k+n.dy,from=way=>(east(n,way)-x)*k+way*n.dx-(n.side===0?.5:n.side*way>0?0:1)*n.wide,fits=a=>a>12&&a+n.wide<w-12
       const way=n.side&&!fits(from(1))&&fits(from(-1))?-1:1,a=from(way)
-      hang(n,way);n.text.classList.toggle('waits',!fits(a)||py<16||py>view.h-9||taken.some(b=>cover([a,py-10,a+n.wide,py+4],b)))
+      const box=[a,py-10,a+n.wide,py+4],waits=!fits(a)||py<16||py>view.h-9||taken.some(b=>cover(box,b))
+      hang(n,way);n.text.classList.toggle('waits',waits);if(!waits)read.push(box)
     }
+    // A number at the edge gives way to all of them.
+    $('rim').querySelector('.numbers').innerHTML=numbers.filter(([b])=>![...plates,...taken.slice(signs.length),...read].some(t=>cover(b,t))).map(([,text])=>text).join('')
   }
   function walkers(){
     for(const [who,m] of Object.entries(men)){

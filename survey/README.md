@@ -1,0 +1,62 @@
+# The survey behind the ground
+
+The ground of Tranquility Base is not drawn by hand. These programs work it out from what the
+crew's photographs show, and write it into the museum. [How the site was
+measured](../docs/site-survey.md) says where the numbers come from and what to doubt. An AI model did
+all of it in December 2026, and no person has checked it.
+
+| File | What it holds |
+| --- | --- |
+| `land.json` | Craters, stones, heights, the line between land and sky, the engine's marks. Every row says how sure it is and which photographs show it |
+| `poses.json` | 118 cameras, and the things that several of them saw |
+| `relief.json` | Heights as a grid |
+| `far.json` | Heights, stones and hollows from 25 metres on, with the photographs that show them |
+| `pebbles.json` | The small stones, with the photographs that show them |
+| `shadows.json`, `shapes.json`, `small.json` | What the shadows, the outlines of the stones and single photographs added later. The first two are made by the programs |
+| `men.json` | Where a man, his shadow or something he carried hides the ground in a photograph |
+| `readings.json`, `proof.json` | How well the picture from above agrees with the survey: what was read off by eye, and the result |
+
+## The ground
+
+It needs Python 3.11 or later with NumPy, SciPy and Pillow, and Node for the museum's own
+`ground.js`:
+
+```sh
+python3 -m pip install numpy scipy pillow
+python3 survey/make_land.py
+python3 survey/make_pebbles.py
+python3 survey/scour.py write
+node survey/planes.mjs
+node --test tests/moon-land.test.js tests/moon-pebbles.test.js tests/moon-scour.test.js tests/plan-laid.test.js
+```
+
+`make_land.py` writes `walk/moon/land.js` and `tests/moon-land.json`. It takes a minute or two and
+prints how well the ground agrees with every measured height, crater and skyline. Without a change
+in the data the files come out the same, letter for letter. `make_pebbles.py` packs the small
+stones into `walk/moon/pebbles.js`, `scour.py` writes the marks of the engine into
+`walk/moon/scour.js`, and `planes.mjs` finds the even piece of ground on which the map page lays
+each photograph (`site/laid.json`).
+
+The tests at the end belong to the ground as it is. They hold the stones to the lines of sight of the
+photographs, so they fail when somebody corrects the ground and forgets the stones.
+
+If craters or heights change, run `make_land.py` once with `--shadows`. It looks at the shadows in the
+scans again. If stones change, run it once with `--stones`: it looks at each stone whose row is new,
+and with `--stones --all` at every one. Both need the built museum with its scans in `_site`, and all
+of it together takes a quarter of an hour.
+
+## The picture from above
+
+```sh
+npm run pages
+python3 survey/from_above.py
+python3 survey/proof.py
+```
+
+`from_above.py` lays the photographs flat on this ground, chooses one for each spot and joins them.
+It needs the built museum with its scans in `_site`, 2 GB of memory and a quarter of an hour, and
+leaves `above.webp`, `above-near.webp`, `above-which.png` and `above.json` beside itself. The map
+page takes them from `site/`. `proof.py` measures how far things in the picture lie from their places
+in the survey.
+
+The terms of [DATA.md](../DATA.md) hold here too.

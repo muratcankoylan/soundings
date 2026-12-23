@@ -948,13 +948,14 @@ def proof(data, words):
          photograph shows the ground behind. Where none shows it well, the paper stays clear. Nothing is painted in. Only brightness, contrast and colour were
          made to match, and the thin crosses that the camera printed into every picture were closed with the grey beside them.'''),
         ('What the real ground shows', None,
-         f'''{dated(laid(data))} So the footprints of all that time lie on the ground at once, and not every shadow is of the same hour. What stands up is
-         stretched: a stone lies on its back, away from the camera, and it can lie half a metre beside its sign on the chart. Far from the camera, the shade in
-         a small crater becomes a long black stroke. Around Eagle there are three holes. At each of them a man stood and turned round with the camera, and no
-         photograph shows the ground at his feet well. The long black figure just south of the tip of Eagle’s shadow is Buzz Aldrin’s own shadow, with the
-         camera in his hands. The same soil can look smooth or rough: smooth with the Sun behind the camera, rough with the Sun in front of it. Little West
-         Crater was photographed from one spot on its rim, so distances in it are only good to ten percent. Choose a spot, and the page names the photograph
+         f'''{dated(laid(data))} So the footprints of all that time lie on the ground at once, and not every shadow is of the same hour. The long black figure
+         just south of the tip of Eagle’s shadow is Buzz Aldrin’s own shadow, with the camera in his hands. Around Eagle there are three holes. At each of them
+         a man stood and turned round with the camera, and no photograph shows the ground at his feet well. Choose a spot, and the page names the photograph
          that shows it best, and how much ground one point of it covers.'''),
+        ('What to doubt in the real ground', None,
+         '''What stands up is stretched: a stone lies on its back, away from the camera, and it can lie half a metre beside its sign on the chart. Far from the
+         camera, the shade in a small crater becomes a long black stroke. The same soil can look smooth or rough: smooth with the Sun behind the camera, rough
+         with the Sun in front of it. Little West Crater was photographed from one spot on its rim, so distances in it are only good to ten percent.'''),
         ('Craters and stones', half([g['sure'] for g in ground]),
          f'''Read in the same photographs. The chart has {len(ground) - len(rocks)} craters and {len(rocks)} stones. The real ground has many more.
          The farther from Eagle, the greater the doubt. The width of a stone is true, its outline is only drawn.'''),
@@ -968,8 +969,8 @@ def proof(data, words):
          '''What the two saw and did where no picture, no word and no camera caught it. Behind the doors of this page lies a reconstruction.
          It says so there as well.'''),
     ]
-    # The chart leads to these two, and without the script there is no such picture to explain.
-    mark = {'The ground from above': ' class="flat" id="flat"', 'What the real ground shows': ' class="flat"'}
+    # The chart leads to these three, and without the script there is no such picture to explain.
+    mark = {'The ground from above': ' class="flat" id="flat"', 'What the real ground shows': ' class="flat"', 'What to doubt in the real ground': ' class="flat"'}
     return ''.join(f'<div{mark.get(name, "")}><dt>{name}{f" <span>half of them within {near}, the least sure within {far}</span>" if sure and (near := sure[0]) and (far := sure[1]) else ""}</dt>'
                    f'<dd>{" ".join(text.split())}</dd></div>' for name, sure, text in rows)
 

@@ -38,11 +38,14 @@ export function places(stops,known){
 // place beyond it stands at the edge, one below the other.
 export function spread(list,k,[l,t,r,b]=[-Infinity,-Infinity,Infinity,Infinity]){
   const put=[],free=(x,y)=>x>=l&&x<=r&&y>=t&&y<=b&&Math.hypot(x,y)>=APART&&put.every(p=>Math.hypot(p[0]-x,p[1]-y)>=APART)
-  for(const {x,z,heading} of list){
-    const px=x*k,py=z*k,near=[17,29,41,53].flatMap(far=>[180,135,225,90,270,45,315,0].map(turn=>{const a=(heading+turn)*RAD;return [px+far*Math.sin(a),py-far*Math.cos(a)]}))
-    const along=Array.from({length:32},(_,i)=>[clamp(px,l,r),clamp(clamp(py,t,b)+(i%2?1:-1)*Math.ceil(i/2)*APART,t,b)])
-    put.push([...near,...along].find(p=>free(...p))??[px,py])
+  // Asked in every frame in which the scale changes, and the first try is nearly always good. So the next one waits.
+  function* tries({x,z,heading}){
+    const px=x*k,py=z*k
+    for(const far of [17,29,41,53])for(const turn of [180,135,225,90,270,45,315,0]){const a=(heading+turn)*RAD;yield [px+far*Math.sin(a),py-far*Math.cos(a)]}
+    for(let i=0;i<32;i++)yield [clamp(px,l,r),clamp(clamp(py,t,b)+(i%2?1:-1)*Math.ceil(i/2)*APART,t,b)]
+    yield [px,py]
   }
+  for(const s of list){let at;for(at of tries(s))if(free(...at))break;put.push(at)}
   return put.map(([a,b],i)=>[a-list[i].x*k,b-list[i].z*k])
 }
 
@@ -72,6 +75,7 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
       return {title:tidy(title,TITLE),by:tidy(by,NAME),stops:places(mine,known).map(({at,words})=>({at,words}))}
     }catch{return empty()}
   }
+  // Safari, and so every browser on an iPhone, empties what a page has stored after seven days without a visit.
   let own=kept(),given=null,list=[],lost=null,safe=true
   const keep=()=>{safe=store.set(own.stops.length||own.title||own.by?JSON.stringify(own):'')}
   const link=(from='')=>new URL('../museum/#tour='+write(given??own)+from,location).href
@@ -91,7 +95,7 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
     }))
     scaled=0;scale(view.k)
   }
-  const put=()=>at.forEach(([dx,dy],i)=>marks.children[i].querySelector('.px>g').setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`))
+  const put=()=>at.forEach(([dx,dy],i)=>{const disc=marks.children[i].querySelector('.px>g'),to=`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`;if(disc.getAttribute('transform')!==to)disc.setAttribute('transform',to)})
   function scale(k){if(k!==scaled&&k){scaled=k;at=spread(list,k);put()}}
   // The printed chart has a scale and an edge of its own.
   addEventListener('beforeprint',()=>{const {k,x,z,wide,high}=paper;at=spread(list,k,[x*k+18,z*k+18,(x+wide)*k-18,(z+high)*k-18]);put();scaled=0})
@@ -225,7 +229,7 @@ export function createWalk({$,data,photos,state,view,sheet:paper,store,make,choo
       const keys=el('p',{className:'keys-of'});if(list.length)keys.append(key('Copy the link',copy,{className:'door'}),go('Try it'),key('Print it',()=>print()),key('Start again',clear))
       if(lost)keys.append(key('Bring back place '+(lost.i+1),back,{id:'tour-back'}))
       box.replaceChildren(el('div',{className:'head'},field('tour-title','Title','title',TITLE),field('tour-by','Your name, if you like','by',NAME)),stops,keys,
-        el('p',{className:'note',textContent:safe?'Your words travel in the link. No server keeps them. This browser remembers the list until you start again.':'This browser keeps nothing. Copy the link before you leave the page.'}))
+        el('p',{className:'note',textContent:safe?'Your words travel in the link. No server keeps them. This browser remembers the list '+(globalThis.GestureEvent?'for a week after your last visit.':'until you start again.'):'This browser keeps nothing. Copy the link before you leave the page.'}))
     }else box.replaceChildren(...given?[el('p',{className:'keys-of'},key('Copy the link',copy),key('Print it',()=>print())),stops]:[])
     ways();tell();show()
   }

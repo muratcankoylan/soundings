@@ -30,6 +30,8 @@ walk/*.json
 !docs/tranquility.jpg
 !site/above-which.png
 /_site/
+/survey/from_above/
+/survey/above*
 
 # Files listed in museum/checksums.json
 !museum/room/*/*_1k.jpg

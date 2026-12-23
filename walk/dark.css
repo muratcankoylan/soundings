@@ -43,10 +43,11 @@ input{width:18px;height:18px;accent-color:#e4a466}
   button,a,label,input,select{touch-action:manipulation}
 }
 #pause-title:focus{outline:none}
-#resume{min-height:44px;margin-top:12px;padding:0 18px;font:inherit}
+#resume,#halt{min-height:44px;padding:0 18px;font:17px Georgia,serif;color:#fff4df;background:#0b1212ed;border:1px solid #d6bd8966;cursor:pointer}
+#resume{margin-top:12px}
 /* For whoever has no Escape key and cannot hold a corner. Nobody sees it before Tab or a
    screen reader gets to it. */
-#halt{position:fixed;z-index:6;left:12px;top:12px;min-height:44px;padding:0 18px;font:inherit}
+#halt{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
 #halt:not(:focus){width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 
 /* Keep the picture unobstructed during silent intervals. */
@@ -143,7 +144,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #companion input{width:100%;height:42px;min-width:0;padding:0 4px;font:16px/1.35 system-ui;background:transparent;color:#fff9ea;border:0}
 #companion input::placeholder{color:#bfbbb3;font-size:14px}
 #companion button,#start-guide{background:none;border:0;padding:4px;cursor:pointer;font:14px/1.25 system-ui;min-height:42px;color:#f6cb87}
-#companion :focus-visible,#guide-open:focus-visible,#start-guide:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#companion :focus-visible,#guide-open:focus-visible,#start-guide:focus-visible,#halt:focus,#resume:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
 #companion button:hover,#guide-open:hover,#start-guide:hover{color:white}
 #companion button{white-space:nowrap}
 #companion #guide-end{color:#fff4df}

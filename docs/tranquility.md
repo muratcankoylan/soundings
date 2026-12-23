@@ -74,7 +74,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `sun.js` | Soft shadows of what stands and what moves | yes |
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
 | `rough.js` | How rough the soil is, metre by metre, as the photographs show it | no |
-| `pebbles.js` | 1,356 small stones round Eagle and at Little West, four letters each. Written by a program from the list of what each photograph shows | no |
+| `pebbles.js` | 1,329 small stones round Eagle and at Little West, four letters each. Written by a program from the list of what each photograph shows | no |
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
@@ -451,7 +451,7 @@ except West crater.
 | Craters | 152, from Little West with 36 metres to dishes of 12 centimetres. The scale of Little West is known to a tenth |
 | Stones | 491. The survey crossed 162 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 329 between 3 and 26 centimetres were read from single photographs: their places are good to about 15 centimetres, their sizes to a third |
 | Stones and hollows from 25 metres on | 272 stones, from 9 centimetres to 2 metres wide, and 55 hollows of 1 to 8 metres. The sights of two or more places cross at 218 of the stones. The other 54 were seen from one place only: their direction is right, their distance may be wrong by a tenth. The nearest lies 25 metres from Eagle, the farthest 173 |
-| Small stones | 1,356 more, from 1 to 28 centimetres, within 26 metres of Eagle and 13 of the place where Armstrong stood at Little West. A program looked for their light and shade in the photographs, and each of 3 centimetres and more was then looked at by eye. 572 were seen in two or more photographs. The others have the right direction, but at ten metres they may lie 2 to 3 decimetres nearer or farther. A few will be clods. [How they were checked](site-survey.md#the-small-stones) |
+| Small stones | 1,329 more, from 1 to 28 centimetres, within 26 metres of Eagle and 13 of the place where Armstrong stood at Little West. A program looked for their light and shade in the photographs, and each of 3 centimetres and more was then looked at by eye. 562 were seen in two or more photographs. The others have the right direction, but at ten metres they may lie 2 to 3 decimetres nearer or farther. A few will be clods. [How they were checked](site-survey.md#the-small-stones) |
 | Made up | Stones that no photograph could show. Round Eagle that means narrower than five pixels in the best photograph of the place, which is 2 to 9 centimetres. Elsewhere it means under 5 centimetres close to a camera, and under a hundredth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The small forms of the soil |
 
 The small forms of the soil are invented, but not at will. In 46 patches of 24 photographs we
