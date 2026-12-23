@@ -5,7 +5,7 @@
 {
   const ask = window.fetch, hosts = new Map(), hands = 6, careful = 200
   const keeper = ({host}) => {
-    if (!hosts.has(host)) hosts.set(host, {shy: 0, step: 0, since: 0, going: 0, pause: null, line: []})
+    if (!hosts.has(host)) hosts.set(host, {shy: 0, step: 0, since: 0, going: 0, held: 0, pause: null, line: []})
     return hosts.get(host)
   }
   const busy = status => [429, 502, 503, 504].includes(status)
@@ -24,35 +24,39 @@
     const signal = options?.signal ?? input?.signal, url = new URL(input?.url ?? input, document.baseURI), at = keeper(url)
     // Whoever has touched a tape stands there and listens. They should hear within seconds that it does not come.
     const most = /\.(mp3|bin)$/.test(url.pathname) ? 4 : 10
-    for (let tries = 0; ; tries++) {
-      while (at.pause || at.shy && at.going >= hands) await unless(signal, at.pause ?? new Promise(go => at.line.push(go)))
-      let answer
-      at.going++
-      // The second time the browser does not look into its own store, where the refusal may lie.
-      try { answer = await ask(input, tries ? {...options, cache: 'reload'} : options) } finally {
-        at.going--
-        for (const go of at.line.splice(0)) go()
+    let held = false
+    try {
+      for (let tries = 0; ; tries++) {
+        while (at.pause || at.shy && at.going >= hands) await unless(signal, at.pause ?? new Promise(go => at.line.push(go)))
+        let answer
+        at.going++
+        // The second time the browser does not look into its own store, where the refusal may lie.
+        try { answer = await ask(input, tries ? {...options, cache: 'reload'} : options) } finally {
+          at.going--
+          for (const go of at.line.splice(0)) go()
+        }
+        if (!busy(answer.status)) {
+          at.step = at.since = 0
+          if (at.shy) at.shy--
+          return answer
+        }
+        if (!held) { held = true; at.held++ }
+        // That is enough for one file. For the host it is enough when nothing at all came out of it for four minutes.
+        const now = performance.now()
+        at.since ||= now
+        if (tries === most || now - at.since > 24e4) return answer
+        answer.body?.cancel().catch(() => {})
+        at.shy = careful
+        // The whole page never rests longer than some twelve seconds, or it would not see that the host is well again.
+        at.pause ??= seconds(Math.min(60, +answer.headers.get('Retry-After')) || Math.min(12, wait(at.step++))).then(() => { at.pause = null })
+        // start.js tells the visitor for how many seconds nothing has come.
+        dispatchEvent(new CustomEvent('busy', {detail: (now - at.since) / 1000}))
+        // Others may be luckier meanwhile. So each file waits on its own as well, or it would use up its tries in no time.
+        await unless(signal, seconds(wait(tries)))
       }
-      if (!busy(answer.status)) {
-        at.step = at.since = 0
-        if (at.shy) at.shy--
-        return answer
-      }
-      // That is enough for one file. For the host it is enough when nothing at all came out of it for four minutes.
-      const now = performance.now()
-      at.since ||= now
-      if (tries === most || now - at.since > 24e4) {
-        at.step = at.since = 0
-        return answer
-      }
-      answer.body?.cancel().catch(() => {})
-      at.shy = careful
-      // The whole page never rests longer than some twelve seconds, or it would not see that the host is well again.
-      at.pause ??= seconds(Math.min(60, +answer.headers.get('Retry-After')) || Math.min(12, wait(at.step++))).then(() => { at.pause = null })
-      // start.js tells the visitor for how many seconds nothing has come.
-      dispatchEvent(new CustomEvent('busy', {detail: (now - at.since) / 1000}))
-      // Others may be luckier meanwhile. So each file waits on its own as well, or it would use up its tries in no time.
-      await unless(signal, seconds(wait(tries)))
+    } finally {
+      // Whoever gives up last takes the count along. The next one who asks begins anew.
+      if (held && !--at.held) at.step = at.since = 0
     }
   }
 

@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs'
 import {start} from '../site/start.js'
 
 const code=readFileSync(new URL('../site/patience.js',import.meta.url),'utf8')
-const calm=async()=>{for(let i=0;i<30;i++)await null}
+// Until everything has happened that needs no clock.
+const calm=()=>new Promise(setImmediate)
 // A page whose clock goes only as far as the test turns it. 'answer(url,n)' says what the host sends the n-th time.
 function page(answer){
   const asked=[],timers=[],times=new Map(),told=[],hear={};let now=0
@@ -66,8 +67,13 @@ test('a host that refuses every second file for twenty seconds costs no file',as
   const all=Array.from({length:60},(_,i)=>p.world.fetch('./'+i));await p.run(90);for(const answer of await Promise.all(all))assert.equal(answer.status,200)
 })
 test('where nothing at all comes for four minutes, many files give up as one does',async()=>{
-  const p=page(()=>429),all=Array.from({length:139},(_,i)=>p.world.fetch('./'+i));let first=0,n=0;for(const one of all)one.then(()=>{if(!n){first=p.asked.at(-1)[0];n=p.asked.length}})
-  await p.run(400);assert.ok(first>200&&first<300,'the first gave up after '+first);assert.ok(n<139+25*6,n+' questions')
+  const p=page(()=>429),all=Array.from({length:139},(_,i)=>p.world.fetch('./'+i)),gone=[];let n=0
+  for(const one of all)one.then(()=>{n||=p.asked.length;gone.push(p.asked.at(-1)[0])})
+  await p.run(320);assert.ok(gone[0]>200&&gone[0]<300,'the first gave up after '+gone[0]);assert.ok(n<139+25*6,n+' questions')
+  // The first one to go does not start the four minutes anew for all the others.
+  assert.equal(gone.length,139);assert.ok(gone.at(-1)-gone[0]<45,`the last gave up ${gone.at(-1)-gone[0]} s after the first`)
+  // Whoever asks later does begin anew.
+  const asked=p.asked.length,late=p.world.fetch('./late');await p.run(200);assert.equal((await late).status,429);assert.equal(p.asked.length-asked,11)
 })
 test('whoever has touched a tape hears within seconds that it does not come, and every time',async()=>{
   const p=page(()=>503)
@@ -102,7 +108,7 @@ test('a missing file, a broken server, a lost line and a question that is sent a
 test('a visitor who walks away waits no longer, and whoever stays gets the file',async()=>{
   const p=page((url,n)=>n<4?429:200),gone=new AbortController(),left=p.world.fetch('./a',{signal:gone.signal}),stays=p.world.fetch('./b')
   await p.run(1);gone.abort();await assert.rejects(left,{name:'AbortError'});await p.run(30);assert.equal((await stays).status,200)
-  const never=p.world.fetch('./c',{signal:AbortSignal.abort()});await p.run(1);assert.ok(await never.then(()=>true,e=>e.name==='AbortError'))
+  const never=p.world.fetch('./c',{signal:AbortSignal.abort()}).then(()=>true,e=>e.name==='AbortError');await p.run(1);assert.ok(await never)
 })
 test('a style, a script and a picture of the page are asked for again, and nothing else',async()=>{
   const p=page(()=>200),style=part('LINK',{rel:'stylesheet',href:'a.css?v=1'}),picture=part('IMG',{src:'a.jpg'}),script=part('SCRIPT',{type:'module',src:'./film.js?v=1'})

@@ -15,13 +15,17 @@ export function wait(got,seconds,total=weight){
   return left>12?'Less than a minute to go.':'Nearly there.'
 }
 
-export function opening(el,now=()=>performance.now()/1000){
-  const line=el('opening'),bar=el('arriving'),start=now()
+export function opening(el,now=()=>performance.now()/1000,hear=globalThis.addEventListener){
+  const line=el('opening'),bar=el('arriving')
   const first=line.textContent
-  let got=0,total=weight,shown=-1,told=0,slow=false,lean=false,over=false
+  let start=now(),got=0,before=0,total=weight,shown=-1,told=0,slow=false,lean=false,over=false
+  // While the host refuses files nothing comes, and that says nothing about the line: see
+  // site/patience.js. The guess begins anew with the next bytes, or it would speak of ten minutes.
+  hear?.('busy',()=>{start=null;before=got;shown=-1;told=0})
   return {
     take(bytes,url){
       if(over)return
+      start??=now()
       got+=bytes*share(url)
       if(!lean&&url.endsWith('.avif')){lean=true;total-=spared}
       // A slow bar moves in hundreds of small pieces. Twenty steps a second look the same.
@@ -29,7 +33,7 @@ export function opening(el,now=()=>performance.now()/1000){
       if(t-shown<.05)return
       shown=t
       bar.value=Math.min(.98,got/total)
-      const text=wait(got,t,total)
+      const text=wait(got-before,t,total-before)
       if(text&&text!=='Nearly there.')slow=true
       // A screen reader reads each change, so do not chatter.
       if(slow&&t-told>4&&!line.textContent.endsWith(text)){told=t;line.textContent=first+' '+text}

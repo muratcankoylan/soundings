@@ -330,6 +330,16 @@ test('the waiting time is honest, rounded and never shown to a fast line',()=>{
   assert.equal(parts.opening.textContent,words)
 })
 
+test('a minute in which the host refused everything is not taken for a slow line',()=>{
+  const parts={opening:{textContent:'Opening the archive…'},arriving:{}},said=new Set();let now=0,busy=null
+  const page=opening(id=>parts[id],()=>now,(kind,f)=>{assert.equal(kind,'busy');busy=f})
+  page.take(400_000,'./plates.json');for(;now<60;now+=5)busy()
+  for(;now<66;now+=.1){page.take(100_000,'./plates.json');said.add(parts.opening.textContent)}
+  assert.deepEqual([...said],['Opening the archive…']);assert.ok(parts.arriving.value>.6,'the bar has not begun anew')
+  // On a line that is slow by itself it says so, as before, and counts only what is still to come.
+  busy();for(;now<76;now+=.1){page.take(8_000,'./room.json');said.add(parts.opening.textContent)}
+  assert.equal([...said].at(-1),'Opening the archive… Less than a minute to go.')
+})
 test('the bar moves twenty times a second at most and knows which scans are coming',()=>{
   const run=(url,bytes)=>{
     let steps=0,at=0,now=0
