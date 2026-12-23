@@ -28,6 +28,7 @@ walk/*.json
 !docs/first-steps.jpg
 !docs/plan.jpg
 !docs/tranquility.jpg
+!site/above-which.png
 /_site/
 
 # Files listed in museum/checksums.json

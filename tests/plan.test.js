@@ -7,7 +7,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
-import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
 import {unpack,turned} from '../walk/moon/postcard.js'
 import {ANGLE} from '../walk/moon/magazine.js'
 import {carried} from '../walk/outside.js'
@@ -208,6 +208,62 @@ test('the first view is light, and nothing of it draws in three dimensions',()=>
   const bytes=[page,read('site/plan.css'),read('site/tranquility.json'),...seen.values()].reduce((n,t)=>n+gzipSync(t).length,0);assert.ok(bytes<200000,bytes+' bytes')
   // What it loads later exists as well.
   for(const [,to] of read('site/plan.js').matchAll(/import\('([^']+)'\)/g))assert.ok(existsSync(join(root,'site',to)),to)
+})
+// The ground from above: two pictures and a table that belong together.
+const flat=JSON.parse(read('site/above.json')),squares=JSON.parse(python('print(json.dumps(plan.table()))'))
+test('the pictures of the ground are as large as the ground that they are laid on',()=>{
+  const {whole,near,which}=flat,inside=(a,b)=>a.every((v,i)=>i<2?v>=b[i]:v<=b[i])
+  for(const [part,most] of [[whole,460e3],[near,1100e3],[which,60e3]]){
+    const {file,box:[a,b,c,d],perMetre}=part,raw=readFileSync(join(root,'site',file)),letters=(at,n)=>raw.toString('latin1',at,at+n)
+    // A picture with clear places says so in its first bytes, and how large it is.
+    const [wide,high]=file.endsWith('.png')?[raw.readUInt32BE(16),raw.readUInt32BE(20)]:[raw.readUIntLE(24,3)+1,raw.readUIntLE(27,3)+1]
+    if(!file.endsWith('.png'))assert.ok(letters(8,8)==='WEBPVP8X'&&raw[20]&16,file+' has no clear places')
+    assert.ok(Math.abs(wide-(c-a)*perMetre)<1&&Math.abs(high-(d-b)*perMetre)<1,`${file} has ${wide} by ${high} points`);assert.ok(raw.length<most,file+' weighs '+raw.length)
+  }
+  assert.ok(inside(near.box,whole.box)&&near.perMetre>whole.perMetre*1.5);assert.deepEqual(which.box,whole.box)
+  assert.ok(gzipSync(JSON.stringify(squares)).length<40000)
+})
+test('of every spot the page knows which photograph shows it best, or that none does',()=>{
+  const small={box:[-1,-1,1,1],perMetre:1,photographs:['one','two'],who:['0102','0001'],fine:['09ff','000c']}
+  assert.deepEqual([[-.5,-.5],[.5,-.5],[.5,.5],[-1,-1]].map(([x,z])=>best(small,x,z)),[{id:'one',fine:9},{id:'two',fine:255},{id:'one',fine:12},{id:'one',fine:9}])
+  assert.equal(best(small,-.5,.5),null);for(const [x,z] of [[1,0],[0,1],[-1.01,0],[0,-7],[NaN,0]])assert.equal(best(small,x,z),undefined)
+  // By the numbers of tranquility.json alone, the photograph that is named must have the spot in its picture, and a
+  // point of it must cover as much ground as its height and its distance say.
+  const cams=new Map(cameras.map(c=>[c.id,c])),[a,b,c,d]=squares.box,step=5/squares.perMetre,misses=[],sizes=[];let clear=0
+  // The sum takes the ground for a plane that falls to the east. In Little West it lies metres lower.
+  const deep=(x,z)=>data.ground.some(g=>g.radius>9&&g.east<200&&Math.hypot(g.east-x,g.south-z)<g.radius+2)
+  for(let z=b+.01;z<d;z+=step)for(let x=a+.01;x<c;x+=step){
+    const found=best(squares,x,z);if(!found){assert.equal(found,null);clear++;continue}
+    const shot=cams.get(found.id);assert.ok(shot,found.id+' is no photograph of this page');assert.ok(found.fine>=1&&found.fine<=250);if(deep(x,z))continue
+    const [i,j,k,w]=turned(-shot.heading*Math.PI/180,shot.tilt*Math.PI/180,shot.roll*Math.PI/180),[p,q,r]=[x-shot.east,data.slope.east*(x-shot.east)+data.slope.south*(z-shot.south)-shot.up,z-shot.south]
+    // The spot as the camera sees it: to its right, over its middle, and before it.
+    const [e,f,g]=[2*(j*r-k*q),2*(k*p-i*r),2*(i*q-j*p)],[right,over,back]=[p-w*e+j*g-k*f,q-w*f+k*e-i*g,r-w*g+i*f-j*e],half=Math.tan(shot.across*Math.PI/360)
+    misses.push(back<0?Math.max(Math.abs(right),Math.abs(over))/-back/half:9)
+    if(found.fine<250)sizes.push(found.fine/1000*shot.up*shot.focal/(p*p+q*q+r*r))
+  }
+  const at=(l,f)=>l.sort((a,b)=>a-b)[Math.floor(l.length*f)]
+  assert.ok(clear>0&&misses.length>clear/2,`${misses.length} squares shown, ${clear} clear`);assert.ok(at(misses,.98)<1.02&&misses.at(-1)<1.3,`${at(misses,.98)}, ${misses.at(-1)}`);assert.ok(at(sizes,.1)>.5&&at(sizes,.5)>.7&&at(sizes,.5)<1.3&&at(sizes,.9)<1.6,[.1,.5,.9].map(f=>at(sizes,f))+'')
+})
+test('the page says when the ground was photographed, and lays it on the chart only for whoever asks',()=>{
+  const used=new Set(squares.who.flatMap(row=>row.match(/../g)).map(h=>parseInt(h,16)).filter(Boolean).map(n=>squares.photographs[n-1])),shots=cameras.filter(c=>used.has(c.id)),early=shots.filter(c=>c.on==='window').length
+  const from=l=>[Math.min(...l),Math.max(...l)].map(t=>clock(t).slice(0,-3)),hours=from(shots.map(c=>c.t)),walk=from(shots.filter(c=>c.on!=='window').map(c=>c.t));assert.equal(shots.length,used.size)
+  const says=page.replace(/<[^>]+>/g,'').replace(/\s+/g,' ')
+  for(const text of [`Photographs from ${hours[0]} to ${hours[1]}, laid flat.`,`real ground and shadows, photographed from ${hours.join(' to ')}`,`from ${walk.join(' to ')}.`,'So the footprints of all that time lie on the ground at once'])assert.ok(says.includes(text),text)
+  // What was photographed out of the window before the walk shows no footprints. The page tells it apart.
+  assert.equal(says.includes('came before it, at '+hours[0]+', through Eagle’s window'),early>1)
+  assert.equal(says.includes('That crater was photographed from one spot on its rim'),shots.some(c=>c.east>50))
+  // A hole is a clear place with photographed ground all round it. A camera stood in each of the large ones.
+  const open=squares.who.map(row=>row.match(/../g).map(who=>who==='00')),at=(v,i)=>Math.floor((v-squares.box[i])*squares.perMetre),holes=[]
+  open.forEach((row,j)=>row.forEach((_,i)=>{
+    const hole=new Set,next=[[i,j]];let edge=false
+    while(next.length){const [x,z]=next.pop(),clear=open[z]?.[x];if(!clear){edge||=clear===undefined;continue}open[z][x]=false;hole.add(x+' '+z);next.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}
+    if(!edge&&hole.size>5*squares.perMetre**2)holes.push(cameras.filter(c=>hole.has(at(c.east,0)+' '+at(c.south,1))).length)
+  }))
+  assert.equal(says.includes('The two large round holes are where a man stood with the camera.'),holes.length===2&&holes.every(n=>n>5),holes+'')
+  // Off at first, and without the script not a word leads to it. The files are known to the script alone.
+  assert.match(page,/<button id="real" type="button" aria-pressed="false" aria-describedby="real-is">/);assert.match(page,/<p class="plate" id="plate" hidden>/);assert.match(page,/<p id="best" hidden>/)
+  assert.ok(!/(?:src|href)="[^"]*above/.test(page));for(const part of ['whole','near']){assert.ok(page.includes(flat[part].file));assert.equal(page.split(flat[part].file).length,2)}
+  const style=read('site/plan.css');assert.match(style,/html:not\(\.js\) \.flat\{display:none\}/)
 })
 test('directions and times read as people say them',()=>{
   assert.deepEqual([0,44,46,90,181,270,359].map(compass),['north','north-east','north-east','east','south','west','north'])

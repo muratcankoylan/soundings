@@ -158,6 +158,43 @@ html:not(.js) .title i{display:inline;font-style:normal;color:var(--sand)}
 .zoom button:first-child,.zoom button:nth-child(2){font-size:18px;padding:0}
 .zoom button:hover{background:var(--white);border-color:var(--ink)}
 button[aria-pressed=true]{background:var(--ink)!important;color:var(--paper)}
+/* The crew's photographs, laid flat under the chart and inside its edge. They are printed on a sheet of the same paper. */
+.bed{position:absolute;inset:5px;overflow:hidden;pointer-events:none}
+.bed div{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--paper)}
+.bed span{position:absolute;inset:0;mix-blend-mode:multiply}
+.bed img{position:absolute;max-width:none;animation:come .7s}
+.bed svg{position:absolute;inset:0;width:100%;height:100%}
+.bed :is(path,circle){fill:none;stroke:var(--paper);stroke-width:2.4px;stroke-opacity:.5;vector-effect:non-scaling-stroke}
+@keyframes come{from{opacity:0}}
+.js #map{position:relative}
+/* The words stand over their switch. The small chart of the whole place comes between them when it is there. */
+.plate{position:absolute;right:16px;bottom:58px;max-width:21rem;padding:5px 9px;background:#f2ecdcf2;border:1px solid #14201f66;font:13px/1.4 var(--sans)}
+:where(.stage:has(#key:not([hidden])))~.plate{right:172px}
+.plate .slim{display:none}
+.plate button{text-decoration:underline;text-underline-offset:.2em;font-weight:600}
+@media(prefers-reduced-motion:reduce){.bed img{animation:none}}
+html:not(.real) :is(.if-real,.halo),.real .if-drawn,html:not(.js) .flat{display:none}
+.halo:has(+.later){display:none}
+/* On the photographs every dark line has a light one under it. What they show themselves steps back: shadows, craters, stones. */
+.real #map .halo{stroke:var(--paper);stroke-width:3px;stroke-opacity:.8;stroke-dasharray:none;stroke-linejoin:round;fill:none}
+.real #map :is(.shade,.hatch,.field){display:none}
+.real #map :is(.rim,#eagle .pad){fill:none}
+.real #map .rim{stroke-width:.7px}
+.real #map .rocks{fill:none;stroke-width:.6px;stroke-opacity:.7}
+.real #map #gone .halo{stroke-width:6px;stroke-opacity:.7}
+.real #map .near{stop-opacity:.3}
+.real #map #cone .halo{stroke-width:2.6px;stroke-opacity:.6}
+.real #map .cone{stroke-opacity:.8}
+.real #map #photographs path{stroke-width:1.2px;stroke-opacity:1}
+.real #photographs>:not(.on,.later) path{transform:scale(calc(.8/var(--k)))}
+.real #map .gone.age2{stroke-opacity:.8}
+.real #photographs .armstrong path{fill:#f0d9c6e0!important}
+.real #photographs .aldrin path{fill:#d9e0dfe0!important}
+.real #map :is(.dot,.solid){stroke:var(--paper);stroke-width:2.4px;paint-order:stroke}
+.real #map .px .halo{stroke-width:5px}
+.real #map text{stroke-width:4px}
+.real #map :is(.off,.beyond) path{stroke:var(--paper);stroke-width:2px;paint-order:stroke}
+#map .back{fill:var(--paper);fill-opacity:.88;stroke:none}
 .tip{position:absolute;z-index:3;max-width:16rem;padding:6px 9px;background:var(--ink);color:var(--leaf);font:12.5px/1.4 var(--sans);pointer-events:none}
 
 /* The clock, and the two of them */
@@ -193,6 +230,8 @@ b.armstrong::before,b.aldrin::before{content:"";display:inline-block;width:.62em
 .chosen h2{font:600 13px/1.4 var(--mono);letter-spacing:.02em}
 .chosen #line{margin-top:-9px;font:19px/1.3 var(--serif);text-wrap:pretty}
 .chosen #facts{font-size:12.5px;line-height:1.45;color:var(--quiet)}
+.chosen #best{grid-column:1/-1;font:16px/1.4 var(--serif);text-wrap:pretty}
+#best button{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
 .print{display:block;align-self:start;justify-self:start;padding:6px;background:#fff;box-shadow:0 1px 3px #14201f59;cursor:zoom-in;line-height:0}
 .print img{width:100%;height:auto;object-fit:contain;aspect-ratio:1224/1280}
 .chosen noscript{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr);gap:14px}
@@ -347,7 +386,8 @@ td small{display:block}
  .since{margin-top:2px}
  .chart{padding:12px 14px 0}
  .js .stage{height:clamp(20rem,100svh - 24rem,54rem)}
- .zoom{right:30px}
+ .zoom,.plate{right:30px}
+ :where(.stage:has(#key:not([hidden])))~.plate{right:186px}
  .men{margin:8px 14px 14px;border-top:1px solid var(--ink)}
  .chosen{margin:8px 14px 14px 0}
  #know dl{grid-template-columns:1fr}
@@ -382,9 +422,17 @@ td small{display:block}
  .chart{padding:8px 0 0}
  .js .stage{height:18rem;height:clamp(17rem,100svh - 22.6rem,36rem)}
  .zoom{right:14px;bottom:14px}
- .chart:has(~.chosen:not([hidden])) .zoom{bottom:94px}
+ .chart:has(~.chosen:not([hidden])) .zoom{bottom:calc(var(--card,80px) + 14px)}
  .zoom button{width:40px;height:40px;min-width:0;padding:0}
  .zoom #hand{width:auto;padding:0 10px}
+ /* Down there is no room for one more. The switch stands in the upper corner, with its words beside it. */
+ .zoom{left:14px;top:30px;align-items:end;justify-content:end;pointer-events:none}
+ .zoom button{pointer-events:auto}
+ .zoom #real{position:absolute;left:0;top:0;width:100px}
+ .stage~.plate{left:120px;right:auto;top:30px;bottom:auto;min-height:40px;max-width:calc(100% - 164px);display:flex;align-items:center;gap:8px;padding:2px 8px;font-size:12px;line-height:1.3}
+ .plate span{display:none}
+ .plate .slim{display:inline}
+ .plate a{padding:12px 6px;margin:-12px -6px}
  #whole,#near,.none{display:none}
  #key{display:none}
  .js .chosen{grid-area:chart;align-self:end;z-index:2;margin:0;padding:8px 40px 8px 10px;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;background:var(--paper);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
@@ -394,7 +442,8 @@ td small{display:block}
  .chosen h2{font-size:11.5px}
  .js .chosen #line{margin:0;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .js .chosen #facts{display:none}
- .js .doors{grid-column:3;grid-row:1;flex-direction:column;gap:0;flex-wrap:nowrap}
+ .js .chosen #best{grid-column:2;grid-row:2;margin-top:3px;font:12px/1.35 var(--sans)}
+ .js .doors{grid-column:3;grid-row:1/3;flex-direction:column;gap:0;flex-wrap:nowrap}
  .js .door{min-height:40px;padding:0 12px;gap:8px;font-size:14px;white-space:nowrap}
  .js #copy{min-height:24px;font-size:12px}
  .js .shut{display:block;position:absolute;right:0;top:0;width:36px;height:100%;font-size:20px;text-decoration:none}
@@ -434,8 +483,8 @@ td small{display:block}
  .js .chosen{grid-area:chosen;align-self:start;margin:8px 12px 0;padding:8px 0 0;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;border-bottom:0}
  .js .chosen>div{padding-right:26px}
  .js .doors{grid-area:2/1/auto/-1;flex-direction:row;gap:14px}
+ .js .chosen #best{grid-area:3/1/auto/-1;margin:0}
  .js .shut{width:30px;height:44px}
- .chart:has(~.chosen:not([hidden])) .zoom{bottom:14px}
 }
 @media(max-width:380px){header .repository{display:none}}
 @media(max-width:345px){
@@ -471,13 +520,17 @@ td small{display:block}
  #map .court path{stroke:CanvasText}
  #key{background:Canvas}
  #photographs path,.legend .wedge{fill:none!important}
+ .real #photographs g path{fill:Canvas!important}
+ .bed span{mix-blend-mode:normal}
  .sheet,.zoom button,.door,.print{border:1px solid CanvasText}
  #time{forced-color-adjust:none}
- button[aria-pressed=true]{forced-color-adjust:none;background:Highlight!important;color:HighlightText}
+ button[aria-pressed=true]{forced-color-adjust:none;background:linear-gradient(Highlight,Highlight) Canvas!important;color:HighlightText}
 }
 @media print{
  :root{--paper:#fff;--leaf:#fff}
- header,.reading,footer,.when,.men,.chosen,.time,.zoom,.size,.by-hand,.tip,#key,#rim,#gone,#men,#you,.court,dialog,.title p,.skip{display:none!important}
+ header,.reading,footer,.when,.men,.chosen,.time,.zoom,.size,.by-hand,.tip,#key,#rim,#gone,#men,#you,.court,dialog,.title p,.skip,.plate{display:none!important}
+ .bed{width:calc(257mm - 10px);height:calc(160mm - 10px)}
+ .bed span{mix-blend-mode:normal}
  body,.table{background:none;color:#000;padding:0;margin:0}
  .title,.sheet{width:257mm;margin:0;padding:0;box-shadow:none;display:block;background:none}
  .title{height:11mm}

@@ -6,6 +6,7 @@ whole without JavaScript. plan.js turns the clock.
 """
 from base64 import urlsafe_b64encode
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from html import escape
 from math import atan, atan2, ceil, cos, degrees, floor, hypot, pi, radians, sin, tan
 from pathlib import Path
@@ -13,6 +14,7 @@ from statistics import median
 import json
 import re
 import struct
+import zlib
 
 SITE = Path(__file__).resolve().parent
 MEN = {'armstrong': 'Neil Armstrong', 'aldrin': 'Buzz Aldrin'}
@@ -668,18 +670,74 @@ def chart(data, view, minute):
         f'<text class="px" x="{dx:.0f}" y="{dy:.0f}" text-anchor="{anchor}">{n["text"]}</text></g>'
         for n, dx, dy, anchor in times) + '</g>')
     azimuth, elevation = sun(data, minute)
+    # On the photographs north and the Sun stand on a piece of paper, as plan.js draws it on the screen.
+    back = ''.join(f'<rect class="back if-real" x="{w - x:.1f}" y="{y:.1f}" width="{wide}" height="{high}"/>'
+                   for x, y, wide, high in ((40, 15, 30, 75), (78, -view['z'] * k - 31, 70, 62)))
     return f'''<svg id="map" role="img" aria-labelledby="map-name" aria-describedby="armstrong aldrin where" viewBox="0 0 {w:.1f} {h:.1f}" style="--k:{k:.3f}">
 <g id="ground" transform="translate({-view["x"] * k:.1f} {-view["z"] * k:.1f}) scale({k:.4f})">
 {chr(10).join(out)}
 <g id="you"></g><g id="men"></g>
 </g>
-<g class="fixed">{frame(view)}
+<g class="fixed">{back}{frame(view)}
 <g class="light" transform="translate({w:.1f} {-view["z"] * k:.1f})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">{elevation:.1f}° high</text></g>
 <g class="north" transform="translate({w - 26:.1f} 24)"><path d="M0 44V0M-4 9L0 0L4 9"/><text y="58" text-anchor="middle">N</text></g>
 {beyond(data, view)}
 <g class="bar" transform="translate(20 {h - 20:.1f})"><path class="half" d="M0 0H{5 * k:.1f}"/><path d="M0 -4V4M{5 * k:.1f} -4V4M{10 * k:.1f} -4V4M0 -2.5H{10 * k:.1f}V2.5H0Z"/><text x="{10 * k + 8:.1f}" y="4">10 metres</text></g></g>
 <g id="rim"></g>
 </svg>'''
+
+
+# --- the ground as the photographs show it ---
+
+def squares(png):
+    """The rows of a picture that was saved without loss, three bytes to a square. Pages builds with no more than Python itself."""
+    at, parts = 8, {}
+    while at < len(png):
+        size, name = struct.unpack('>I4s', png[at:at + 8])
+        parts[name] = parts.get(name, b'') + png[at + 8:at + 8 + size]
+        at += size + 12
+    wide, high, *form = struct.unpack('>IIBBBBB', parts[b'IHDR'])
+    if form != [8, 2, 0, 0, 0]:
+        raise ValueError('Save the table of the ground as a plain PNG with eight bits for each of three colours')
+    raw, step, rows, up = zlib.decompress(parts[b'IDAT']), wide * 3 + 1, [], bytes(wide * 3 + 3)
+    for start in range(0, high * step, step):
+        # Each row begins with the rule by which it was packed. Three empty bytes stand to the left of it.
+        way, row = raw[start], bytearray(3) + raw[start + 1:start + step]
+        for i in range(3, len(row)) if way else ():
+            a, b, c = row[i - 3], up[i], up[i - 3]
+            near = a + b - c
+            guess = a if way == 1 else b if way == 2 else (a + b) // 2 if way == 3 else min((a, b, c), key=lambda v: abs(near - v))
+            row[i] = (row[i] + guess) % 256
+        up = row
+        rows.append(bytes(row[3:]))
+    return rows
+
+
+@lru_cache
+def flat():
+    """What above.json says about the pictures that lie beside it, and the table of the photograph that shows each square best."""
+    told = json.loads((SITE / 'above.json').read_bytes())
+    return told, squares((SITE / told['which']['file']).read_bytes())
+
+
+def laid(data):
+    """The photographs that show some square of the ground better than all others, in the order of time."""
+    told, rows = flat()
+    best = {told['which']['photographs'][n - 1] for row in rows for n in set(row[::3]) if n}
+    return sorted((c for c in data['cameras'] if c['id'] in best), key=lambda c: c['t'])
+
+
+def hours(data):
+    shots = laid(data)
+    return tuple(clock(shots[i]['t'])[:-3] for i in (0, -1))
+
+
+def table():
+    """The same table for plan.js, as letters. From ten centimetres on, whole centimetres are enough. 250 is 'or more'."""
+    told, rows = flat()
+    fine = lambda v: v if v < 100 else min(250, round(v, -1))
+    return dict(box=told['which']['box'], perMetre=told['which']['perMetre'], photographs=told['which']['photographs'],
+                who=[row[::3].hex() for row in rows], fine=[bytes(map(fine, row[1::3])).hex() for row in rows])
 
 
 # --- the ruler of time ---
@@ -822,6 +880,19 @@ def seconds_long(v):
     return f'{number(v, 0)} seconds' if v < 100 else f'{number(v / 60)} minutes'
 
 
+def dated(shots):
+    """When the photographs on the ground were taken. Some of them may look out of the window, before the walk."""
+    early, walk = ([c for c in shots if (c.get('on') == 'window') == inside] for inside in (True, False))
+    first, last = (clock(walk[i]['t'])[:-3] for i in (0, -1))
+    took = (walk[-1]['t'] - walk[0]['t']) / 3600
+    whole = max(1, round(took))
+    long = f'{"almost" if took < whole else "more than"} {many(whole, "hour")}'
+    if not early:
+        return f'The photographs were taken over {long}, from {first} to {last}.'
+    return (f'Most of the photographs were taken during {long} of the walk, from {first} to {last}. '
+            f'{upper(many(len(early)))} came before it, at {clock(early[0]["t"])[:-3]}, through Eagle’s window.')
+
+
 def upper(text):
     return text[:1].upper() + text[1:]
 
@@ -867,6 +938,16 @@ def proof(data, words):
         ('Where things stand', half([r['sure'] for r in things]),
          f'''Found in the photographs, and compared with {record('map-1969', 'the first map of 1969')}. Of the {len(things)} things in the table above
          {listed([f"{many(n)} {'was' if n == 1 else 'were'} {words}" for n, words in kinds])}.'''),
+        ('The ground from above', None,
+         '''The switch “Real ground” lays the crew’s photographs flat on the chart. Points that several photographs share say where each camera stood. From
+         there each one was laid on the measured ground, as if you looked straight down. Where Eagle, a man or an instrument stood in the way, another
+         photograph shows the ground behind. Where none shows it well, the paper stays clear. Nothing is painted in. Only brightness, contrast and colour were
+         made to match, and the small crosses of the camera were taken out.'''),
+        ('What the real ground shows', None,
+         f'''{dated(laid(data))} So the footprints of all that time lie on the ground at once, and not every shadow is of the same hour. What stands up is
+         stretched: a stone lies on its back, away from the camera. The two large round holes are where a man stood with the camera. The two long black figures,
+         in the west and at Little West Crater, are the shadows of the photographers. That crater was photographed from one spot on its rim, so distances in it are
+         only good to ten percent. Choose a spot, and the page names the photograph that shows it best, and how much ground one point of it covers.'''),
         ('Craters and stones', half([g['sure'] for g in ground]),
          f'''Read in the same photographs. The chart has {len(ground) - len(rocks)} craters and {len(rocks)} stones. The real ground has many more.
          The farther from Eagle, the greater the doubt. The width of a stone is true, its outline is only drawn.'''),
@@ -880,7 +961,9 @@ def proof(data, words):
          '''What the two saw and did where no picture, no word and no camera caught it. Behind the doors of this page lies a reconstruction.
          It says so there as well.'''),
     ]
-    return ''.join(f'<div><dt>{name}{f" <span>half of them within {near}, the least sure within {far}</span>" if sure and (near := sure[0]) and (far := sure[1]) else ""}</dt>'
+    # The chart leads to these two, and without the script there is no such picture to explain.
+    mark = {'The ground from above': ' class="flat" id="flat"', 'What the real ground shows': ' class="flat"'}
+    return ''.join(f'<div{mark.get(name, "")}><dt>{name}{f" <span>half of them within {near}, the least sure within {far}</span>" if sure and (near := sure[0]) and (far := sure[1]) else ""}</dt>'
                    f'<dd>{" ".join(text.split())}</dd></div>' for name, sure, text in rows)
 
 
@@ -922,7 +1005,7 @@ def icon(name):
     return f'<svg viewBox="0 0 16 16" aria-hidden="true">{ICONS[name]}</svg>'
 
 
-def legend(minute):
+def legend(data, minute):
     man = lambda who: (f'<svg viewBox="-12 -11 42 22" aria-hidden="true"><path class="way {who}" d="M2 0H29"/>'
                        f'<circle class="doubt {who}" r="10"/><circle class="man {who}" r="4.5"/></svg>')
     slice_ = wedge(dict(across=47, heading=60), 16)
@@ -934,7 +1017,8 @@ def legend(minute):
         ('<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M-2 -5H2L5 -2V2L2 5H-2L-5 2V-2ZM0 -5V-7M5 0H7M0 5V7M-5 0H-7"/>'
          + ''.join(f'<circle cx="{x}" cy="{y}" r="1.3"/>' for x, y in ((0, -8.3), (8.3, 0), (0, 8.3), (-8.3, 0))) + '</svg>', 'Eagle, the lander'),
         ('<svg viewBox="-10 -10 20 20" aria-hidden="true"><circle class="rim" r="9"/><circle class="hatch" r="7.4" pathLength="14" style="stroke-width:3"/></svg>', 'a crater'),
-        ('<svg viewBox="0 0 28 16" aria-hidden="true"><path class="dark" d="M2 3H20L26 8L20 13H2Z"/></svg>', f'shadow at <span id="shade">{clock(minute)[:-3]}</span>'),
+        ('<svg viewBox="0 0 28 16" aria-hidden="true"><path class="dark" d="M2 3H20L26 8L20 13H2Z"/></svg>', f'<span class="if-drawn">shadow at <span id="shade">{clock(minute)[:-3]}</span></span>'
+         f'<span class="if-real">real ground and shadows, photographed from {" to ".join(hours(data))}</span>'),
     ]
     return ''.join(f'<li>{sign}{text}</li>' for sign, text in rows)
 
@@ -956,7 +1040,10 @@ def render(data, words, doors, size):
     name, _, rest = data['title'].partition(', ')
     # What plan.js needs besides the numbers of tranquility.json.
     shape = json.dumps(dict(parts=PARTS, bars=BARS, solids=solids(data), sheet=view, first=first['id'],
-                            cloth=[*flag_shape(thing(data, 'flag')), CLOTH]), separators=(',', ':'))
+                            cloth=[*flag_shape(thing(data, 'flag')), CLOTH],
+                            flat={part: flat()[0][part] for part in ('whole', 'near')}), separators=(',', ':'))
+    dawn, dusk = hours(data)
+    west, north, east, south = flat()[0]['whole']['box']
     now = {who: doing(way, minute) for who, way in data['paths'].items()}
     men = ''.join(f'<p id="{who}"><b class="{who}">{MEN[who]}</b>{whole(follows(what))}<small>{html(note)}</small></p>' for who, (what, note) in now.items())
     last = max((e for e in data['events'] if e['t'] <= minute), key=lambda e: e['t'], default=None)
@@ -974,13 +1061,13 @@ def render(data, words, doors, size):
 <meta property="og:description" content="{about}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/plan.jpg">
-<meta property="og:image:alt" content="A printed map of Tranquility Base with both men’s ways, the places of the photographs and the craters.">
+<meta property="og:image:alt" content="Tranquility Base from above. The crew’s photographs are laid flat on a printed map, with Eagle’s long shadow, both men’s ways and the places of the cameras.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../mark.svg">
 <link rel="stylesheet" href="./plan.css">
 {''.join(f'<link rel="modulepreload" href="../museum/moon/{name}.js">' for name in LETTERS)}
 <link rel="preload" href="./tranquility.json" as="fetch" crossorigin>
-<style>@page{{size:landscape;margin:10mm}}@media print{{#map{{--k:{k:.4f}!important;width:{WIDE}mm!important;height:{HIGH}mm!important}}#ground{{transform:translate({-view['x'] * k:.1f}px,{-view['z'] * k:.1f}px) scale({k:.4f})!important}}}}</style>
+<style>@page{{size:landscape;margin:10mm}}@media print{{#map{{--k:{k:.4f}!important;width:{WIDE}mm!important;height:{HIGH}mm!important}}#ground{{transform:translate({-view['x'] * k:.1f}px,{-view['z'] * k:.1f}px) scale({k:.4f})!important}}.bed div{{width:{(east - west) * k:.1f}px!important;height:{(south - north) * k:.1f}px!important;transform:translate({(west - view['x']) * k - 5:.1f}px,{(north - view['z']) * k - 5:.1f}px)!important}}}}</style>
 <script>if('noModule'in HTMLScriptElement.prototype){{document.documentElement.className='js';addEventListener('error',function(e){{var r=document.documentElement;if(r.className==='js'&&(e.target.tagName||'SCRIPT')==='SCRIPT')r.className=''}},true)}}</script>
 <script type="module" src="./plan.js"></script>
 </head>
@@ -1007,7 +1094,10 @@ def render(data, words, doors, size):
       <div class="stage" id="stage">
 {chart(data, view, minute)}
       </div>
-      <p class="zoom" role="group" aria-label="Scale of the chart"><button id="closer" type="button" aria-label="Closer">+</button><button id="wider" type="button" aria-label="Farther away">−</button><button id="near" type="button">Eagle</button><button id="whole" type="button">Whole walk</button><button id="hand" type="button" aria-pressed="false">Move</button></p>
+      <p class="zoom" role="group" aria-label="Keys of the chart"><button id="closer" type="button" aria-label="Closer">+</button><button id="wider" type="button" aria-label="Farther away">−</button><button id="near" type="button">Eagle</button><button id="whole" type="button">Whole walk</button><button id="hand" type="button" aria-pressed="false">Move</button><button id="real" type="button" aria-pressed="false" aria-describedby="real-is">Real ground</button></p>
+      <p class="unseen" id="real-is">Lays the crew’s photographs flat on the chart, as if you looked straight down.</p>
+      <p class="plate" id="coming" hidden></p>
+      <p class="plate" id="plate" hidden><span>Photographs from {dawn} to {dusk}, laid flat.</span><span class="slim">Photos, {dawn} to {dusk}.</span> <a href="#flat">How?</a></p>
       <p class="tip" id="tip" hidden></p>
     </figure>
     <section class="chosen" id="chosen" aria-label="What you chose">
@@ -1018,6 +1108,7 @@ def render(data, words, doors, size):
         <p id="line">{html(first['title'])}</p>
         <p id="facts">{origin(first, doors[first['id']])}</p>
       </div>
+      <p id="best" hidden></p>
       <p class="doors"><a class="door" id="door" href="{attr(doors[first['id']])}">Walk in here {ARROW}</a> <button id="copy" type="button">Copy the link</button></p>
       <button class="shut" id="shut" type="button" aria-label="Put it away">×</button>
     </section>
@@ -1037,7 +1128,7 @@ def render(data, words, doors, size):
       {men}
     </section>
     <section class="legend" aria-label="Signs on the chart">
-      <ul>{legend(minute)}</ul>
+      <ul>{legend(data, minute)}</ul>
       <p class="size">For size, lay over it <button type="button" aria-pressed="false" data-court="tennis">a tennis court</button> <button type="button" aria-pressed="false" data-court="football">a football pitch</button></p>
       <p class="on-paper">Both ways and all {len(data['cameras'])} photographs, {clock(data['from'])[:-3]} to {clock(data['to'])[:-3]} mission time. Scale 1:{view['scale']}. The numbers beside the ways are hours and minutes. Sources and data: muratcankoylan.github.io/soundings/tranquility</p>
     </section>
@@ -1138,6 +1229,8 @@ def publish(assets):
         'tranquility/plan.css': (SITE / 'plan.css').read_bytes(),
         'tranquility/plan.js': script,
         'tranquility/tranquility.json': raw,
+        **{f'tranquility/{told["file"]}': (SITE / told['file']).read_bytes() for told in (flat()[0][part] for part in ('whole', 'near'))},
+        'tranquility/above.json': json.dumps(table(), separators=(',', ':')).encode(),
         'tranquility/tapes.json': json.dumps(dict(
             cuts=tapes(words, lambda name: assets['museum/' + name]),
             stretches=[[s['title'], s['desk'], s['segment'], s['shift'], s['seconds'], s['cuts'], s['words']] for s in words]),

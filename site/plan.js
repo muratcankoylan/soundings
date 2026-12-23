@@ -198,6 +198,15 @@ export function settle(words,taken,frame){
   return best
 }
 
+// Which photograph shows a spot of the ground best, and how many millimetres of it one point covers there. Its
+// letters are two for each square. Null: no photograph shows it well. Undefined: the picture does not reach so far.
+export function best({box:[west,north,east,south],perMetre,photographs,who,fine},x,z){
+  if(!(x>=west&&x<east&&z>=north&&z<south))return
+  const at=Math.floor((x-west)*perMetre)*2,row=Math.floor((z-north)*perMetre),read=rows=>parseInt(rows[row].slice(at,at+2),16),n=read(who)
+  return n?{id:photographs[n-1],fine:read(fine)}:null
+}
+const small=mm=>mm<100?mm+' mm':mm/10+' cm'+(mm<250?'':' or more')
+
 // The stretches of tape: as unfold() in walk/moon/radio.js.
 export const unfold=table=>table.map(([title,desk,segment,shift,seconds,first,words])=>{
   const start=segment+first[0]/16000
@@ -232,7 +241,7 @@ async function start(){
   const men=Object.fromEntries(Object.keys(data.paths).map(who=>[who,{stops:data.paths[who],way:trail(data.paths[who])}]))
   const events=[...data.events].sort((a,b)=>a.t-b.t)
   const things=data.things.map(row=>[row,[...map.querySelectorAll(`[data-thing="${row.id}"]`)]]).filter(([,marks])=>marks.length)
-  const state={t:+ruler.value,chosen:null,playing:false}
+  const state={t:+ruler.value,chosen:null,playing:false,real:false}
   const view={k:0,x:0,z:0,w:0,h:0}
   root.classList.add('live');map.removeAttribute('viewBox') // From here on one unit is one pixel.
   const make=(tag,props={},parent)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in props)e.setAttribute(k,props[k]);parent?.append(e);return e}
@@ -277,16 +286,22 @@ async function start(){
   // A word at the edge for what has a name and lies off the chart. The sign for the Sun goes first.
   const beyond=light=>data.ground.filter(g=>g.name&&g.east>=200).map(g=>{
     const at=((view.x+view.w/view.k)*g.south/g.east-view.z)*view.k,y=Math.abs(at-light)<46?light+46:at
-    if(view.w<600||at<100||y>view.h-card()-40)return ''
+    if(view.w<600||at<100||y>view.h-foot-40)return ''
     signs.push([view.w-120,y-8,view.w,y+8])
     return `<g class="beyond" transform="translate(${view.w-14} ${y.toFixed(1)})"><path d="M-9 -4L0 0L-9 4Z"/><text x="-14" y="4" text-anchor="end">${g.name}, ${Math.round(Math.hypot(g.east,g.south)/10)*10} m</text></g>`
   }).join('')
   const STEPS=[.5,1,2,5,10,20,50]
   // Where the edge and the keys have something to say, the numbers along the edge, and where the visitor would stand.
   let signs=[],corner=[],numbers=[],mine=null
+  // The switch of the real ground and its words also lie on the chart. They are measured only when they change.
+  let plates=[]
+  function fixed(){
+    const at=stage.getBoundingClientRect()
+    plates=['real','plate','coming'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width).map(b=>[b.left-at.left-4,b.top-at.top-4,b.right-at.left+4,b.bottom-at.top+4])
+  }
   // The edge of a printed chart, the numbers along it, north, the Sun and the scale.
   function edge(){
-    const {k,x,z,w,h}=view,foot=card(),bar=STEPS.find(s=>s*k>=30)??100,each=STEPS.find(s=>s*k>=66)??100
+    const {k,x,z,w,h}=view,bar=STEPS.find(s=>s*k>=30)??100,each=STEPS.find(s=>s*k>=66)??100
     // The Sun stands between north and the keys, on the line through Eagle. Where that is too low, it stands beside north.
     const under=h-foot-80,low=under<106,y=low?46:clamp(-z*k,106,under),aside=low?62:0
     let bars='';numbers=[]
@@ -301,25 +316,31 @@ async function start(){
         if(!flat&&at>40&&at<h-foot-44)numbers.push([[10,at-5,10+text.length*6,at+5],`<text x="10" y="${(at+3).toFixed(1)}">${text}</text>`])
       }
     }
-    const size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3))??.5,l=size*k
+    const size=STEPS.findLast(s=>s*k<=Math.min(140,w*.3,w-260))??.5,l=size*k
     const long=size===1?'1 metre':size+' metres'
-    signs=[[w-76-aside,y-28,w-10-aside,y+28],[w-38,18,w-12,83],[16,h-foot-25,l+30+long.length*6,h-foot-11],...corner]
-    return `<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
+    // On a low chart the words beside the switch need the room of the Sun.
+    const light=!low||plates.length<2,own=[[w-38,18,w-12,83],[16,h-foot-25,l+30+long.length*6,h-foot-11],...(light?[[w-76-aside,y-28,w-10-aside,y+28]]:[])]
+    signs=[...own,...corner,...plates]
+    // On the photographs north, the Sun and the scale stand on a piece of paper.
+    const back=shown()?own.map(([a,b,c,d])=>`<rect class="back" x="${a-2}" y="${b-3}" width="${c-a+4}" height="${d-b+6}"/>`).join(''):''
+    return `${back}<path class="bars" d="${bars}"/><rect class="edge" x=".5" y=".5" width="${w-1}" height="${h-1}"/><rect class="edge" x="5" y="5" width="${w-10}" height="${h-10}"/><g class="numbers"></g>
       <g class="north" transform="translate(${w-26} 24)"><path d="M0 40V0M-4 9L0 0L4 9"/><text y="54" text-anchor="middle">N</text></g>${beyond(y)}
-      <g class="light" transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
+      <g class="light"${light?'':' visibility="hidden"'} transform="translate(${w-aside} ${y.toFixed(1)})"><circle cx="-24" r="5"/><path d="M-24 -11V-8M-24 11V8M-35 0H-32M-31.8 -7.8L-29.7 -5.7M-31.8 7.8L-29.7 5.7M-40 0H-62M-57 -3L-62 0L-57 3"/><text x="-13" y="-17" text-anchor="end">Sun</text><text x="-13" y="24" text-anchor="end">${sun(data,state.t).elevation.toFixed(1)}° high</text></g>
       <g class="bar" transform="translate(20 ${h-foot-18})"><path class="half" d="M0 0H${l/2}"/><path d="M0 -4V4M${l/2} -4V4M${l} -4V4M0 -2.5H${l}V2.5H0Z"/><text x="${l+8}" y="4">${long}</text></g>`
   }
-  let last=0
+  let last=0,foot=0
   function show(){
     const {k,x,z}=view;if(!view.w)return
+    foot=card() // Asked before anything is written. Every later question would lay the page out once more.
     ground.style.transform=`translate(${(-x*k).toFixed(2)}px,${(-z*k).toFixed(2)}px) scale(${k})`
     if(k!==last){last=k;map.style.setProperty('--k',k);map.dataset.level=k<8.6?'far':k<19?'mid':'near'}
+    if(state.real)spread()
     little();$('rim').innerHTML=edge();beam();labels()
   }
   function measure(){
     const w=stage.clientWidth,h=stage.clientHeight;if(w<60||h<60||w===view.w&&h===view.h)return
     const cx=view.x+view.w/2/view.k,cz=view.z+view.h/2/view.k
-    view.w=w;view.h=h
+    view.w=w;view.h=h;fixed()
     Object.assign(view,resting?home():{x:cx-w/2/view.k,z:cz-h/2/view.k});show()
   }
 
@@ -331,11 +352,13 @@ async function start(){
   make('circle',{class:'eagle',r:3},key)
   const pane=make('rect',{class:'window'},key),dots=Object.fromEntries(Object.keys(men).map(who=>[who,make('circle',{class:'man '+who,r:2.6},key)]))
   stage.append(key)
+  let raised=-1
   function little(){
     const {k,x,z,w,h}=view,[a,,c]=shape.sheet.far,[,b,,d]=shape.sheet.near
-    const all=x<=a&&z<=b&&x+w/k>=c&&z+h/k>=d;key.toggleAttribute('hidden',all)
-    corner=narrow.matches?[[w-168,h-card()-60,w,h-card()]]:[[w-320,h-52,w,h],...(all?[]:[[w-170,h-152,w,h]])]
-    for(const [n,v] of Object.entries({x,y:z,width:w/k,height:(h-card())/k}))pane.setAttribute(n,v.toFixed(1))
+    if(foot!==raised){raised=foot;stage.parentNode.style.setProperty('--card',foot+'px')} // The keys stand on it.
+    const all=x<=a&&z<=b&&x+w/k>=c&&z+h/k>=d;if(all!==key.hasAttribute('hidden')){key.toggleAttribute('hidden',all);fixed()}
+    corner=narrow.matches?[[w-168,h-foot-60,w,h-foot]]:[[w-425,h-52,w,h],...(all?[]:[[w-170,h-152,w,h]])]
+    for(const [n,v] of Object.entries({x,y:z,width:w/k,height:(h-foot)/k}))pane.setAttribute(n,v.toFixed(1))
   }
   key.onpointerdown=e=>{
     e.stopPropagation();key.setPointerCapture(e.pointerId)
@@ -343,10 +366,81 @@ async function start(){
     to(e);key.onpointermove=to;key.onpointerup=key.onpointercancel=()=>{key.onpointermove=null}
   }
 
+  // --- the real ground ---
+
+  // The crew's photographs laid flat. Not a byte of them comes before somebody asks. They are printed on a sheet of
+  // their own, in the size of this scale. A chart that moves only carries the sheet along.
+  const bed=document.createElement('div'),floor=document.createElement('div'),prints=document.createElement('span'),laid={},sheet=(([a,b,c,d])=>({x:a,z:b,w:c-a,h:d-b}))(shape.flat.whole.box)
+  let finer=false,squares=null,asked=false,printed=0,rest=0
+  bed.className='bed';bed.ariaHidden='true';bed.append(floor);floor.append(prints)
+  const lay=part=>laid[part]??=(async()=>{
+    const {file,box:[a,b,c,d]}=shape.flat[part],e=new Image(),at={left:(a-sheet.x)/sheet.w,top:(b-sheet.z)/sheet.h,width:(c-a)/sheet.w,height:(d-b)/sheet.h}
+    for(const side in at)e.style[side]=at[side]*100+'%'
+    e.alt='';e.src='./'+file;await e.decode();prints.append(e)
+  })().catch(error=>{laid[part]=null;throw error})
+  const shown=()=>root.classList.contains('real')
+  function print(){
+    clearTimeout(rest);rest=0;printed=view.k
+    Object.assign(floor.style,{width:sheet.w*printed+'px',height:sheet.h*printed+'px',willChange:''})
+  }
+  function spread(){
+    const {k,x,z,w,h}=view,{whole:{perMetre},near:{box:[a,b,c,d]}}=shape.flat
+    // While the scale changes, the sheet is drawn larger or smaller. When it stands still again, it is printed anew.
+    if(!printed)print()
+    else if(k!==printed){floor.style.willChange='transform';clearTimeout(rest);rest=setTimeout(()=>{print();spread()},220)}
+    const px=(sheet.x-x)*k-5,py=(sheet.z-z)*k-5
+    floor.style.transform=k===printed?`translate3d(${Math.round(px)}px,${Math.round(py)}px,0)`:`translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(${k/printed})`
+    // The finer one comes when the chart stands still and the glass could show half as much again as the whole one
+    // holds. Without it that one stays.
+    if(finer&&k===printed&&shown()&&k*Math.min(2,devicePixelRatio)>1.4*perMetre&&x<c&&z<d&&x+w/k>a&&z+h/k>b){finer=false;lay('near').catch(()=>setTimeout(()=>{finer=true},9000))}
+  }
+  function coming(...words){$('coming').replaceChildren(...words);$('coming').hidden=!words.length;$('plate').hidden=!shown();fixed();show()}
+  async function uncover(on){
+    state.real=on;finer=on&&!navigator.connection?.saveData;$('real').setAttribute('aria-pressed',on);remember()
+    if(!on){root.classList.remove('real');bed.remove();coming();tell();return announce('The chart shows the drawn ground.',0)}
+    printed=0;stage.prepend(bed);coming('The photographs are on their way.');announce($('coming').textContent,300)
+    try{await lay('whole')}
+    catch{
+      if(!state.real||shown())return
+      const again=document.createElement('button');again.type='button';again.textContent='Try again';again.onclick=()=>{$('real').focus({preventScroll:true});uncover(true)}
+      coming('The photographs did not come through. ',again);return announce('The photographs did not come through.',0)
+    }
+    if(!state.real)return // Somebody has put them away in the meantime.
+    root.classList.add('real');underlay();walkers();coming();tell();announce('The chart shows the real ground. '+$('plate').firstChild.textContent,0)
+  }
+  $('real').onclick=()=>uncover(!state.real)
+  // On a photograph a thin dark line needs a light one under it. Craters and Eagle's legs never change: theirs are
+  // printed on the sheet, or every frame would have to draw them again.
+  function underlay(){
+    if(floor.lastChild!==prints)return
+    const light=make('svg',{viewBox:`${sheet.x} ${sheet.z} ${sheet.w} ${sheet.h}`},floor),legs=make('g',{transform:$('eagle').getAttribute('transform')},light)
+    for(const e of map.querySelectorAll('#eagle g'))legs.append(e.cloneNode(true))
+    const rims=[...map.querySelectorAll('.rim')].map(e=>[e.cx,e.cy,e.r].map(v=>v.baseVal.value)).map(([x,z,r])=>`M${plain(x-r)} ${z}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join('')
+    make('path',{d:rims},light)
+    for(const e of map.querySelectorAll('.cloth,.cable')){const under=e.cloneNode();under.setAttribute('class','halo');e.before(under)}
+  }
+  // Which photograph shows the chosen spot best. The table for it comes with the first question. Without it nothing is said.
+  async function learn(){
+    asked=true
+    try{const r=await fetch('./above.json');if(!r.ok)return;squares=await r.json()}catch{return}
+    praise();show();sight();if(!calm&&!$('best').hidden)announce($('best').textContent,0)
+  }
+  function praise(){
+    const c=state.chosen,e=$('best'),at=c?.kind==='spot'?[c.x,c.z]:c?.row?[c.row.east,c.row.south]:null
+    if(shown()&&at&&!squares&&!asked)learn()
+    const found=shown()&&at&&squares?best(squares,...at):undefined,now=found?found.id+found.fine:found===null?'none':''
+    if(e.dataset.now===now)return
+    e.dataset.now=now;e.hidden=!now;if(!found){e.textContent='No photograph shows this spot well.';return}
+    const go=document.createElement('button');go.type='button';go.textContent='Photograph '+found.id.split('-').at(-1)
+    go.onclick=()=>{choose({kind:'photo',id:found.id});$('door').focus({preventScroll:true});read()}
+    e.replaceChildren(go,` shows this spot best: one point covers ${small(found.fine)}.`)
+  }
+
   // --- the two men and their ways ---
 
   const AGES=[[0,120],[120,360],[360,Infinity]] // seconds ago. The last minutes are drawn strongest.
   for(const [who,m] of Object.entries(men)){
+    m.halo=make('path',{class:'halo'},$('gone'))
     m.lines=AGES.map((_,i)=>make('path',{class:`gone ${who} age${i}`},$('gone'))).reverse()
     m.group=make('g',{class:who},$('men'));m.circle=make('circle',{class:'doubt'},m.group)
     const mark=make('g',{class:'px'},m.group);make('circle',{class:'man',r:5},mark);m.name=make('text',{class:'name'},mark);m.name.textContent=NAMES[who].split(' ')[1]
@@ -363,7 +457,7 @@ async function start(){
   // On paper every name stands where the printed chart has it.
   addEventListener('beforeprint',()=>{for(const n of names)hang(n,1)});addEventListener('afterprint',()=>show())
   function labels(){
-    const {k,x,z,w,h}=view,low=h-card(),frame=[6,6,w-6,low-6],around=([a,b],r)=>[a-r,b-r,a+r,b+r]
+    const {k,x,z,w,h}=view,low=h-foot,frame=[6,6,w-6,low-6],around=([a,b],r)=>[a-r,b-r,a+r,b+r]
     if(!Object.values(men)[0].at)return
     const taken=[...signs],spots=Object.entries(men).map(([who,m])=>{const at=[(m.at[0]-x)*k,(m.at[1]-z)*k];return {who,m,at,off:at[0]<6||at[1]<6||at[0]>w-6||at[1]>low-6}})
     for(const s of spots)if(!s.off)taken.push(around(s.at,8))
@@ -377,7 +471,7 @@ async function start(){
       const name=m.name.textContent;m.name.classList.toggle('waits',off);if(off!==m.off){m.off=off;m.was=null}
       if(!off)return {at,wide:name.length*7.6,first:1,was:m.was}
       // At the lower edge the scale has the left corner and the keys have the right one.
-      const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?170:330)?68:44)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
+      const ex=clamp(at[0],14,w-14),ey=clamp(at[1],28,low-(ex>w-(narrow.matches?170:435)?68:44)),text=`${name}, ${Math.round(Math.hypot(at[0]-ex,at[1]-ey)/k)} m`
       return {at:[ex,ey],wide:text.length*6.4,first:ex>w/2?-1:1,sign:text,was:m.was}
     })
     settle(words,[...taken,...arrow],frame).forEach((put,i)=>{
@@ -395,7 +489,7 @@ async function start(){
       taken.push(box(best))
     }
     // A number at the edge gives way to all of them.
-    $('rim').querySelector('.numbers').innerHTML=numbers.filter(([b])=>!taken.slice(signs.length).some(t=>cover(b,t))).map(([,text])=>text).join('')
+    $('rim').querySelector('.numbers').innerHTML=numbers.filter(([b])=>![...plates,...taken.slice(signs.length)].some(t=>cover(b,t))).map(([,text])=>text).join('')
     // The names were set for three scales. At the edge a name changes sides. Under a sign, a man or his name it waits.
     for(const n of names){
       if(n.level!==map.dataset.level)continue
@@ -411,6 +505,7 @@ async function start(){
       m.group.classList.toggle('inside',!at)
       m.circle.setAttribute('r',at?at.moving?Math.max(at.stop.sure,at.from.sure):at.stop.sure:0)
       AGES.forEach(([young,old],i)=>m.lines[AGES.length-1-i].setAttribute('d',line(stretch(m.way,state.t-old,state.t-young))))
+      if(shown())m.halo.setAttribute('d',line(stretch(m.way,state.t-AGES[1][1],state.t)))
       dots[who].setAttribute('cx',place[0]);dots[who].setAttribute('cy',place[1])
     }
   }
@@ -419,7 +514,7 @@ async function start(){
 
   const you=$('you'),fade=make('radialGradient',{id:'fade',gradientUnits:'userSpaceOnUse',r:24},you)
   make('stop',{offset:0,class:'near'},fade);make('stop',{offset:1,class:'far'},fade)
-  const cone=make('path',{class:'cone'},$('cone')),spot=make('g',{class:'spot'},you),pin=make('g',{class:'px'},spot)
+  const ring=make('path',{class:'halo'},$('cone')),cone=make('path',{class:'cone'},$('cone')),spot=make('g',{class:'spot'},you),pin=make('g',{class:'px'},spot)
   pin.innerHTML='<g class="turn"><path d="M0 -8V-42"/><circle class="grip" cy="-50" r="7"/><path class="tip" d="M-3 -48.5L0 -52.5L3 -48.5"/><circle class="hit" cy="-50" r="22"/></g><circle class="here" r="6"/><circle class="eye" r="2"/><text x="0" y="20" text-anchor="middle">You</text>'
   // The camera behind the way in, at the second that it leads to.
   function eye(){
@@ -434,12 +529,12 @@ async function start(){
     return {t:when,view:beside(data,solids,when,own)}
   }
   function beam(){
-    const now=eye(),own=now&&state.chosen.kind!=='photo';mine=own?now.view:null;cone.toggleAttribute('hidden',!now);spot.toggleAttribute('hidden',!own);if(!now)return
+    const now=eye(),own=now&&state.chosen.kind!=='photo';mine=own?now.view:null;$('cone').toggleAttribute('hidden',!now);spot.toggleAttribute('hidden',!own);if(!now)return
     const {east,south,heading,across}=now.view,far=24,half=across/2
     for(const [n,v] of [['cx',east],['cy',south]])fade.setAttribute(n,v)
     const [a,b]=[-half,half].map(d=>[east+far*Math.sin((heading+d)*RAD),south-far*Math.cos((heading+d)*RAD)])
     cone.classList.toggle('past',Math.abs(now.t-state.t)>30) // The clock has left the second of this photograph.
-    cone.setAttribute('d',`M${east} ${south}L${plain(a[0])} ${plain(a[1])}A${far} ${far} 0 0 1 ${plain(b[0])} ${plain(b[1])}Z`)
+    for(const e of [ring,cone])e.setAttribute('d',`M${east} ${south}L${plain(a[0])} ${plain(a[1])}A${far} ${far} 0 0 1 ${plain(b[0])} ${plain(b[1])}Z`)
     spot.setAttribute('transform',`translate(${plain(east)} ${plain(south)})`)
     pin.firstChild.setAttribute('transform',`rotate(${heading.toFixed(1)})`)
   }
@@ -466,11 +561,11 @@ async function start(){
       facts=`${upper(away(row.east,row.south))}, good to ${metres(row.sure)}.${when?` ${SINCE[row.id]??'There'} ${when}.`:''}${t===state.t?'':` The way in leads to ${clock(t)}.`} ${how?how+'. ':''}${row.source??''}`
     }
     say('name',name);say('line',text);say('facts',facts)
-    $('door').href=way
+    $('door').href=way;praise()
     for(const p of photos.values())p.mark.classList.toggle('on',c.kind==='photo'&&p.id===c.id)
   }
   function choose(what,{turn=true}={}){
-    state.chosen=what
+    state.chosen=what;if(!squares)asked=false
     const shot=what.kind==='photo'&&photos.get(what.id)
     const first=$('chosen').hidden;$('chosen').hidden=false;$('none').hidden=true;$('print').hidden=true;$('chosen').classList.toggle('pictured',!!shot)
     if(shot){
@@ -587,7 +682,9 @@ async function start(){
 
   // Said aloud only when the hand has come to rest.
   let calm=0,mind=0
-  function announce(text,wait=900){clearTimeout(calm);calm=setTimeout(()=>{$('live').textContent=text},wait)}
+  function announce(text,wait=900){clearTimeout(calm);calm=setTimeout(()=>{calm=0;$('live').textContent=text.call?text():text},wait)}
+  // What was chosen, and what the photographs know about it.
+  const read=()=>announce(()=>$('name').textContent+'. '+$('line').textContent+($('best').hidden?'':' '+$('best').textContent),300)
   const told=()=>Object.keys(men).map(who=>NAMES[who]+follows(doing(men[who].stops,state.t).what)).join(' ')
   const tellLater=()=>announce(told())
   // The address keeps the second and the choice, so that a page can be sent to a class.
@@ -603,6 +700,7 @@ async function start(){
     if(c?.kind==='man')parts.push('beside='+c.id)
     if(c?.kind==='thing')parts.push('thing='+c.row.id)
     if(c?.kind==='land')parts.push('land='+c.row.id)
+    if(state.real)parts.push('ground=real')
     history.replaceState(null,'','#'+parts.join('&'))
   }
   // Whoever walks in at once finds this second and this place again with the Back button.
@@ -611,7 +709,7 @@ async function start(){
     const p=new URLSearchParams(location.hash.slice(1)),at=/^\d{3}:\d\d:\d\d$/.test(p.get('at')??'')?parse(p.get('at')):null
     const spot=(p.get('spot')||'?').split(',').map(Number),row=data.things.find(r=>r.id===p.get('thing')),land=data.ground.find(g=>g.id===p.get('land')&&g.east<200)
     const what=photos.has(p.get('photo'))?{kind:'photo',id:p.get('photo')}:spot.length===3&&spot.every(Number.isFinite)?spotAt(...spot):Object.hasOwn(men,p.get('beside'))?{kind:'man',id:p.get('beside')}:row?{kind:'thing',row}:land?.name?{kind:'land',row:land}:null
-    return {at,what}
+    return {at,what,real:p.get('ground')==='real'}
   }
   function spotAt(x,z,heading){const [a,b]=clear(solids,clamp(x,-90,130),clamp(z,-90,90));return {kind:'spot',x:plain(a),z:plain(b),heading:((heading??bearing(-a,-b))%360+360)%360}}
 
@@ -750,7 +848,7 @@ async function start(){
     if(g.kind==='press'&&e.button!==1){
       const what=under(p,g.mouse?11:22);pressedOnce=true
       if(what)choose(what);else{const [x,z]=metre(p);choose(spotAt(x,z))}
-      announce($('name').textContent+'. '+$('line').textContent,300)
+      read()
     }
     if(g.kind==='turn'){sight();remember();announce($('line').textContent,300)}
   }
@@ -794,13 +892,13 @@ async function start(){
   $('pick').onchange=e=>{
     const v=e.target.value;if(!v)return
     choose(photos.has(v)?{kind:'photo',id:v}:v.startsWith('land-')?{kind:'land',row:data.ground.find(g=>g.id===v.slice(5))}:{kind:'thing',row:data.things.find(r=>r.id===v.slice(6))})
-    announce($('name').textContent+'. '+$('line').textContent,300)
+    read()
   }
   $('spot').onsubmit=e=>{
     e.preventDefault();const {east,south,toward}=e.target.elements
     choose(spotAt(+east.value,+south.value,+toward.value));announce($('line').textContent+' '+$('facts').textContent,300)
   }
-  for(const b of document.querySelectorAll('[data-beside]'))b.onclick=()=>{choose({kind:'man',id:b.dataset.beside});announce($('name').textContent+'. '+$('line').textContent,300)}
+  for(const b of document.querySelectorAll('[data-beside]'))b.onclick=()=>{choose({kind:'man',id:b.dataset.beside});read()}
   // A time in the list sets the chart to it.
   $('walk').addEventListener('click',e=>{
     const a=e.target.closest('a.time');if(!a)return
@@ -875,16 +973,18 @@ async function start(){
 
   // --- the first picture ---
 
-  const {at,what}=recall()
+  const {at,what,real}=recall()
   measure();time(at??state.t,{quiet:true});new ResizeObserver(measure).observe(stage)
   if(what)choose(what,{turn:at===null})
   // Whoever pays for every byte gets the first photograph when they ask for it.
   else if(at===null&&!navigator.connection?.saveData)choose({kind:'photo',id:shape.first},{turn:false})
   else if(at===null){state.chosen={kind:'photo',id:shape.first};tell();show()}
   else drop()
+  if(real)uncover(true)
   addEventListener('hashchange',()=>{
-    const {at,what}=recall();if(at!==null)time(at)
+    const {at,what,real}=recall();if(at!==null)time(at)
     if(what)choose(what,{turn:at===null});else if(at!==null)drop()
+    if((at!==null||what||real)&&real!==state.real)uncover(real)
   })
   addEventListener('visibilitychange',()=>{if(document.hidden)halt()})
   root.classList.add('ready')
