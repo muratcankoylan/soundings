@@ -28,11 +28,12 @@ const seated=({way,touch})=>'You’re in Eagle now, on the way down. I can’t h
 // What the visitor has done out there, in numbers and never in words, and what came with
 // the address of the page. 'outside' is walk/outside.js, and before the Moon is loaded it
 // knows little. A view from the plan was sent by nobody. The best throw may be older than
-// this page, and then nobody has worked out where it would have ended at home.
+// this page, and then nobody has worked out where it would have ended at home. Of a walk
+// that somebody laid out only this comes in here, that there is one: not a word of it.
 export function deeds(outside){
   const s=tidy(outside?.story),{leap,stone,steps}=s.today
   return {leap:Math.max(s.best.leap,leap),stone:Math.max(s.best.stone,stone?.metres??0),home:stone&&stone.metres>s.best.stone-.1?stone.home:0,
-    pictures:Math.min(12,Math.max(s.pictures,outside?.prints?.length||0)),steps,trips:s.trips,flown:s.done.includes('land'),trail:!!outside?.guest,photo:outside?.letter?.id==='for-you'&&outside.letter.from!=='plan'}
+    pictures:Math.min(12,Math.max(s.pictures,outside?.prints?.length||0)),steps,trips:s.trips,flown:s.done.includes('land'),trail:!!outside?.guest,photo:outside?.letter?.id==='for-you'&&outside.letter.from!=='plan',tour:!!outside?.tour}
 }
 // Where a thing stands for this visitor, or null when nothing can tell.
 function stand(id,place){
@@ -221,7 +222,7 @@ const athome={
   tell_visits:own=>(own.trips?'You’ve been out there '+(own.trips>2?own.trips+' times':own.trips>1?'twice':'once')+' since you opened this page.':'Not since you opened this page.')+' Your browser keeps your footprints, your list and your pictures from one visit to the next.',
   tell_leapt:own=>own.leap?null:'I know of no jump of yours yet. Out there you can jump about two metres high.',
   // The sheet from a link stands on an easel: see letter.js.
-  tell_letter:own=>own.photo?'It stands on an easel in Shadow. Walk on into it, and you stand where it was taken.':own.trail?athome.tell_theirs(own):'No photograph that I know of came with you.',
+  tell_letter:own=>own.photo?'It stands on an easel in Shadow. Walk on into it, and you stand where it was taken.':own.tour?'A walk came with your link. It goes on from the easel in Shadow. Walk on into the picture there.':own.trail?athome.tell_theirs(own):'No photograph that I know of came with you.',
   tell_theirs:own=>own.trail?'A trail came with your link. Walk out through the big photograph in Shadow, and turn the clock to the landing. The crew hasn’t walked there yet at that hour, so it’s easy to find.':'No trail that I know of came with you.',
   tell_threw:own=>own.stone?null:'I know of no throw of yours yet. Out there you can pick up a stone and throw it.',
   tell_taken:own=>own.pictures?null:'None that I know of. You have a camera out on the Moon.',

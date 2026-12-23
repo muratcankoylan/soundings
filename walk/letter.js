@@ -7,9 +7,13 @@
 // The plan of Tranquility Base, a page beside the museum, sends people here as well.
 // They have chosen a place, or one of the crew's photographs. That one is the scan
 // from the archive.
+//
+// Or somebody laid out a whole walk for them: see moon/tour.js. Then the picture of its
+// first place stands here, and later that of the place where they left it.
 import {merge} from './merge.js'
 import {LAMP} from './develop.js'
 import {print} from './moon/frame.js'
+import {ours,signed} from './moon/walks.js'
 
 // Where it stands, and where somebody stands who has just come in: see walk.js. On a
 // narrow screen it has to be further to the left to be seen.
@@ -53,12 +57,12 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
         gl_FragColor=vec4(c*mix(.42,.92,smoothstep(-.35,1.05,at.y)),1.);
         #include <colorspace_fragment>
       }`}))
-  // Whoever walks round it finds the back of a sheet.
-  const slip=document.createElement('canvas');slip.width=1024;slip.height=150
+  // Whoever walks round it finds the back of a sheet. The words about a walk need more room.
+  const walk=outside.letter.tour!==undefined,deep=walk?.244:.155,slip=document.createElement('canvas');slip.width=1024;slip.height=walk?236:150
   const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=4
-  const label=new T.Mesh(new T.PlaneGeometry(1.06,.155).translate(0,HIGH-SIDE/2-.135,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
+  const label=new T.Mesh(new T.PlaneGeometry(1.06,deep).translate(0,HIGH-SIDE/2-.0575-deep/2,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
   group.add(frame,board,lamp,sheet,label);group.updateMatrixWorld(true)
-  let told='',map=null,scan=null
+  let told='',map=null,scan=null,shown=outside.letter.id,turn=0
   const plan=outside.letter.from==='plan'
   function said({id,scan,state,t}){
     // The plan offers only what is here. Somebody may have typed another number.
@@ -69,13 +73,26 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
     if(state==='ready')return plan?['THE VIEW YOU CHOSE',print(t)+' mission time, in this museum’s reconstruction.']:['SOMEBODY SENT YOU THIS PHOTOGRAPH','Taken by a visitor at '+print(t)+' mission time, in this museum’s reconstruction.']
     return plan?['THE VIEW YOU CHOSE','This computer is making the picture.']:['SOMEBODY SENT YOU A PHOTOGRAPH','It came as a few letters. This computer is making the picture.']
   }
+  // What it is, its title, how many places it has, and who speaks.
+  function given({state,tour,n,of=(tour||null)?.stops.length,begun=false}){
+    if(state==='broken')return ['THIS LINK IS NOT COMPLETE','','Some of its letters are missing.','Ask for the link once more.']
+    const own=!!tour&&ours(tour),written=tour?.stops.every(s=>s.words),some=tour?.stops.some(s=>s.words)
+    return [begun?'YOUR WALK GOES ON HERE':plan?'THE WALK FROM THE MAP':own?'A WALK MADE BY SOUNDINGS':'SOMEBODY MADE A WALK FOR YOU',tour?.title?'“\u2068'+tour.title+'\u2069”':'',
+      state==='failed'?'It could not be shown here. Reload the museum to try again.':state==='waiting'?'This computer is making the picture.':begun?`Place ${n} of ${of}.`:
+        (of>1?of+' places':'One place')+' on the Moon'+(written?(of>1?', each with':', with')+' a few words.':'.'),
+      tour&&(plan||begun||!own)?signed(tour,some?'Written':'Chosen'):'']
+  }
   function write(letter){
-    if(told===letter.state)return
-    told=letter.state
-    const [first,second]=said(letter)
-    const c=slip.getContext('2d');c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,150);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
-    c.font='600 38px Menlo,Consolas,monospace';c.fillText(first,512,48,960)
-    c.font='27px Menlo,Consolas,monospace';c.fillText(second,512,104,984);words.needsUpdate=true
+    const {state,id,n,begun}=letter,key=walk?[state,id,n,begun,!!letter.tour].join():state
+    if(told===key)return
+    told=key
+    const c=slip.getContext('2d'),line=(text,y,font,wide=984)=>{if(text){c.font=font;c.fillText(text,512,y,wide)}}
+    c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,slip.height);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
+    const [first,...rest]=(walk?given:said)(letter),small='27px Menlo,Consolas,monospace'
+    line(first,walk?46:48,'600 38px Menlo,Consolas,monospace',960)
+    if(walk){const [title,where,who]=rest;line(title,99,'italic 38px Georgia,serif');line(where,title?150:112,small);line(who,title?195:164,small)}
+    else line(rest[0],104,small)
+    words.needsUpdate=true
   }
   const cos=Math.cos(YAW),sin=Math.sin(YAW)
   const into=({x,z})=>[(x-X)*cos-(z-Z)*sin,(x-X)*sin+(z-Z)*cos],from=(u,v)=>[X+u*cos+v*sin,Z-u*sin+v*cos]
@@ -93,12 +110,15 @@ export function createLetter({T,outside,photo=null,title=null,narrow=false,reduc
       ;[p.x,p.z]=from(u,v)
     },
     update(dt){
+      // The walk has gone on out there, and here stands another picture.
+      const {id}=outside.letter
+      if(id!==shown){shown=id;++turn;scan=null;map?.dispose();map=uniforms.image.value=null;uniforms.come.value=0;uniforms.wide.value=1}
       const letter=scan==='failed'?{...outside.letter,state:'failed'}:outside.letter
       write(letter)
       if(letter.scan){
         if(!scan){
-          scan='waiting';const {w,h}=title?.(letter.id)??{};if(w&&h)uniforms.wide.value=w/h
-          photo(letter.id).then(t=>{map=uniforms.image.value=t;scan='ready'},()=>{scan='failed'})
+          scan='waiting';const mine=turn,{w,h}=title?.(id)??{};if(w&&h)uniforms.wide.value=w/h
+          photo(id).then(t=>{if(mine!==turn)return t.dispose();map=uniforms.image.value=t;scan='ready'},()=>{if(mine===turn)scan='failed'})
         }
         if(scan!=='ready')return
         // It was developed long ago.

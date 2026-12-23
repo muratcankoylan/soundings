@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {createLetter} from '../walk/letter.js'
+import {read,write} from '../walk/moon/tour.js'
 
 const written=[]
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==='fillText'?t=>written.push(t):o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)})})}
@@ -50,4 +51,33 @@ test('a number that the archive does not have is no fault of the visitor’s lin
 })
 test('a picture of our own time comes as more than twenty letters',()=>{
   const {easel}=make({id:'for-you',from:'',state:'waiting'});easel.update(1);assert.match(written.join(' '),/It came as a few letters/);assert.doesNotMatch(written.join(' '),/twenty/)
+})
+// A walk that somebody laid out for somebody else: see walk/moon/tour.js.
+const walk=(more={},words=['Look.','And here?'])=>read(write({title:'For Ben',by:'Anna',stops:words.map(w=>({at:'as11-40-5874',words:w})),...more}))
+const first=(tour,more)=>({tour,from:'',id:'as11-40-5874',scan:true,state:'ready',...more})
+const sign=(letter,more)=>{const {easel,outside}=make(letter,{photo:async()=>new T.Texture(),...more});easel.update(.1);return {easel,outside,text:written.map(t=>t.replace(/[\u2068\u2069]/g,''))}}
+test('the sign of a walk says that somebody made it, its title, how many places it has, and who speaks',()=>{
+  assert.deepEqual(sign(first(walk())).text,['SOMEBODY MADE A WALK FOR YOU','“For Ben”','2 places on the Moon, each with a few words.','Written by a visitor, signed “Anna”'])
+  assert.deepEqual(sign(first(walk({title:'',by:''},['Look.','']))).text,['SOMEBODY MADE A WALK FOR YOU','2 places on the Moon.','Written by a visitor'])
+  assert.deepEqual(sign(first(walk({title:'',by:''},['']))).text,['SOMEBODY MADE A WALK FOR YOU','One place on the Moon.','Chosen by a visitor'])
+  assert.equal(sign(first(walk(),{from:'plan'})).text[0],'THE WALK FROM THE MAP')
+  assert.deepEqual(sign({tour:false,from:'',id:'',state:'broken'}).text,['THIS LINK IS NOT COMPLETE','Some of its letters are missing.','Ask for the link once more.'])
+  // Before anybody has read the letters it says only what is known.
+  assert.deepEqual(sign({tour:null,from:'',id:'',state:'waiting'}).text,['SOMEBODY MADE A WALK FOR YOU','This computer is making the picture.'])
+})
+test('whoever comes back from a walk finds the picture of the place where they go on',async()=>{
+  const gone=[],pictures=[],photo=async id=>{const t=new T.Texture();t.dispose=()=>gone.push(id);pictures.push(id);return t}
+  const {easel,outside}=sign(first(walk()),{photo}),{uniforms}=easel.group.children.find(o=>o.material.uniforms).material
+  await rest();for(let i=0;i<12;i++)easel.update(.1);assert.ok(easel.ready)
+  written.length=0;outside.letter=first(walk(),{id:'as11-40-5903',n:2,of:2,begun:true});easel.update(.1)
+  assert.equal(easel.ready,false);assert.deepEqual(gone,['as11-40-5874']);assert.equal(uniforms.image.value,null);assert.equal(written[0],'YOUR WALK GOES ON HERE');assert.equal(written[2],'Place 2 of 2.')
+  await rest();for(let i=0;i<12;i++)easel.update(.1);assert.ok(easel.ready);assert.deepEqual(pictures,['as11-40-5874','as11-40-5903'])
+  // A place that nobody photographed: the picture is made here, and comes up like a letter's.
+  outside.letter=first(walk(),{id:'stop-1',scan:undefined,state:'waiting',n:1,of:2,begun:true});easel.update(.1);assert.equal(easel.ready,false);assert.ok(written.includes('This computer is making the picture.'))
+  outside.letter={...outside.letter,state:'ready',canvas:{}};for(let i=0;i<60;i++)easel.update(.1);assert.ok(easel.ready)
+})
+test('a photograph that arrives when another one stands there already is thrown away',async()=>{
+  let come;const gone=[],{easel,outside}=sign(first(walk()),{photo:id=>new Promise(done=>{const t=new T.Texture();t.dispose=()=>gone.push(id);if(id==='as11-40-5874')come=()=>done(t);else done(t)})})
+  outside.letter=first(walk(),{id:'as11-40-5903',n:2,of:2,begun:true});easel.update(.1);await rest();come();await rest()
+  for(let i=0;i<12;i++)easel.update(.1);assert.ok(easel.ready);assert.deepEqual(gone,['as11-40-5874'])
 })

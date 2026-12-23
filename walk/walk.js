@@ -36,6 +36,7 @@ const canvas=el('room'),entry=el('status'),pause=el('pause')
 const mark=performance.now(),arriving=arrivals(el)
 if(carried(location.hash).photo)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The view you chose is waiting inside, on an easel.':'Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
 else el('meanwhile').append(' '+meanwhile())
+if(carried(location.hash).tour)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The walk is waiting inside, on an easel.':'Somebody made a walk on the Moon for you. It is waiting inside, on an easel.'
 let received=0
 
 async function read(url,expected,signal){
@@ -420,11 +421,17 @@ async function main(){
   })
   const inward=stepIn({T,vault:wings.vault,descent:wings.bank.root,outside,camera,record,issue:tell,
     shutter:k=>el('shutter').classList.toggle('closed',!!k)})
+  // Its sheet stays blank until the picture is there. What hangs meanwhile is an empty
+  // mount, and that is black.
+  const whole=id=>beyond.photo(id).then(t=>t.source.picture.ready.then(()=>t))
   const posted=outside.letter?import('./letter.js').then(async m=>{
-    const easel=m.createLetter({T,outside,photo:beyond.photo,title:beyond.title,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
+    const easel=m.createLetter({T,outside,photo:whole,title:beyond.title,reduced:()=>state.reduced,narrow:innerWidth<innerHeight})
     await picture.prime(easel.group,camera,scene).catch(()=>{})
     letter=easel;scene.add(easel.group);inward.offer(easel)
   }).catch(()=>interrupted('The photograph from the link could not be shown.')):null
+  // Its list, when the link brought a whole walk: see given.js.
+  let gift=null
+  if(outside.letter?.tour!==undefined)import('./given.js').then(m=>{gift=m.createGiven({el,outside,ready:loaded,enter})}).catch(()=>{})
   // The visitor's own pictures dry on a line in Shadow: see drying.js. It is put up when
   // there is something to hang on it.
   async function hang(){
@@ -579,6 +586,7 @@ async function main(){
     el('walked').textContent=friend?.recap()??''
     const trip=outside.snapshot()
     el('errands').textContent=outside.done;el('errands').hidden=!outside.done
+    gift?.show();el('make').hidden=!(outside.active||outside.trips||outside.tour)
     // The printed map beside the museum, open at this place and this second.
     const spot=outside.place?.map;el('map').hidden=!spot;if(spot)el('map').hash=spot
     el('home').hidden=!outside.active;el('send').hidden=!trip.prints;el('smooth').hidden=!trip.prints&&!outside.done;el('film').hidden=!outside.prints.length;el('tvfilm').hidden=!outside.film()

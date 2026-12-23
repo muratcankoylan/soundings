@@ -196,6 +196,56 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   }
 }
 
+// Somebody follows a walk that came as a link, to its end: see walk/moon/stops.js. On foot
+// they go from sign to sign, and round whatever stands in the way. Otherwise they press the
+// one key whenever the screen has something for it. Resolves to what they met.
+export async function follow(place,v,{feet=true,patience=300}={}){
+  const {outside,world,gap,lines}=place,{scenes,gait:{state:s}}=outside,met=[],now=()=>scenes.snapshot(),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+  const text=id=>{const o=document.getElementById(id);return o.hidden?'':o.textContent},button=()=>document.getElementById('stop-on').lastElementChild.textContent
+  let seconds=0,walked=0,keys=0,side=0,way=0
+  place.lively=true
+  async function beat(){const {x,z}=s;v.step();seconds+=v.dt;walked+=Math.min(.5,Math.hypot(s.x-x,s.z-z));await new Promise(setImmediate)}
+  async function wait(most,done){for(let t=0;t<most&&!done();t+=v.dt)await beat()}
+  async function press(){++keys;v.hold(['KeyE']);await beat();v.hold([]);await wait(.3,()=>false)}
+  // Straight on, or the first bearing beside it that is free for two metres. Whoever has
+  // begun to go round something stays on that side.
+  function course([x,z]){
+    const aim=Math.atan2(s.x-x,s.z-z),far=Math.min(2,Math.hypot(s.x-x,s.z-z)-.3)
+    const free=yaw=>{
+      for(let d=.2,u=s.x,w=s.z;d<=far;d+=.2){
+        const a=u-Math.sin(yaw)*.2,b=w-Math.cos(yaw)*.2,[p,q]=world.block(a,b,[u,w,s.y])
+        if(Math.hypot(p-a,q-b)>.02||lines.some(o=>gap(o,a,b)<.1))return false
+        u=a;w=b
+      }
+      return true
+    }
+    if(free(aim)){side=0;return aim}
+    for(let a=.2;a<3;a+=.2)for(const k of side?[side]:[1,-1])if(free(aim+a*k)){side=k;return aim+a*k}
+    side=0;return aim
+  }
+  for(;;){
+    const from=seconds,start=walked,before=keys,{n}=now().stops
+    for(let i=0;now().stops.shown!=='here';i++){
+      const {at,phase}=now().stops
+      if(phase==='off'||!outside.active)throw Error(`Place ${n}: the walk is lost`)
+      if(seconds-from>patience)throw Error(`Place ${n} is not reached. ${feet?'On foot':'With the key'} they are at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}, and it is at ${at.map(v=>v.toFixed(1))}`)
+      if(feet&&phase==='way'){if(i%4===0)way=course(at);v.look(wrap(way-v.body.pose().yaw));v.hold(['KeyW','ShiftLeft'])}
+      else if(!feet&&now().stops.key){await press();continue}
+      await beat()
+    }
+    v.hold([]);const {at:[x,z]}=now().stops,{t}=outside.tour.places[now().stops.n-1]
+    met.push({n:now().stops.n,count:text('stop-count'),title:text('stop-title'),words:text('stop-words'),by:text('stop-by'),seconds:seconds-from,walked:walked-start,keys:keys-before,off:Math.hypot(s.x-x,s.z-z),yaw:v.body.pose().yaw})
+    // The clock goes to the second that was meant, and whoever has read goes on.
+    await wait(6,()=>now().goal===null);const here=met.at(-1);here.late=now().clock-t
+    for(let i=0;now().stops.phase==='here'&&now().stops.n===here.n;i++){
+      if(i>9)throw Error(`Place ${n}: the key does not go on. It says ${now().prompt||button()}`)
+      await wait(1.2,()=>false);if(now().stops.key){here.on=button()}else (here.also??=[]).push(now().prompt)
+      await press()
+    }
+    if(now().stops.phase==='off')return {met,seconds,walked,end:[text('chapter'),text('line')]}
+  }
+}
+
 // The museum with the Moon behind its photograph, wired up as walk.js does it.
 // The rooms keep their own floor, and the photograph has its say before them.
 export async function both(site='_site',options){

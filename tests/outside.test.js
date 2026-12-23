@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {PerspectiveCamera} from 'three'
 import {whole} from '../walk/moon/magazine.js'
+import {read as spelled,write} from '../walk/moon/tour.js'
 
 const read=name=>readFileSync(new URL('../walk/'+name,import.meta.url),'utf8')
 Object.assign(globalThis,{location:{hash:'',search:'',href:'http://localhost/museum/'},matchMedia:()=>({matches:false}),document:{body:{classList:{toggle(){}}}}})
 console.warn=()=>{}
 // outside.js as it is. Only the request for the Moon is answered here.
-const {wayOut,carried}=await import('data:text/javascript,'+encodeURIComponent(read('outside.js').replace(/from '\.\//g,`from '${new URL('../walk/',import.meta.url)}`).replace("import('./moon/index.js')",'globalThis.fetchMoon()')))
+const {wayOut,carried}=await import('data:text/javascript,'+encodeURIComponent(read('outside.js').replace(/from '\.\//g,`from '${new URL('../walk/',import.meta.url)}`).replace("import('./moon/index.js')",'globalThis.fetchMoon()').replace("import('./moon/tour.js')",`import('${new URL('../walk/moon/tour.js',import.meta.url)}')`)))
 const lost=()=>Promise.reject(new TypeError('Failed to fetch dynamically imported module')),here={active:false,open:0,step(){},live(){},snapshot:()=>({}),shots:()=>[],landed:()=>''}
 function door(more={}){
   const told=[],asked=[],camera=new PerspectiveCamera(),d={told,asked,camera,net:lost}
@@ -51,6 +52,34 @@ test('a link is read although a letter put something behind it',()=>{
   const photo='A'.repeat(20),walk='AbC_-9123'
   for(const end of ['.',',',')','>','”','%E2%80%8B','.%C2%A0','…'])assert.deepEqual(carried(`#photo=${photo}&walk=${walk}${end}`),{photo,walk},end)
   assert.deepEqual(carried('#frame=as11-40-5874.'),{frame:'as11-40-5874'});assert.deepEqual(carried('#photo='+photo.slice(3)),{},'one that lost letters opens the museum as usual')
+})
+// A walk that somebody laid out for somebody else: see walk/moon/tour.js.
+const WALK={title:'For Ben',by:'Anna',stops:[{at:'as11-40-5874',words:'Look at the ground.'},{at:'AAAAAAAAAAAAAAAAAAAA',words:''}]}
+function sent(letters,more='',kit={}){location.hash='#tour='+letters+more;try{return door({inside:()=>false,calm:()=>false,...kit})}finally{location.hash=''}}
+const soon=()=>new Promise(done=>setTimeout(done,20))
+test('a walk that came with a link is read at once, its first picture is there, and the Moon is fetched without a question',async()=>{
+  const letters=write(WALK),d=sent(letters,'&from=plan');assert.equal(d.out.letter.tour,null,'nobody has read the letters yet');await soon()
+  assert.deepEqual(d.out.letter,{from:'plan',tour:spelled(letters),id:'as11-40-5874',scan:true,state:'ready'});assert.deepEqual(d.out.tour,{...WALK,letters})
+  // The Moon gets the walk, and tells from then on where in it the visitor is.
+  let got;const state={n:2,phase:'way',begun:true,places:[]},went=[],moon={...here,tour:state,letter:{id:'stop-2',n:2,state:'waiting'},stop:async i=>went.push(i)>0,unfollow(){went.push('off')}}
+  d.net=()=>Promise.resolve({openMoon:async kit=>{got=kit.tour;return moon}});await d.run(.5);assert.equal(d.asked.length,1);assert.ok(d.out.ready);assert.deepEqual(got,spelled(letters))
+  assert.deepEqual(d.out.tour,{...WALK,letters,...state});assert.equal(d.out.letter.id,'stop-2');assert.equal(d.out.letter.from,'plan')
+  assert.ok(await d.out.stop(1));d.out.unfollow();assert.deepEqual(went,[1,'off'])
+  // Where all the places are ones that nobody can stand at, there is no walk either.
+  moon.tour=null;moon.letter=null;assert.equal(d.out.tour,null);assert.equal(d.out.letter.state,'broken')
+})
+test('a view that the first place needs is waited for, and a link that lost letters says so',async()=>{
+  const d=sent(write({stops:[WALK.stops[1]]}));await soon();assert.equal(d.out.letter.state,'waiting');assert.equal(d.out.letter.id,'')
+  await d.run(90);assert.equal(d.asked.length,4);assert.equal(d.out.letter.state,'failed');assert.equal(await d.out.stop(0),false);d.out.unfollow()
+  const cut=sent(write(WALK).slice(0,-9));await soon();assert.deepEqual(cut.out.letter,{from:'',tour:false,id:'',state:'broken'});assert.equal(cut.out.tour,null)
+  let got;cut.net=()=>Promise.resolve({openMoon:async kit=>{got=kit.tour;return here}});await cut.run(.5);assert.equal(got,false)
+  assert.equal(door().out.letter,null);assert.equal(door().out.tour,null)
+})
+test('who comes with a walk reads while they wait that one is there, and whose it is not',()=>{
+  const line=code.split('\n').find(l=>l.startsWith('if(carried(location.hash).tour)'));assert.ok(line)
+  for(const [end,said] of [['',/^Somebody made a walk on the Moon for you\./],['&from=plan',/^The walk is waiting inside, on an easel\.$/]]){
+    const meanwhile={};new Function('carried','location','el',line)(carried,{hash:'#tour='+write(WALK)+end},()=>meanwhile);assert.match(meanwhile.textContent,said);assert.doesNotMatch(meanwhile.textContent,/Ben|Anna/)
+  }
 })
 test('every place that the words are written into stands on the page, and a screen reader hears the words and not the clock',()=>{
   const page=read('index.html'),ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]),files=['walk.js','outside.js',...readdirSync(new URL('../walk/moon/',import.meta.url)).filter(n=>n.endsWith('.js')).map(n=>'moon/'+n)]

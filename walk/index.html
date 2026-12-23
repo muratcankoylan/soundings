@@ -25,7 +25,8 @@
 <p id="walked"></p>
 <p class="figures"><button type="button" id="start-guide">Explore with a guide</button><span class="desk"> · Press G during your visit</span></p>
 <p id="errands" class="figures" hidden></p>
-<p id="beyond" class="figures" hidden><button type="button" id="home">Back to the museum</button> <a id="map" href="/tranquility/" target="_blank" rel="noopener">See where I stand on the map</a> <button type="button" id="send">Copy a link to my footprints</button> <button type="button" id="film">Save my pictures</button> <button type="button" id="tvfilm">Save my television film</button> <button type="button" id="smooth">Smooth out my footprints on the Moon</button></p>
+<div id="gift" hidden><p id="gift-title" dir="auto"></p><p id="gift-by"></p><ol id="gift-places"></ol><p class="figures"><button type="button" id="gift-words">Show the words of every place</button> <a id="gift-map" href="/tranquility/" target="_blank" rel="noopener">See this walk on the map</a> <button type="button" id="gift-leave">Leave this walk</button></p></div>
+<p id="beyond" class="figures" hidden><button type="button" id="home">Back to the museum</button> <a id="map" href="/tranquility/" target="_blank" rel="noopener">See where I stand on the map</a> <a id="make" href="/tranquility/" target="_blank" rel="noopener">Make a walk for somebody else</a> <button type="button" id="send">Copy a link to my footprints</button> <button type="button" id="film">Save my pictures</button> <button type="button" id="tvfilm">Save my television film</button> <button type="button" id="smooth">Smooth out my footprints on the Moon</button></p>
 <div id="shots" hidden><p class="figures">Your pictures of the Moon. Choose one to copy a link. Whoever opens it can walk into your picture.</p><div></div><p class="figures"><button type="button" id="fresh"></button></p></div>
 <p id="reason" role="status"></p>
 <div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
@@ -59,6 +60,7 @@
 <i id="shutter" aria-hidden="true"></i>
 <nav id="hours" hidden aria-label="Mission time"><button type="button" id="earlier" aria-label="Earlier hour" aria-keyshortcuts="["><kbd>[</kbd></button><output id="hour" aria-live="off"></output><button type="button" id="later" aria-label="Later hour" aria-keyshortcuts="]"><kbd>]</kbd></button><button type="button" id="seen" aria-keyshortcuts="P" aria-pressed="false" title="Only what a photograph shows">Seen</button><button type="button" id="cuff" aria-keyshortcuts="Q">List</button></nav>
 <button type="button" id="act" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
+<section id="stop" hidden aria-label="The walk that you follow"><div id="stop-paper"><p id="stop-count"></p><p id="stop-title" dir="auto"></p><p id="stop-words" dir="auto"></p><p id="stop-by"></p></div><p id="stop-way"></p><button type="button" id="stop-on"><kbd aria-hidden="true">E</kbd><span></span></button></section>
 <p id="aside" hidden></p>
 <div id="finder" hidden aria-hidden="true"></div>
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>

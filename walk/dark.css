@@ -302,6 +302,57 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 @media(max-width:700px){.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 66px);left:max(20px,env(safe-area-inset-left));max-width:88vw}.outside #dispatch #line{font-size:16px}}
 /* On a narrow telephone the clock leaves the corner free that pauses. */
 @media(max-width:420px){.outside #hours{flex-wrap:wrap;justify-content:flex-end;width:216px}.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 110px)}}
+/* A walk that somebody laid out: see moon/stops.js. What a visitor wrote is ink on a slip
+   of paper. What the museum adds stands in the dark, like all of its words out here. */
+#stop{position:fixed;z-index:4;right:max(28px,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));width:min(370px,34vw);display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+#stop p{margin:0}
+#stop-paper{width:100%;padding:15px 20px 14px;color:#1b1712;background:#e9dfc9;box-shadow:0 0 22px 6px #0009;overflow-wrap:break-word}
+#stop-count{font:600 13px/1.4 Menlo,Consolas,monospace;color:#54432a}
+#stop #stop-title{margin-top:7px;font:italic 19px/1.3 Georgia,serif}
+:is(#stop-title,#gift-title.said)::before{content:'“'}:is(#stop-title,#gift-title.said)::after{content:'”'}
+#stop #stop-words{margin-top:7px;font:20px/1.4 Georgia,serif;text-wrap:pretty}
+#stop #stop-by{margin-top:9px;font:13px/1.4 system-ui,sans-serif;color:#54432a}
+#stop-way{padding:2px 4px;font:17px/1.4 Georgia,serif;text-align:right;font-variant-numeric:tabular-nums;background:#0000008f;box-shadow:0 0 16px 10px #0000008f}
+#stop-on{pointer-events:auto;min-height:44px;padding:8px 16px;font:17px/1.3 Georgia,serif;text-align:right;color:#fff4df;background:#0000008f;border:0;box-shadow:0 0 16px 8px #0000008f;cursor:pointer;text-wrap:balance}
+#stop-on:hover{color:#fff}#stop-on:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#stop-on kbd{display:none;font:12px Menlo,monospace;margin-right:10px;color:#edc487}#stop-on[data-key] kbd{display:inline}
+@media(any-pointer:coarse){#stop-on[data-key] kbd{display:none}}
+@media(max-width:1199px){#stop{bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 64px)}}
+/* On a telephone its button stands beside the guide's. What is said in passing makes room. */
+@media(max-width:700px){
+  #stop{right:max(16px,env(safe-area-inset-right));bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 56px);width:min(340px,calc(100vw - 32px));gap:8px}
+  #stop-paper{padding:12px 16px 11px}#stop #stop-words{font-size:18px}#stop.over{display:none}
+  :is(#stop-on,#stop-way){margin-right:84px}
+  .outside:has(#stop:not([hidden],.over)) #aside{bottom:auto;top:40vh}
+}
+/* The longest words fill the screen of a small one, and leave the clock free. */
+@media(max-width:700px) and (max-height:700px){
+  #stop #stop-words{font-size:16px}#stop #stop-title{font-size:17px}.outside.escorted #stop #stop-title{display:none}
+  .outside:has(#stop:not([hidden],.over)) #aside{visibility:hidden}
+}
+@media(min-width:701px) and (max-width:999px){.outside:not(.escorted) #aside{bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 62px)}}
+.outside.escorted #stop{bottom:calc(var(--over) + 64px)}
+/* On its side there is room for the slip in one corner, and none beside the guide's sheet. */
+@media(max-height:480px){
+  #stop{right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(300px,35vw);gap:6px}
+  #stop-paper{padding:8px 14px}#stop #stop-words{margin-top:3px;font-size:16px;line-height:1.3}#stop #stop-title{margin-top:3px;font-size:16px}#stop #stop-by{margin-top:4px}#stop-on,#stop-way{font-size:16px}
+  :is(#stop-on,#stop-way){margin-right:0}
+  .outside:not(.escorted):has(#stop:not([hidden])) #act{left:38%}
+  .outside:not(.escorted):has(#stop:not([hidden])) #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 44px)}
+  .outside.escorted #stop{display:none}
+}
+@media(min-width:1000px){.outside.escorted #stop{bottom:max(7vh,env(safe-area-inset-bottom))}}
+/* The same walk on the page behind Escape. */
+#gift{border-block:1px solid #c8b68847;padding:12px 0 2px;margin:14px 0}
+#pause #gift p{margin:0 0 8px}#pause #gift-title{font:21px/1.3 Georgia,serif}
+#gift ol{list-style:none;margin:0 0 12px;padding:0}
+#gift li button{display:grid;grid-template-columns:1.6em 5.6em 1fr;gap:2px 8px;width:100%;min-height:44px;padding:9px 10px;font:inherit;text-align:start;color:#f9efe3;background:none;border:1px solid transparent;border-top-color:#c8b68830;cursor:pointer;overflow-wrap:anywhere}
+#gift li b{font:14px/1.6 Menlo,Consolas,monospace;color:#f6cb87}
+#gift li span{font-family:Georgia,serif}#gift li .covered{font-style:italic;color:#c9bba4}
+#gift li button:is(:hover,:focus-visible){border-color:#ffcf8e}#gift li [aria-current]{border-color:#f6cb87;background:#f6cb8714}
+#gift .figures{display:flex;flex-wrap:wrap;gap:8px}#gift .figures :is(button,a){font:inherit;color:#f6cb87;text-decoration:none;background:none;border:1px solid #72644f;border-radius:3px;min-height:44px;padding:8px 14px;cursor:pointer}
+#gift .figures :is(button,a):is(:hover,:focus-visible){color:#fff;border-color:#ffcf8e}
+@media(max-width:520px){#gift li button{grid-template-columns:1.6em 1fr}#gift li span{grid-column:2}}
 /* In Eagle, where there is no list, the left thumb flies in the lower corner. The
    numbers of the flight stand above it. */
 @media(any-pointer:coarse){.outside:not(.escorted):has(#cuff[hidden]) #aside{bottom:auto;top:46vh}}

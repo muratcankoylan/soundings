@@ -131,7 +131,21 @@ export async function openMoon(kit){
       const s=gait.update(dt,input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
     }
   }
-  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
+  // Where the boots of somebody go who is taken to (x,z): beside whatever stands there at
+  // this hour, and a step before the way back. That stands where the camera of its own
+  // photograph did, and from its opening one step in the wrong direction leads home.
+  const wide=PRINT.width/2+.3
+  function foothold(x,z,y=world.ground.height(x,z)){
+    const [a,,b]=near(x,z)
+    if(Math.abs(a)<wide&&b>-.75&&b<.4)[x,,z]=apply(door.outside,[a,0,b<.01?-.75:.4])
+    return setDown(world.block,x,z,y)
+  }
+  // Whether the way back stands between somebody close to it and a place.
+  function between(from,to){
+    const [a,,b]=near(from.x,from.z),[c,,d]=near(to.x,to.z)
+    return b*d<0&&Math.abs(b)<8&&Math.abs(a+(c-a)*b/(b-d))<wide
+  }
+  scenes=createScenes({T,renderer,world,gait,eye,kit:{...kit,quality,behind:(camera,to)=>behind(camera,near(camera.position.x,camera.position.z),to.width,to.height,to),height:()=>renderer.domElement.clientHeight,board,lead,foothold,between,ride:()=>ride,gate:apply(door.outside,[0,0,0])}})
 
   // A key that is let go in another window is never heard here. The arm comes down, and
   // the stone stays in the hand.
@@ -168,29 +182,56 @@ export async function openMoon(kit){
     broadcast.clear();scenes.place.turn('landed');scenes.ashore()
   }
 
+  const tilt=({q})=>Math.asin(clamp(new T.Vector3(0,0,-1).applyQuaternion(q).y,-1,1))
+  // The crew took some of their pictures from a foot pad or with an arm against a strut,
+  // and a link may name a place inside something that stands there at its hour. The boots
+  // are set down beside it. The eye stays with the camera until the picture is drawn aside.
+  function down({p:{x,z}}){
+    const [a,b]=foothold(x,z,gait.state.y)
+    if(a!==x||b!==z)Object.assign(here,gait.place(a,b))
+    beside.splice(0,3,...near(a,b))
+  }
+  // To a place of a walk that somebody laid out, through its picture: see stops.js. One of
+  // the crew's is fetched while the visitor still looks about. Any other is made here, and
+  // behind the closed shutter nobody sees how. Without it they are taken there all the same.
+  async function lead(id){
+    const out=active,made=!!scenes.mine(id),shutter=on=>kit.el('shutter').classList.toggle('closed',on),gone=()=>active!==out||!kit.running()
+    const dark=()=>{shutter(true);return new Promise(done=>setTimeout(done,120))}
+    let there=false
+    try{
+      if(!out||made)await dark()
+      if(gone())return false
+      scenes.views.shut()
+      const come=await soon(scenes.views.bring(id)).catch(()=>null),place=come??scenes.views.places.find(p=>p.pose.id===id)
+      if(out&&!made&&!gone())await dark()
+      if(!place||gone())return false
+      if(out){
+        ride?.leave()
+        const {x,z}=place.p;walker.cross({camera:eye,ground,x,y:world.ground.height(x,z),z,turn:place.yaw-walker.pose().yaw,tilt:tilt(place),still:true})
+        Object.assign(here,gait.state,{yaw:walker.pose().yaw});broadcast.clear();scenes.enter(place,!come);down(place)
+      }else goOut(place,null,!come)
+      if(!come)tell('Photograph','The photograph of this place has not arrived. You stand where its camera was.')
+      return there=true
+    }finally{if(!there)scenes.views.shut();shutter(false)}
+  }
+
   // Through the photograph on the wall, or straight to the place where another
   // one was taken. The way back is always the same.
-  function goOut(place=null,flown=null){
+  function goOut(place=null,flown=null,bare=false){
     const {x,y,z}=camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
     kit.out()
     broadcast.clear();world.time(scenes.clock)
     since=0;fit()
-    const down=place&&new T.Vector3(0,0,-1).applyQuaternion(place.q).y,far=place||flown!==null
-    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&Math.asin(clamp(down,-1,1)),still:!!far})
+    const far=place||flown!==null
+    walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&tilt(place),still:!!far})
     camera.position.set(far?PRINT.x:x,EYE,PARK);camera.rotation.z=0
     if(far)camera.rotation.set(0,0,0)
     active=true;came=steps
     beside.splice(0,3,...near(mx,mz))
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
-    scenes.enter(place)
-    // The crew took some of their pictures from a foot pad or with an arm against a strut,
-    // and a link may name a place inside something that stands there at its hour. The boots
-    // are set down beside it. The eye stays with the camera until the picture is drawn aside.
-    if(place){
-      const [x,z]=setDown(world.block,mx,mz,gait.state.y)
-      if(x!==mx||z!==mz){Object.assign(here,gait.place(x,z));beside.splice(0,3,...near(x,z))}
-    }
+    scenes.enter(place,bare)
+    if(place)down(place)
     if(flown===null)record('outside/step',place?.pose.id??portrait.id)
   }
   function comeIn(x,z,turn,still=false){
@@ -249,10 +290,14 @@ export async function openMoon(kit){
   await next()
   let letter=null
   const places=new Set(scenes.views.places.map(p=>p.pose.id))
-  try{letter=scenes.develop()}catch(error){issue('The photograph from the link could not be made.');console.warn('Soundings: no picture from the link.',error)}
+  // For the easel in the museum: see letter.js.
+  function develop(){
+    try{letter=scenes.develop();scenes.stops?.develop()}catch(error){issue('The photograph from the link could not be made.');console.warn('Soundings: no picture from the link.',error)}
+  }
+  develop()
 
   return {
-    world,gait,door,eye,scenes,ground,place:scenes.place,get ride(){return ride},
+    world,gait,door,eye,scenes,ground,foothold,place:scenes.place,get ride(){return ride},
     story:()=>({trips,prints:world.prints.count,...scenes.story()}),
     get active(){return active},get open(){return way.value},get trips(){return trips},
     // The photograph is showing the visitor's own walk.
@@ -310,7 +355,7 @@ export async function openMoon(kit){
       }
       const shut=way.value<=0&&blend<=0
       // Home again, with the photograph closed behind them: it shows their walk.
-      if(shut&&waiting){waiting=false;if(aired=broadcast.ready())record('outside/broadcast',broadcast.cut.turned?'turned':'as it stood')}
+      if(shut&&waiting){waiting=false;develop();if(aired=broadcast.ready())record('outside/broadcast',broadcast.cut.turned?'turned':'as it stood')}
       // The broadcast has its own hour. Who looks out again sees theirs.
       if(!shut&&aired){aired=false;broadcast.stop();world.time(scenes.clock)}
       broadcast.update(dt,shut&&kit.inside())
@@ -356,7 +401,10 @@ export async function openMoon(kit){
     sheet:()=>scenes.magazine.shots.length?scenes.magazine.sheet():null,
     // Each of them, and what a link needs to lead into it. The other way round,
     // the photograph that a link brought.
-    shots:()=>scenes.magazine.shots,fresh(){scenes.fresh()},card:i=>scenes.card(i),get letter(){return letter},
+    shots:()=>scenes.magazine.shots,fresh(){scenes.fresh()},card:i=>scenes.card(i),get letter(){return scenes.stops?scenes.stops.letter:letter},
+    // The walk that somebody laid out for this visitor: how far they are, to any place of
+    // it, and away from it.
+    get tour(){return scenes.stops?.state??null},stop:i=>scenes.stops?.to(i)??Promise.resolve(false),unfollow(){scenes.stops?.end()},
     // The visitor's television film, when it has run once.
     film:()=>broadcast.kept,
     // What has been done out there, in a sentence.

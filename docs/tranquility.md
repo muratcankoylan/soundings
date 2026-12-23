@@ -18,10 +18,12 @@ the other rooms came from.
    answer from the places where their cameras stood.
 6. Takes pictures of their own, with the crosses of the plate, and sends one as a link that
    somebody else can walk into.
-7. Moves the clock. The Sun rises, shadows shorten, the crew's prints appear.
-8. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it.
-9. Talks with the companion at home, 1.3 seconds away in each direction.
-10. Comes home through the same frame, leaves grey prints on the floor, and sees
+7. Follows a walk that somebody laid out for them, from place to place, and reads what they
+   wrote.
+8. Moves the clock. The Sun rises, shadows shorten, the crew's prints appear.
+9. Leaps, kicks dust, throws stones, and shakes a seismometer that draws it.
+10. Talks with the companion at home, 1.3 seconds away in each direction.
+11. Comes home through the same frame, leaves grey prints on the floor, and sees
     their own walk as a television picture of 1969.
 
 ## Honesty
@@ -35,8 +37,9 @@ These rules come before looks.
 | Where a place or a shape is unknown it is left out, or the label says *reconstructed* | The Moon is real, our copy is not |
 | Sounds that no recorder caught are quiet and labelled | There was no microphone outside |
 | In our own time a visitor leaves no footprint, raises no dust and takes no stone | Nobody has stood there since 21 July 1969, and [NASA asks everybody](https://www.nasa.gov/wp-content/uploads/2017/10/617743main_nasa-usg_lunar_historic_sites_reva-508.pdf) to keep 75 metres away |
-| What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper | One look tells what is a copy of the Moon and what is a sign |
+| What throws no shadow was put there by the museum: the frame, the pins, the photographs in the air, the chart paper, the sign of a walk | One look tells what is a copy of the Moon and what is a sign |
 | The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Seventy of the walk's 151 minutes are kept. The rest is not filled in |
+| What a visitor wrote stands on a slip of paper, and under it always who speaks: “Written by a visitor”. It is text and no link. No voice of the museum reads it, and neither the companion nor any service gets it | Anybody can type anything, and also any name |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |
 | No haze, no blue shade, no stars by day | There was none to see |
 
@@ -94,6 +97,10 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `seek.js` | A typed word and the photographs that answer it | not `answers()` |
 | `magazine.js` | The visitor's own camera and its twelve pictures | yes |
 | `postcard.js` | One of those pictures as twenty letters: the second, the place and the direction | no |
+| `tour.js` | A walk for somebody else as the letters of a link: up to eight places, each with a sentence, a title and a name. Cleans whatever arrives | no |
+| `walks.js` | Who speaks on such a walk, and the walks of the museum's own | no |
+| `stops.js` | Such a walk outside: where the visitor is on it, the slip of paper, what the key does next | `createStops` |
+| `signpost.js` | The sign at its next place: a number, a rod, and a ring with a point that says which way to look | yes |
 | `voices.js`, `radio.js` | What the tapes hold of the moonwalk, second by second, and when it is heard | no |
 | `sound.js` | Breath, boots and radio inside the helmet | yes |
 | `hours.js`, `checklist.js`, `labels.js`, `words.js`, `scenes.js` | Hours worth seeing, the list on the cuff, names of things, words on the screen, and what a key does | `labels`, `words`, `scenes` |
@@ -113,7 +120,8 @@ These files outside the folder belong to it:
 | --- | --- |
 | `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph. Keeps the trail of prints between visits and turns it into a link |
 | `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there |
-| `walk/letter.js` | The easel in Shadow with the photograph that came with the link |
+| `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on |
+| `walk/given.js` | That walk on the pause page: who made it, and every place with its words |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
 | `walk/lines-outside.js` | What the companion answers to a call with **E** |
@@ -183,6 +191,7 @@ the things are for whoever speaks to the visitor from home:
 | `ask()` | Opens the line for a word |
 | `into(id)` | Straight to the place where a photograph was taken, with the photograph over the view |
 | `board()` | To the left window of Eagle, as it comes down |
+| `tour`, `stop(i)`, `unfollow()` | The walk that came with the link: how far the visitor is. To its place number `i`, counted from 0, from wherever they are. Away from it |
 
 One picture is drawn for both worlds. In the film target alpha 0 is the sky, a
 negative alpha leaves that much of the screen underneath, and anything below .5
@@ -190,7 +199,8 @@ is not seen by the light meter.
 
 `?moon=low`, `medium` or `high` in the address sets the quality by hand.
 `#walk=` and a trail of prints in the address shows somebody else's walk. `&eagle=` after it
-shows where they came down by hand, and `&photo=` holds a photograph.
+shows where they came down by hand, and `&photo=` holds a photograph. `#tour=` brings
+[a walk](#a-walk-for-somebody-else).
 
 ## The map
 
@@ -203,6 +213,7 @@ JavaScript. `site/plan.js` then turns the clock.
 | --- | --- |
 | `#photo=<20 letters>&from=plan` | A place, a direction and a second that somebody chose on the map. Packed by the museum's own `postcard.js` |
 | `#frame=as11-40-5872&from=plan` | A photograph of the list in `poses.js`. Its scan hangs on the easel. The map takes this way for every photograph that it finds there, and letters for all others |
+| `#tour=<letters>&from=plan` | [A walk](#a-walk-for-somebody-else) that somebody laid out or opened on the map. Without `&from=plan` somebody sent it |
 | `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin` |
 
 `node --test tests/plan.test.js` checks that every way in leads to its place, direction and
@@ -230,6 +241,50 @@ visitor puts in a new film.
 
 A link that is damaged, or that claims a place or a time outside the site and the mission, opens
 the museum as usual.
+
+## A walk for somebody else
+
+A walk is up to eight places in one link. Each is a photograph of the crew, or any spot at any
+second, and each can have a sentence of whoever laid it out, 160 characters long. There is a title
+and a name, if they like. All of that lies in the link: `<museum>#tour=<letters>`, written and read by
+`tour.js`. Nothing is kept on a server. A walk of five places with their sentences has about 640
+letters, the longest possible one 2,200 in English and up to 7,700 in a script that needs more bytes.
+`&from=plan` behind it says that the visitor chose it on the map, and that nobody sent it.
+
+| Step | What happens |
+| --- | --- |
+| The easel | The picture of the first place stands in Shadow. The sign under it says that somebody made a walk for you, its title, how many places it has, and who wrote it |
+| A place | The visitor walks into the picture and stands there, at that second. As soon as the picture has been drawn aside, the slip comes up: “1 of 5”, the sentence, and “Written by a visitor” with the name in quotation marks |
+| Going on | **E**, or the button under the slip. The clock turns to the second of the next place, and a sign with its number stands there. The line on the screen says how far it is and which way |
+| On foot | Whoever comes within 1.5 metres of the sign reads the next slip. If something keeps them off, 2.6 metres and standing still will do. The ring on the ground points where the picture looks, and the slip says so until they have looked there |
+| Without walking | **E** once more. The shutter closes, and they stand before the picture of the next place, which is then drawn aside |
+| The end | A word that this was the last place, and where one can make a walk |
+
+The photograph of a place has its pin as always. A place that nobody photographed gets its
+picture made here, like a photograph from a link. If something stands on a place at that second,
+the visitor is set down beside it, and sign and ring stand there too. The camera of AS11-40-5903
+stood where the frame now leads home. Whoever is taken there stands a step before it, and the line
+on the screen says so when that frame is between them and the next place. Photographs from
+Eagle's window are left out, because nobody can stand there. If letters of the link got lost on the
+way, the sign in Shadow says so, and the museum opens as usual.
+
+Nobody has to follow. Everything else goes on working, and the key serves what the visitor looks at:
+a pin, a label, a stone in the hand, and only then the walk. Whoever goes home finds the picture of
+the place where they were on the easel, and goes on from there. The pause page has the list. A press on
+a place leads there, and “Leave this walk” takes the sign away. The words of places where the visitor
+has not been yet are covered there until they ask for them, because a walk can be a riddle. For the
+same reason the museum puts no label of its own beside a slip while somebody reads it. A label comes
+when they look round, or once they had time to read.
+
+Three things keep the words of strangers apart from the museum's own. `tour.js` cleans them: out go
+characters that nobody sees, and marks that climb over other lines. They are only ever set as
+`textContent`, on the slip, on the pause page and in the line for screen readers, or painted on the
+sign of the easel. And what the companion, the guide and the notes of the museum get is that there
+is a walk, and numbers. `tests/moon-stops.test.js` looks for every sentence in all of them. “Made by
+Soundings” stands only on a walk that is letter for letter one of `WALKS` in `walks.js`.
+
+`follow()` in `tests/robot-moon.mjs` follows a walk to its end without a browser, on foot or with
+the one key. On foot it has reached all 43 spots from which the crew photographed.
 
 ## The crew
 

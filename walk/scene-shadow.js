@@ -20,6 +20,9 @@ const doors={descent:[[-1.9,-1.2],[-.2,-3.4],[0,-7.4]]}
 // Beside the easel with a photograph that came as a link: see letter.js.
 const easel={x:-1.95,z:-.25}
 export const inLight=({x,z})=>z<-.95&&z>-3.2&&Math.abs(x-lamp.x)<Math.min(1.12,.12+.44*(lamp.z-z))
+// What it says about a link that somebody came with, or null. Of a whole walk it knows no
+// word, and of one that did not arrive in one piece the sign on the easel tells enough.
+export const greeting=letter=>!letter||letter.tour===false?null:letter.tour!==undefined?'shadow.tour':letter.scan?'shadow.chosen':letter.from==='plan'?'shadow.plan':'shadow.letter'
 
 export function scene(kit){
   const {T,scene:world,friend,audio,ctx,read,record}=kit
@@ -80,8 +83,7 @@ export function scene(kit){
   // the lamp throws a larger, softer shadow. That is optics, not an effect.
   const beside=me=>({x:me.x+side*(agree?.62:.4),z:agree?me.z-.06:Math.max(me.z+.62,-1.35)})
 
-  // What it says about a link that somebody came with.
-  const sent=()=>kit.outside?.letter&&(kit.outside.letter.scan?'shadow.chosen':kit.outside.letter.from==='plan'?'shadow.plan':'shadow.letter')
+  const sent=()=>greeting(kit.outside?.letter)
 
   return {rooms:['Shadow'],
     enter(again){
@@ -107,7 +109,8 @@ export function scene(kit){
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
       if(phase==='waiting'){
-        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(sent()??'shadow.come',{hold:15})}
+        // The easel has a sign of its own, and on a telephone the two would soon cover each other.
+        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say(sent()??'shadow.come',{hold:sent()?8:15})}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }

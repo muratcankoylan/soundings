@@ -2,7 +2,6 @@
 // climbing out of craters, walking far away, big stones, the things to look at,
 // and the photograph that is the way there and back.
 import {dice} from '../walk/moon/frame.js'
-import {setDown} from '../walk/moon/solid.js'
 import {EYE,clusters,flood as spreads,middle} from './robot-flood.mjs'
 import {LIMITS,visitor} from './robot-body.mjs'
 import {heading,look,send,sight,stroll,sum,walls} from './robot-plans.mjs'
@@ -93,6 +92,7 @@ function returned(c,v,tell){
 
 // Whoever walks on against a framed photograph comes out where its camera stood, or
 // beside what stands in the way there: the crew leaned on struts and stood on foot pads.
+// Where the frame stands that leads home, they come out a step before it.
 // Is that place near and free at every hour, and can they walk off? And with the museum
 // round it: does the real way in lead there, and does the button that leads home
 // from anywhere set them down where they can go on? They have walked against the
@@ -107,7 +107,7 @@ export async function frames(c){
     if(place===beyond){
       for(const t of clocks){
         beyond.time(t)
-        const [a,b]=setDown(beyond.world.block,x,z,level(x,z)),aside=Math.hypot(a-x,b-z),[fast,best]=settle(beyond,a,b),hour=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,wall=beyond.solids().find(o=>beyond.gap(o,a,b)<-.02)
+        const [a,b]=outside.foothold(x,z),aside=Math.hypot(a-x,b-z),[fast,best]=settle(beyond,a,b),hour=`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}`,wall=beyond.solids().find(o=>beyond.gap(o,a,b)<-.02)
         n.clocks++
         if(fast>beyond.pace.hurry*1.35+.3)tell('thrown',`at ${hour} whoever comes in here goes off at up to ${fast.toFixed(0)} m/s without touching a key`)
         if(best<.4)tell('trapped',`at ${hour} whoever comes in here gets away in none of 16 directions`)
@@ -127,7 +127,7 @@ export async function frames(c){
       else{
         const off=Math.hypot(pose().x-x,pose().z-z),turned=Math.abs(wrap(pose().yaw-yaw))
         // The eye is where the camera was, and the boots are on free ground.
-        const boots=beyond.gait.state,[a,b]=setDown(beyond.world.block,x,z,level(x,z)),beside=Math.hypot(boots.x-a,boots.z-b)
+        const boots=beyond.gait.state,[a,b]=outside.foothold(x,z),beside=Math.hypot(boots.x-a,boots.z-b)
         if(off>.05||turned>.05)tell('thrown',`one comes out ${off.toFixed(2)} m beside its place, turned by ${(turned*180/Math.PI).toFixed(0)}°`)
         else if(beside>.05)tell('through',`the boots are set down ${beside.toFixed(2)} m beside the free place`)
         else n.in++

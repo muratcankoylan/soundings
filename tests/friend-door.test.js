@@ -12,6 +12,7 @@ import {scene as descent} from '../walk/scene-descent.js'
 import {scene as photographs,terrain} from '../walk/scene-photographs.js'
 import {scene as investigations} from '../walk/scene-investigations.js'
 import {red} from '../walk/sentence.js'
+import {greeting} from '../walk/scene-shadow.js'
 
 const pen=new Proxy({},{get:(_,k)=>k==='measureText'?s=>({width:String(s).length*20}):()=>({addColorStop(){}}),set:()=>true})
 const empty={trips:0,prints:0,matched:[],hours:[],labels:[],calls:0,pictures:0,done:[],best:{}}
@@ -55,6 +56,20 @@ test('there are two invitations at most in one visit, a minute and a half apart'
     assert.ok(v.times[1]-v.times[0]>=90)
     assert.equal(v.said.includes('door.prints'),story.prints>0,'an earlier visit is mentioned only if there was one')
   }
+})
+
+test('it greets whoever came with a link with what lies in it, and says no word of a walk',()=>{
+  const walk={title:'Zebra',by:'Anna',stops:[{at:'as11-40-5874',words:'Xylophone?'}]}
+  for(const [letter,id] of [[null,null],[undefined,null],[{id:'for-you',from:'',state:'waiting'},'shadow.letter'],[{id:'for-you',from:'plan',state:'ready'},'shadow.plan'],
+    [{id:'as11-40-5903',from:'plan',scan:true,state:'ready'},'shadow.chosen'],
+    // The letters are read a moment after the page opens. The picture of a walk may be a scan, or be made here.
+    [{from:'',tour:null,id:'',state:'waiting'},'shadow.tour'],[{from:'',tour:walk,id:'as11-40-5874',scan:true,state:'ready'},'shadow.tour'],[{from:'plan',tour:walk,id:'spot',state:'ready'},'shadow.tour'],
+    [{from:'',tour:false,id:'',state:'broken'},null]]){
+    assert.equal(greeting(letter),id,JSON.stringify(letter))
+    if(!id)continue
+    assert.ok(invitations.includes(id),id);assert.ok(lines[id]?.text,id)
+  }
+  assert.doesNotMatch(lines['shadow.tour'].text,/Zebra|Anna|Xylophone|\b(?:I|we|I’ve|we’ve) (?:made|wrote)/i)
 })
 
 test('nobody is invited where there is no door, while it opens, or into something else',()=>{

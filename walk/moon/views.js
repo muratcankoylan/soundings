@@ -113,6 +113,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
 
   const round=order.length/Math.max(1,stands.length)
   let away=9,near=null,job=null,image=null,ghost=0,lock=null,glide=0,time=0,turned=0,edge=1,entering=false,idea=null,rest=0,taken=-1,fine=0,fresh=false
+  // Which one of a spot comes first, and whether one was sent for. That one is left alone.
+  let wanted=null,held=false
   const seen=new Set(),home=new Set(),from=new T.Vector3(),stay=new T.Vector3(),aim=new T.Quaternion(),up=new T.Vector3(1,1,1)
   function hang(place){
     const s=sheet(place.pose,REACH)
@@ -148,7 +150,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
   function facing(s,yaw,clock){
     let best=null,least=99
     s.places.forEach((p,i)=>{
-      const far=Math.abs(wrap(p.yaw-yaw))+(!s.ring&&seen.has(p.pose.id)?9:0)+i*.01-(p===near?.15:0)
+      const far=p.pose.id===wanted?-9:Math.abs(wrap(p.yaw-yaw))+(!s.ring&&seen.has(p.pose.id)?9:0)+i*.01-(p===near?.15:0)
       if(!p.failed&&due(p,clock)&&far<least){least=far;best=p}
     })
     return best
@@ -183,8 +185,8 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
       // Whoever only walks past, or turns round quickly, loads nothing.
       if(best!==idea||Math.abs(yaw-turned)>dt*1.2){idea=best;rest=0}else rest+=dt
       // One that is only taken later goes at once, even while the visitor looks round.
-      if(!lock&&glide<=0&&near&&!due(near,clock))choose(null)
-      if(!lock&&glide<=0&&best!==near&&(!best||rest>REST))choose(best)
+      if(!lock&&!held&&glide<=0&&near&&!due(near,clock))choose(null)
+      if(!lock&&!held&&glide<=0&&best!==near&&(!best||rest>REST))choose(best)
       const spot=near&&(near.stand.ring?near.stand.p:near.p),d=away=near?Math.hypot(spot.x-x,spot.z-z):9
       const whole=!!lock?.stand.ring&&!entering
       const goal=!image||whole?0:lock?1:.62*smooth(SEEN,NEAR,d)
@@ -218,19 +220,23 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
     // These stand there now, whatever the clock says: they answer a word.
     answer(list=[]){for(const s of stands)s.asked=list.some(p=>p.stand===s)},
     // Somebody comes out onto the ground.
-    arrive(){home.clear();fresh=true},
+    arrive(){home.clear();fresh=true;held=false},
+    // The photograph that somebody was sent here for, before the others of the same spot.
+    prefer(id){wanted=id},
     // A photograph that somebody holds in the museum can be the way in. It is
     // loaded first. Resolves to its place, or to nothing.
     async bring(id){
       const pose=places.some(p=>p.pose.id===id)?null:mine(id)
       const place=pose?own(pose):places.find(p=>p.pose.id===id)
       if(!place||lock)return null
-      if(place===near&&image)return place
-      return await choose(place)&&near===place?place:null
+      // Whoever has sent for it may walk past others until they go through it.
+      held=true
+      if(place===near&&image||await choose(place)&&near===place)return place
+      held=false;return null
     },
     // And then it covers all that it showed, until it is drawn aside.
     open(place){
-      lock=place;time=0;entering=true;glide=ghost=edge=1
+      lock=place;time=0;entering=true;glide=ghost=edge=1;home.clear();fresh=held=false
       const first=!seen.has(place.pose.id);seen.add(place.pose.id)
       onMatch(place.pose,first,true)
     },
@@ -253,7 +259,7 @@ export function createViews({T,renderer,parent,matter,ground,poses,photo,mine=()
     },
     // The visitor has gone home, perhaps with a photograph still before their eyes. One
     // that is on its way is not wanted any more.
-    shut(){if(!image)choose(null);leave();glide=ghost=0;edge=1;hole.visible=false;ring.close()},
+    shut(){if(!image)choose(null);held=false;leave();glide=ghost=0;edge=1;hole.visible=false;ring.close()},
     // The walker has placed the eye. While a view is held it is moved on to the
     // camera's place and back again.
     hold(eye){

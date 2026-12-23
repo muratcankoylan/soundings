@@ -402,6 +402,23 @@ test('footprints that came with a link are not denied',()=>{
   assert.match(said('letter','wish',chosen),/^No photograph that I know of/);assert.match(said('sender','wish',chosen),/Nobody told me\.$/)
 })
 
+test('of a walk that somebody laid out the guide knows that there is one, and not a word of it',()=>{
+  const tour={title:'Zebra',by:'Xaver',letters:'1quokka',stops:[{at:'as11-40-5874',words:'Okapi?'},{at:'as11-40-5903',words:'Quagga.'}]},strange=/Zebra|Xaver|quokka|Okapi|Quagga/
+  const outside={tour,letter:{id:'as11-40-5874',scan:true,from:'',state:'ready',tour}},own=deeds(outside)
+  assert.equal(own.tour,true);assert.equal(own.photo,false);assert.doesNotMatch(JSON.stringify(own),strange)
+  for(const none of [null,{},{tour:null},{tour:false}])assert.equal(deeds(none).tour,false)
+  const said=(id,touch)=>reply('tell_'+id,{place:{way:1.3,where:()=>null},look:{hour:'wish',clock:hours.wish.t,near:null,match:null,metres:4},own,touch}).text
+  assert.match(said('letter',false),/^A walk came with your link\. .* the page behind Escape has the whole list\.$/);assert.match(said('letter',true),/the pause page has the whole list\.$/)
+  // Who wrote it stands on the paper, and the guide does not read it out.
+  assert.match(said('sender'),/^I don’t know\. But the paper at every place of that walk says who wrote it, if they left a name\.$/)
+  const {friend,place,pass}=radio({},{own:()=>outside})
+  assert.match(friend.known('where is the photo that somebody sent me'),/^A walk came with your link\. It goes on from the easel in Shadow\./)
+  // Whatever it is asked, by voice or in writing, none of those words leaves the page.
+  for(const hour of ['landed','wish','now'])for(const action of outsideActions)
+    assert.doesNotMatch(JSON.stringify(reply(action,{place:{way:1.3,where:()=>null},look:{hour,clock:hours[hour].t+60,near:null,match:null,metres:4},own})),strange,action)
+  friend.open(place);pass(4);assert.doesNotMatch(JSON.stringify(friend.view()),strange)
+})
+
 test('a spoken answer goes through the service, so it says nothing of the visitor’s own that nobody asked for',()=>{
   const {friend,place,receipts,pass}=radio({where:id=>rings[id]??null},{voice:true,own:()=>walker});friend.open(place);pass(4)
   const said=action=>{friend.execute(action,1);pass(4);return receipts.at(-1).text}
