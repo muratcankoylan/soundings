@@ -3,9 +3,9 @@
 // are the same on every visit and nobody has to store them. Small ones are
 // common: twice the size, a quarter of the number. Those under six centimetres
 // are part of the soil (tiles.js); a few of them lie on top of it here.
-import {dice} from './frame.js'
+import {dice,smooth} from './frame.js'
 import {stones} from './land.js'
-import {SMALLEST,heaped,mapped,relief,sight,watched,west,whole,words} from './ground.js'
+import {SMALLEST,heaped,lively,mapped,noise,relief,sight,watched,west,whole,words} from './ground.js'
 import {blown} from './scour.js'
 
 // Twelve letters each: x, z, longest side and height above the ground in cm, the way
@@ -39,11 +39,12 @@ const narrow=mapped.filter(c=>c.d<SMALLEST),hollow=(x,z)=>{
   return q
 }
 
+const LUMPY=2.6
 const layers=[ // side of a cell, smallest and largest stone, how far they are drawn, all in metres
   {cell:1,least:.024,most:.06,see:7,few:.22},
-  {cell:2,least:.06,most:.11,see:15},
-  {cell:6,least:.11,most:.25,see:34},
-  {cell:16,least:.25,most:.9,see:110},
+  {cell:2,least:.06,most:.11,see:24},
+  {cell:6,least:.11,most:.25,see:120},
+  {cell:16,least:.25,most:.9,see:160},
   {cell:64,least:.9,most:7,see:760,few:.012}
 ]
 // Fragments per square metre that are larger than d. The counts from Surveyor's
@@ -54,7 +55,7 @@ export const count=(d,rate=1)=>rate*(d<.03?3.82*(d/.03)**-2.11:3.82*(d/.03)**-2.
 const key=(i,j,l)=>(Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(l+1,83492791))>>>0
 // 'rich' says how many times more stones than usual lie near a place. 'clear' keeps
 // a place free of stones that are made up.
-export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1,hole=()=>0}={}){
+export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1,hole=()=>0,low=()=>1}={}){
   const cells=new Map()
   // On a slope or over a hollow a stone goes in deeper, or its lower side would hang in the
   // air. It looks out of the ground as far as before.
@@ -86,11 +87,11 @@ export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1
     for(let k=0;k<n;k++){
       // Whole inside its own cell, so that it cannot meet one of the next.
       const d=(a-roll()*(a-b))**(-1/q),x=x0+d/2+roll()*(side-d),z=z0+d/2+roll()*(side-d)
-      const s={x,z,d,yaw:roll()*Math.PI*2,wide:.62+.36*roll(),tall:.40+.36*roll(),sunk:.16+.46*roll()**1.3,tone:.80+.36*roll(),shape:roll()*8|0,id:`${id},${k}`}
+      const s={x,z,d,yaw:roll()*Math.PI*2,wide:.62+.36*roll(),tall:(.40+.36*roll())*low(x,z),sunk:.16+.46*roll()**1.3,tone:.80+.36*roll(),shape:roll()*8|0,id:`${id},${k}`}
       if(apart(near,x,z,d)&&apart(list,x,z,d)&&!clear(x,z,d))list.push(seat(s))
     }
     for(const p of placed)if(p.layer===l&&Math.floor(p.x/side)===i&&Math.floor(p.z/side)===j)list.push(p)
-    if(cells.size>9000)cells.clear()
+    if(cells.size>24000)cells.clear()
     cells.set(id,list)
     return list
   }
@@ -116,16 +117,59 @@ export function createStones({height,rate=1,placed=[],clear=()=>false,rich=()=>1
 
 // All of them, as they lie round Eagle.
 export function stonesOn(ground){
+  // Clods lie on the edge of each small crater that the photographs show, and on the floor and the walls of the large ones.
+  const broken=(x,z)=>{
+    for(const c of mapped){const r=2*Math.hypot(x-c.x,z-c.z);if(c.d>3?r<c.d*1.05:c.fresh>.4&&r<c.d+1.6)return LUMPY}
+    return 1
+  }
   // What West crater threw out still lies around it: the field of boulders over which
   // Eagle flew on. Near Eagle the photographs show half as many as is usual.
   const rich=(x,z,least)=>{
-    if(least<.11)return 1
-    const r=Math.hypot(x-west.x,z-west.z)/west.d
-    return .55*(r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2)))
+    if(least<.11)return broken(x,z)
+    const r=Math.hypot(x-west.x,z-west.z)/west.d,usual=.55*(r<.44?least<.9?1:8:1+(least<.9?4:380)*Math.exp(-(((r-.5)/.42)**2)))
+    if(least>=.9)return usual
+    // They lie in patches.
+    const off=Math.hypot(x,z),k=smooth(28,44,off)*(1-smooth(170,260,off))
+    return k?usual*(1-k)+k*lively(x,z)*Math.max(.12,1+1.3*noise(x/13,z/13,81)+.6*noise(x/5,z/5,82)):usual
   }
+  // From forty metres on the photographs show low ones.
+  const low=(x,z)=>1-.38*smooth(28,44,Math.hypot(x,z))
   // None is made up that a photograph would show, on the ground or against the sky.
   const clear=(x,z,d)=>Math.hypot(x,z)<2.4+d||d>shown(x,z)||d>.2&&ground.height(x,z)+d*.6>sight(x,z)||blown(x,z,d)||hollow(x,z)>.02
-  return createStones({height:ground.height,rich,clear,hole:hollow,placed:[...surveyed,...heap()]})
+  return createStones({height:ground.height,rich,clear,hole:hollow,low,placed:[...surveyed,...heap()]})
+}
+
+// Where the tiles are too far away to be seen, the soil still is not smooth: it is covered with low lumps as broad
+// as a hand or a step. Each square of ground holds up to sixteen, and rocks.js gives them their places. There are
+// as many as the photographs are lively there, and none so wide that a photograph would show it by itself.
+const squares=[{side:2.4,d:.55,from:15,to:76},{side:5,d:1.2,from:30,to:155},{side:10,d:2.4,from:62,to:290}],MANY=1
+export function lumpsOn(){
+  const cells=new Map()
+  function cell(l,i,j){
+    const id=(i*4096+j)*4+l
+    let s=cells.get(id)
+    if(s!==undefined)return s
+    const {side,d,from,to}=squares[l],x=(i+.5)*side,z=(j+.5)*side,most=Math.min(d,shown(x,z)),many=MANY*Math.sqrt(lively(x,z))*Math.max(.12,1+noise(x/19,z/19,83)+.7*noise(x/8,z/8,84))
+    s=null
+    // Better few squares that are full than many with little in them.
+    const share=Math.min(1,many*1.5)
+    if(most>d*.35&&many>.12&&noise(i,j,85+l)<share*2-1)s={x,z,side,d:most,many:Math.min(1,many/share),from,to}
+    if(cells.size>30000)cells.clear()
+    cells.set(id,s)
+    return s
+  }
+  return {
+    within(x,z,scale=1,out=[]){
+      squares.forEach(({side,from,to},l)=>{
+        const r=to,a=(from-side)**2,b=r*r
+        for(let j=Math.floor((z-r)/side);j<=(z+r)/side;j++)for(let i=Math.floor((x-r)/side);i<=(x+r)/side;i++){
+          const q=((i+.5)*side-x)**2+((j+.5)*side-z)**2,s=q>a&&q<b?cell(l,i,j):null
+          if(s)out.push(s)
+        }
+      })
+      return out
+    }
+  }
 }
 
 // Four broken lumps in each fineness: a rounded one, two blocks and a low one with a broad

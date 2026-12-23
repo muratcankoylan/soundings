@@ -16,6 +16,15 @@ float moonWash(vec2 p){
   return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
 }
 `
+// How much of its small relief the soil keeps from place to place. Four places are calmer in the photographs
+// than the rest: west of Eagle (5881, 5882), the east pad (5925), the south leg (5892), and where Aldrin
+// photographed his print (5877).
+export const calmCode=`
+float calm(vec2 p){
+  vec2 a=p-vec2(4.6,-1.4),b=p-vec2(-.2,2.3),c=p-vec2(-7.8,-3.5);
+  return (.84+.32*moonWash(p/6.3+2.1))*(1.-.38*smoothstep(11.,16.,-p.x)*(1.-smoothstep(28.,45.,length(p)))-.22*exp(-dot(a,a)/3.)-.3*exp(-dot(b,b)/2.5)-.38*exp(-dot(c,c)/6.));
+}
+`
 // Smooth height from the coarse grids, without their corners. Far out the near one gives way to
 // the wider ones as in heightCode (regolith.js), or a visitor there would stand beside the ground.
 export const baseCode=`
@@ -50,29 +59,28 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
   const frame={middle:{value:new T.Vector2()},span:{value:1},datum:{value:0},texel:{value:1},whole:{value:1}}
   const flatVertex='varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}'
   const pass=(uniforms,fragmentShader,more={})=>new T.ShaderMaterial({uniforms:{...frame,...uniforms},vertexShader:flatVertex,fragmentShader,depthTest:false,depthWrite:false,...more})
-  const tileCode=`
+  const tileCode=calmCode+`
     uniform vec2 spans;uniform sampler2D shapeA,shapeB;
-    vec4 lay(sampler2D map,vec2 uv,float pick,float lod){
-      float k=pick*8.,i=floor(k),f=smoothstep(.25,.75,fract(k));
-      return mix(textureLod(map,uv+moonHash(i),lod),textureLod(map,uv+moonHash(i+1.),lod),f);
+    // As in regolith.js, or a crater would move when a visitor comes near.
+    vec4 lay(sampler2D map,vec2 uv,float pick,float lod){${quality==='low'?`
+      return textureLod(map,uv,lod);`:`
+      float k=pick*8.,i=floor(k),f=smoothstep(.38,.62,fract(k));
+      vec4 a=textureLod(map,uv+moonHash(f<1.?i:i+1.),lod);
+      return f>0.&&f<1.?mix(a,textureLod(map,uv+moonHash(i+1.),lod),f):a;`}
     }
     ${sweptCode}${grainCode}
     // The small relief at p, and nothing finer than 'wide' metres. Where the jet has
-    // swept, the larger forms are left, worn down, the firmest clods, and the grain that it cut.
+    // swept, the larger forms are left, worn down, and the firmest clods. No window is fine enough
+    // for the grain. regolith.js lays it on top.
     vec4 small(vec2 p,float wide){
       float pick=moonWash(p/21.+3.7);
       vec4 a=lay(shapeA,p/spans.x,pick,max(0.,log2(wide*1024./spans.x)));
-      vec4 b=lay(shapeB,p/spans.y,moonWash(p/3.3+9.1),max(0.,log2(wide*1024./spans.y)));
-      // A coarse window blurs the finest relief, so it stands higher there. Without that the soil
-      // at the feet is smoother than the land behind it, and than in the photographs.
-      float fine=b.x;b.x*=clamp(.5+100.*wide,1.,1.6);
       vec2 s=swept(p,wide);
       if(s.x>0.){
-        float low=lay(shapeA,p/spans.x,pick,log2(.16*1024./spans.x)).x,clod=a.x-low,far=firm(p);
-        a.x=mix(a.x,.6*low/(1.+abs(low)/.015)+.08*clod+far*max(clod-.004,0.),s.x);a.w*=1.-.4*s.x;
-        b.x+=s.x*(.1*b.x+(.7+.3*far)*(grain(p,wide)+min(350.*wide,4.)*max(fine-.0012,0.)));
+        float low=lay(shapeA,p/spans.x,pick,log2(.16*1024./spans.x)).x,clod=a.x-low;
+        a.x=mix(a.x,.6*low/(1.+abs(low)/.015)+.08*clod+.6*firm(p)*max(clod-.010,0.),s.x);a.w*=1.-.4*s.x;
       }
-      return vec4(a.x+b.x+s.y,s.x,0.,a.w+b.w*.6);
+      return vec4(a.x*calm(p)+s.y,s.x,0.,a.w);
     }
     // The marks of the landing, drawn beforehand: what was dug, and what was heaped up.
     uniform sampler2D dug;uniform float part,marked;
@@ -83,9 +91,12 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
     ${layCode}${baseCode}${tileCode}
     void main(){
       vec2 p=middle+(at-.5)*span;float m=mark(at),turned=.6*smoothstep(.003,.02,abs(m));vec4 s;
+      float base=moonBase(p)-datum+m;
       if(whole<.5)s=vec4(swept(p,texel).yx,0.,0.);else s=small(p,texel);
+      // Little stays on the walls of a crater.
+      s.x*=1.-.6*smoothstep(.25,.6,length(vec2(dFdx(base),dFdy(base)))/texel);
       // The second number says how much the soil was turned over or, below nought, swept away.
-      gl_FragColor=vec4(moonBase(p)-datum+m+s.x,turned-s.y*max(1.-3.*turned,0.),s.w,-90.);
+      gl_FragColor=vec4(base+s.x,turned-s.y*max(1.-3.*turned,0.),s.w,-90.);
     }`)
   const marks=new T.ShaderMaterial({
     uniforms:{...frame},depthTest:false,depthWrite:false,side:T.DoubleSide,
@@ -127,10 +138,37 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       vec2 uv=(place.xy-middle)/span+.5,o=vec2(.07,0.)/span;level+=.25*(mark(uv+o)+mark(uv-o)+mark(uv+o.yx)+mark(uv-o.yx));`),
     fragmentShader:`uniform vec2 middle;uniform float datum,texel,whole,span;varying vec2 at,ground;varying vec4 how;varying float up,level;
       ${layCode}${baseCode}${tileCode}${prints.code}
+      // Pieces of a rim have slid in and clods lie over it: no small crater is a clean ellipse.
+      vec2 frayed(vec2 p,float wide){
+        vec2 a=vec2(moonWash(p*9.),moonWash(p*9.+31.))-.5,b=vec2(moonWash(p*29.+7.),moonWash(p*29.+43.))-.5;
+        return min(wide,.2)*(.4*a+.28*b);
+      }
+      // Later steps have crossed the prints of the crew: sides slid in, dust fills the pattern. And no
+      // rim is a wall, it is a row of lumps.
+      vec3 trodden(vec3 h,vec2 p,float seed,float old,float lumps){
+        float n=.6*moonWash(p*15.+seed*9.)+.4*moonWash(p*41.+seed*5.),full=.88-.6*fract(seed*7.3),slid=old*smoothstep(full-.12,full+.12,n);
+        h.x=min(h.x,0.)*(1.-.75*slid)*(1.-.35*old*fract(seed*3.7))+max(h.x,0.)*(1.-.5*old)*mix(1.,2.*smoothstep(.45,.8,n),.5+.4*old)+slid*(.9*lumps-.002);
+        h.y=mix(h.y,min(h.y,.7),slid);
+        return h;
+      }
       void main(){
-        vec3 h=how.w>0.?pit(at,how.x,how.w,how.z,texel):sole(vec2(at.x,-at.y),how.x,how.y,how.z,texel);
-        // A small crater is a part of the land. It keeps the small relief of its soil.
-        float soil=how.w>0.&&how.x<0.?small(ground,texel).x*whole+mark((ground-middle)/span+.5):level;
+        float old=step(1.5,abs(how.y)),wide=spans.x*.5,lumps=0.,off=length(at/vec2(.075,.17));vec3 h;
+        if(how.w<=0.&&off>2.3)discard; // nothing of a print reaches so far
+        if(how.w>0.){vec2 at=at+frayed(ground,how.w);h=pit(at,how.x,how.w,how.z,texel);}
+        else h=sole(vec2(at.x,-at.y)+frayed(ground,.03+.03*old),how.x,sign(how.y),how.z,texel);
+        // Where the crew went to and fro, the soil between their prints is churned as well.
+        float churned=.85*old*(1.-smoothstep(1.2,2.3,off)),print=h.z;h.z=max(h.z,churned);
+        if(h.z<=0.)discard;
+        h.xy*=print/h.z;
+        float own=small(ground,texel).x*whole+mark((ground-middle)/span+.5),soil=own;
+        // A small crater is a part of the land and keeps the small relief of its soil. A sole
+        // presses it flat. Round it, and over older prints, lies in lumps what it pushed aside.
+        if(how.w<=0.||how.x>=0.){
+          float inside=smoothstep(.62,1.,h.y);
+          lumps=clamp(1.3*lay(shapeA,ground/wide,how.z,max(0.,log2(texel*1024./wide))).x,-.004,.012);
+          if(how.w<=0.)h=trodden(h,ground,how.z,old,lumps);
+          soil=mix(own+whole*(.6+1.1*old)*lumps,mix(level,own,.3+.3*old),inside);
+        }
         gl_FragColor=vec4(moonBase(ground)-datum+soil+h.x,h.y,0.,h.z);
       }`
   })
@@ -216,9 +254,11 @@ export function createField({T,renderer,ground,regolith,stones,prints,sun,qualit
       place.array[o]=s.x;place.array[o+1]=s.z;place.array[o+2]=ground.height(s.x,s.z)-w.datum-s.d*s.tall*s.sunk;place.array[o+3]=s.yaw
       look.array[o]=s.d*fit;look.array[o+1]=s.wide;look.array[o+2]=s.d*s.tall;look.array[o+3]=s.tone
     },rect)
+    // Nobody crossed the prints that Aldrin photographed for the soil engineers (5876 to 5880, see crew.js).
+    const crossed=p=>p.kind===2&&Math.hypot(p.x+7.76,p.z+3.49)>1.2
     instances(soles,w.height,prints.within(w.x,w.z,half),(p,o)=>{
       place.array[o]=p.x;place.array[o+1]=p.z;place.array[o+2]=0;place.array[o+3]=p.yaw
-      look.array[o]=p.deep??.5;look.array[o+1]=p.side??1;look.array[o+2]=Math.abs(Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1;look.array[o+3]=p.wide??0
+      look.array[o]=p.deep??.5;look.array[o+1]=(p.side??1)*(crossed(p)?2:1);look.array[o+2]=Math.abs(Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1;look.array[o+3]=p.wide??0
     },rect)
     // The lower edge of the light decides where a shadow begins, and its width how soft
     // it ends. The Sun is half a degree wide, the Earth two.

@@ -119,16 +119,15 @@ test('a visitor leaves prints out there too',()=>{
   const list=[0,1,2,3].map(i=>({x:-290+i*.7,z:298.5,yaw:4,side:i%2?1:-1,deep:.5,kind:0})),back=unpackPrints(packPrints(list))
   assert.equal(back.length,4);back.forEach((p,i)=>assert.ok(Math.hypot(p.x-list[i].x,p.z-list[i].z)<.0072))
 })
-test('in a coarse window the finest relief stands higher',()=>{
-  // Beside 5917, 5918 and 5921 the soil had four fifths of their contrast at medium and half at low.
-  const code=readFileSync(new URL('../walk/moon/field.js',import.meta.url),'utf8'),[,sum]=code.match(/b\.x\*=(.+?);/)
-  const rise=new Function('wide','clamp',`return ${sum}`),clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-  for(const [wide,more] of [[7.68/1536,1],[8.192/1024,1.3],[7.68/640,1.6],[.25,1.6]])assert.ok(Math.abs(rise(wide,clamp)-more)<1e-9,`${rise(wide,clamp)} at ${wide} m`)
-})
-test('the crumbs of the swept soil do not end where the window round the visitor ends',()=>{
-  const read=f=>readFileSync(new URL('../walk/moon/'+f,import.meta.url),'utf8')
-  const near=+read('field.js').match(/max\(fine-([.\d]+),0\.\)/)[1],[,from,to]=read('regolith.js').match(/b\.yz\*=1\.\+k\*smoothstep\(([.\d]+),([.\d]+),b\.x\)/)
-  assert.ok(Math.abs((+from+ +to)/2-near)<1e-9,`grains stand out from ${near} m in the window, from ${from} to ${to} m beyond it`)
+test('the grain is laid by the shader of the ground, and by no window',()=>{
+  // No window round the visitor is fine enough to hold it. While it lay there, the soil beside 5917, 5918 and
+  // 5921 had four fifths of its contrast at medium and half at low, and changed where the window ended.
+  const read=f=>readFileSync(new URL('../walk/moon/'+f,import.meta.url),'utf8'),[small]=read('field.js').match(/vec4 small\([^]+?return/),ground=read('regolith.js')
+  assert.match(small,/shapeA/);assert.doesNotMatch(small,/shapeB|grain\(|quality/)
+  assert.equal(ground.split('lay(shapeB,shadeB,').length,2)
+  // Five tiles go round the engine, or the grooves would have a seam in the west.
+  const [,turns]=ground.match(/textureGrad\(shapeB,vec2\(t\*([\d.]+),/)
+  assert.ok(Math.abs(turns*2*Math.PI-5)<1e-4)
 })
 test('a stone does not darken the ground on its sunny side',()=>{
   // Its own height stands over that ground, at no distance. One sample to the west it throws a shadow.

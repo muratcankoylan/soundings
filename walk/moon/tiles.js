@@ -1,29 +1,56 @@
 // Two square pieces of ground that repeat without a seam. The larger one holds
 // small craters, broken soil and clods, the smaller one the grain underfoot.
 // Counts follow the surveys: a fragment half as wide is four times as common,
-// and so is a crater.
+// and so is a crater. The soil between them is no plane: in the photographs its light
+// changes at every size from two centimetres to two metres. It is a crust of lumps that
+// touch, with swells under it and low steps where a piece of the crust stands higher.
 import {dice} from './frame.js'
 import {horizon,relief} from './ground.js'
 
-const periodic=(x,z,n,seed)=>{
-  let h=Math.imul((x%n+n)%n,374761393)+Math.imul((z%n+n)%n,668265263)+Math.imul(seed,2246822519)|0
-  h=Math.imul(h^h>>>13,1274126177)
-  return ((h^h>>>16)>>>0)/2147483648-1
-}
-// Adds one octave of smooth noise with 'n' cells across the tile.
-function octave(grid,size,n,gain,seed){
-  const row=new Float32Array(n+1),next=new Float32Array(n+1),scale=n/size
-  const ease=new Float32Array(size),cell=new Int32Array(size)
-  for(let i=0;i<size;i++){const u=(i+.5)*scale,c=u|0,f=u-c;cell[i]=c;ease[i]=f*f*f*(f*(f*6-15)+10)}
-  let held=-1
-  for(let j=0,k=0;j<size;j++){
-    if(cell[j]!==held){held=cell[j];for(let i=0;i<=n;i++){row[i]=periodic(i,held,n,seed);next[i]=periodic(i,held+1,n,seed)}}
-    const v=ease[j]
-    for(let i=0;i<size;i++,k++){
-      const c=cell[i],u=ease[i],a=row[c]+(row[c+1]-row[c])*u,b=next[c]+(next[c+1]-next[c])*u
-      grid[k]+=gain*(a+(b-a)*v)
+// One pass of the fast Fourier transform over every row of a square.
+function rows(re,im,n){
+  const cos=new Float64Array(n/2),sin=new Float64Array(n/2),turn=new Uint32Array(n),R=new Float64Array(n),I=new Float64Array(n)
+  for(let i=0;i<n/2;i++){cos[i]=Math.cos(2*Math.PI*i/n);sin[i]=Math.sin(2*Math.PI*i/n)}
+  for(let i=1,bits=Math.log2(n);i<n;i++)turn[i]=turn[i>>1]>>1|(i&1)<<bits-1
+  for(let j=0;j<n;j++){
+    const row=j*n
+    let empty=true
+    for(let i=0;i<n;i++){const k=row+turn[i];R[i]=re[k];I[i]=im[k];if(R[i]||I[i])empty=false}
+    if(empty)continue
+    for(let half=1,step=n/2;half<n;half*=2,step/=2)for(let a=0;a<n;a+=2*half)for(let k=a,w=0;k<a+half;k++,w+=step){
+      const m=k+half,c=cos[w],s=sin[w],x=R[m]*c-I[m]*s,y=R[m]*s+I[m]*c
+      R[m]=R[k]-x;I[m]=I[k]-y;R[k]+=x;I[k]+=y
     }
+    for(let i=0;i<n;i++){re[row+i]=R[i];im[row+i]=I[i]}
   }
+}
+function flip(a,n){
+  const out=new Float32Array(n*n)
+  for(let y=0;y<n;y+=16)for(let x=0;x<n;x+=16)for(let j=y;j<y+16;j++)for(let i=x;i<x+16;i++)out[i*n+j]=a[j*n+i]
+  return out
+}
+// Two pieces of random ground that have nothing to do with each other, each the sum of all
+// waves that fit into the tile. Bumps from 'hi' down to 'lo' metres across; the lower 'hurst',
+// the more of the small ones. 'steep' is the usual slope, or with 'flat' the usual height.
+function waves(size,span,first,second,roll){
+  let re=new Float32Array(size*size),im=new Float32Array(size*size),powers=[0,0]
+  const loud=[first,second].map(([hi,lo,hurst])=>Float32Array.from({length:size},(_,r)=>{
+    const wide=span/2/(r+1e-9);return wide>hi*1.5||wide<lo*.7?0:Math.min(1,Math.max(0,3*(1.5-wide/hi)))*Math.min(1,Math.max(0,(wide/lo-.7)/.3))*(r+1e-9)**(-1-hurst)}))
+  const most=size/2-1
+  for(let v=0;v<=most;v++)for(let u=v?-most:1;u<=most;u++){
+    const r=Math.sqrt(u*u+v*v),i=r|0,f=r-i
+    if(i>size-2)continue
+    const a=loud[0][i]+(loud[0][i+1]-loud[0][i])*f,b=loud[1][i]+(loud[1][i+1]-loud[1][i])*f
+    if(!a&&!b)continue
+    const ar=a*(roll()-.5),ai=a*(roll()-.5),br=b*(roll()-.5),bi=b*(roll()-.5),k=v*size+(u+size)%size,o=(size-v)%size*size+(size-u)%size
+    const pull=r*r*(2*Math.PI/span)**2/2
+    powers[0]+=2*(ar*ar+ai*ai)*(first[4]?1:pull);powers[1]+=2*(br*br+bi*bi)*(second[4]?1:pull)
+    re[k]=ar-bi;im[k]=ai+br;re[o]=ar+bi;im[o]=br-ai
+  }
+  rows(re,im,size);re=flip(re,size);im=flip(im,size);rows(re,im,size)
+  const g=first[3]/Math.sqrt(powers[0]||1),h=second[3]/Math.sqrt(powers[1]||1)
+  for(let i=0;i<re.length;i++){re[i]*=g;im[i]*=h}
+  return [re,im]
 }
 function stamp(size,cell,x,z,reach,draw){
   const u=x/cell-.5,v=z/cell-.5,r=reach/cell
@@ -32,63 +59,60 @@ function stamp(size,cell,x,z,reach,draw){
   }
 }
 
-// Smooth noise with bumps from 'hi' down to 'lo' metres across, rms 1. The lower
-// 'hurst', the more of the small ones.
-function weather(size,span,hi,lo,hurst,seed){
-  const out=new Float32Array(size*size)
-  for(let width=hi,i=0;width>lo*.99;width/=2.07,i++){
-    // Two cells of this noise make one bump and one hollow.
-    const n=Math.max(1,Math.round(2*span/width))
-    if(n>size)break
-    octave(out,size,n,(width/hi)**hurst,seed+i)
-  }
-  let sum=0;for(const v of out)sum+=v*v
-  const k=1/Math.sqrt(sum/out.length||1)
-  for(let i=0;i<out.length;i++)out[i]*=k
-  return out
+// A crater of radius 1 and depth 1, from the middle to four radii: new, then old.
+const LONG=1024,bowls=[1,0].map(fresh=>Float32Array.from({length:LONG+2},(_,i)=>relief(i/LONG*4,1,fresh)))
+
+export const settings={
+  coarse:{size:1024,span:12.8,seed:11,craters:[.08,.4],worn:[.025,.10,1.9,.5],
+    soil:[1.2,.03,.75,.066],crust:[.10,.025,.7,.052],ledge:[.9,.05,.75,.6,.0040],patches:[4,.25,.6,.28],
+    clods:[.10,.025,.6,2.1,.011],pale:[.7,.03,-.4,.032],stones:[.014,.062],rate:2500},
+  fine:{size:1024,span:2.1,seed:40,craters:[.02,.10],worn:[.02,.10,3,.8],
+    soil:[.12,.0045,.45,.064],crust:[.030,.0045,.5,.070],ledge:[.16,.010,.7,.6,.0006],patches:[1,.05,.5,.2],
+    clods:[.022,.0045,.2,.5,.0019],pale:[.08,.0045,-.15,.020],stones:[.005,.022],rate:3000}
 }
-// How far from the middle of a crater a point lies. None is quite round.
-export function dish(roll){
-  const [a,b,c,d,e]=Array.from({length:5},()=>roll()*6.283)
-  return (x,z,R)=>{
-    const th=Math.atan2(z,x)
-    return Math.hypot(x,z)/R*(1+.08*Math.cos(2*th+a)+.06*Math.cos(3*th+b)+.04*Math.cos(5*th+c)+.03*Math.cos(8*th+d)+.025*Math.cos(13*th+e))
-  }
-}
-// Counts and depths come from surveys, the rest was fitted to photographs 5934,
-// 5937 and 5941 until the shadows covered the same share of the ground.
+// Counts and depths come from surveys, the rest was fitted to photographs.
 //   craters  smallest and largest width in metres; N(>d) = .079 / d² for each m²
 //   worn     how depth over width runs from old to new, and how rare new ones are
-//   soil     bumps: from, to, how their height falls with width, rms in metres
-//   crumbs   the same, but gathered in patches and round the newer craters
-//   clods    soft lumps of soil; stones: hard ones. Smallest and largest width.
-export function makeTile({size=1024,span=12.8,seed=11,craters=[.10,.4],worn=[.025,.115,2.1,.7],broken=true,
-  soil=[3,.03,.7,.0052],crumbs=[[.16,.045,.2,.0015,-.8],[.07,.026,.1,.0011,-1]],patches=[6,.25,.6,.4,.7],
-  clods=[.025,.09],stones=[.014,.062],rate=5000}={}){
-  const cell=span/size,area=span*span,roll=dice(seed)
-  const height=new Float32Array(size*size),tone=new Float32Array(size*size),rough=weather(size,span,...patches.slice(0,3),seed*7)
-  for(let i=0;i<rough.length;i++)rough[i]=Math.min(2.2,Math.max(.15,patches[4]+patches[3]*rough[i]))
+//   soil     smooth bumps: from, to, how their height falls with width, usual slope
+//   crust    the same for lumps that touch in sharp creases
+//   ledge    plates of crust: from, to, the same fall, plates for each bump, height of a step
+//   patches  rougher and calmer ground: from, to, the same fall, how much
+//   clods    lumps that stand alone: from, to, the same fall, how rare, height
+//   pale     paler and darker soil: from, to, the same fall, how much
+//   stones   smallest and largest width
+export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,clods,pale,stones,rate}){
+  const cell=span/size,area=span*span,all=size*size,roll=dice(seed)
+  const height=new Float32Array(all)
+  const [rough,plate]=waves(size,span,[...patches,1],[...ledge.slice(0,4),1],roll),[bumps,lumps]=waves(size,span,soil,crust,roll),[heaps,tone]=waves(size,span,[...clods.slice(0,3),1,1],[...pale,1],roll)
+  // What frays an edge is as wide as a lump.
+  let sum=0;for(const v of lumps)sum+=v*v
+  const usual=Math.sqrt(sum/all)||1
+  for(let i=0;i<all;i++){rough[i]=Math.min(1.7,Math.max(.3,Math.exp(rough[i])));lumps[i]/=usual}
   const pick=([least,most],q)=>{const a=least**-q,b=most**-q;return (a-roll()*(a-b))**(-1/q)}
-  const torn=broken?new Float32Array(size*size):null
   const list=Array.from({length:Math.round(.079*area*(craters[0]**-2-craters[1]**-2))},()=>pick(craters,2)).sort((a,b)=>b-a)
   for(const d of list){
-    const R=d/2,x=roll()*span,z=roll()*span,t=roll()**worn[2],depth=d*(worn[0]+worn[1]*t),far=dish(roll)
-    stamp(size,cell,x,z,Math.min(d*1.6,span*.49),(k,a,b)=>{
-      const r=far(a,b,R)
-      height[k]+=relief(r,depth,t*worn[3])
-      const near=(r/1.18)**4
-      if(near<6){
-        const e=Math.exp(-near);rough[k]+=(broken?1.1:.4)*t*e
-        if(torn)torn[k]=Math.max(torn[k],Math.min(.02*d,.0055)*Math.sqrt(t)*e)
+    const R=d/2,x=roll()*span,z=roll()*span,t=roll()**worn[2],depth=d*(worn[0]+worn[1]*t),young=t*worn[3]
+    // Out of round, and frayed.
+    const a2=.10*(roll()-.5)*2,b2=.10*(roll()-.5)*2,a3=.07*(roll()-.5)*2,b3=.07*(roll()-.5)*2,torn=.10+.10*roll()
+    const [A,B]=bowls,u0=x/cell-.5,v0=z/cell-.5,r=Math.min(d*1.6,span*.49)/cell
+    for(let j=Math.ceil(v0-r);j<=v0+r;j++){
+      const row=((j%size+size)%size)*size,b=(j-v0)*cell
+      for(let i=Math.ceil(u0-r);i<=u0+r;i++){
+        const k=row+(i%size+size)%size,a=(i-u0)*cell,l=Math.sqrt(a*a+b*b)+1e-9,t1=a/l,s1=b/l,c2=t1*t1-s1*s1,s2=2*t1*s1
+        const q=l/R*(1+a2*c2+b2*s2+a3*(c2*t1-s2*s1)+b3*(s2*t1+c2*s1)+torn*lumps[k]*.5)*LONG/4
+        if(q>=LONG)continue
+        const h=q|0,f=q-h,sharp=A[h]+(A[h+1]-A[h])*f,soft=B[h]+(B[h+1]-B[h])*f
+        height[k]+=depth*(young*sharp+(1-young)*soft)
+        // A new crater has thrown out clods, and soil that the Sun has not yet darkened.
+        const near=(q/LONG*4/1.18)**4
+        if(near<6){const there=young*Math.exp(-near);rough[k]+=.5*there;tone[k]+=.14*there}
       }
-    })
+    }
   }
-  if(torn){const n=weather(size,span,.22,.022,.7,seed*7+20);for(let k=0;k<height.length;k++)height[k]+=torn[k]*Math.max(n[k],-1.2)}
-  {const n=weather(size,span,...soil.slice(0,3),seed*7+40);for(let k=0;k<height.length;k++)height[k]+=soil[3]*n[k]}
-  crumbs.forEach(([hi,lo,hurst,tall,floor],i)=>{
-    const n=weather(size,span,hi,lo,hurst,seed*7+60+20*i)
-    for(let k=0;k<height.length;k++)height[k]+=tall*rough[k]*Math.max(n[k],floor)
-  })
+  for(let i=0;i<all;i++){
+    const r=rough[i],q=plate[i]+.12*lumps[i]+100,f=q-Math.floor(q),s=f<.16?f/.16:1,heap=Math.max(0,heaps[i]-clods[3]+1.2*(r-1))
+    height[i]+=r*(bumps[i]+Math.abs(lumps[i])*usual+ledge[4]*(s*s*(3-2*s)-f))+clods[4]*heap/(heap+.6)
+  }
   // Fragments per square metre above a size in millimetres.
   const count=([least,most])=>(((least*1e3)**-2.11)-((most*1e3)**-2.11))*rate*area
   function lump(d,x,z,{high,bury,light}){
@@ -101,19 +125,12 @@ export function makeTile({size=1024,span=12.8,seed=11,craters=[.10,.4],worn=[.02
       let h=(1-r**q)**edge*(1+lean*u+tip*v)
       for(const [cx,cz,slope,at] of faces)h=Math.min(h,Math.max(0,at-slope*(u*cx+v*cz-.2)))
       h=h*tall-bury*d
-      if(h>0){height[k]+=h;if(light)tone[k]=light}
+      if(h>0){height[k]+=h;tone[k]=light}
     })
   }
-  if(clods){
-    // More of them where the soil is broken already.
-    let n=Math.round(2.2*count(clods))
-    for(let tries=n*9;n>0&&tries>0;tries--){
-      const x=roll()*span,z=roll()*span,k=Math.min(size-1,z/cell|0)*size+Math.min(size-1,x/cell|0)
-      if(roll()>(rough[k]/2)**1.5)continue
-      lump(pick(clods,2.11),x,z,{high:.46,bury:.03,light:0});n--
-    }
-  }
   for(let n=Math.round(count(stones));n>0;n--)lump(pick(stones,2.11),roll()*span,roll()*span,{high:1,bury:.07,light:.12+.33*roll()})
+  let mean=0;for(const h of height)mean+=h/all
+  for(let i=0;i<all;i++)height[i]-=mean
   return finishTile({size,span,height,tone})
 }
 
@@ -135,9 +152,8 @@ export function finishTile({size,span,height,tone}){
   }
   return {size,span,height,shape,shade}
 }
-export const coarse=()=>makeTile()
-export const fine=()=>makeTile({span:2.1,seed:40,craters:[.02,.10],worn:[.02,.14,3,1],broken:false,soil:[.4,.006,.75,.0009],
-  crumbs:[[.035,.009,.2,.00068,-.6],[.012,.005,.1,.00027,-9]],patches:[1,.05,.5,.22,.9],clods:null,stones:[.005,.022]})
+export const coarse=()=>makeTile(settings.coarse)
+export const fine=()=>makeTile(settings.fine)
 
 // Half floats keep the textures small and can be filtered everywhere.
 const pun=new Float32Array(1),bits=new Uint32Array(pun.buffer)

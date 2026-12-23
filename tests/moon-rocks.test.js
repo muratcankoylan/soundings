@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {createGround} from '../walk/moon/ground.js'
 import {createRocks} from '../walk/moon/rocks.js'
+import {lumpsOn,shown,stonesOn} from '../walk/moon/stones.js'
+
+const ground=createGround()
 
 // One stone, half a metre wide, twenty metres to the west, with the Sun behind the visitor.
 function lay(slope,elevation=10,s={x:-20,z:0,d:.5,yaw:0,wide:.8,tall:.6,sunk:.2,tone:1,shape:0,id:'a'}){
@@ -22,4 +26,63 @@ test('the shadow of a stone ends where the ground meets it',()=>{
   assert.ok(Math.abs(lay(0).long-level)<.01)
   assert.ok(Math.abs(lay(.2).long-high/(Math.tan(10*Math.PI/180)+.2))<.01,'sooner on a wall that rises')
   assert.ok(Math.abs(lay(-.08).long-high/(Math.tan(10*Math.PI/180)-.08))<.05,'later on land that falls')
+})
+
+const land={height:(x,z)=>-.03*x+.01*z}
+const outside=(list,quality='medium')=>{
+  const uniform=()=>({value:null}),sun={direction:new T.Vector3(.97,.25,0).normalize(),tangent:.25,uniforms:{moonSun:uniform(),moonSunTangent:uniform(),moonShare:uniform()}}
+  return createRocks({T,sun,regolith:{uniforms:{}},ground:land,stones:{within:()=>list},quality})
+}
+const far=Array.from({length:900},(_,i)=>{const a=i*2.39996,r=40+i%90;return {x:r*Math.sin(a),z:-r*Math.cos(a),d:.25+.2*(i%7)/7,yaw:a,wide:.8,tall:.5,sunk:.2,tone:1,shape:i%8,id:'far'+i}})
+const eye=(heading,pitch=0,fov=60)=>{const c=new T.PerspectiveCamera(fov,16/9,.05,6000);c.position.set(0,1.6,0);c.rotation.set(pitch,-heading,0,'YXZ');c.updateMatrixWorld();return c}
+test('of the far stones only those before the camera are drawn, and none of them is left out',()=>{
+  const rocks=outside(far);rocks.update(0,0)
+  const crowd=rocks.group.children.find(m=>m.geometry.attributes.more?.isInterleavedBufferAttribute),sees=new T.Vector3()
+  assert.equal(crowd.geometry.instanceCount,far.length)
+  for(let k=0;k<24;k++){
+    const camera=eye(k*Math.PI/12),{geometry}=crowd;crowd.onBeforeRender(null,null,camera)
+    const place=geometry.attributes.place,drawn=new Set()
+    for(let i=0;i<geometry.instanceCount;i++)drawn.add(place.getX(i).toFixed(3)+','+place.getZ(i).toFixed(3))
+    for(const s of far){
+      sees.set(s.x,land.height(s.x,s.z),s.z).project(camera)
+      if(Math.abs(sees.x)<1&&sees.z<1)assert.ok(drawn.has(Math.fround(s.x).toFixed(3)+','+Math.fround(s.z).toFixed(3)),'a stone in view is not drawn')
+    }
+    assert.ok(geometry.instanceCount<far.length*.5)
+  }
+  crowd.onBeforeRender(null,null,eye(1,-1.2));assert.equal(crowd.geometry.instanceCount,far.length,'an eye that looks down may see any of them')
+  rocks.dispose()
+})
+test('stones, their shadows and the lumps of far soil follow the curve of the Moon, as the ground does',()=>{
+  const rocks=outside(far)
+  for(const m of rocks.group.children)assert.match(m.material.vertexShader,/dot\((p,p|world\.xz,world\.xz)\)\/3474800\.0/)
+  rocks.dispose()
+})
+test('all stones and lumps in one view cost at most a hundred and thirty thousand triangles',()=>{
+  const rocks=createRocks({T,sun:{direction:new T.Vector3(.97,.25,0).normalize(),tangent:.25,uniforms:{}},regolith:{uniforms:{}},ground,stones:stonesOn(ground),quality:'medium'})
+  assert.ok(rocks.group.children.length<=9,'no more pieces of work for the graphics card than before')
+  let most=0
+  for(const [x,z] of [[0,0],[17,10],[-14,4]]){
+    rocks.update(x,z)
+    for(let k=0;k<12;k++){
+      let sum=0;const camera=eye(k*Math.PI/6,0,50);camera.position.set(x,2,z);camera.updateMatrixWorld()
+      for(const m of rocks.group.children){m.onBeforeRender(null,null,camera);sum+=(m.geometry.instanceCount??0)*(m.geometry.index?.count??m.geometry.attributes.position.count)/3}
+      most=Math.max(most,sum)
+    }
+  }
+  assert.ok(most<130000,`${most} triangles`)
+  rocks.dispose()
+})
+test('from forty metres on there lies as much as the photographs show: much in the north-east, little in the west',()=>{
+  const all=stonesOn(ground).within(0,0,130,.11).filter(s=>!s.id.startsWith('photo')&&!s.id.startsWith('block')),per=(low,high)=>{
+    let n=0
+    for(const s of all){const r=Math.hypot(s.x,s.z),a=(Math.atan2(s.x,-s.z)*180/Math.PI+360)%360;if(r>45&&r<130&&a>=low&&a<high)n++}
+    return n/((130**2-45**2)*Math.PI*(high-low)/360)*1000
+  }
+  // Fragments wider than eleven centimetres on a thousand square metres.
+  const east=per(15,165),west=per(225,315)
+  assert.ok(east>120&&east<300,`${east} in the east`);assert.ok(west>8&&west<60,`${west} in the west`)
+})
+test('no lump of far soil is so wide that a photograph would show it by itself',()=>{
+  const list=lumpsOn().within(0,0);assert.ok(list.length>1500)
+  for(const s of list){assert.ok(s.d<=shown(s.x,s.z)+1e-9);assert.ok(s.many>0&&s.many<=1)}
 })

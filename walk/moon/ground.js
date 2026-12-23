@@ -46,11 +46,13 @@ vec3 dish(vec2 at,float told,float wide,float seed,float texel){
   // beside the hole they are as low as anywhere.
   float near=smoothstep(.02,.01,texel),low=min(1.,9.*depth);
   float lump=crumbs(at*11.+seed*31.)-.5,clod=near*(crumbs(mat2(.8,.6,-.6,.8)*at*46.+seed*7.)-.5);
-  float r=length(at)/wide*(1.+.26*(crumbs(at/wide*1.6+seed*19.)-.5))+.07*lump+.018*clod;
+  // Its edge goes in and out, clods break it, and one side has slid down.
+  float r=length(at)/wide*(1.+.3*(crumbs(at/wide*1.6+seed*19.)-.5)+.34*(crumbs(at/wide*3.3+seed*23.)-.5)+.26*(crumbs(at/wide*7.1+seed*29.)-.5))+.08*lump+.06*clod;
+  float lean=max(0.,dot(at,vec2(cos(seed*40.),sin(seed*40.)))/max(length(at),.001))*smoothstep(.3,.7,r);fresh*=1.-.75*lean*lean;
   float sharp=mix(depth*(min(r*r,1.)-1.)+rim,rim*pow(max(r,1.),-3.2),smoothstep(1.-soft,1.+soft,r));
   float old=.10*depth*exp(-pow((r-1.15)/.38,2.))-depth*exp(-pow(r/.72,2.2));
   // It ends soon, so that the soil around keeps its own small relief.
-  return vec3(mix(old,sharp,fresh)+low*(.010*lump+.008*clod)*mix(1.,.3,smoothstep(.7,1.2,r)),0.,1.-smoothstep(1.2,1.9,r));
+  return vec3(mix(old,sharp,fresh)+low*(.018*lump+.012*clod)*mix(1.,.3,smoothstep(.7,1.2,r)),0.,1.-smoothstep(1.2,1.9,r));
 }
 vec3 pit(vec2 at,float deep,float wide,float seed,float texel){
   return deep<0.?dish(at,-deep,wide,seed,texel):hole(at,deep,wide,seed,texel);
@@ -153,12 +155,21 @@ function level(x,z){
   return sum
 }
 
+const RAG=[.05,.12,.03,.1]
+// No narrower crater fits into the near grid.
+export const SMALLEST=.8
 // The craters that the photographs show.
 const names=['Little West','the double crater, west half','the double crater, east half']
 const measured=words(pits,12).map((d,i)=>{
   const c={x:whole(d[0],d[1],d[2])/100,z:whole(d[3],d[4],d[5])/100,d:(d[6]*64+d[7])/100,depth:whole(d[8],d[9])/250,fresh:d[10]/63,oval:Math.exp((d[11]-32)/64)}
   if(names[i])c.name=names[i]
   if(!i)Object.assign(c,{rim:.55,wild:.25,soft:.06}) // its edge rolls over within two metres
+  // The photographs give the place, the width and the depth. Nothing in them is round like a bowl from a
+  // lathe: the edge goes in and out, one side has slid down, and clods lie on the wall and on the floor.
+  else if(c.d>SMALLEST&&c.depth>0){
+    const roll=dice(i*7919+31),small=smooth(6,2.5,c.d)
+    Object.assign(c,{ragged:RAG[0]+RAG[1]*small,slid:(.25+.75*roll())*small,turn:roll()*6.28,lumps:small*Math.min(RAG[2],RAG[3]*c.depth)})
+  }
   return c
 })
 export const mapped=measured.filter(c=>c.depth>0)
@@ -177,14 +188,20 @@ export const heaped=roll=>{const a=roll()*Math.PI*2,r=Math.sqrt(roll()),[p,q,n,m
 // How far it is to the nearest place where a photograph was taken.
 const cameras=words(spots,4).map(d=>[whole(d[0],d[1])/20,whole(d[2],d[3])/20])
 export const watched=(x,z)=>cameras.reduce((q,[a,b])=>Math.min(q,Math.hypot(x-a,z-b)),Infinity)
+// How much there is on the ground between 40 and 130 metres from Eagle, from north by east in steps of 30 degrees:
+// stones, clods and small fresh craters. Counted in the photographs as bright and dark points; 1 is what is usual on a mare.
+const lots=[1.1,1.4,1.3,1.35,1.6,1.5,1.1,.75,.34,.17,.22,.42]
+export const lively=(x,z)=>{const u=(Math.atan2(x,-z)/(Math.PI*2)+1)*12,i=Math.floor(u),f=smooth(0,1,u-i);return lots[i%12]*(1-f)+lots[(i+1)%12]*f}
 // The other craters follow the counts from orbit: a tenth of the size, a hundred
 // times as many. Nearly all are old and shallow. One is made up only where it
 // covers less than three lines of any photograph: none of them could show it.
-function strewn({seed,span,keep=0,least,most,density=.079}){
+// 'young': small ones far from Eagle, of which one in four still holds a shadow when the Sun is low.
+function strewn({seed,span,keep=0,least,most,density=.079,young=false}){
   const roll=dice(seed),out=[],count=Math.round(density*span*span*(least**-2-most**-2))
   for(let i=0;i<count;i++){
     const u=roll(),d=(least**-2-u*(least**-2-most**-2))**-.5,x=(roll()-.5)*span,z=(roll()-.5)*span,fresh=roll()**2.4,turn=roll()*6.28,sway=.04+.07*roll()
     const r=Math.hypot(x,z),c={x,z,d,depth:d*(.021+.08*fresh),fresh:fresh*.55*Math.min(1,25/d),turn,sway}
+    if(young){const f=roll()**1.5*Math.min(1,.35+.65*lively(x,z));c.depth=d*(.03+(.11)*f);c.fresh=.7*f;c.quick=true}
     if(r<30+d||Math.max(Math.abs(x),Math.abs(z))<keep/2+d*.9||d>watched(x,z)**2/680||Math.hypot(x-west.x,z-west.z)<west.d*.62+d*.6)continue
     if(mapped.some(m=>Math.hypot(x-m.x,z-m.z)<m.d*.5+d))continue
     // Its rim may not break the line between ground and sky.
@@ -193,7 +210,7 @@ function strewn({seed,span,keep=0,least,most,density=.079}){
   }
   return out
 }
-export const scatter=({seed=1969,least=1.6,most=24,density}={})=>[...mapped.map(c=>({...c})),...strewn({seed,span:SPAN,least,most,density})]
+export const scatter=({seed=1969,least=1.6,most=24,density}={})=>[...mapped.map(c=>({...c})),...strewn({seed,span:SPAN,least,most,density}),...strewn({seed:seed+3,span:SPAN*.8,least:least*.6,most:least*2.4,density:.085,young:true})]
 
 // A great crater is no turned bowl. Its rim wanders in and out, the wall has slid
 // down in places, and broken rock lies on its floor and around its edge. 'wild' says
@@ -212,8 +229,9 @@ function rubble(u,v,r,d,depth){
 // cell, so that it does not matter where the samples happen to fall.
 // Even a new rim is rounded a little.
 const [young,bare,old]=[[1,.22],[1,0],[0,0]].map(how=>Float32Array.from({length:1026},(_,i)=>{let sum=0;for(let k=-4;k<5;k++)sum+=(5-Math.abs(k))/25*relief(Math.abs(i/1024*3.2+k*.016),1,...how);return sum}))
-function dig(grid,n,span,{x,z,d,depth,rim,fresh,wild=1,soft=.03,oval=1,turn=0,sway=0}){
-  const step=span/n,R=d/2,reach=R*2.6*Math.max(oval,1/oval)+step,parts=d<2?[-1/3,0,1/3]:[0]
+function dig(grid,n,span,{x,z,d,depth,rim,fresh,wild=1,soft=.03,oval=1,turn=0,sway=0,quick=false,ragged:rag=0,slid=0,lumps=0}){
+  const step=span/n,R=d/2,reach=R*2.6*Math.max(oval,1/oval)+step,parts=d<2&&!quick?[-1/3,0,1/3]:[0]
+  const tx=Math.cos(turn),tz=Math.sin(turn)
   const c2=sway*Math.cos(turn),s2=sway*Math.sin(turn),c3=sway*.7*Math.cos(turn*2),s3=sway*.7*Math.sin(turn*2)
   const a=Math.max(0,Math.ceil((x-reach+span/2)/step-.5)),b=Math.min(n-1,Math.floor((x+reach+span/2)/step-.5))
   const c=Math.max(0,Math.ceil((z-reach+span/2)/step-.5)),e=Math.min(n-1,Math.floor((z+reach+span/2)/step-.5))
@@ -228,17 +246,18 @@ function dig(grid,n,span,{x,z,d,depth,rim,fresh,wild=1,soft=.03,oval=1,turn=0,sw
         sum+=(bowl(Math.abs(w-soft),depth,rim)+bowl(w,depth,rim)+bowl(w+soft,depth,rim))/3+wild*rubble(u,v,r,d,depth);continue
       }
       // Out of round: r times 1 + sway cos(2w + turn) + .7 sway cos(3w - 2 turn).
-      const s=v/l,t=u/l,k=t*t-s*s,m=2*t*s,at=Math.min(1024,r*(1+k*c2-m*s2+(k*t-m*s)*c3+(m*t+k*s)*s3)*320),h=at|0,f=at-h
-      const shape=(A*young[h]+B*bare[h]+C*old[h])*(1-f)+(A*young[h+1]+B*bare[h+1]+C*old[h+1])*f
+      const s=v/l,t=u/l,k=t*t-s*s,m=2*t*s,bent=rag&&r>.2?r*(1+rag*(noise(u/R*1.7+x,v/R*1.7+z,91)+.55*noise(u/R*4.1+z,v/R*4.1-x,92))):r
+      const at=Math.min(1024,bent*(1+k*c2-m*s2+(k*t-m*s)*c3+(m*t+k*s)*s3)*320),h=at|0,f=at-h
+      let shape=(A*young[h]+B*bare[h]+C*old[h])*(1-f)+(A*young[h+1]+B*bare[h+1]+C*old[h+1])*f
+      if(slid){const lean=Math.max(0,t*tx+s*tz)**2*slid*(1-Math.max(0,1-r*2.2));shape+=((old[h]*(1-f)+old[h+1]*f)-shape)*lean}
       sum+=depth*(r>1.7?shape*smooth(2.6,1.7,r):shape)
+      if(lumps&&r<1.5)sum+=lumps*smooth(1.5,1,r)*(noise((u+x)*1.6-v*.6,(v+z)*1.6+u*.6,94)+.7*noise(u*3.1+x,v*3.1+z,95))
     }
     grid[j*n+i]+=sum/parts.length**2
   }
 }
 // The near grid is seen through a soft lens (moonBase in field.js). A small crater
-// is dug narrower and deeper by what the lens takes away again. Below this width
-// none fits into the grid.
-export const SMALLEST=.8
+// is dug narrower and deeper by what the lens takes away again.
 const keen=c=>{const a=c.d*c.d/4,b=a-.08;return c.d>2?c:{...c,d:2*Math.sqrt(b),depth:c.depth*a/b}}
 // Adds a smooth surface through a coarser square of heights.
 function spread({from,step,size,h},n,span,out=new Float32Array(n*n)){
@@ -255,6 +274,7 @@ function spread({from,step,size,h},n,span,out=new Float32Array(n*n)){
   return out
 }
 
+const HUMPS=.45
 // Works the relief out. It takes a second and can run in a worker.
 export function makeGround(options={}){
   const craters=scatter(options),ground=land(),step=SPAN/CELLS,coarser=FAR/FARCELLS
@@ -266,12 +286,19 @@ export function makeGround(options={}){
     const x=ground.from+k%ground.size*8,z=ground.from+(k/ground.size|0)*8,d=Math.max(Math.abs(x),Math.abs(z))
     return d>EDGE?0:smooth(22,40,Math.hypot(x,z))*(1-smooth(88,104,d))*smooth(18,30,Math.hypot(x-great.x,z-great.z))*clamp((sight(x,z)-y)/1.5,0,1)
   })},CELLS,SPAN)
-  for(let k=0;k<near.length;k++)if(swell[k]>.001){
-    const x=k%CELLS*step,z=(k/CELLS|0)*step
-    near[k]+=swell[k]*(.17*noise(x*.07+z*.058,z*.07-x*.058,23)+.1*noise(x*.18-z*.09,z*.18+x*.09,24)+.05*noise(x*.23+z*.37,z*.23-x*.37,25))
+  // The last three waves are as long as a man or shorter. The measurements stand too far apart to know them.
+  const row=new Float32Array(CELLS/16+1)
+  for(let j=0,k=0;j<CELLS;j++){
+    const z=j*step
+    for(let b=0;b<row.length;b++)row[b]=Math.sqrt(lively(b*16*step-SPAN/2,z-SPAN/2))
+    for(let i=0;i<CELLS;i++,k++)if(swell[k]>.001){
+      const x=i*step,b=i>>4,rough=row[b]+(row[b+1]-row[b])*(i&15)/16
+      near[k]+=swell[k]*(.17*noise(x*.07+z*.058,z*.07-x*.058,23)+.1*noise(x*.18-z*.09,z*.18+x*.09,24)+.05*noise(x*.23+z*.37,z*.23-x*.37,25)
+        +rough*HUMPS*(.045*noise(x*.55-z*.31,z*.55+x*.31,26)+.04*noise(x*.7+z*1.02,z*.7-x*1.02,27)+.028*noise(x*2.1-z*.9,z*2.1+x*.9,28)))
+    }
   }
   for(let j=0,k=0;j<FARCELLS;j++)for(let i=0;i<FARCELLS;i++,k++)far[k]=beyond((i+.5)*coarser-FAR/2,(j+.5)*coarser-FAR/2)
-  const more=strewn({seed:1971,span:WIDE,keep:SPAN*.9,least:7,most:60}),large=[west,...strewn({seed:1970,span:FAR,keep:460,least:60,most:420})]
+  const more=[...strewn({seed:1971,span:WIDE,keep:SPAN*.9,least:7,most:60}),...strewn({seed:1973,span:WIDE*.75,keep:SPAN*.8,least:8,most:26,density:.06,young:true})],large=[west,...strewn({seed:1970,span:FAR,keep:460,least:60,most:420})]
   for(const c of [...heaps,...craters])if(c.d>=SMALLEST)dig(near,CELLS,SPAN,keen(c))
   for(const c of more)dig(near,CELLS,SPAN,c)
   const [a,b]=mound.at(0,0).map(v=>Math.round((v+SPAN/2)/step)),n=mound.reach/step

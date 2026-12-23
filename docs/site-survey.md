@@ -188,6 +188,8 @@ to prove them wrong:
 - **The 329 small stones** were each read from one photograph, 1.5 to 9.5 metres away. How far out
   they lie hangs on the height of the soil: at five metres, 5 centimetres of height are 15
   centimetres of way.
+- **The far south and west** look too smooth. Between 40 and 130 metres the photographs show many
+  pale stones that nobody has measured yet.
 - **Between the measured stones** the soil is invented: small craters, pebbles and grain
   follow the right numbers and sizes, but nobody can find that pebble in a photograph.
 
