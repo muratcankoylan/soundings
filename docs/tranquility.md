@@ -215,7 +215,8 @@ JavaScript. `site/plan.js` then turns the clock.
 | `#photo=<20 letters>&from=plan` | A place, a direction and a second that somebody chose on the map. Packed by the museum's own `postcard.js` |
 | `#frame=as11-40-5872&from=plan` | A photograph of the list in `poses.js`. Its scan hangs on the easel. The map takes this way for every photograph that it finds there, and letters for all others |
 | `#tour=<letters>&from=plan` | [A walk](#a-walk-for-somebody-else) that somebody laid out or opened on the map. Without `&from=plan` somebody sent it |
-| `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin` |
+| `/tranquility/#at=110:12:00&spot=-14,-3,95` | The map itself at a second, with a place: metres east, metres south, degrees. Or `photo=`, `thing=`, `beside=aldrin`. `&laid=flat` behind a photograph lays it on the chart |
+| `/tranquility/#tour=<letters>` | [A walk](#a-walk-for-somebody-else) on the map, with its numbers and its words. The pause page of the museum leads here |
 
 **Real ground**, a switch on the chart, lays the crew's own photographs flat under it. The whole
 place, `site/above.webp`, has 25 points to the metre, and its middle, `site/above-near.webp`, has
@@ -226,8 +227,38 @@ answers when somebody chooses a spot. `site/above.json` says where all of them l
 painted in: where no photograph shows the ground well, the paper stays clear.
 [How it was made, and how good it is](site-survey.md#the-ground-from-above)
 
+**Lay it flat on the chart**, beside a chosen photograph, unrolls this one photograph over the
+ground that it shows, true in size and place, from the feet of whoever held the camera. Whatever
+stood up falls away from there. `site/plan-laid.js` works out where each of its points belongs,
+from the place of the camera and an even piece of ground below it. `site/laid.json` keeps these
+pieces, and `node survey/planes.mjs` makes them from the museum's own ground. A test says when
+they no longer fit. No ground out there is even: half of the points lie within 4 centimetres of
+their place, nine of ten within 19, and a few beyond the rim of a crater are off by metres.
+Twelve photographs show no ground from close by and have no such key.
+
 `node --test tests/plan.test.js` checks that every way in leads to its place, direction and
 second. `node tests/plan-browser.mjs _site` visits the built page with Chromium.
+
+### Making a walk
+
+“Add to a walk”, beside “Walk in here”, puts what the visitor chose into a list below the chart.
+Each place there has its number, its second, a small picture and a field for a sentence, and it can go
+earlier, later or away. On the chart the places carry the same numbers, joined by a thin dashed line.
+Eight are the most, and then the button says why no ninth goes in. “Copy the link” gives the walk
+for somebody else, and “Try it” opens it in the museum. The list stays in this browser until the
+visitor starts again. On paper the numbers are on the chart, and the sentences on a second sheet.
+
+`/tranquility/#tour=<letters>` shows a walk that somebody else made, and says who wrote it.
+“Change it” makes a list of the visitor's own out of it. If they have one already, the page asks
+first. The words are text there and nothing else, and they never go into the title of the page. A
+place has the same number on the map and in the museum, because both leave out the same ones.
+
+| File | What it does |
+| --- | --- |
+| `site/plan-walk.js` | Everything about a walk. It is loaded when somebody adds a place, opens a walk or has left one in this browser, so nobody else waits for it. It takes `tour.js`, `walks.js` and `postcard.js` from the museum, and those stay out of the first view as well |
+| `walk/moon/walks.js` | Three walks that the museum made. `site/plan.py` puts them on the page. The source of every sentence stands beside it, and `node --test tests/moon-walks.test.js` holds each one against the data and measures the shadow again |
+| `site/prints.webp`, `site/walks.webp` | The photographs in small: all 118 for the list, and those of the three walks |
+| `site/prints.py` | Makes both, by hand. Each sheet names its pictures inside, and `plan.py` refuses one that has others |
 
 ## A photograph that somebody can step into
 

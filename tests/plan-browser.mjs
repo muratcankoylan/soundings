@@ -1,6 +1,6 @@
 // A visitor at the plan of Tranquility Base, with a real browser, at three sizes: turns the
-// time, chooses a photograph and a place, copies the link, lets time run, hears a tape, and lays
-// the crew's photographs on the ground.
+// time, chooses a photograph and a place, copies the link, lets time run, hears a tape, lays
+// the crew's photographs on the ground, and makes a walk for somebody else.
 //
 //   node tests/plan-browser.mjs [_site] [--shots folder]
 //
@@ -11,8 +11,10 @@ import {createRequire} from 'node:module'
 import {existsSync,readFileSync,statSync} from 'node:fs'
 import {extname,join,resolve} from 'node:path'
 import {unpack} from '../walk/moon/postcard.js'
+import {read as opened,write} from '../walk/moon/tour.js'
 import {carried} from '../walk/outside.js'
 import {best,clock,parse,whereabouts} from '../site/plan.js'
+import {fall,onGround,part} from '../site/plan-laid.js'
 
 const {chromium}=createRequire(import.meta.url)('playwright')
 const args=process.argv.slice(2),shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:'',site=resolve(args.find((a,i)=>!a.startsWith('--')&&args[i-1]!=='--shots')??'_site')
@@ -27,6 +29,7 @@ const server=createServer((q,r)=>{
 await new Promise(done=>server.listen(0,'127.0.0.1',done))
 const url=`http://127.0.0.1:${server.address().port}/soundings/tranquility/`
 const data=JSON.parse(readFileSync(join(site,'tranquility/tranquility.json'))),tapes=JSON.parse(readFileSync(join(site,'tranquility/tapes.json'))),squares=JSON.parse(readFileSync(join(site,'tranquility/above.json')))
+const WALK={title:'Five places',by:'',stops:[['as11-40-5850','What did he throw down first?'],['as11-40-5875','Who took this picture?'],['as11-40-5903','Look into his visor.'],['as11-40-5921','There is no crater. Why?'],['as11-40-5961','Would you have gone so far?']].map(([at,words])=>({at,words}))}
 const faults=[];let where='',checks=0
 const ok=(good,what)=>{checks++;if(!good){faults.push(where+': '+what);console.log('  WRONG',what)}}
 const near=(a,b,far)=>Math.abs(a-b)<=far
@@ -56,7 +59,7 @@ const free=page=>page.evaluate(()=>document.documentElement.scrollWidth-innerWid
 
 for(const [name,width,height,touch] of [['a phone',360,640,true],['a desk',1440,900,false],['a wide wall',2560,1300,false]])await visit(name,{viewport:{width,height},hasTouch:touch,isMobile:touch},async(page,asked)=>{
   ok(await free(page)<=0,'the page is wider than the window')
-  ok(asked.every(a=>!a.includes('three')&&!a.includes('tapes.json')&&!a.includes('.mp3')&&!a.includes('above')),'loads what nobody asked for')
+  ok(asked.every(a=>!a.includes('three')&&!a.includes('tapes.json')&&!a.includes('.mp3')&&!a.includes('above')&&!/plan-walk|prints|tour\.js/.test(a)),'loads what nobody asked for')
   ok(await page.$eval('#map',e=>e.getBoundingClientRect().bottom<=innerHeight+2||e.getBoundingClientRect().height>innerHeight*.4),'the chart is not in the first view')
   // Time, by hand.
   const box=await page.locator('#time').boundingBox(),at=f=>[box.x+15+(box.width-30)*f,box.y+60]
@@ -200,6 +203,43 @@ await visit('real ground that takes its time',{viewport:{width:390,height:664},h
   const t=await now(page),v=await view(page);await page.evaluate(()=>{const r=document.querySelector('#time');r.value=+r.value+600;r.dispatchEvent(new Event('input'));document.querySelector('#closer').click()});await page.waitForTimeout(500)
   ok(near(await now(page),t+600,1)&&(await view(page)).k>v.k*1.4,'the page waits for the photographs');await page.tap('#real');let_go();await page.waitForTimeout(700);ok(!await page.$('html.real')&&!await page.isVisible('#coming')&&!await page.isVisible('#plate'),'photographs come that nobody wants any more')
 })
+// One photograph, laid flat. Each point of it has to lie where the survey has the ground that it shows.
+const lain=async(page,id)=>{
+  const {laid}=await page.$eval('#shape',e=>JSON.parse(e.textContent)),shot=data.cameras.find(c=>c.id===id),way=onGround(shot,laid[id]),points=part(shot,laid[id]).filter((p,i)=>i%4===0),v=await view(page)
+  const seen=await page.evaluate(points=>{
+    const m=new DOMMatrix(getComputedStyle(document.querySelector('.roll img')).transform),r=document.querySelector('.roll').getBoundingClientRect()
+    return points.map(([x,y])=>{const q=m.transformPoint(new DOMPoint(x,y));return [r.left+q.x/q.w,r.top+q.y/q.w]})
+  },points)
+  return Math.max(...points.map((p,i)=>{const [x,y]=pixel(v,...fall(way,...p));return Math.hypot(x-seen[i][0],y-seen[i][1])}))
+}
+await visit('one photograph laid flat',{viewport:{width:1280,height:800}},async(page,asked)=>{
+  const lies=async(id,what)=>{const far=await page.waitForFunction(id=>document.querySelector('.roll img')?.src.includes(id),id,{timeout:8000}).then(()=>page.waitForTimeout(2300)).then(()=>lain(page,id));ok(far<1,`${id}, ${what}, lies ${far} pixels from its place`)}
+  const gone=async()=>!await page.$('.roll')&&!(await page.evaluate(()=>location.hash)).includes('laid'),pick=id=>page.evaluate(id=>{const s=document.querySelector('#pick');s.value=id;s.dispatchEvent(new Event('change'))},id)
+  ok(await page.isVisible('#unroll')&&!asked.some(a=>a.includes('plan-laid')),'nobody can lay it flat, or its way is loaded before anybody asks')
+  await page.focus('#unroll');await page.keyboard.press('Enter');await lies('as11-40-5903','unrolled with the keys')
+  ok(await page.$eval('#unroll',e=>e.textContent)==='Take it off the chart'&&(await page.evaluate(()=>location.hash)).endsWith('&laid=flat'),'neither the key nor the address says that it lies there')
+  ok(/seen from straight above/.test(await page.$eval('#live',e=>e.textContent))&&/5903, laid flat/.test(await page.$eval('#coming',e=>e.textContent)),'nobody says what lies there')
+  for(let i=0;i<9;i++)await page.click('#closer');await page.waitForTimeout(700);ok((await view(page)).k===340&&await lain(page,'as11-40-5903')<1,`close by, at ${(await view(page)).k}, it lies ${await lain(page,'as11-40-5903')} pixels from its place`)
+  // On the real ground it lies on top, and its own words stand there.
+  await page.click('#real');await real(page);await page.waitForTimeout(400);ok(await page.evaluate(()=>document.querySelector('.bed').nextElementSibling.className==='roll')&&!await page.isVisible('#plate')&&await lain(page,'as11-40-5903')<1,'the real ground hides it')
+  await page.click('#real');await page.waitForTimeout(400)
+  // The next photograph takes its place. Anything else takes it away, and the chart goes back as far as its lines are good.
+  await pick('as11-40-5872');await lies('as11-40-5872','after another one');ok((await page.$$('.roll')).length===1,'two photographs lie there')
+  await pick('thing-flag');await page.waitForTimeout(900);ok(await gone()&&!await page.isVisible('#unroll')&&(await view(page)).k<=140,'it stays when something else is chosen')
+  await page.evaluate(()=>{location.hash='#photo=as11-40-5874&laid=flat'});await lies('as11-40-5874','from an address on an open page')
+  await page.click('#unroll');await page.waitForTimeout(600);ok(await gone(),'nobody can take it off again')
+  // A camera that shows no ground from near by has nothing to lay.
+  await pick('as11-40-5863');await page.waitForTimeout(300);ok(!await page.isVisible('#unroll'),'the page promises to lay a photograph without ground')
+},'#photo=as11-40-5903')
+await visit('a photograph laid flat, sent as a link',{viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'},async page=>{
+  await page.waitForSelector('.roll img',{timeout:8000});await page.waitForTimeout(300);ok(await lain(page,'as11-40-5901')<1,`it lies ${await lain(page,'as11-40-5901')} pixels from its place`)
+  ok(await free(page)<=0,'the page is wider than the window')
+  const covered=await page.evaluate(()=>{const [a,b,c]=['#coming','.zoom','#chosen'].map(s=>document.querySelector(s).getBoundingClientRect()),on=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;return on(a,b)||on(a,c)});ok(!covered,'its words lie on the keys')
+},'#photo=as11-40-5901&laid=flat')
+await visit('a photograph that does not come',{viewport:{width:1280,height:800},spoilt:'none'},async page=>{
+  await page.waitForSelector('html.ready');await page.route('**/record-as11-40-5874.jpg',r=>r.abort());await page.evaluate(()=>{const s=document.querySelector('#pick');s.value='as11-40-5874';s.dispatchEvent(new Event('change'))});await page.click('#unroll');await page.waitForTimeout(700)
+  ok(!await page.$('.roll')&&/did not come through/.test(await page.$eval('#live',e=>e.textContent))&&await page.isEnabled('#unroll'),'a lost photograph leaves the page silent')
+})
 // What lies on the glass of a small chart: the switch, its words, the keys, the signs at the edge and the card. None lies on another.
 for(const [width,height] of [[390,664],[360,560],[320,568],[640,360],[844,390]])await visit(`real ground on a phone, ${width}`,{viewport:{width,height},hasTouch:true,isMobile:true},async page=>{
   await real(page);await page.waitForSelector('#best:not([hidden])',{timeout:4000}).catch(()=>{});await page.waitForTimeout(300);ok(await page.isVisible('#best'),'nobody says which photograph shows the spot best')
@@ -299,5 +339,125 @@ await visit('on paper with the real ground',{viewport:{width:1280,height:800}},a
   },[a,b,c,d]);ok(far<2,`on paper the photographs lie ${far} pixels from their place`);ok(await page.isVisible('.legend .if-real')&&!await page.isVisible('#plate'),'the sheet does not say when the ground was photographed')
   const bare=await page.evaluate(()=>['.fixed .north','.fixed .light'].filter(s=>{const a=document.querySelector(s).getBoundingClientRect();return ![...document.querySelectorAll('.fixed .back')].map(b=>b.getBoundingClientRect()).some(b=>b.left<=a.left&&b.right>=a.right&&b.top<=a.top&&b.bottom>=a.bottom)}));ok(!bare.length,`on paper ${bare} stands on the bare ground of the photographs`)
 },'#at=110:42:33&ground=real')
+// A walk for somebody else: up to eight places, a few words for each, all of it in one link. See site/plan-walk.js.
+const KEPT='soundings.walk',tale=(n,more={})=>({title:'What is not in the picture?',by:'Ms Brandt',stops:['5850','5875','5903','5921','5961','5949','5963','5970'].slice(0,n).map((id,i)=>({at:'as11-40-'+id,words:'Sentence '+(i+1)})),...more})
+const owns=walk=>({storageState:{cookies:[],origins:[{origin:new URL(url).origin,localStorage:[{name:KEPT,value:JSON.stringify(walk)}]}]}}),kept=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEPT)
+const words=page=>page.$$eval('.stop',l=>l.map(e=>(e.querySelector('textarea')?.value??e.querySelector('.words').textContent))),discs=page=>page.$$eval('#numbers text',l=>l.map(e=>e.textContent).join())
+const focus=page=>page.evaluate(()=>{const e=document.activeElement;return e.id||e.getAttribute('aria-label')||e.textContent.trim()}),said=async page=>{await page.waitForTimeout(120);return page.$eval('#live',e=>e.textContent)},text=(page,s)=>page.$eval(s,e=>e.innerText.replace(/\s+/g,' ').trim())
+const place=page=>door(page).then(d=>d.frame??d.photo),key=(page,name)=>page.getByRole('button',{name,exact:true}).click(),there=(page,hash)=>page.evaluate(h=>{location.hash=h},hash).then(()=>page.waitForTimeout(200))
+await visit('a walk that somebody makes',{viewport:{width:1280,height:800}},async(page,asked)=>{
+  const title=await page.title();ok(!await page.isVisible('#tour-sheet')&&!await page.$('#numbers'),'a list is there before anybody asks for it')
+  // The photograph of the first view, with the keys alone. The same key then leads to the field for its sentence.
+  await page.focus('#door');await page.keyboard.press('Tab');ok(await focus(page)==='add','after the way in comes '+await focus(page));await page.keyboard.press('Enter');await page.waitForSelector('.stop')
+  const first=await place(page);ok(await text(page,'#add')==='Place 1 Write a sentence','the key says '+await text(page,'#add'));ok(/^Place 1 of your walk/.test(await said(page)),'nobody hears that the place is in the list')
+  await page.keyboard.press('Enter');ok(/^Your sentence for place 1, AS11-40-5903/.test(await focus(page)),'the key leads to '+await focus(page));await page.keyboard.type('Who took this picture?');ok(await text(page,'#add')==='Place 1 Your sentence','the key does not know that there is a sentence')
+  // A spot at another second, and a photograph far out.
+  await there(page,'#at=110:12:00&spot=-14,-3,95');await page.click('#add');const spot=await place(page);await there(page,'#photo=as11-40-5961');await page.click('#add');await page.waitForTimeout(100)
+  ok(await discs(page)==='1,2,3'&&(await page.$eval('#steps path:last-child',e=>e.getAttribute('d'))).split('L').length===3,'the chart does not show three numbers and the way between them')
+  const v=await view(page),c=data.cameras.find(c=>c.id==='as11-40-5961'),[px,py]=pixel(v,c.east,c.south),b=await page.locator('#numbers circle').nth(2).boundingBox();ok(Math.hypot(b.x+b.width/2-px,b.y+b.height/2-py)<60,'number 3 is not beside its camera')
+  // The room for the words. It is said when it comes to its end, and no sign goes in after that.
+  const field=page.locator('.stop textarea').nth(2),rest=page.locator('.stop>small').nth(2);await field.fill('w'.repeat(139));ok(!await rest.isVisible(),'the page counts the words too early');await field.press('End');await field.pressSequentially('w')
+  ok(await rest.isVisible()&&await rest.textContent()==='20 characters left','at 140 characters the page says '+await rest.textContent());await field.fill('w'.repeat(200));ok((await field.inputValue()).length===160&&await rest.textContent()==='No characters left','more goes into the field than into the link')
+  await field.fill('<b>Look</b> back\nto Eagle.');ok(await field.inputValue()==='<b>Look</b> back to Eagle.','the field holds '+await field.inputValue())
+  // Order. The focus goes along with the place.
+  await key(page,'Place 1 later');ok((await words(page)).join('|')==='|Who took this picture?|<b>Look</b> back to Eagle.'&&await focus(page)==='Place 2 later','after “Later” the list is '+await words(page)+', and the focus is on '+await focus(page));await key(page,'Place 2 earlier');ok(await focus(page)==='Place 1 later','the focus is on '+await focus(page))
+  await key(page,'Remove place 3');ok((await words(page)).length===2&&await discs(page)==='1,2'&&await focus(page)==='Remove place 2','a place that was taken out is still there');await key(page,'Bring back place 3');ok((await words(page))[2]==='<b>Look</b> back to Eagle.','what was taken out does not come back as it was')
+  // The link. Whoever gets it did not choose it on the map, and whoever tries it did.
+  await page.fill('#tour-title','Drei Fragen');await page.fill('#tour-by','Ms Brandt');const want={title:'Drei Fragen',by:'Ms Brandt',stops:[{at:first,words:'Who took this picture?'},{at:spot,words:''},{at:'as11-40-5961',words:'<b>Look</b> back to Eagle.'}]}
+  await page.click('#tour-sheet .door');await page.waitForTimeout(150);const link=await page.evaluate(()=>navigator.clipboard.readText()),sent=carried(new URL(link).hash);ok(new URL(link).pathname==='/soundings/museum/'&&!sent.from&&JSON.stringify(opened(sent.tour))===JSON.stringify(want),'the copied link leads to '+JSON.stringify(opened(sent.tour)))
+  ok(await text(page,'#tour-sheet .door')==='Copied'&&/The link is copied/.test(await said(page)),'nobody says that the link was copied');const tried=carried(await page.$eval('#tour-sheet .tour-go',e=>new URL(e.href).hash));ok(tried.tour===sent.tour&&tried.from==='plan','“Try it” leads somewhere else')
+  ok(await page.title()===title,'the title of the page is now '+await page.title());ok(await free(page)<=0,'the page has become wider than the window')
+  // The list stays in this browser. The page comes up as always, and nobody is led anywhere.
+  await page.goto('about:blank');await page.goto(url);await page.waitForSelector('.stop');ok((await words(page)).join('|')===want.stops.map(s=>s.words).join('|')&&await page.inputValue('#tour-title')==='Drei Fragen'&&await page.evaluate(()=>scrollY)===0,'next time the list is '+await words(page)+' and the page begins at '+await page.evaluate(()=>scrollY))
+  await page.keyboard.press('Escape');await there(page,'#photo=as11-40-5961');ok(await text(page,'#add')==='Place 3 Your sentence','a place of the list is not known again')
+  // Asks once more. The answer that changes nothing has the focus.
+  await key(page,'Start again');ok(await focus(page)==='No, keep them'&&/all three places/.test(await text(page,'.keys-of .ask')),'nobody is asked');await page.keyboard.press('Enter');ok((await words(page)).length===3&&await focus(page)==='Copy the link','“No” throws the list away')
+  await key(page,'Start again');await key(page,'Yes, throw them away');ok(!await page.isVisible('.stop')&&await kept(page)===null&&!await page.$('#numbers g')&&await page.isVisible('#tour-hint')&&await text(page,'#add')==='Add to a walk','something is left of the list')
+  ok(asked.filter(a=>a.endsWith('prints.webp')).length===2,'the small pictures were loaded '+asked.filter(a=>a.endsWith('prints.webp')).length+' times on two pages')
+})
+await visit('a ninth place',{viewport:{width:1280,height:800},...owns(tale(8))},async page=>{
+  await page.waitForSelector('.stop');await there(page,'#photo=as11-40-5872');ok(await text(page,'#add')==='Walk is full Eight at most'&&await page.$eval('#add',e=>e.getAttribute('aria-disabled'))==='true','the key says '+await text(page,'#add'))
+  await page.click('#add',{force:true});await page.waitForTimeout(50);ok(/Your walk is full\. It has eight places/.test(await said(page))&&(await words(page)).length===8,'nobody hears why no ninth place goes in');ok(!await page.isVisible('.more'),'the list still asks for a place')
+  await key(page,'Remove place 2');await page.click('#add');ok((await words(page)).length===8&&(await words(page))[7]==='','after one is gone no other goes in')
+  // A photograph out of Eagle's window is no place where somebody can stand.
+  await there(page,'#photo=as11-40-5847');ok(!await page.isVisible('#add'),'the page offers a photograph from the window for a walk');await there(page,'#photo=as11-40-5872');ok(await page.isVisible('#add'),'the key does not come back')
+})
+await visit('a walk that somebody was sent',{viewport:{width:1280,height:800}},async(page,asked)=>{
+  // Whatever is in it stays words.
+  const title=await page.title(),live='<img src=x onerror="document.title=1">',tour=tale(3,{title:'<b>Look</b>',by:live}),open=t=>page.goto('about:blank').then(()=>page.goto(url+'#tour='+t)).then(()=>page.waitForSelector('html.given'));tour.stops[1].words=live
+  const letters=write(tour);await open(letters);await page.waitForTimeout(500);ok(await text(page,'#tour-band h2')==='<b>Look</b>'&&(await text(page,'#tour-band .by')).replace(/[\u2068\u2069]/g,'')===`Three places. Written by a visitor, signed “${live}”.`,'the head says '+await text(page,'#tour-band'))
+  ok((await words(page)).join('|')===`Sentence 1|${live}|Sentence 3`&&!await page.$('img[src="x"]')&&!asked.some(a=>a.endsWith('/x'))&&await page.title()===title,'words became more than words')
+  const goes=async()=>carried(await page.$eval('#tour-band .tour-go',e=>new URL(e.href).hash));ok((await goes()).tour===letters&&(await goes()).from==='plan','“Walk it” leads somewhere else');ok(!await page.isVisible('#add')&&!await page.isVisible('textarea'),'somebody else’s walk can be changed at once')
+  // From place to place. The chart, the clock and the way in go along.
+  const slip=()=>text(page,'#slip .head').then(async t=>t+' '+await text(page,'#slip .words .on')+' '+await text(page,'#slip button')),at=n=>data.cameras.find(c=>c.id===tour.stops[n-1].at)
+  ok(await slip()===`1 of 3 ${clock(at(1).t)} Sentence 1 On to 2`&&await place(page)===at(1).id,'at first the slip says '+await slip());const low=(await page.locator('#slip button').boundingBox()).y
+  await key(page,'On to 2');ok((await slip()).includes(live)&&near(await now(page),at(2).t,1)&&await place(page)===at(2).id&&await page.$eval('#numbers .on text',e=>e.textContent)==='2','at place 2 the slip says '+await slip());ok(/^2 of 3\. /.test(await said(page).then(()=>page.waitForTimeout(300)).then(()=>said(page))),'nobody hears the words of place 2')
+  ok(near((await page.locator('#slip button').boundingBox()).y,low,1),'the key to the next place slides away under the hand');await key(page,'On to 3');await key(page,'Back to 1');ok(/^1 of 3/.test(await slip()),'from the last place no way leads back')
+  // The address holds it. So a reload, and whoever gets the address, sees the same.
+  await key(page,'On to 2');await page.waitForTimeout(600);ok(carried(await page.evaluate(()=>location.hash)).tour===letters,'the address does not keep the walk');await page.reload();await page.waitForSelector('html.given');ok(/^2 of 3/.test(await slip()),'after a reload the slip says '+await slip())
+  // Nobody has a list of their own here, so nobody is asked. The other name does not stay on the changed words.
+  await key(page,'Change it');ok(!await page.isVisible('#tour-band')&&(await kept(page)).by===''&&(await kept(page)).stops[1].words===live&&await page.locator('.stop textarea').nth(1).inputValue()===live&&await focus(page)==='tour-name','“Change it” does not make a list of it');await page.waitForTimeout(600);ok(!(await page.evaluate(()=>location.hash)).includes('tour='),'the address still says that it is somebody else’s')
+  // One's own walk, as the museum's page behind Escape gives it back, is still one's own. A link can end with a full stop.
+  const mine=write(await kept(page));await page.evaluate(h=>{location.hash=h},'#tour='+mine);await page.waitForTimeout(300);ok(!await page.isVisible('#tour-band')&&await page.isVisible('textarea'),'one’s own walk comes back as somebody else’s');await open(write(WALK)+'.');ok(await text(page,'#tour-band h2')===WALK.title,'a full stop behind the link breaks it')
+})
+await visit('a walk that comes to somebody who has one',{viewport:{width:1280,height:800},...owns(tale(3))},async page=>{
+  await page.waitForSelector('html.given');ok(await discs(page)==='1,2,3,4,5'&&(await words(page))[0]===WALK.stops[0].words,'the chart shows '+await discs(page));await key(page,'Change it')
+  ok(await focus(page)==='No, keep mine'&&/You have a walk of your own here, with three places/.test(await text(page,'#tour-band .ask')),'one list takes the place of the other and nobody is asked');await page.keyboard.press('Enter');ok(await page.isVisible('#tour-band')&&(await kept(page)).stops.length===3,'“No” changes the list')
+  await key(page,'Back to your own');ok((await words(page)).join()==='Sentence 1,Sentence 2,Sentence 3'&&await discs(page)==='1,2,3'&&await page.isVisible('#add'),'one’s own list does not come back')
+  // One of the museum's own, from the examples on the page.
+  await page.locator('.on-map').first().click();await page.waitForSelector('html.given');await page.waitForTimeout(700);ok(/Made by Soundings\.$/.test(await text(page,'#tour-band .by'))&&await page.evaluate(()=>scrollY)<9&&await focus(page)===await text(page,'#tour-band h2'),'an example does not open on the map')
+  await key(page,'Change it');await key(page,'Yes, replace mine');ok((await kept(page)).stops.length===5&&await page.locator('.stop textarea').count()===5,'“Yes” does not replace the list')
+  // The same list in a second window.
+  const other=await page.context().newPage();await other.goto(url);await other.waitForSelector('.stop');await key(other,'Remove place 1');await page.waitForTimeout(300);ok((await words(page)).length===4,'a second window does not hear of it');await other.close()
+},'#tour='+write(WALK))
+await visit('a walk that lost some letters',{viewport:{width:1280,height:800}},async page=>{
+  for(const hash of ['#tour=1abc','#tour='+write(WALK).slice(0,-30),'#tour=2'+write(WALK).slice(1),'#tour=%00']){
+    await page.goto('about:blank');await page.goto(url+hash);await page.waitForSelector('#tour-band:not([hidden])',{timeout:8000});ok(/^This link is not complete/.test(await text(page,'#tour-band'))&&!await page.$('#numbers g'),hash.slice(0,12)+' shows '+await text(page,'#tour-band'));ok(await page.isVisible('#door')&&near(await now(page),parse('110:42:33'),1),'the page does not come up as always')
+  }
+  await key(page,'Close');ok(await page.isVisible('.title>p')&&!await page.isVisible('#tour-band'),'the page does not go back to its own words')
+})
+await visit('a browser that keeps nothing',{viewport:{width:1280,height:800}},async page=>{
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('no','SecurityError')}}));await page.reload();await page.waitForSelector('html.ready')
+  await page.click('#add');await page.waitForSelector('.stop');await page.click('#add');await page.keyboard.type('Here.');ok((await words(page)).join()==='Here.'&&/This browser keeps nothing/.test(await text(page,'#tour-sheet .note')),`without a memory the list is “${await words(page)}”, and the page says “${await text(page,'#tour-sheet .note')}”`);ok(!!opened(carried(await page.$eval('#tour-sheet .tour-go',e=>new URL(e.href).hash)).tour),'the link is empty')
+})
+await visit('a list that does not come through',{viewport:{width:1280,height:800},spoilt:'plan-walk.js'},async page=>{
+  await page.waitForSelector('html.ready');await page.click('#add');await page.waitForTimeout(500);ok(/did not come through/.test(await said(page)),'nobody says that the list does not come');const t=await now(page);await page.focus('#time');await page.keyboard.press('ArrowRight');ok(near(await now(page),t+10,1),'the rest of the page stops working')
+})
+await visit('a walk on a phone',{viewport:{width:360,height:640},hasTouch:true,isMobile:true},async page=>{
+  await page.tap('#add');await page.waitForSelector('.stop');await page.tap('#add');await page.waitForTimeout(700);const box=await page.locator('.stop textarea').boundingBox();ok(box.y>0&&box.y+box.height<640&&await page.evaluate(()=>document.activeElement.tagName)==='TEXTAREA','the key does not lead to the field');await page.keyboard.type('Look into his visor.')
+  await there(page,'#photo=as11-40-5875');await page.locator('#add').scrollIntoViewIfNeeded();await page.tap('#add');await page.waitForTimeout(300)
+  // A finger on a number chooses that place.
+  await page.locator('#stage').scrollIntoViewIfNeeded();const b=await page.locator('#numbers circle').first().boundingBox();await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await page.waitForTimeout(300);ok(await place(page)==='as11-40-5903'&&/^Place 1/.test(await text(page,'#add')),'a finger on number 1 chooses '+await place(page))
+  await page.locator('.see').nth(1).tap();await page.waitForTimeout(700);ok(await place(page)==='as11-40-5875'&&(await page.locator('#stage').boundingBox()).y>-1,'the small picture does not lead to its place on the chart');ok(await free(page)<=0,'the page is wider than the window')
+  const small=await page.$$eval('.tour button,.tour a,.tour input,.tour textarea,#add',l=>l.filter(e=>e.getClientRects().length).map(e=>{const b=e.getBoundingClientRect();return [e.getAttribute('aria-label')||e.textContent||e.id,b.width,b.height]}).filter(([,w,h])=>w<24||h<24));ok(!small.length,'too small for a finger: '+JSON.stringify(small))
+  const found=await page.evaluate(()=>['add','copy'].map(id=>{const b=document.getElementById(id).getBoundingClientRect();return document.elementFromPoint(b.x+b.width/2,b.bottom+6)?.id}));ok(found.join()==='add,copy','a finger just below the two small keys finds '+found)
+})
+// Every key of it at every size, with the longest words: the list that somebody makes, the question, and a walk that was sent.
+const long=tale(8,{title:'W'.repeat(60),by:'M'.repeat(40)});for(const s of long.stops)s.words='A sentence of one hundred and sixty characters goes in here. '.repeat(3).slice(0,160)
+const SIZES=[[320,568],[360,640],[600,900],[640,360],[844,390],[1021,768],[1180,820],[1366,768],[1920,1080]],spills=()=>[...document.querySelectorAll('.tour button:not(.see),.tour a,.band button,.band a,.slip button,#add,#copy,.walks a,.walks button')].filter(b=>b.getClientRects().length).filter(b=>{
+  const words=document.createRange(),a=b.getBoundingClientRect();words.selectNodeContents(b);const c=words.getBoundingClientRect();return c.width&&Math.max(a.left-c.left,c.right-a.right,a.top-c.top,c.bottom-a.bottom)>.5}).map(b=>b.id||b.textContent.trim())
+await visit('the keys of a walk',{viewport:{width:1280,height:800},...owns(long)},async page=>{
+  const all=async what=>{for(const [width,height] of SIZES){await page.setViewportSize({width,height});await page.waitForTimeout(150);const out=await page.evaluate(spills);ok(!out.length,`${what}: in a window of ${width} pixels the words run out of ${out}`);ok(await free(page)<=0,`${what}: the page is wider than a window of ${width} pixels`)}}
+  await page.waitForSelector('.stop');await all('the list');await key(page,'Start again');await all('the question');await page.keyboard.press('Enter');await there(page,'#tour='+write({...long,title:'M'.repeat(60)}));await page.waitForSelector('html.given');await all('a walk that was sent');await key(page,'Change it');await all('the other question')
+})
+// The numbers lie on no name and under no key, on the drawn ground and on the real one.
+for(const [width,height,touch] of [[1280,800,false],[390,844,true],[844,390,true]])for(const more of ['','&ground=real'])await visit(`numbers on a chart, ${width}${more&&', real ground'}`,{viewport:{width,height},hasTouch:touch,isMobile:touch},async page=>{
+  await page.waitForSelector('#numbers circle');if(more)await real(page);await page.waitForTimeout(700)
+  const over=()=>page.evaluate(()=>{
+    const glass=document.querySelector('#stage').getBoundingClientRect(),box=e=>{const b=e.getBoundingClientRect(),d=e.closest('text')?b.height*.18:0;return {name:(e.textContent.trim()||e.id||e.tagName).slice(0,24),l:b.left,r:b.right,t:b.top+d,b:b.bottom-d}},seen=e=>e.getClientRects().length&&!e.classList.contains('waits')
+    const discs=[...document.querySelectorAll('#numbers circle')].map((e,i)=>({...box(e),name:'number '+(i+1)})),rest=[...document.querySelectorAll('#men .name,#rim :is(.off,.beyond,.light,.north,.bar) text,.names text,.zoom button,.stage~.plate,#key')].filter(seen).map(box)
+    const lost=discs.filter(d=>d.l<glass.left||d.r>glass.right||d.t<glass.top||d.b>glass.bottom).map(d=>d.name+' is off the chart');return [...lost,...discs.flatMap(a=>rest.filter(b=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>4&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>4).map(b=>a.name+' on '+b.name))]
+  })
+  const out=await over();ok(!out.length,'as it opens: '+out);for(const n of [2,3,4,5]){await page.evaluate(()=>document.querySelector('#slip button').click());await page.waitForTimeout(400);const out=(await over()).filter(o=>!/off the chart/.test(o));ok(!out.length,`at place ${n}: ${out}`)}
+},'#tour='+write(WALK)+more)
+await visit('a walk on paper',{viewport:{width:1280,height:800},...owns(long)},async page=>{
+  await page.waitForSelector('.stop');const sheets=async(name,options)=>{const pdf=await page.pdf({landscape:true,...options,...(shots?{path:join(shots,name+'.pdf')}:{})});return pdf.toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g)?.length}
+  for(const format of ['Letter','A4'])ok(await sheets('walk-on-paper-'+format,{format})===2,`eight long sentences take ${await sheets('x',{format})} sheets of ${format} with the chart`)
+  await page.emulateMedia({media:'print'});await page.evaluate(()=>dispatchEvent(new Event('beforeprint')));ok(!await page.locator('.tour :is(textarea,input,button:not(.see)):visible').count()&&await page.locator('.stop .words:visible').count()===8,'the sheet has fields and keys, and not the sentences');ok(await page.isVisible('.title .tour-paper')&&await page.isVisible('.tour .tour-paper'),'no title stands on the sheets')
+  // Every number is on the printed chart, none on another.
+  const lost=await page.evaluate(()=>{const glass=document.querySelector('.stage').getBoundingClientRect(),l=[...document.querySelectorAll('#numbers circle')].map(e=>e.getBoundingClientRect());return l.flatMap((a,i)=>[a.left<glass.left||a.right>glass.right||a.top<glass.top||a.bottom>glass.bottom?`${i+1} is off the paper`:'',...l.slice(0,i).map((b,j)=>Math.hypot(a.x-b.x,a.y-b.y)<a.width*.9?`${j+1} on ${i+1}`:'')]).filter(Boolean)});ok(!lost.length,'on paper: '+lost)
+  await page.emulateMedia({media:'screen'});await page.evaluate(()=>dispatchEvent(new Event('afterprint')))
+  const at=()=>page.$$eval('#numbers circle',l=>l.map(e=>Math.round(e.getBoundingClientRect().x)).join()),was=await at();await page.reload();await page.waitForSelector('.stop');await page.waitForTimeout(300);ok(await at()===was,'after printing the numbers lie somewhere else')
+})
 await browser.close();server.close()
 console.log(faults.length?`${faults.length} of ${checks} checks failed`:`${checks} checks, nothing wrong`);process.exitCode=faults.length?1:0

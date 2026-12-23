@@ -26,7 +26,7 @@ export function away(x,z){
   return far<.5?'at the middle of Eagle':`${number(far,far<20?1:0)} m ${compass(bearing(x,z))} of Eagle`
 }
 const WORDS='no one two three four five six seven eight nine ten eleven twelve'.split(' ')
-const count=(n,one)=>`${WORDS[n]??n} ${one}${n===1?'':'s'}`
+export const count=(n,one)=>`${WORDS[n]??n} ${one}${n===1?'':'s'}`
 const upper=text=>text[0].toUpperCase()+text.slice(1)
 const low=text=>/^[A-Z][a-z’ ]/.test(text)&&!/^(Armstrong|Aldrin|Houston|Eagle|Washington|Nixon)/.test(text)?text[0].toLowerCase()+text.slice(1):text
 
@@ -243,6 +243,7 @@ async function start(){
   const things=data.things.map(row=>[row,[...map.querySelectorAll(`[data-thing="${row.id}"]`)]]).filter(([,marks])=>marks.length)
   const state={t:+ruler.value,chosen:null,playing:false,real:false}
   const view={k:0,x:0,z:0,w:0,h:0}
+  let out=null // the photograph that lies flat on the chart
   root.classList.add('live');map.removeAttribute('viewBox') // From here on one unit is one pixel.
   const make=(tag,props={},parent)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in props)e.setAttribute(k,props[k]);parent?.append(e);return e}
   const say=(id,text)=>{const e=$(id);if(e.textContent!==text)e.textContent=text}
@@ -251,8 +252,9 @@ async function start(){
 
   // What somebody chose lies over the chart on a phone, and beside it when the phone lies on its side.
   const card=()=>narrow.matches&&!lying.matches&&!$('chosen').hidden?$('chosen').offsetHeight:0
+  const closest=()=>out?340:140 // A sole on a photograph laid flat is a third of a metre long.
   function fit([a,b,c,d]){
-    const {w,h}=view,foot=card(),k=clamp(Math.min((w-64)/(c-a),(h-foot-62)/(d-b)),1.5,140)
+    const {w,h}=view,foot=card(),k=clamp(Math.min((w-64)/(c-a),(h-foot-62)/(d-b)),1.5,closest())
     return {k,x:(a+c)/2-w/2/k,z:(b+d)/2-((h-foot)/2+2)/k}
   }
   // A wide chart holds the whole walk with the run to the east, a narrow one the ground where they worked.
@@ -260,6 +262,7 @@ async function start(){
   const whole=()=>fit([shape.sheet.far[0],shape.sheet.near[1],shape.sheet.far[2],shape.sheet.near[3]]),busy=()=>fit(shape.sheet.near)
   const home=()=>view.w/view.h>1.15&&whole().k>5?whole():busy().k>5?busy():fit([-16,-13,12,9])
   let moving=0,resting=true // resting: nobody has touched the scale
+  let tour=null // a walk that somebody makes or opened: see plan-walk.js
   function go(to,quick=still.matches){
     cancelAnimationFrame(moving)
     const from={...view},begun=performance.now()
@@ -273,7 +276,7 @@ async function start(){
     if(quick)step(begun);else moving=requestAnimationFrame(step)
   }
   function zoom(by,px=view.w/2,py=(view.h-card())/2,quick=true){
-    const k=clamp(view.k*by,Math.min(1.5,home().k),140),x=view.x+px/view.k-px/k,z=view.z+py/view.k-py/k
+    const k=clamp(view.k*by,Math.min(1.5,home().k),closest()),x=view.x+px/view.k-px/k,z=view.z+py/view.k-py/k
     resting=false;go({k,...within(k,x,z)},quick)
   }
   // The keys keep what is chosen where it is, if it can be seen.
@@ -281,11 +284,13 @@ async function start(){
     const v=eye()?.view,px=v&&(v.east-view.x)*view.k,py=v&&(v.south-view.z)*view.k
     if(v&&px>0&&py>0&&px<view.w&&py<view.h-card())zoom(by,px,py,still.matches);else zoom(by,undefined,undefined,still.matches)
   }
-  const within=(k,x,z)=>({x:clamp(x,-90-view.w/2/k,130-view.w/2/k),z:clamp(z,-80-view.h/2/k,80-view.h/2/k)})
+  let reach=[-90,-80,130,80]
+  const within=(k,x,z)=>({x:clamp(x,reach[0]-view.w/2/k,reach[2]-view.w/2/k),z:clamp(z,reach[1]-view.h/2/k,reach[3]-view.h/2/k)})
   function shift(dx,dz,quick=true){resting=false;go({k:view.k,...within(view.k,view.x+dx,view.z+dz)},quick)}
   // A word at the edge for what has a name and lies off the chart. The sign for the Sun goes first.
   const beyond=light=>data.ground.filter(g=>g.name&&g.east>=200).map(g=>{
     const at=((view.x+view.w/view.k)*g.south/g.east-view.z)*view.k,y=Math.abs(at-light)<46?light+46:at
+    if(tour?.boxes().some(b=>cover([view.w-120,y-8,view.w,y+8],b)))return ''
     const box=[view.w-120,y-8,view.w,y+8]
     if(view.w<600||at<100||y>view.h-foot-40||[...corner,...plates].some(b=>cover(box,b)))return ''
     signs.push(box)
@@ -334,8 +339,9 @@ async function start(){
     const {k,x,z}=view;if(!view.w)return
     foot=card() // Asked before anything is written. Every later question would lay the page out once more.
     ground.style.transform=`translate(${(-x*k).toFixed(2)}px,${(-z*k).toFixed(2)}px) scale(${k})`
-    if(k!==last){last=k;map.style.setProperty('--k',k);map.dataset.level=k<8.6?'far':k<19?'mid':'near'}
+    if(k!==last){last=k;map.style.setProperty('--k',k);map.dataset.level=k<8.6?'far':k<19?'mid':'near';tour?.scale(k)}
     if(state.real)spread()
+    if(out)lie()
     little();$('rim').innerHTML=edge();beam();labels()
   }
   function measure(){
@@ -395,10 +401,10 @@ async function start(){
     // holds. Without it that one stays.
     if(finer&&k===printed&&shown()&&k*Math.min(2,devicePixelRatio)>1.4*perMetre&&x<c&&z<d&&x+w/k>a&&z+h/k>b){finer=false;lay('near').catch(()=>setTimeout(()=>{finer=true},9000))}
   }
-  function coming(...words){$('coming').replaceChildren(...words);$('coming').hidden=!words.length;$('plate').hidden=!shown();fixed();show()}
+  function coming(...words){$('coming').replaceChildren(...words);$('coming').hidden=!words.length;$('plate').hidden=!shown()||!!out;fixed();show()}
   async function uncover(on){
     state.real=on;finer=on&&!navigator.connection?.saveData;$('real').setAttribute('aria-pressed',on);remember()
-    if(!on){root.classList.remove('real');bed.remove();coming();tell();return announce('The chart shows the drawn ground.',0)}
+    if(!on){root.classList.remove('real');bed.remove();coming();bedded();tell();return announce('The chart shows the drawn ground.',0)}
     printed=0;stage.prepend(bed);coming('The photographs are on their way.');announce($('coming').textContent,300)
     try{await lay('whole')}
     catch{
@@ -407,7 +413,7 @@ async function start(){
       coming('The photographs did not come through. ',again);return announce('The photographs did not come through.',0)
     }
     if(!state.real)return // Somebody has put them away in the meantime.
-    root.classList.add('real');underlay();walkers();coming();tell();announce('The chart shows the real ground. '+$('plate').firstChild.textContent,0)
+    root.classList.add('real');underlay();walkers();coming();bedded();tell();announce('The chart shows the real ground. '+$('plate').firstChild.textContent,0)
   }
   $('real').onclick=()=>uncover(!state.real)
   // On a photograph a thin dark line needs a light one under it. Craters and Eagle's legs never change: theirs are
@@ -437,6 +443,46 @@ async function start(){
     e.replaceChildren(go,` shows this spot best. One point of it covers ${small(found.fine)}.`)
   }
 
+  // --- one photograph, laid flat ---
+
+  // The chosen photograph at its full size on the ground that it shows: see plan-laid.js.
+  // It is unrolled from the feet of whoever held the camera.
+  const roll=document.createElement('div'),flat=$('unroll'),tail=document.createElement('i');let tools=null,cloth=null,unrolling=0
+  roll.className='roll';roll.ariaHidden='true'
+  const LAID=id=>id.toUpperCase()+', laid flat. What stands up falls away from the camera.'
+  const lie=()=>{cloth.style.transform=tools.css(out.matrix,{k:view.k,x:view.x+5/view.k,z:view.z+5/view.k})}
+  // On the drawn chart its lines go on through the picture. On the real ground the picture covers that.
+  const bedded=()=>{if(out){coming(LAID(out.id));roll.classList.toggle('over',!shown());if(shown())bed.after(roll);else map.after(roll)}}
+  const tellFlat=()=>{
+    const c=state.chosen;$('lay').hidden=c?.kind!=='photo'||!shape.laid[c.id];tail.textContent=out?' the chart':' on the chart';flat.replaceChildren(out?'Take it off':'Lay it flat',tail)
+  }
+  function takeUp(next){
+    if(!out)return
+    cancelAnimationFrame(unrolling);out=null;roll.remove();coming();tellFlat()
+    if(!next&&view.k>closest())go(eye()?fit([eye().view.east-5,eye().view.south-5,eye().view.east+5,eye().view.south+5]):home())
+  }
+  async function layFlat(quick=still.matches){
+    const id=state.chosen.id,shot=photos.get(id),print=new Image();print.alt='';flat.disabled=true
+    try{
+      tools??=await import('./plan-laid.js')
+      await new Promise((ok,no)=>{print.onload=ok;print.onerror=no;print.src=`../museum/media/record-${id}.jpg`})
+    }catch{return announce('The photograph did not come through.',0)}
+    finally{flat.disabled=false}
+    if(state.chosen?.id!==id||out)return
+    roll.replaceChildren(cloth=print)
+    const plane=shape.laid[id],far=tools.reach(shot,plane),near=tools.nearest(shot,plane)
+    out={id,matrix:tools.onGround(shot,plane)}
+    const until=f=>{const e=1-(1-f)**3,p=tools.part(shot,plane,near+(far-near)*e);if(p)cloth.style.clipPath=`polygon(${p.map(([u,v])=>u.toFixed(1)+'px '+v.toFixed(1)+'px').join()})`}
+    until(quick?1:.02);bedded();tellFlat();lie()
+    const seen=tools.part(shot,plane,far*.72).map(([u,v])=>tools.fall(out.matrix,u,v)),x=seen.map(p=>p[0]),z=seen.map(p=>p[1])
+    resting=false;go(fit([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)]),quick)
+    coming(LAID(id));announce('The photograph lies on the chart, seen from straight above. What stands up falls away from the camera.',300);remember()
+    if(quick)return
+    const begun=performance.now(),step=now=>{if(out?.id!==id)return;const f=clamp((now-begun-250)/1500,.02,1);until(f);if(f<1)unrolling=requestAnimationFrame(step)}
+    cancelAnimationFrame(unrolling);unrolling=requestAnimationFrame(step)
+  }
+  flat.onclick=()=>{if(out){takeUp();announce('The photograph is off the chart.',0);remember()}else layFlat()}
+
   // --- the two men and their ways ---
 
   const AGES=[[0,120],[120,360],[360,Infinity]] // seconds ago. The last minutes are drawn strongest.
@@ -460,7 +506,7 @@ async function start(){
   function labels(){
     const {k,x,z,w,h}=view,low=h-foot,frame=[6,6,w-6,low-6],around=([a,b],r)=>[a-r,b-r,a+r,b+r]
     if(!Object.values(men)[0].at)return
-    const taken=[...signs],spots=Object.entries(men).map(([who,m])=>{const at=[(m.at[0]-x)*k,(m.at[1]-z)*k];return {who,m,at,off:at[0]<6||at[1]<6||at[0]>w-6||at[1]>low-6}})
+    const taken=[...signs,...tour?.boxes()??[]],spots=Object.entries(men).map(([who,m])=>{const at=[(m.at[0]-x)*k,(m.at[1]-z)*k];return {who,m,at,off:at[0]<6||at[1]<6||at[0]>w-6||at[1]>low-6}})
     for(const s of spots)if(!s.off)taken.push(around(s.at,8))
     let arrow=[],out=''
     if(mine){
@@ -522,7 +568,7 @@ async function start(){
     const c=state.chosen,t=state.t
     if(!c)return null
     if(c.kind==='photo'){const p=photos.get(c.id);return {t:p.t,view:p}}
-    if(c.kind==='spot')return {t,view:{east:c.x,south:c.z,up:EYE,heading:c.heading,tilt:DOWN,across:VIEW}}
+    if(c.kind==='spot')return {t:c.t??t,view:{east:c.x,south:c.z,up:EYE,heading:c.heading,tilt:c.tilt??DOWN,across:VIEW}}
     if(c.kind==='man'){const at=whereabouts(men[c.id].stops,t);return {t,view:c.view=beside(data,solids,t,at?[at.x,at.z]:cabin(0,5.4),c.view)}}
     const row=c.row,when=there(row,t)?t:t<(row.from??0)?row.from+1:row.until-1,own=row===eagle?cabin(0,5.4):[row.east,row.south]
     // A wide crater is looked at from its rim.
@@ -543,14 +589,14 @@ async function start(){
   function tell(){
     const c=state.chosen,now=eye();if(!c)return
     // The museum hangs some photographs up itself. The list below knows the right address of each.
-    const {view:v,t}=now,row=c.row,way=c.kind==='photo'?document.querySelector(`#${c.id} a`).href:address(t,v)
+    const {view:v,t}=now,row=c.row,way=c.kind==='photo'?document.querySelector(`#${c.id} a`).href:c.at?`../museum/#photo=${c.at}&from=plan`:address(t,v)
     let name,text,facts
     if(c.kind==='photo'){
       name=c.id.toUpperCase();text=v.title;facts=origin(v,way)
     }else if(c.kind==='spot'){
       const seen=ahead(data,t,v)
       name='Your own place';text=`${upper(away(v.east,v.south))}, looking ${compass(v.heading)}.`
-      facts=`${clock(t)}, with your eye ${EYE.toFixed(2)} m over the ground. ${seen.length?'Ahead: '+list(seen)+'.':'Nothing stands in this direction.'}`
+      facts=`${clock(t)}, with your eye ${EYE.toFixed(2)} m over the ground. ${seen.length?'Ahead: '+list(seen)+'.':'Nothing stands in this direction.'}${Math.abs(t-state.t)>1?` The chart shows ${clock(state.t)}.`:''}`
     }else if(c.kind==='man'){
       const d=doing(men[c.id].stops,t),out=whereabouts(men[c.id].stops,t)
       name=out?'Beside '+NAMES[c.id]:'At the foot of the ladder';text=out?d.what:NAMES[c.id]+follows(d.what)
@@ -561,11 +607,13 @@ async function start(){
       const how={measured:'Measured in several photographs',photographed:'Read off a picture',reconstructed:'Worked out from other things'}[row.kind]
       facts=`${upper(away(row.east,row.south))}, good to ${metres(row.sure)}.${when?` ${SINCE[row.id]??'There'} ${when}.`:''}${t===state.t?'':` The way in leads to ${clock(t)}.`} ${how?how+'. ':''}${row.source??''}`
     }
-    say('name',name);say('line',text);say('facts',facts)
-    $('door').href=way;praise()
+    say('name',name);say('line',text);say('facts',facts);tellFlat()
+    $('door').href=way;$('add').hidden=v.on==='window';praise();tour?.tell()
     for(const p of photos.values())p.mark.classList.toggle('on',c.kind==='photo'&&p.id===c.id)
   }
   function choose(what,{turn=true}={}){
+    const next=!!out&&out.id!==what.id&&what.kind==='photo'&&!!shape.laid[what.id];if(out&&out.id!==what.id)takeUp(next)
+    if(what.kind==='stop')return tour.visit(what.n)
     state.chosen=what;if(!squares)asked=false
     const shot=what.kind==='photo'&&photos.get(what.id)
     const first=$('chosen').hidden;$('chosen').hidden=false;$('none').hidden=true;$('print').hidden=true;$('chosen').classList.toggle('pictured',!!shot)
@@ -577,6 +625,7 @@ async function start(){
     const at=what.kind==='photo'?what.id:what.kind==='thing'?'thing-'+what.row.id:what.kind==='land'?'land-'+what.row.id:''
     $('pick').value=at
     tell();show();remember();sight(first&&resting&&card()?home():undefined)
+    if(next)layFlat()
   }
   // From off the chart, what is chosen comes to the middle. Otherwise the chart moves no farther than it must.
   function sight({k,x,z}=view){
@@ -587,8 +636,9 @@ async function start(){
     if(k!==view.k||x!==view.x||z!==view.z)go({k,x,z})
   }
   function drop(){
+    takeUp()
     if(gesture?.kind==='turn')gesture=null
-    state.chosen=null;$('chosen').hidden=true;$('none').hidden=false;$('pick').value='';for(const p of photos.values())p.mark.classList.remove('on')
+    state.chosen=null;tour?.tell();$('chosen').hidden=true;$('none').hidden=false;$('pick').value='';for(const p of photos.values())p.mark.classList.remove('on')
     if(resting)go(home());else show()
     remember()
   }
@@ -606,16 +656,21 @@ async function start(){
     say('larger-name',`${shot.id.toUpperCase()}. ${shot.title}. ${origin(shot)} Photograph: NASA.`);$('larger').showModal()
   }
   $('larger').onclick=e=>{if(e.target===$('larger'))$('larger').close()}
-  $('copy').onclick=async()=>{
-    const link=$('door').href;let done=true
+  async function copied(link,beside){
+    let done=true
     try{await navigator.clipboard.writeText(link)}
     catch{ // No clipboard here: the old way.
-      const field=document.createElement('textarea');field.value=link;field.style.position='fixed';field.style.opacity=0;$('chosen').append(field);field.select()
+      const field=document.createElement('textarea');field.value=link;field.style.position='fixed';field.style.opacity=0;beside.append(field);field.select()
       try{done=document.execCommand('copy')}catch{done=false}
       field.remove()
     }
+    return done
+  }
+  const words=[...$('copy').childNodes]
+  $('copy').onclick=async()=>{
+    const done=await copied($('door').href,$('chosen'))
     say('copy',done?'Copied':'Could not copy');announce(done?'The link is copied.':'The link could not be copied.',0)
-    setTimeout(()=>say('copy','Copy the link'),2400)
+    setTimeout(()=>$('copy').replaceChildren(...words),2400)
   }
 
   // --- the clock ---
@@ -663,7 +718,7 @@ async function start(){
   const table=spoken.map(s=>({at:s.t,seconds:s.long,cuts:[{at:0}]}))
   // Everything that hangs on the time. 'quiet': no announcement.
   function time(t,{quiet=false}={}){
-    state.t=clamp(t,data.from,data.to)
+    state.t=clamp(t,data.from,data.to);if(state.chosen?.at)delete state.chosen.at,delete state.chosen.t
     const text=clock(state.t)
     say('clock',text);if(+ruler.value!==Math.round(state.t))ruler.value=Math.round(state.t)
     ruler.style.setProperty('--at',(state.t-data.from)/(data.to-data.from))
@@ -695,13 +750,14 @@ async function start(){
   }
   function write(){
     clearTimeout(mind);mind=0
-    const c=state.chosen,parts=['at='+clock(state.t)]
+    const c=state.chosen,parts=[...state.tour?['tour='+state.tour]:[],'at='+clock(state.t)]
     if(c?.kind==='photo')parts.push('photo='+c.id)
     if(c?.kind==='spot')parts.push('spot='+[c.x,c.z,c.heading].map(plain).join(','))
     if(c?.kind==='man')parts.push('beside='+c.id)
     if(c?.kind==='thing')parts.push('thing='+c.row.id)
     if(c?.kind==='land')parts.push('land='+c.row.id)
     if(state.real)parts.push('ground=real')
+    if(out)parts.push('laid=flat')
     history.replaceState(null,'','#'+parts.join('&'))
   }
   // Whoever walks in at once finds this second and this place again with the Back button.
@@ -710,7 +766,7 @@ async function start(){
     const p=new URLSearchParams(location.hash.slice(1)),at=/^\d{3}:\d\d:\d\d$/.test(p.get('at')??'')?parse(p.get('at')):null
     const spot=(p.get('spot')||'?').split(',').map(Number),row=data.things.find(r=>r.id===p.get('thing')),land=data.ground.find(g=>g.id===p.get('land')&&g.east<200)
     const what=photos.has(p.get('photo'))?{kind:'photo',id:p.get('photo')}:spot.length===3&&spot.every(Number.isFinite)?spotAt(...spot):Object.hasOwn(men,p.get('beside'))?{kind:'man',id:p.get('beside')}:row?{kind:'thing',row}:land?.name?{kind:'land',row:land}:null
-    return {at,what,real:p.get('ground')==='real'}
+    return {at,what,real:p.get('ground')==='real',flatly:p.get('laid')==='flat',tour:p.has('tour')?p.get('tour').replace(/[^\w-]+$/,'')||'-':null}
   }
   function spotAt(x,z,heading){const [a,b]=clear(solids,clamp(x,-90,130),clamp(z,-90,90));return {kind:'spot',x:plain(a),z:plain(b),heading:((heading??bearing(-a,-b))%360+360)%360}}
 
@@ -793,10 +849,11 @@ async function start(){
     }
     for(const who in men){const at=men[who].at;see(Math.hypot(px-(at[0]-x)*k,py-(at[1]-z)*k)-3,{kind:'man',id:who})}
     for(const row of outside(data))if(there(row,state.t))see(Math.hypot(px-(row.east-x)*k,py-(row.south-z)*k),{kind:'thing',row})
+    tour?.under(px,py,see)
     if(!best&&Math.hypot(...metre([px,py]))<2.2)best={what:{kind:'thing',row:eagle}}
     return best?.what??null
   }
-  const nameOf=w=>w.kind==='photo'?`${w.id.toUpperCase()}, ${clock(photos.get(w.id).t)}. ${photos.get(w.id).title}`:w.kind==='man'?'Stand beside '+NAMES[w.id]:w.row.name
+  const nameOf=w=>w.kind==='stop'?tour.name(w.n):w.kind==='photo'?`${w.id.toUpperCase()}, ${clock(photos.get(w.id).t)}. ${photos.get(w.id).title}`:w.kind==='man'?'Stand beside '+NAMES[w.id]:w.row.name
   function hint(text,[px,py]=[0,0]){
     tip.hidden=!text;if(!text)return
     if(tip.textContent!==text)tip.textContent=text
@@ -830,7 +887,7 @@ async function start(){
     fingers.set(e.pointerId,p)
     const g=gesture;if(!g)return
     if(g.kind==='pinch'){
-      const [a,b]=g.pair.map(id=>fingers.get(id)),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,k=clamp(g.k*Math.hypot(a[0]-b[0],a[1]-b[1])/g.far,1.5,140)
+      const [a,b]=g.pair.map(id=>fingers.get(id)),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,k=clamp(g.k*Math.hypot(a[0]-b[0],a[1]-b[1])/g.far,1.5,closest())
       resting=false;go({k,...within(k,g.middle[0]-mx/k,g.middle[1]-my/k)},true);return
     }
     if(g.kind==='press'&&Math.hypot(p[0]-g.from[0],p[1]-g.from[1])>(g.mouse?6:9)){
@@ -972,20 +1029,47 @@ async function start(){
   }
   $('hear').onclick=hear
 
+  // --- a walk for somebody else ---
+
+  // Up to eight places in one link: see plan-walk.js. It is loaded when somebody adds a place, opens such a walk, or
+  // has left one in this browser.
+  const KEPT='soundings.walk',store={get(){try{return localStorage.getItem(KEPT)}catch{return null}},
+    set(text){try{if(text)localStorage.setItem(KEPT,text);else localStorage.removeItem(KEPT);return true}catch{return false}},
+    watch(changed){addEventListener('storage',e=>{if(e.key===KEPT||!e.key)changed()})}}
+  // The chart moves until it holds Eagle and all of these points, clear of the keys that lie on it. It never comes closer.
+  function room(points,quick){
+    const [a,b,c,d]=[0,1,0,1].map((i,j)=>(j<2?Math.min:Math.max)(0,...points.map(p=>p[i]))),{k,x,z,w,h}=view,high=plates.filter(p=>p[3]<h/2)
+    const top=Math.max(0,...high.map(p=>p[3])),foot=Math.max(card()+48,...plates.filter(p=>!high.includes(p)).map(p=>h-p[1]))
+    reach=[Math.min(-90,a),Math.min(-80,b),Math.max(130,c),Math.max(80,d)]
+    if((a-x)*k>30&&(b-z)*k>30+top&&(c-x)*k<w-30&&(d-z)*k<h-foot-30)return
+    const near=Math.min(k,Math.max(1.5,Math.min((w-76)/(c-a||1),(h-top-foot-76)/(d-b||1))));resting=false
+    go({k:near,x:(a+c)/2-w/2/near,z:(b+d)/2-(h+top-foot)/2/near},quick||still.matches)
+  }
+  const walk=()=>import('./plan-walk.js').then(({createWalk})=>tour??=createWalk({$,data,photos,state,view,sheet:shape.sheet,store,make,choose,time,show,room,remember,announce,copied,prints:shape.prints,listed:list,quiet:()=>still.matches}))
+  const lost=error=>{announce('This part of the page did not come through. Try again.',0);console.warn('Soundings: no walk.',error)}
+  // A phone shows its keyboard only when the field gets the focus at once.
+  $('add').onclick=()=>tour?tour.press():walk().then(tour=>tour.press()).catch(lost)
+  for(const b of document.querySelectorAll('.on-map'))b.onclick=()=>walk().then(tour=>tour.open(new URLSearchParams(b.parentNode.querySelector('a').hash.slice(1)).get('tour'))).catch(lost)
+
   // --- the first picture ---
 
-  const {at,what,real}=recall()
+  const {at,what,real,flatly,tour:given}=recall()
   measure();time(at??state.t,{quiet:true});new ResizeObserver(measure).observe(stage)
   if(what)choose(what,{turn:at===null})
+  else if(given&&at===null)drop()
   // Whoever pays for every byte gets the first photograph when they ask for it.
   else if(at===null&&!navigator.connection?.saveData)choose({kind:'photo',id:shape.first},{turn:false})
   else if(at===null){state.chosen={kind:'photo',id:shape.first};tell();show()}
   else drop()
   if(real)uncover(true)
+  if(flatly&&shape.laid[what?.id])layFlat(true)
+  if(given||store.get())walk().then(tour=>tour.open(given,{stay:!!what||at!==null,first:()=>choose({kind:'photo',id:shape.first},{turn:false})})).catch(lost)
   addEventListener('hashchange',()=>{
-    const {at,what,real}=recall();if(at!==null)time(at)
+    const {at,what,real,flatly,tour:given}=recall();if(at!==null)time(at)
     if(what)choose(what,{turn:at===null});else if(at!==null)drop()
     if((at!==null||what||real)&&real!==state.real)uncover(real)
+    if(what&&flatly!==!!out){if(!flatly)takeUp();else if(shape.laid[what.id])layFlat()}
+    if(given||tour&&(at!==null||what||real))walk().then(tour=>tour.open(given,{stay:!!what||at!==null})).catch(lost)
   })
   addEventListener('visibilitychange',()=>{if(document.hidden)halt()})
   root.classList.add('ready')

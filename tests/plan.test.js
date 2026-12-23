@@ -3,12 +3,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
 import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {APART,cut,held,left,places,spread} from '../site/plan-walk.js'
 import {unpack,turned} from '../walk/moon/postcard.js'
+import {MOST,NAME,TITLE,WORDS,read as opened,write} from '../walk/moon/tour.js'
+import {WALKS,ours} from '../walk/moon/walks.js'
+import {laid} from '../walk/moon/stops.js'
 import {ANGLE} from '../walk/moon/magazine.js'
 import {carried} from '../walk/outside.js'
 import {stretches} from '../walk/moon/voices.js'
@@ -23,7 +28,7 @@ const python=code=>{
   const r=spawnSync('python3',['-B','-c',`import json,sys\nsys.path.insert(0,'site')\nimport plan\nraw=open('site/tranquility.json','rb').read()\nvoices,poses=(open(f'walk/moon/{n}.js',encoding='utf-8').read() for n in ('voices','poses'))\ndata,words,doors=plan.read(raw,voices,poses)\n${code}`],{cwd:root,encoding:'utf8',maxBuffer:1e8,env:{...process.env,PYTHONIOENCODING:'utf-8'}})
   assert.equal(r.status,0,r.stderr);return r.stdout
 }
-const page=python('print(plan.render(data,words,doors,len(raw)))')
+const page=python("print(plan.render(data,words,doors,len(raw),plan.made(open('walk/moon/walks.js',encoding='utf-8').read())))")
 const same=JSON.parse(python(`print(json.dumps(dict(solids=plan.solids(data),
   shape=json.loads(json.dumps(dict(parts=plan.PARTS,bars=plan.BARS))),cloth=[*plan.flag_shape(plan.thing(data,'flag')),plan.CLOTH],
   at=[[t,[plan.whereabouts(data['paths'][who],t) for who in plan.MEN],plan.sun(data,t),plan.shadow(data,t),plan.flag_shadow(data,t)] for t in range(int(data['from'])-30,int(data['to'])+30,97)],
@@ -177,7 +182,7 @@ test('the page tells the whole walk without its script',()=>{
   }
   for(const s of data.sources)assert.ok(page.includes(`href="${s.url.replaceAll('&','&amp;')}"`)&&ids.includes('source-'+s.id),s.id)
   // Every label, list and button that the script looks up is there.
-  const script=read('site/plan.js'),wanted=[...script.matchAll(/\$\('([\w-]+)'\)/g)].map(m=>m[1])
+  const script=read('site/plan.js')+read('site/plan-walk.js'),wanted=[...script.matchAll(/\$\('([\w-]+)'\)/g)].map(m=>m[1])
   for(const id of new Set(wanted))assert.ok(ids.includes(id)||script.includes(`id:'${id}'`)||script.includes(`id="${id}"`),'no '+id)
   assert.equal(page.match(/<g id="photographs">.*?<\/g><\/g>|<g id="photographs">[^]*?\n/)[0].match(/<path/g).length,cameras.length)
 })
@@ -213,6 +218,8 @@ test('the first view is light, and nothing of it draws in three dimensions',()=>
 const flat=JSON.parse(read('site/above.json')),squares=JSON.parse(python('print(json.dumps(plan.table()))'))
 test('the pictures of the ground are as large as the ground that they are laid on',()=>{
   const {whole,near,which}=flat,inside=(a,b)=>a.every((v,i)=>i<2?v>=b[i]:v<=b[i])
+  // The museum lays the same two on the ground outside. In the table it reads where they lie, and which bytes are the right ones.
+  for(const [name,part] of Object.entries({whole,near}))assert.deepEqual(squares[name],{...part,sha:createHash('sha256').update(readFileSync(join(root,'site',part.file))).digest('hex')},name)
   for(const [part,most] of [[whole,460e3],[near,1100e3],[which,60e3]]){
     const {file,box:[a,b,c,d],perMetre}=part,raw=readFileSync(join(root,'site',file)),letters=(at,n)=>raw.toString('latin1',at,at+n)
     // A picture with clear places says so in its first bytes, and how large it is.
@@ -267,6 +274,51 @@ test('the page says when the ground was photographed, and lays it on the chart o
   assert.match(page,/<button id="real" type="button" aria-pressed="false" aria-describedby="real-is">/);assert.match(page,/<p class="plate" id="plate" hidden>/);assert.match(page,/<p id="best" hidden>/)
   assert.ok(!/(?:src|href)="[^"]*above/.test(page));for(const part of ['whole','near']){assert.ok(page.includes(flat[part].file));assert.equal(page.split(flat[part].file).length,2)}
   const style=read('site/plan.css');assert.match(style,/html:not\(\.js\) \.flat\{display:none\}/)
+})
+// A walk for somebody else: see site/plan-walk.js. The way in from each photograph, and the photographs by what those ways hold.
+const ways=new Map(cameras.map(c=>[c.id,page.match(new RegExp(`<li id="${c.id}"><a href="([^"]+)">`))[1].replaceAll('&amp;','&')])),known=new Map(cameras.filter(c=>c.on!=='window').map(c=>[held(ways.get(c.id)),c]))
+test('a place of a walk has the same number on the map as in the museum',()=>{
+  const spot=letters(398580,{east:-9,south:4,up:EYE,heading:65,tilt:-5}),late=letters(1.8e9,{east:180,south:-60,up:EYE,heading:300,tilt:3}),out=cameras.find(c=>c.on==='window').id
+  // One through the window, one that nobody knows, and one whose way in is made of letters.
+  const stops=['as11-40-5850',out,'as11-40-5999',spot,held(ways.get('as11-40-5882a')),late,'as11-40-5903'].map((at,i)=>({at,words:'Place '+i})),mine=places(stops,known),theirs=laid({title:'',by:'',stops},poses,()=>0)
+  assert.deepEqual(mine.map(s=>[s.n,s.words]),theirs.map(s=>[s.n,s.words]));assert.deepEqual(mine.map(s=>s.n),[1,2,3,4,5]);assert.deepEqual(mine.map(s=>s.shot?.id??''),['as11-40-5850','','as11-40-5882a','','as11-40-5903'])
+  mine.forEach((s,i)=>{const o=theirs[i];assert.ok(Math.hypot(s.x-o.x,s.z-o.z)<.02&&Math.abs(s.t-o.t)<.11&&apart(s.heading,-o.yaw*180/Math.PI)<.02,s.at)})
+  // Every photograph of the walk can be a place, and none out of the window.
+  assert.equal(known.size,cameras.filter(c=>c.on!=='window').length);for(const [at,c] of known)assert.equal(places([{at,words:''}],known)[0]?.shot,c)
+})
+test('the numbers of a walk lie clear of one another and of Eagle’s middle',()=>{
+  const many=[...WALKS,{stops:Array.from({length:MOST},()=>({at:'as11-40-5903',words:''}))},{stops:cameras.filter(c=>/590[5-9]|591[0-2]/.test(c.id)).map(c=>({at:c.id,words:''}))}]
+  for(const {stops} of many)for(const k of [.6,2,4.5,9.4,30,140]){
+    const list=places(stops,known),at=spread(list,k).map(([dx,dy],i)=>[list[i].x*k+dx,list[i].z*k+dy])
+    at.forEach(([a,b],i)=>{assert.ok(Math.hypot(a,b)>=APART&&Math.hypot(a-list[i].x*k,b-list[i].z*k)<56,`number ${i+1} at ${k}`);for(const [c,d] of at.slice(0,i))assert.ok(Math.hypot(a-c,b-d)>=APART,`number ${i+1} at ${k}`)})
+  }
+  // On paper the chart ends somewhere. Whoever stands beyond it has the number at the edge.
+  const {k,x,z,wide,high}=JSON.parse(page.match(/id="shape">([^<]*)</)[1]).sheet,edge=[x*k+18,z*k+18,(x+wide)*k-18,(z+high)*k-18],off=[[-200,0],[-201,1],[-31,0],[300,90],[0,-90],[4,-90]].map(([x,z])=>({x,z,heading:90}))
+  for(const list of [...many.map(w=>places(w.stops,known)),off]){const at=spread(list,k,edge).map(([dx,dy],i)=>[list[i].x*k+dx,list[i].z*k+dy]);at.forEach(([a,b],i)=>{assert.ok(a>edge[0]-.1&&b>edge[1]-.1&&a<edge[2]+.1&&b<edge[3]+.1,`${i+1} is off the paper`);for(const [c,d] of at.slice(0,i))assert.ok(Math.hypot(a-c,b-d)>=APART,`${i+1} lies on another`)})}
+})
+test('whoever writes hears in time that the room for the words ends',()=>{
+  assert.deepEqual([0,100,139,140,159,160,170].map(n=>left('w'.repeat(n),WORDS)),[null,null,null,20,1,0,0]);assert.equal(left('👩'.repeat(TITLE-7),TITLE),7);assert.equal(left('',NAME),null)
+  assert.equal(cut('One\n two \r\n',99),'One two ');assert.equal(Array.from(cut('👩'.repeat(99),NAME)).length,NAME);assert.equal(cut('Look ',WORDS),'Look ')
+})
+test('the museum’s own walks stand on the page, and their links are the ones that the museum knows',()=>{
+  const cards=page.match(/<ul class="walks">[^]*?<\/ul>/)[0].split('<li><h3>').slice(1);assert.equal(cards.length,WALKS.length);assert.ok(page.includes(' id="walks"')&&page.includes('href="#walks"'))
+  WALKS.forEach((walk,i)=>{
+    const [,to]=cards[i].match(/class="door" href="([^"]+)"/),{tour,from}=carried(new URL(to.replaceAll('&amp;','&'),'https://example.org/soundings/tranquility/').hash);assert.equal(from,'plan')
+    assert.ok(ours(opened(tour)),walk.title);assert.equal(to,`../museum/#tour=${write(walk)}&amp;from=plan`);assert.ok(cards[i].startsWith(walk.title+'</h3>')&&cards[i].includes('Made by Soundings.'));assert.equal(cards[i].match(/<img /g).length,walk.stops.length)
+    // A picture that no camera of the crew took says so.
+    const own=places(walk.stops,known).filter(s=>!s.shot).length;assert.equal(cards[i].match(/alt="The museum’s own view"/g)?.length??0,own);assert.equal(cards[i].includes('the museum’s own views, not photographs'),own>0)
+  })
+  // The page is made without the museum's scripts. In every language it writes the same letters as they do.
+  const odd=[['Fünf Minuten “mit” Neils Kamera','Ms Brandt, 7b',['as11-40-5903','月は灰色ですか？ 👩🏽‍🚀'],['as11-40-5882a','a \\ b / c <i>']],['','',[letters(4e5,{east:3,south:4,up:EYE,heading:0}),'']]]
+  assert.deepEqual(JSON.parse(python(`print(json.dumps([plan.tour(t,s,b) for t,b,*s in json.loads(${JSON.stringify(JSON.stringify(odd))})]))`)),odd.map(([title,by,...stops])=>write({title,by,stops:stops.map(([at,words])=>({at,words}))})))
+  assert.ok(opened(write(WALKS[0])).stops.length===5&&/Choose up to eight places/.test(page)&&MOST===8)
+})
+test('each sheet of small pictures has the ones that the page takes from it',()=>{
+  const {prints}=JSON.parse(page.match(/id="shape">([^<]*)</)[1])
+  for(const [file,ids,across,most] of [[prints.file,cameras.map(c=>c.id),prints.across,210e3],['walks.webp',[...new Set(WALKS.flatMap(w=>places(w.stops,known).map(s=>s.shot?.id??s.at)))],0,30e3]]){
+    const raw=readFileSync(join(root,'site',file)),wide=across||ids.length;assert.equal(raw.toString('latin1',8,16),'WEBPVP8X');assert.deepEqual([raw.readUIntLE(24,3)+1,raw.readUIntLE(27,3)+1],[wide*160,Math.ceil(ids.length/wide)*167],file)
+    assert.ok(raw.includes(`>${ids.join(' ')}<`),file+' has other pictures: python3 site/prints.py');assert.ok(raw.length<most,file+' weighs '+raw.length)
+  }
 })
 test('directions and times read as people say them',()=>{
   assert.deepEqual([0,44,46,90,181,270,359].map(compass),['north','north-east','north-east','east','south','west','north'])

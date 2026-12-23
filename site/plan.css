@@ -42,8 +42,8 @@ h1 em{letter-spacing:-.05em}
 .title i,html:not(.js) .title b{display:none}
 html:not(.js) .title i{display:inline;font-style:normal;color:var(--sand)}
 .sheet{background:var(--paper);color:var(--ink);box-shadow:0 30px 60px -24px #000;display:grid;
- grid-template-columns:minmax(0,1fr) clamp(18.5rem,25vw,27rem);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
- grid-template-areas:"chart when" "chart men" "chart chosen" "time chosen" "legend legend" "hand hand"}
+ grid-template-columns:minmax(0,1fr) clamp(18.5rem,25vw,27rem);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;
+ grid-template-areas:"chart when" "chart slip" "chart men" "chart chosen" "time chosen" "tour tour" "legend legend" "hand hand"}
 .chart{grid-area:chart;position:relative;padding:14px 0 0 14px;min-width:0}
 .when{grid-area:when;padding:16px 22px 14px 24px}
 .men{grid-area:men;margin:0 22px 0 24px;padding:13px 0 14px;border-top:1px solid var(--ink)}
@@ -379,7 +379,7 @@ td small{display:block}
 #larger :focus-visible{outline-color:var(--sand)}
 
 @media(max-width:1020px){
- .sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;grid-template-areas:"when when" "chart chart" "time time" "men chosen" "legend legend" "hand hand"}
+ .sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;grid-template-areas:"slip slip" "when when" "chart chart" "time time" "men chosen" "tour tour" "legend legend" "hand hand"}
  .when{display:grid;grid-template-columns:1fr auto;gap:0 20px;padding:12px 14px 0}
  .keys{grid-row:1/3;grid-column:2;margin:0;align-self:center}
  .clock{font-size:34px}
@@ -411,7 +411,7 @@ td small{display:block}
  .title span{display:none}
  .wrap{width:91%}
  header .wrap{min-height:48px}
- .sheet{width:100%;grid-template-columns:minmax(0,1fr);grid-template-areas:"when" "chart" "time" "men" "chosen" "legend" "hand"}
+ .sheet{width:100%;grid-template-columns:minmax(0,1fr);grid-template-areas:"slip" "when" "chart" "time" "tour" "men" "chosen" "legend" "hand"}
  .when{padding:8px 12px 0;gap:0 12px}
  .clock{font-size:26px;line-height:28px}
  .since{margin:0;font-size:11.5px;line-height:15px}
@@ -474,7 +474,7 @@ td small{display:block}
  :root{scroll-padding-top:0}
  .title{padding:5px 0 8px}
  h1{font-size:25px}
- .sheet{grid-template-columns:minmax(0,1fr) 15rem;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"chart when" "chart chosen" "time time" "men men" "legend legend" "hand hand"}
+ .sheet{grid-template-columns:minmax(0,1fr) 15rem;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"slip slip" "chart when" "chart chosen" "time time" "tour tour" "men men" "legend legend" "hand hand"}
  .js .stage{height:clamp(13rem,100svh - 8.9rem,20rem)}
  .when{display:block;padding:8px 12px 0}
  .keys{margin-top:6px}
@@ -550,3 +550,193 @@ td small{display:block}
  .on-paper{display:block;margin-top:1.5mm;font:3mm/1.35 var(--serif)}
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* A walk for somebody else: see plan-walk.js. Its list stands below the ruler, so nothing above it moves when it comes.
+   Whatever a visitor wrote lies on a white slip, and never on the page's own paper. */
+.no{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#edc487;color:#17130d;border:1.2px solid #17130d;font:600 13px/1 var(--serif)}
+html:not(.js) .tour,html:not(.js) .on-map,.given .title>p{display:none}
+.doors{gap:8px}
+.door{gap:10px;padding:0 14px}
+#add{display:none;min-height:50px;padding:0 12px;border:1px solid var(--ink);font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+.js #add{display:inline-block}
+#add:hover{background:var(--white)}
+#add :is(b,small){display:block}
+#add small{font-size:12px;font-weight:400}
+#add i,#copy i{font-style:normal}
+#add.in{background:#edc487;color:#17130d}
+#add[aria-disabled]{border-color:#14201f66;color:var(--quiet);cursor:default}
+.slip button,.order button,.keys-of>:not(.door,.ask){text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+.keys-of{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;font:14px/1.4 var(--sans)}
+.keys-of>:not(.door,.ask){display:inline-flex;align-items:center;gap:.4em;min-height:44px}
+.keys-of .door{min-height:46px}
+.keys-of .ask{font:17px/1.4 var(--serif)}
+/* What somebody wrote for the place on the chart */
+.slip{grid-area:slip;margin:0 22px 14px 24px;padding:11px 14px 4px;background:var(--white);box-shadow:0 1px 3px #14201f59}
+.slip .head{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--quiet)}
+.slip .hour{margin-left:auto;font:13px/1 var(--mono)}
+.slip .words{display:grid;margin-top:7px;font:18px/1.38 var(--serif);overflow-wrap:anywhere;text-wrap:pretty}
+.slip .words[hidden]{display:none}
+.slip .words p{grid-area:1/1;visibility:hidden}
+.slip .words .on{visibility:visible}
+.slip .foot{display:flex;align-items:center;gap:14px;margin-top:3px}
+.slip .by{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--quiet);overflow-wrap:anywhere}
+.slip button{flex:none;min-height:40px;font-size:14px;font-weight:600}
+.band{display:flex;align-items:center;justify-content:space-between;gap:4px 24px}
+.band h2{font:italic 24px/1.2 var(--serif);letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.band .by{font:14px/1.45 var(--sans);color:#d4d9ca;overflow-wrap:anywhere}
+.band .keys-of{flex:none;font:14px/1.4 var(--sans)}
+.band .keys-of:has(.ask){flex:1 1 60%;justify-content:end}
+.band .door{background:var(--sand);color:var(--night)}
+.band .door:hover{background:var(--leaf)}
+.band .door span{display:inline}
+
+.tour{grid-area:tour;border-top:1px solid var(--ink);padding:13px 22px 15px 14px;min-width:0}
+.tour h2{font:400 22px/1.25 var(--serif);letter-spacing:-.025em}
+.tour:not(.making)>h2{display:inline;font-size:19px}
+#tour-hint{display:inline;margin-left:10px;font:16px/1.45 var(--serif);color:var(--quiet)}
+.given #tour-sheet>.keys-of{float:right;margin-top:-34px}
+.tour .head{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 24px;margin-top:8px}
+.tour label{display:block;font-size:13px;color:var(--quiet)}
+.tour label span{display:block;margin-bottom:3px}
+.tour :is(input,textarea){display:block;width:100%;padding:8px 10px;border:1px solid #14201f66;border-radius:0;background:var(--white);font:16px/1.4 var(--serif);color:var(--ink);resize:none}
+.tour :is(label small,.stop>small){display:block;margin-top:3px;font-size:12.5px;color:var(--copper)}
+.stops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:20px 0 14px;clear:both}
+.given .stops:is([data-n="5"],[data-n="6"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+.given .stops[data-n="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stop{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-content:start}
+.see{position:relative;display:block;padding:5px;background:#fff;box-shadow:0 1px 3px #14201f59;line-height:0}
+:is(.see,.strip) .no{position:absolute;left:-8px;top:-8px;z-index:1}
+.stop.on .no{background:#17130d;color:#edc487}
+.small{position:relative;display:block;overflow:hidden;width:84px;aspect-ratio:160/167;background:#e4dcc6}
+.small img{position:absolute;max-width:none;height:auto}
+.small svg{display:block;width:100%;height:100%}
+.small .look{fill:var(--white);stroke:var(--ink);stroke-width:.7;stroke-opacity:.5}
+.small .here{fill:var(--white);stroke:var(--ink);stroke-width:1.8}
+.small .eye{fill:var(--ink)}
+.stop .at{align-self:end;font-size:12.5px;line-height:1.4;color:var(--quiet)}
+.stop .at>*{display:block}
+.stop .at b{font:600 13.5px/1.4 var(--mono);color:var(--ink)}
+.stop .what{color:var(--ink);font:15px/1.3 var(--serif)}
+.stop>:is(textarea,small,.words,.order){grid-column:1/-1}
+.stop textarea{margin-top:10px;height:6.4em;field-sizing:content;min-height:6.4em}
+@supports(field-sizing:content){.stop textarea{height:auto}}
+.stop .words{margin-top:10px;font:17px/1.4 var(--serif);overflow-wrap:anywhere;text-wrap:pretty}
+.given .stop .words{padding:8px 11px 9px;background:var(--white);box-shadow:0 1px 3px #14201f59}
+.given .stop .words:empty{display:none}
+.order{display:flex;gap:16px;margin-top:3px;font-size:13px}
+.order button{min-height:30px}
+.order button:disabled{color:var(--quiet);opacity:.55;text-decoration:none;cursor:default}
+.more{display:grid}
+.more button{min-height:96px;padding:12px 20px;border:1.5px dashed #14201f66;font:17px/1.35 var(--serif);color:var(--quiet);text-wrap:balance}
+.more button:hover{border-color:var(--ink);color:var(--ink)}
+.tour .note{margin-top:8px;font-size:12.5px;color:var(--quiet)}
+/* The numbers on the chart, and the way from one to the next */
+#map #steps path{stroke-width:1.4px;stroke-dasharray:4 4;stroke-linejoin:round}
+.real #map #steps .halo{stroke-width:3.6px;stroke-opacity:.75;stroke-dasharray:none}
+#map #numbers circle{fill:#edc487;stroke:#17130d;stroke-width:1.2px}
+.real #map #numbers circle{stroke:var(--paper);stroke-width:1.6px}
+#map #numbers text{font:600 12.5px var(--serif);fill:#17130d;stroke:none}
+#map #numbers .on circle{fill:#17130d;stroke:#edc487}
+#map #numbers .on text{fill:#edc487}
+#you.theirs .turn{display:none}
+/* The walks that the museum made */
+.walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:36px 44px;margin-top:26px}
+.walks h3{font:400 23px/1.25 var(--serif);letter-spacing:-.02em}
+.walks .by{margin-top:3px;font-size:13px;color:var(--quiet)}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 12px}
+.strip li{position:relative;padding:3px;background:#fff;box-shadow:0 1px 3px #14201f59}
+.strip .small{width:100%}
+
+@media(min-width:1021px){.sheet:has(>.slip:not([hidden])) .men{display:none}}
+@media(max-width:1020px){
+ .slip{margin:14px 14px 0}
+ .stops,.given .stops[data-n]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .given .title{grid-template-columns:minmax(0,1fr)}
+ .band{flex-wrap:wrap}
+ .band .keys-of{flex-shrink:1}
+}
+@media(max-width:760px),(max-width:1020px) and (max-height:30rem){
+ .js .doors{display:grid;grid-template-columns:auto auto;gap:0 10px;justify-content:space-between}
+ .js .door{grid-column:1/-1}
+ /* The card may not grow: it lies over the chart. So a finger finds more than the words. */
+ .js :is(#add,#copy){position:relative;min-height:24px;padding:0;border:0;font-size:12px;text-align:center;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+ :is(#add,#copy)::after{content:"";position:absolute;inset:0 -5px -9px}
+ :is(#add,#copy) i,#add small{display:none}
+ .js #add.in{padding:0 7px;text-decoration:none}
+ .band{padding-top:6px}
+ .slip{margin:12px 12px 0}
+ .tour{padding:12px 12px 14px}
+ #tour-hint{margin-left:6px}
+ .tour .head{grid-template-columns:minmax(0,1fr)}
+ .stops,.given .stops[data-n]{grid-template-columns:minmax(0,1fr);gap:18px}
+ /* One place below the other, and the words beside the picture. */
+ .see{grid-row:1/5;align-self:start}
+ .stop .small{width:52px}
+ .stop>:is(textarea,small,.words,.order){grid-column:2}
+ .stop .at{display:flex;flex-wrap:wrap;gap:0 10px}
+ .stop .what{display:none}
+ .stop textarea{margin-top:4px;min-height:4em}
+ .stop .words{margin-top:3px}
+ .order button{min-height:36px;padding-right:6px}
+ .more button{min-height:60px}
+}
+@media(min-width:560px) and (max-width:1020px) and (max-height:30rem){
+ .stops,.given .stops[data-n]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* The ruler stays on the glass, so the two small keys stand beside the way in. */
+ .chart{align-self:start}
+ .js .chosen{margin-top:4px;row-gap:6px}
+ .js .doors{grid-template-columns:minmax(0,1fr) auto;gap:0 14px}
+ .js .door{grid-area:1/1/3/2}
+ :is(#add,#copy)::after{bottom:0}
+}
+@media(max-width:345px){.js #copy span{display:none}}
+@media(min-width:1021px) and (max-height:830px){
+ .slip{margin:0 20px 10px 22px;padding:9px 12px 2px}
+ .slip .words{margin-top:5px;font-size:16.5px;line-height:1.34}
+ .slip button{min-height:34px}
+ #add{min-height:46px}
+ .js #copy{min-height:28px}
+ .band h2{font-size:21px}
+}
+@media(forced-colors:active){
+ .no{forced-color-adjust:none}
+ :is(#add,.slip,.see,.strip li,.given .stop .words){border:1px solid CanvasText}
+ #add.in{forced-color-adjust:none}
+}
+@media print{
+ .band,.slip,.tour :is(.head,.keys-of,.order,.more,.note,textarea,small,#tour-hint),.tour>h2{display:none!important}
+ .title .tour-paper{display:-webkit-box!important;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:3.8mm/1.3 var(--serif);color:#000;text-align:right;overflow-wrap:anywhere}
+ .title:has(.tour-paper:not(:empty)){display:flex!important;align-items:end;justify-content:space-between;gap:8mm;padding-bottom:1.6mm}
+ .title:has(.tour-paper:not(:empty)) h1{flex:none;margin:0;line-height:1;white-space:nowrap}
+ .tour{display:none;border:0;padding:0}
+ .walking .tour{display:block;break-before:page}
+ .tour .tour-paper{font:6mm/1.3 var(--serif)}
+ .stops,.given .stops[data-n]{grid-template-columns:repeat(4,minmax(0,1fr));gap:8mm 7mm;margin:6mm 0 5mm;padding-left:3mm}
+ .stop{break-inside:avoid;gap:0 3mm}
+ .see{box-shadow:none;padding:0}
+ .stop .small{width:24mm}
+ .stop .at{font-size:2.9mm}
+ .stop .at b{font-size:3.2mm}
+ .stop .what{font-size:3.4mm}
+ .stop .words,.given .stop .words{margin-top:3mm;padding:0;background:none;box-shadow:none;font-size:4.4mm}
+ .stop.on .no{background:#edc487;color:#17130d}
+ #map #numbers .on circle{fill:#edc487;stroke:#17130d}
+ #map #numbers .on text{fill:#17130d}
+}
+
+/* One photograph, laid flat on the ground that it shows. */
+.roll{position:absolute;inset:5px;overflow:hidden;pointer-events:none}
+.roll.over{mix-blend-mode:multiply}
+.roll img{position:absolute;left:0;top:0;width:1224px;height:1280px;max-width:none;transform-origin:0 0;filter:grayscale(.7) brightness(1.5) contrast(1.08)}
+#lay button{min-height:32px;font:16px/1.4 var(--serif);text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.chosen #lay{grid-column:1/-1;margin:-6px 0}
+#lay i{font-style:normal}
+@media(max-width:760px),(max-width:1020px) and (max-height:30rem){
+ #lay button{min-height:28px;font:12px/1.35 var(--sans)}
+ #lay i{display:none}
+}
+@media(max-width:760px){.js .chosen #lay{grid-column:2;grid-row:2;margin:0}}
+@media(min-width:560px) and (max-width:1020px) and (max-height:30rem){.js .chosen #lay{grid-area:3/1/auto/-1}}
+/* On the lowest glass there is room for the chart or for this key. */
+@media(min-width:560px) and (max-width:1020px) and (max-height:24rem){.js .chosen #lay{display:none}}
+@media print{.roll{display:none}}

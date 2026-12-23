@@ -225,7 +225,7 @@ def validate(assets):
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
             # The museum reads these from its own address: walk/outside.js.
-            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?)(?:&from=plan)?', fragment):
+            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000})(?:&from=plan)?', fragment):
                 continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')

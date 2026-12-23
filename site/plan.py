@@ -4,9 +4,10 @@ Everything on the page is read from tranquility.json. A better number moves the 
 on the chart, the line in the list and the way into the museum together. The page is
 whole without JavaScript. plan.js turns the clock.
 """
-from base64 import urlsafe_b64encode
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from hashlib import sha256
 from html import escape
 from math import atan, atan2, ceil, cos, degrees, floor, hypot, pi, radians, sin, tan
 from pathlib import Path
@@ -23,6 +24,7 @@ SPEAKS = {'A': 'Neil Armstrong', 'B': 'Buzz Aldrin', 'H': 'Houston', 'P': 'Presi
 EYE = 1.64  # metres over the ground, as in walk/moon/gait.js
 LETTERS = 'postcard', 'frame', 'magazine'  # what plan.js imports from walk/moon, all of it
 OPENING = 'as11-40-5903'  # the photograph that people know. The page opens at its second.
+PRINTS = dict(file='prints.webp', across=12)  # every photograph of 'cameras' in that order, small: see prints.py
 
 # The chart on paper. A4 and Letter both hold it on its side, with ten millimetres round it.
 WIDE, HIGH = 257, 160
@@ -733,10 +735,12 @@ def hours(data):
 
 
 def table():
-    """The same table for plan.js, as letters. From ten centimetres on, whole centimetres are enough. 250 is 'or more'."""
+    """The same table for plan.js, as letters. From ten centimetres on, whole centimetres are enough. 250 is 'or more'.
+    The museum lays the two pictures under a visitor's feet (walk/moon/underfoot.js). It reads here where they lie and checks their digests."""
     told, rows = flat()
     fine = lambda v: v if v < 100 else min(250, round(v, -1))
-    return dict(box=told['which']['box'], perMetre=told['which']['perMetre'], photographs=told['which']['photographs'],
+    parts = {part: told[part] | {'sha': sha256((SITE / told[part]['file']).read_bytes()).hexdigest()} for part in ('whole', 'near')}
+    return dict(**parts, box=told['which']['box'], perMetre=told['which']['perMetre'], photographs=told['which']['photographs'],
                 who=[row[::3].hex() for row in rows], fine=[bytes(map(fine, row[1::3])).hex() for row in rows])
 
 
@@ -1036,15 +1040,75 @@ def where(data, minute):
     return 'Eagle, the lander, stands in the middle. ' + '. '.join(rows) + '.'
 
 
-def render(data, words, doors, size):
+def made(source):
+    """The walks that the museum made itself: the list WALKS in walk/moon/walks.js."""
+    source = source.partition('export const WALKS=[')[2].partition('\n]')[0]
+    return [(title, re.findall(r"\{at:'([\w-]+)',words:'([^']+)'\}", stops))
+            for title, stops in re.findall(r"\{title:'([^']+)',stops:\[(.*?)\n  \]\}", source, re.S)]
+
+
+def whose(at, doors):
+    """The photograph of a place, if it is one. A few cannot be stepped into, and letters lead to them."""
+    return next((name for name, way in doors.items() if at in (name, way.partition('#photo=')[2].partition('&')[0])), None)
+
+
+def shown(walks, doors):
+    """What walks.webp has pictures of, in their order: see prints.py."""
+    return list(dict.fromkeys(whose(at, doors) or at for _, stops in walks for at, _ in stops))
+
+
+def tour(title, stops, by=''):
+    """A walk as the letters of a link. The same as write() in walk/moon/tour.js."""
+    rows = [title, by, *([at.removeprefix('as11-40-'), text] for at, text in stops)]
+    return '1' + urlsafe_b64encode(json.dumps(rows, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')
+
+
+def examples(data, doors, walks):
+    """The museum's own walks: something to look at, to walk along, and to change."""
+    if not walks:
+        return ''
+    shots, sheet, rows = {c['id']: c for c in data['cameras']}, shown(walks, doors), []
+    for title, stops in walks:
+        hours, own, strip = [], [], ''
+        for n, (at, _) in enumerate(stops, 1):
+            name = whose(at, doors) or at
+            # The first letters of a place are its second: see door().
+            late, low = struct.unpack('>BH', urlsafe_b64decode(at)[:3]) if len(at) == 20 else (0, 0)
+            hours.append(shots[name]['t'] if name in shots else 360000 + (late << 16 | low) / 10)
+            if name not in shots:
+                own.append(str(n))
+            strip += (f'<li><b class="no">{n}</b><span class="small"><img src="./walks.webp" alt="{attr(shots[name]["title"]) if name in shots else "The museum’s own view"}" '
+                      f'loading="lazy" style="width:{len(sheet) * 100}%;left:{-sheet.index(name) * 100}%"></span></li>')
+        told = f' {listed(own)} are the museum’s own views, not photographs.' if own else ''
+        rows.append(f'''<li><h3>{html(title)}</h3><p class="by">Made by Soundings. {upper(many(len(stops), 'place'))}, {clock(min(hours))[:-3]} to {clock(max(hours))[:-3]}.{told}</p>
+<ol class="strip">{strip}</ol>
+<p class="keys-of"><a class="door" href="../museum/#tour={tour(title, stops)}&amp;from=plan">Walk it {ARROW}</a> <button type="button" class="on-map">See it on the map</button></p></li>''')
+    return f'''  <section id="walks">
+    <h2>{upper(many(len(walks), 'walk'))} to begin with</h2>
+    <p class="dek">Each has a few places, and some words for every one. Walk along in the museum, or see it on the map, where you can change it and send it as your own.</p>
+    <ul class="walks">{''.join(rows)}</ul>
+  </section>
+'''
+
+
+def pictures(name, ids):
+    """A sheet of small pictures. It says itself whose they are."""
+    raw = (SITE / name).read_bytes()
+    if f'>{" ".join(ids)}<'.encode() not in raw:
+        raise ValueError(f'{name} has other pictures than the page wants. Make it anew: python3 site/prints.py')
+    return raw
+
+
+def render(data, words, doors, size, walks=()):
     first = next((c for c in data['cameras'] if c['id'] == OPENING), data['cameras'][0])
     minute, view = first['t'], sheet(data)
     start, k = utc(data, 0), view['k']
     name, _, rest = data['title'].partition(', ')
     # What plan.js needs besides the numbers of tranquility.json.
-    shape = json.dumps(dict(parts=PARTS, bars=BARS, solids=solids(data), sheet=view, first=first['id'],
+    shape = json.dumps(dict(laid=json.loads((SITE / 'laid.json').read_bytes()), parts=PARTS, bars=BARS, solids=solids(data), sheet=view, first=first['id'],
                             cloth=[*flag_shape(thing(data, 'flag')), CLOTH],
-                            flat={part: flat()[0][part] for part in ('whole', 'near')}), separators=(',', ':'))
+                            flat={part: flat()[0][part] for part in ('whole', 'near')},
+                            prints=PRINTS), separators=(',', ':'))
     dawn, dusk = hours(data)
     west, north, east, south = flat()[0]['whole']['box']
     now = {who: doing(way, minute) for who, way in data['paths'].items()}
@@ -1085,6 +1149,8 @@ def render(data, words, doors, size):
   <div class="title">
     <h1>{html(name)}{f', <em>{html(rest)}</em>' if rest else ''}</h1>
     <p>The first walk on the Moon<span>: Neil Armstrong and Buzz Aldrin</span>, Apollo 11, {start:%B %Y}. <b>Turn the time. Each slice is a photograph. Press one, or any spot, and walk in.</b> <i>Every moment, photograph and thing in the lists below is a way in.</i> <span>The museum opens there, at that second.</span></p>
+    <div class="band" id="tour-band" hidden></div>
+    <p class="on-paper tour-paper"></p>
   </div>
   <div class="sheet">
     <section class="when" aria-label="The time">
@@ -1092,6 +1158,7 @@ def render(data, words, doors, size):
       <p class="since">Hours since launch. <span id="houston">Houston: {houston(data, minute)}.</span></p>
       <p class="keys"><button id="back" type="button" aria-label="The moment before">{icon('back')}</button><button id="play" type="button" aria-pressed="false">{icon('play')}<span>Play</span> <small>60 times as fast</small></button><button id="next" type="button" aria-label="The next moment">{icon('next')}</button></p>
     </section>
+    <section class="slip" id="slip" aria-label="What somebody wrote for this place" hidden></section>
     <figure class="chart">
       <figcaption class="unseen" id="map-name">{html(name)} from above, north at the top. One line of the grid is ten metres from the next.</figcaption>
       <div class="stage" id="stage">
@@ -1112,7 +1179,8 @@ def render(data, words, doors, size):
         <p id="facts">{origin(first, doors[first['id']])}</p>
       </div>
       <p id="best" hidden></p>
-      <p class="doors"><a class="door" id="door" href="{attr(doors[first['id']])}">Walk in here {ARROW}</a> <button id="copy" type="button">Copy the link</button></p>
+      <p id="lay" hidden><button id="unroll" type="button">Lay it flat<i> on the chart</i></button></p>
+      <p class="doors"><a class="door" id="door" href="{attr(doors[first['id']])}">Walk in here {ARROW}</a> <button id="add" type="button">Add to <i>a </i>walk</button> <button id="copy" type="button">Copy <i>the </i><span>link</span></button></p>
       <button class="shut" id="shut" type="button" aria-label="Put it away">×</button>
     </section>
     <p class="none" id="none" hidden>Choose a photograph on the chart. Or press on any spot and drag to where you want to look.</p>
@@ -1129,6 +1197,12 @@ def render(data, words, doors, size):
     </section>
     <section class="men" aria-label="Where they are">
       {men}
+    </section>
+    <section class="tour" id="tour" aria-labelledby="tour-name">
+      <h2 id="tour-name">A walk for somebody else</h2>
+      <p id="tour-hint">Choose up to eight places on the chart, write a sentence for each, and send them as one link.{f' <a href="#walks">Look at {many(len(walks))} that we made</a>' if walks else ''}</p>
+      <p class="on-paper tour-paper"></p>
+      <div id="tour-sheet" hidden></div>
     </section>
     <section class="legend" aria-label="Signs on the chart">
       <ul>{legend(data, minute)}</ul>
@@ -1147,7 +1221,7 @@ def render(data, words, doors, size):
   <p class="unseen" id="live" role="status"></p>
 </div>
 <div class="reading">
-  <section id="walk">
+{examples(data, doors, walks)}  <section id="walk">
     <h2>The walk, line by line</h2>
     <p class="dek">Every moment that could be dated, every sentence on a tape that was kept, and every photograph whose place is known. A time sets the chart to it. <i>Walk in</i> opens the museum beside whoever it is about.</p>
     <p class="sift" hidden>Show <button type="button" aria-pressed="true" data-sift="moment">Moments</button> <button type="button" aria-pressed="true" data-sift="said">Words</button> <button type="button" aria-pressed="true" data-sift="shot">Photographs</button> <button type="button" class="all" id="all" aria-expanded="false">Open every chapter</button></p>
@@ -1221,16 +1295,21 @@ def publish(assets):
     for name in doors:
         if f'museum/media/record-{name}.jpg' not in assets:
             raise ValueError('The museum has no scan of ' + name)
-    script = (SITE / 'plan.js').read_bytes()
     # The source is tested where it lies, beside walk/. On the site that folder is the museum.
-    script = script.replace(b"'../walk/", b"'../museum/")
-    for name in re.findall(rb"'\.\./(museum/[\w/-]+\.js)'", script):
+    scripts = {name: (SITE / name).read_bytes().replace(b"'../walk/", b"'../museum/") for name in ('plan.js', 'plan-walk.js')}
+    for name in re.findall(rb"'\.\./(museum/[\w/-]+\.js)'", b''.join(scripts.values())):
         if name.decode() not in assets:
             raise ValueError('The museum has no ' + name.decode())
+    walks = made(assets['museum/moon/walks.js'].decode())
+    if not walks or not all(stops for _, stops in walks):
+        raise ValueError('The walks in walk/moon/walks.js cannot be read')
     return {
-        'tranquility/index.html': render(data, words, doors, len(raw)).encode(),
+        'tranquility/index.html': render(data, words, doors, len(raw), walks).encode(),
         'tranquility/plan.css': (SITE / 'plan.css').read_bytes(),
-        'tranquility/plan.js': script,
+        'tranquility/plan-laid.js': (SITE / 'plan-laid.js').read_bytes(),
+        **{f'tranquility/{name}': script for name, script in scripts.items()},
+        'tranquility/prints.webp': pictures('prints.webp', [c['id'] for c in data['cameras']]),
+        'tranquility/walks.webp': pictures('walks.webp', shown(walks, doors)),
         'tranquility/tranquility.json': raw,
         **{f'tranquility/{told["file"]}': (SITE / told['file']).read_bytes() for told in (flat()[0][part] for part in ('whole', 'near'))},
         'tranquility/above.json': json.dumps(table(), separators=(',', ':')).encode(),

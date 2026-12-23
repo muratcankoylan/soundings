@@ -46,7 +46,7 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 
 Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. [How the place was made](docs/tranquility.md) · [What is real in the whole museum, and who made it](https://muratcankoylan.github.io/soundings/credits/)
 
-The same place is also a map: **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)**. Turn the time and both men go their ways over it. Choose a photograph, or press on any spot, and walk into the museum there. It needs no fast computer, prints on one sheet, and all its numbers are in [one file](site/tranquility.json).
+The same place is also a map: **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)**. Turn the time and both men go their ways over it. Choose a photograph, or press on any spot, and walk into the museum there. You can also lay out a walk for somebody else: up to eight places, with a sentence of yours for each, all in one link. No account, and no server keeps your words. The map needs no fast computer, prints on one sheet, and all its numbers are in [one file](site/tranquility.json).
 
 ## Walk with the guide
 
