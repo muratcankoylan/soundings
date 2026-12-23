@@ -1,0 +1,1335 @@
+{
+ "shown": {
+  "within 10 m": 0.997,
+  "within 20 m": 0.962,
+  "within 30 m": 0.822,
+  "square metres": 3611,
+  "of these round Little West": 1020,
+  "photographs with a camera": 112,
+  "photographs that show ground here": 109,
+  "photographs in the picture": 99
+ },
+ "small craters": {
+  "asked": 90,
+  "found": 50,
+  "asked_beside": 455,
+  "found_beside": 20
+ },
+ "centimetres beside the survey": {
+  "all": {
+   "middle": 9.0,
+   "nine_of_ten": 33.0,
+   "number": 73
+  },
+  "Eagle's foot pads": {
+   "middle": 8.0,
+   "nine_of_ten": 11.2,
+   "number": 3
+  },
+  "Eagle's foot pads, first reading": {
+   "middle": 9.2,
+   "nine_of_ten": 12.2,
+   "number": 3
+  },
+  "things of the crew": {
+   "middle": 4.5,
+   "nine_of_ten": 11.6,
+   "number": 4
+  },
+  "things of the crew, first reading": {
+   "middle": 4.1,
+   "nine_of_ten": 4.4,
+   "number": 3
+  },
+  "stones": {
+   "middle": 25.0,
+   "nine_of_ten": 42.5,
+   "number": 16
+  },
+  "stones, first reading": {
+   "middle": 31.0,
+   "nine_of_ten": 34.2,
+   "number": 2
+  },
+  "craters": {
+   "middle": 6.0,
+   "nine_of_ten": 25.1,
+   "number": 50
+  }
+ },
+ "places": [
+  {
+   "what": "east pad",
+   "kind": "Eagle's foot pads",
+   "survey": [
+    4.09,
+    -1.07
+   ],
+   "first": [
+    4.22,
+    -1.07
+   ],
+   "read": [
+    4.21,
+    -1.06
+   ],
+   "photograph": "AS11-40-5926",
+   "camera_away": 1.6,
+   "centimetres": 12
+  },
+  {
+   "what": "north pad",
+   "kind": "Eagle's foot pads",
+   "survey": [
+    -1.07,
+    -4.09
+   ],
+   "first": [
+    -0.98,
+    -4.11
+   ],
+   "read": [
+    -0.99,
+    -4.1
+   ],
+   "photograph": "AS11-40-5902",
+   "camera_away": 5.0,
+   "centimetres": 8
+  },
+  {
+   "what": "south pad",
+   "kind": "Eagle's foot pads",
+   "survey": [
+    1.07,
+    4.09
+   ],
+   "first": [
+    1.07,
+    4.09
+   ],
+   "read": [
+    1.05,
+    4.13
+   ],
+   "photograph": "AS11-40-5850",
+   "camera_away": 6.5,
+   "centimetres": 4
+  },
+  {
+   "what": "seismometer",
+   "kind": "things of the crew",
+   "survey": [
+    -0.04,
+    28.3
+   ],
+   "first": [
+    0.0,
+    28.28
+   ],
+   "read": [
+    -0.02,
+    28.29
+   ],
+   "photograph": "AS11-40-5953",
+   "camera_away": 1.3,
+   "centimetres": 2
+  },
+  {
+   "what": "bag under Eagle",
+   "kind": "things of the crew",
+   "survey": [
+    -0.99,
+    2.08
+   ],
+   "first": [
+    -1.03,
+    2.09
+   ],
+   "read": [
+    -1.05,
+    2.1
+   ],
+   "photograph": "AS11-40-5892",
+   "camera_away": 2.8,
+   "centimetres": 6
+  },
+  {
+   "what": "laser reflector",
+   "kind": "things of the crew",
+   "survey": [
+    -2.28,
+    21.08
+   ],
+   "first": [
+    -2.27,
+    21.08
+   ],
+   "read": [
+    -2.25,
+    21.08
+   ],
+   "photograph": "AS11-40-5952",
+   "camera_away": 3.8,
+   "centimetres": 3
+  },
+  {
+   "what": "end of the red strip",
+   "kind": "things of the crew",
+   "survey": [
+    1.39,
+    22.82
+   ],
+   "read": [
+    1.35,
+    22.95
+   ],
+   "moved_from": [
+    1.36,
+    22.93
+   ],
+   "photograph": "AS11-40-5953",
+   "camera_away": 6.9,
+   "centimetres": 14
+  },
+  {
+   "what": "split rock beside the seismometer",
+   "kind": "stones",
+   "wide": 0.75,
+   "survey": [
+    -0.28,
+    26.09
+   ],
+   "read": [
+    -0.27,
+    25.98
+   ],
+   "moved_from": [
+    -0.27,
+    26.04
+   ],
+   "beside": 1,
+   "photograph": "AS11-40-5953",
+   "camera_away": 3.8,
+   "sure": 0.25,
+   "centimetres": 11
+  },
+  {
+   "what": "pair in the east, east stone",
+   "kind": "stones",
+   "wide": 0.38,
+   "survey": [
+    14.5,
+    6.36
+   ],
+   "read": [
+    14.31,
+    6.2
+   ],
+   "moved_from": [
+    14.37,
+    6.27
+   ],
+   "beside": -5,
+   "photograph": "AS11-40-5932",
+   "camera_away": 4.2,
+   "sure": 0.12,
+   "centimetres": 25
+  },
+  {
+   "what": "pale upright stone in the west",
+   "kind": "stones",
+   "wide": 0.36,
+   "survey": [
+    -17.48,
+    -0.46
+   ],
+   "read": [
+    -17.3,
+    -0.43
+   ],
+   "moved_from": [
+    -17.26,
+    -0.38
+   ],
+   "beside": 13,
+   "photograph": "AS11-40-5883",
+   "camera_away": 4.3,
+   "sure": 0.15,
+   "centimetres": 18
+  },
+  {
+   "what": "pair in the east, west stone",
+   "kind": "stones",
+   "wide": 0.35,
+   "survey": [
+    13.96,
+    6.29
+   ],
+   "first": [
+    13.78,
+    6.09
+   ],
+   "read": [
+    13.76,
+    6.09
+   ],
+   "beside": -2,
+   "photograph": "AS11-40-5931",
+   "camera_away": 4.7,
+   "sure": 0.12,
+   "centimetres": 28
+  },
+  {
+   "what": "stone 21 m south-east",
+   "kind": "stones",
+   "wide": 0.36,
+   "survey": [
+    15.04,
+    15.01
+   ],
+   "read": [
+    14.81,
+    15.26
+   ],
+   "moved_from": [
+    14.83,
+    15.22
+   ],
+   "beside": 12,
+   "photograph": "AS11-40-5939",
+   "camera_away": 5.4,
+   "sure": 0.31,
+   "centimetres": 34
+  },
+  {
+   "what": "flat stone near the reflector",
+   "kind": "stones",
+   "wide": 0.41,
+   "survey": [
+    1.17,
+    19.38
+   ],
+   "read": [
+    0.89,
+    19.31
+   ],
+   "moved_from": [
+    0.91,
+    19.28
+   ],
+   "beside": 27,
+   "photograph": "AS11-40-5945",
+   "camera_away": 5.8,
+   "sure": 0.2,
+   "centimetres": 29
+  },
+  {
+   "what": "split dome in the south",
+   "kind": "stones",
+   "wide": 0.85,
+   "survey": [
+    5.99,
+    12.84
+   ],
+   "read": [
+    5.99,
+    12.9
+   ],
+   "moved_from": [
+    6.01,
+    12.8
+   ],
+   "beside": -2,
+   "photograph": "AS11-40-5944",
+   "camera_away": 6.9,
+   "sure": 0.12,
+   "centimetres": 6
+  },
+  {
+   "what": "shattered flat rock in the north",
+   "kind": "stones",
+   "wide": 0.6,
+   "survey": [
+    -7.84,
+    -15.66
+   ],
+   "read": [
+    -8.05,
+    -15.85
+   ],
+   "moved_from": [
+    -8.05,
+    -15.85
+   ],
+   "beside": 3,
+   "photograph": "AS11-40-5907",
+   "camera_away": 6.9,
+   "sure": 0.15,
+   "centimetres": 28
+  },
+  {
+   "what": "stone 7 m south",
+   "kind": "stones",
+   "wide": 0.3,
+   "survey": [
+    -0.19,
+    6.52
+   ],
+   "read": [
+    -0.27,
+    6.45
+   ],
+   "moved_from": [
+    -0.29,
+    6.43
+   ],
+   "beside": 1,
+   "photograph": "AS11-40-5851",
+   "camera_away": 7.1,
+   "sure": 0.19,
+   "centimetres": 11
+  },
+  {
+   "what": "stone 8 m south",
+   "kind": "stones",
+   "wide": 0.33,
+   "survey": [
+    -1.45,
+    7.63
+   ],
+   "read": [
+    -1.39,
+    7.71
+   ],
+   "moved_from": [
+    -1.46,
+    7.6
+   ],
+   "beside": -1,
+   "photograph": "AS11-40-5851",
+   "camera_away": 7.2,
+   "sure": 0.21,
+   "centimetres": 10
+  },
+  {
+   "what": "long low rock in the south",
+   "kind": "stones",
+   "wide": 1.05,
+   "survey": [
+    7.24,
+    14.08
+   ],
+   "read": [
+    7.27,
+    13.83
+   ],
+   "moved_from": [
+    7.28,
+    13.56
+   ],
+   "beside": -3,
+   "photograph": "AS11-40-5944",
+   "camera_away": 8.1,
+   "sure": 0.15,
+   "centimetres": 25
+  },
+  {
+   "what": "low stone 18 m west",
+   "kind": "stones",
+   "wide": 0.38,
+   "survey": [
+    -17.26,
+    -5.27
+   ],
+   "read": [
+    -17.34,
+    -5.32
+   ],
+   "moved_from": [
+    -17.35,
+    -5.35
+   ],
+   "beside": -7,
+   "photograph": "AS11-40-5883",
+   "camera_away": 8.6,
+   "sure": 0.2,
+   "centimetres": 9
+  },
+  {
+   "what": "stone 20 m south-south-east",
+   "kind": "stones",
+   "wide": 0.3,
+   "survey": [
+    9.49,
+    18.14
+   ],
+   "first": [
+    9.5,
+    17.79
+   ],
+   "read": [
+    9.53,
+    17.77
+   ],
+   "beside": -21,
+   "photograph": "AS11-40-5951",
+   "camera_away": 18.6,
+   "sure": 0.1,
+   "centimetres": 37
+  },
+  {
+   "what": "low stone 10 m south-south-east",
+   "kind": "stones",
+   "wide": 0.58,
+   "survey": [
+    3.47,
+    9.62
+   ],
+   "read": [
+    3.6,
+    9.68
+   ],
+   "moved_from": [
+    3.64,
+    9.72
+   ],
+   "beside": -5,
+   "photograph": "AS11-40-5851",
+   "camera_away": 12.1,
+   "sure": 0.34,
+   "centimetres": 14
+  },
+  {
+   "what": "boulder 24 m south-south-east",
+   "kind": "stones",
+   "wide": 0.72,
+   "survey": [
+    10.83,
+    21.33
+   ],
+   "read": [
+    10.44,
+    21.7
+   ],
+   "moved_from": [
+    10.72,
+    21.2
+   ],
+   "beside": 17,
+   "photograph": "AS11-40-5939",
+   "camera_away": 13.1,
+   "sure": 0.12,
+   "centimetres": 54
+  },
+  {
+   "what": "boulder 27 m south-south-east",
+   "kind": "stones",
+   "wide": 0.78,
+   "survey": [
+    10.78,
+    24.02
+   ],
+   "read": [
+    10.4,
+    24.31
+   ],
+   "moved_from": [
+    10.8,
+    23.45
+   ],
+   "beside": 21,
+   "photograph": "AS11-40-5939",
+   "camera_away": 15.6,
+   "sure": 0.15,
+   "centimetres": 48
+  },
+  {
+   "what": "crater d_a",
+   "kind": "craters",
+   "wide": 1.17,
+   "survey": [
+    -10.82,
+    6.25
+   ],
+   "read": [
+    -10.22,
+    6.47
+   ],
+   "sure": 0.18,
+   "centimetres": 64
+  },
+  {
+   "what": "crater e_c1",
+   "kind": "craters",
+   "wide": 0.92,
+   "survey": [
+    18.79,
+    0.75
+   ],
+   "read": [
+    18.81,
+    0.8
+   ],
+   "sure": 0.33,
+   "centimetres": 5
+  },
+  {
+   "what": "crater n_e4",
+   "kind": "craters",
+   "wide": 0.86,
+   "survey": [
+    4.3,
+    -5.2
+   ],
+   "read": [
+    4.0,
+    -4.97
+   ],
+   "sure": 0.21,
+   "centimetres": 38
+  },
+  {
+   "what": "crater n_east",
+   "kind": "craters",
+   "wide": 0.83,
+   "survey": [
+    10.33,
+    -6.36
+   ],
+   "read": [
+    9.89,
+    -6.48
+   ],
+   "sure": 0.69,
+   "centimetres": 46
+  },
+  {
+   "what": "crater d_l",
+   "kind": "craters",
+   "wide": 0.74,
+   "survey": [
+    -5.75,
+    17.8
+   ],
+   "read": [
+    -5.63,
+    18.02
+   ],
+   "sure": 0.46,
+   "centimetres": 25
+  },
+  {
+   "what": "crater e_d1",
+   "kind": "craters",
+   "wide": 0.7,
+   "survey": [
+    23.12,
+    15.0
+   ],
+   "read": [
+    23.31,
+    15.17
+   ],
+   "sure": 0.71,
+   "centimetres": 25
+  },
+  {
+   "what": "crater n_dish",
+   "kind": "craters",
+   "wide": 0.69,
+   "survey": [
+    1.18,
+    -6.37
+   ],
+   "read": [
+    0.97,
+    -6.43
+   ],
+   "sure": 0.17,
+   "centimetres": 22
+  },
+  {
+   "what": "crater d_i",
+   "kind": "craters",
+   "wide": 0.65,
+   "survey": [
+    -12.47,
+    9.76
+   ],
+   "read": [
+    -12.47,
+    9.8
+   ],
+   "sure": 0.22,
+   "centimetres": 4
+  },
+  {
+   "what": "crater m_j",
+   "kind": "craters",
+   "wide": 0.64,
+   "survey": [
+    3.46,
+    -20.8
+   ],
+   "read": [
+    3.75,
+    -21.25
+   ],
+   "sure": 0.37,
+   "centimetres": 54
+  },
+  {
+   "what": "crater d_o",
+   "kind": "craters",
+   "wide": 0.63,
+   "survey": [
+    -8.0,
+    13.82
+   ],
+   "read": [
+    -7.88,
+    14.0
+   ],
+   "sure": 0.28,
+   "centimetres": 22
+  },
+  {
+   "what": "crater d_n1",
+   "kind": "craters",
+   "wide": 0.6,
+   "survey": [
+    -5.05,
+    7.2
+   ],
+   "read": [
+    -5.01,
+    7.29
+   ],
+   "sure": 0.16,
+   "centimetres": 10
+  },
+  {
+   "what": "crater g2",
+   "kind": "craters",
+   "wide": 0.56,
+   "survey": [
+    -14.45,
+    22.12
+   ],
+   "read": [
+    -14.5,
+    22.12
+   ],
+   "sure": 0.39,
+   "centimetres": 5
+  },
+  {
+   "what": "crater d_m",
+   "kind": "craters",
+   "wide": 0.55,
+   "survey": [
+    -8.58,
+    15.76
+   ],
+   "read": [
+    -8.55,
+    15.59
+   ],
+   "sure": 0.32,
+   "centimetres": 17
+  },
+  {
+   "what": "crater m_g",
+   "kind": "craters",
+   "wide": 0.53,
+   "survey": [
+    9.09,
+    -21.48
+   ],
+   "read": [
+    9.08,
+    -21.43
+   ],
+   "sure": 0.49,
+   "centimetres": 5
+  },
+  {
+   "what": "crater d_j",
+   "kind": "craters",
+   "wide": 0.49,
+   "survey": [
+    -10.74,
+    17.91
+   ],
+   "read": [
+    -10.72,
+    18.04
+   ],
+   "sure": 0.39,
+   "centimetres": 13
+  },
+  {
+   "what": "crater w_tex",
+   "kind": "craters",
+   "wide": 0.48,
+   "survey": [
+    -7.75,
+    -7.42
+   ],
+   "read": [
+    -7.95,
+    -7.58
+   ],
+   "sure": 0.3,
+   "centimetres": 26
+  },
+  {
+   "what": "crater e_i1",
+   "kind": "craters",
+   "wide": 0.48,
+   "survey": [
+    19.62,
+    15.29
+   ],
+   "read": [
+    19.65,
+    15.39
+   ],
+   "sure": 0.33,
+   "centimetres": 10
+  },
+  {
+   "what": "crater n_sharp",
+   "kind": "craters",
+   "wide": 0.47,
+   "survey": [
+    1.12,
+    -9.98
+   ],
+   "read": [
+    1.11,
+    -9.98
+   ],
+   "sure": 0.14,
+   "centimetres": 1
+  },
+  {
+   "what": "crater e_c7",
+   "kind": "craters",
+   "wide": 0.46,
+   "survey": [
+    20.63,
+    7.9
+   ],
+   "read": [
+    20.58,
+    7.88
+   ],
+   "sure": 0.28,
+   "centimetres": 5
+  },
+  {
+   "what": "crater d_c",
+   "kind": "craters",
+   "wide": 0.45,
+   "survey": [
+    -5.65,
+    8.71
+   ],
+   "read": [
+    -5.63,
+    8.69
+   ],
+   "sure": 0.23,
+   "centimetres": 3
+  },
+  {
+   "what": "crater e_g3",
+   "kind": "craters",
+   "wide": 0.44,
+   "survey": [
+    20.95,
+    12.78
+   ],
+   "read": [
+    21.0,
+    12.78
+   ],
+   "sure": 0.32,
+   "centimetres": 5
+  },
+  {
+   "what": "crater n_pad",
+   "kind": "craters",
+   "wide": 0.42,
+   "survey": [
+    1.65,
+    -6.99
+   ],
+   "read": [
+    1.58,
+    -6.85
+   ],
+   "sure": 0.17,
+   "centimetres": 16
+  },
+  {
+   "what": "crater g3",
+   "kind": "craters",
+   "wide": 0.42,
+   "survey": [
+    -13.89,
+    21.23
+   ],
+   "read": [
+    -13.94,
+    21.33
+   ],
+   "sure": 0.58,
+   "centimetres": 11
+  },
+  {
+   "what": "crater e_k2",
+   "kind": "craters",
+   "wide": 0.4,
+   "survey": [
+    15.51,
+    14.13
+   ],
+   "read": [
+    15.4,
+    14.21
+   ],
+   "sure": 0.28,
+   "centimetres": 14
+  },
+  {
+   "what": "crater l_a",
+   "kind": "craters",
+   "wide": 0.36,
+   "survey": [
+    -1.91,
+    2.72
+   ],
+   "read": [
+    -1.96,
+    2.6
+   ],
+   "sure": 0.12,
+   "centimetres": 13
+  },
+  {
+   "what": "crater n_two2",
+   "kind": "craters",
+   "wide": 0.35,
+   "survey": [
+    0.87,
+    -12.64
+   ],
+   "read": [
+    0.92,
+    -12.67
+   ],
+   "sure": 0.18,
+   "centimetres": 6
+  },
+  {
+   "what": "crater m_1",
+   "kind": "craters",
+   "wide": 0.34,
+   "survey": [
+    -1.25,
+    -16.26
+   ],
+   "read": [
+    -1.26,
+    -16.29
+   ],
+   "sure": 0.22,
+   "centimetres": 3
+  },
+  {
+   "what": "crater n_e5",
+   "kind": "craters",
+   "wide": 0.33,
+   "survey": [
+    4.89,
+    -6.55
+   ],
+   "read": [
+    4.85,
+    -6.51
+   ],
+   "sure": 0.2,
+   "centimetres": 6
+  },
+  {
+   "what": "crater m_5",
+   "kind": "craters",
+   "wide": 0.33,
+   "survey": [
+    -0.64,
+    -17.84
+   ],
+   "read": [
+    -0.67,
+    -17.79
+   ],
+   "sure": 0.26,
+   "centimetres": 6
+  },
+  {
+   "what": "crater e_i6",
+   "kind": "craters",
+   "wide": 0.33,
+   "survey": [
+    23.28,
+    13.49
+   ],
+   "read": [
+    23.42,
+    13.62
+   ],
+   "sure": 0.61,
+   "centimetres": 19
+  },
+  {
+   "what": "crater n_e3",
+   "kind": "craters",
+   "wide": 0.32,
+   "survey": [
+    3.72,
+    -3.45
+   ],
+   "read": [
+    3.49,
+    -3.41
+   ],
+   "sure": 0.24,
+   "centimetres": 23
+  },
+  {
+   "what": "crater m_3",
+   "kind": "craters",
+   "wide": 0.3,
+   "survey": [
+    0.17,
+    -15.46
+   ],
+   "read": [
+    0.16,
+    -15.47
+   ],
+   "sure": 0.22,
+   "centimetres": 1
+  },
+  {
+   "what": "crater m_4",
+   "kind": "craters",
+   "wide": 0.3,
+   "survey": [
+    -1.08,
+    -17.97
+   ],
+   "read": [
+    -1.07,
+    -18.03
+   ],
+   "sure": 0.26,
+   "centimetres": 6
+  },
+  {
+   "what": "crater e_g1",
+   "kind": "craters",
+   "wide": 0.28,
+   "survey": [
+    20.87,
+    11.4
+   ],
+   "read": [
+    20.9,
+    11.4
+   ],
+   "sure": 0.3,
+   "centimetres": 3
+  },
+  {
+   "what": "crater m_10",
+   "kind": "craters",
+   "wide": 0.27,
+   "survey": [
+    0.39,
+    -18.6
+   ],
+   "read": [
+    0.37,
+    -18.65
+   ],
+   "sure": 0.29,
+   "centimetres": 5
+  },
+  {
+   "what": "crater n_pw",
+   "kind": "craters",
+   "wide": 0.26,
+   "survey": [
+    -1.62,
+    -2.84
+   ],
+   "read": [
+    -1.6,
+    -2.88
+   ],
+   "sure": 0.15,
+   "centimetres": 4
+  },
+  {
+   "what": "crater s_4",
+   "kind": "craters",
+   "wide": 0.26,
+   "survey": [
+    8.21,
+    11.73
+   ],
+   "read": [
+    8.17,
+    11.77
+   ],
+   "sure": 0.24,
+   "centimetres": 6
+  },
+  {
+   "what": "crater m_2",
+   "kind": "craters",
+   "wide": 0.25,
+   "survey": [
+    -0.2,
+    -15.47
+   ],
+   "read": [
+    -0.22,
+    -15.48
+   ],
+   "sure": 0.21,
+   "centimetres": 2
+  },
+  {
+   "what": "crater w_s1",
+   "kind": "craters",
+   "wide": 0.25,
+   "survey": [
+    -3.99,
+    -8.91
+   ],
+   "read": [
+    -4.06,
+    -8.91
+   ],
+   "sure": 0.32,
+   "centimetres": 7
+  },
+  {
+   "what": "crater m_6",
+   "kind": "craters",
+   "wide": 0.23,
+   "survey": [
+    -0.36,
+    -16.75
+   ],
+   "read": [
+    -0.39,
+    -16.69
+   ],
+   "sure": 0.24,
+   "centimetres": 7
+  },
+  {
+   "what": "crater m_a",
+   "kind": "craters",
+   "wide": 0.22,
+   "survey": [
+    0.8,
+    -15.35
+   ],
+   "read": [
+    0.8,
+    -15.38
+   ],
+   "sure": 0.22,
+   "centimetres": 3
+  },
+  {
+   "what": "crater e_g5",
+   "kind": "craters",
+   "wide": 0.22,
+   "survey": [
+    20.06,
+    11.7
+   ],
+   "read": [
+    20.06,
+    11.71
+   ],
+   "sure": 0.29,
+   "centimetres": 1
+  },
+  {
+   "what": "crater m_b",
+   "kind": "craters",
+   "wide": 0.21,
+   "survey": [
+    1.49,
+    -16.85
+   ],
+   "read": [
+    1.43,
+    -16.86
+   ],
+   "sure": 0.25,
+   "centimetres": 6
+  },
+  {
+   "what": "crater e_c6",
+   "kind": "craters",
+   "wide": 0.2,
+   "survey": [
+    18.56,
+    6.6
+   ],
+   "read": [
+    18.58,
+    6.56
+   ],
+   "sure": 0.26,
+   "centimetres": 4
+  },
+  {
+   "what": "crater m_f",
+   "kind": "craters",
+   "wide": 0.19,
+   "survey": [
+    2.8,
+    -15.04
+   ],
+   "read": [
+    2.75,
+    -15.03
+   ],
+   "sure": 0.23,
+   "centimetres": 5
+  },
+  {
+   "what": "crater l_d",
+   "kind": "craters",
+   "wide": 0.19,
+   "survey": [
+    -2.86,
+    3.1
+   ],
+   "read": [
+    -2.89,
+    3.08
+   ],
+   "sure": 0.12,
+   "centimetres": 4
+  },
+  {
+   "what": "crater m_7",
+   "kind": "craters",
+   "wide": 0.18,
+   "survey": [
+    -0.17,
+    -16.98
+   ],
+   "read": [
+    -0.19,
+    -16.94
+   ],
+   "sure": 0.24,
+   "centimetres": 4
+  },
+  {
+   "what": "crater m_9",
+   "kind": "craters",
+   "wide": 0.18,
+   "survey": [
+    -0.73,
+    -18.48
+   ],
+   "read": [
+    -0.73,
+    -18.51
+   ],
+   "sure": 0.28,
+   "centimetres": 3
+  },
+  {
+   "what": "crater d_e",
+   "kind": "craters",
+   "wide": 0.18,
+   "survey": [
+    -10.5,
+    4.9
+   ],
+   "read": [
+    -10.36,
+    4.94
+   ],
+   "sure": 0.18,
+   "centimetres": 15
+  },
+  {
+   "what": "crater m_p5",
+   "kind": "craters",
+   "wide": 0.18,
+   "survey": [
+    -1.59,
+    -17.21
+   ],
+   "read": [
+    -1.6,
+    -17.27
+   ],
+   "sure": 0.24,
+   "centimetres": 6
+  }
+ ],
+ "centimetres between two photographs": {
+  "where they meet in the picture": {
+   "places": 289,
+   "alike by more than 0.55": {
+    "middle": 3.2,
+    "nine_of_ten": 32.8,
+    "number": 145
+   },
+   "alike by more than 0.7": {
+    "middle": 2.4,
+    "nine_of_ten": 19.4,
+    "number": 117
+   },
+   "alike by more than 0.85": {
+    "middle": 1.8,
+    "nine_of_ten": 12.8,
+    "number": 95
+   }
+  },
+  "anywhere both show the ground": {
+   "places": 639,
+   "alike by more than 0.55": {
+    "middle": 16.7,
+    "nine_of_ten": 49.8,
+    "number": 220
+   },
+   "alike by more than 0.7": {
+    "middle": 12.0,
+    "nine_of_ten": 46.6,
+    "number": 126
+   },
+   "alike by more than 0.85": {
+    "middle": 8.5,
+    "nine_of_ten": 22.0,
+    "number": 41
+   }
+  }
+ }
+}

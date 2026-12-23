@@ -38,9 +38,17 @@ The [first trials](DATA.md#two-one-minute-trials) compared Gemini Embedding 2 on
 
 [Three.js](walk/room.js) assembles Shadow from a plan shared with Blender. The plan describes 354 fixed parts and 26 light sources. [Blender Cycles](museum/room/SOURCES.md) traced up to four diffuse bounces at 64 samples per texel and saved direct and indirect light in two 1,024 × 1,024 textures. The WebGL 2 renderer samples those textures as the visitor moves. A [floor shader](walk/finish.js) adds a reflection from the current film frame. This lets the reflection follow the projector without baking a new room for every frame.
 
+### From light to a picture
+
+The five rooms are drawn in linear light into one half-float target, where a lamp may be brighter than white paper. [develop.js](walk/develop.js) turns that into the picture you see, once for each frame. It darkens the corners where two surfaces meet, lets lamps glow, and rounds off what is brighter than paper. A last touch of grain keeps dark walls from falling into bands. The curve leaves everything below 72 % alone, so words and photographs keep their colours. One rule holds in every room: nothing that you read is brighter than paper, so only lamps glow. A slow computer keeps the light and leaves out the corners. There the floors paint a dark seam along their walls themselves ([light.js](walk/light.js)). The two largest prints hang without the teal cast of their scans ([teal.js](walk/teal.js)).
+
+[patina.js](walk/patina.js) makes one small tile of blotches, scratches, dust and hand marks when the museum opens. Floors are worn where people walk, edges are rubbed, and dust lies where nobody reaches. *Investigations* and the passage to it are drawn by [one surface shader](walk/lab/hall.js) that knows where their lamps are. All its standing boxes go to the graphics card as one mesh for each finish. In *The Descent* every mark has a cause: [descent-wear.js](walk/descent-wear.js) knows where people walk, where hands rest and what nobody reaches. What stands round the tapes is in [descent-fittings.js](walk/descent-fittings.js).
+
+The same target serves [Tranquility Base](docs/tranquility.md), which loads only when somebody comes near the photograph that opens onto it.
+
 ### What loads first
 
-The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
+The first view of Shadow waits for its film, its large prints, its surfaces and the baked light. Everything else that hangs on a wall goes through [one shelf](walk/media.js). A room is built around mounts of the right size, which show grey card, and its pictures follow, the nearest door first. Each scan is downloaded, checked and sent to the graphics card once, even when it hangs in two rooms. A picture that arrives while you are looking comes up over 0.9 seconds.
 
 [The reader](walk/records.js) checks every byte against its SHA-256 digest, whether a room asked early or late. The [site build](site/installation.py) packs the 8.4 MB of baked light into 1.1 MB without loss, and the check runs on the unpacked file. A frame draws only the rooms that show [through a doorway](walk/view.js).
 
@@ -49,6 +57,14 @@ The first view of Shadow waits for its film, its large prints, its surfaces and 
 [acoustics.js](walk/acoustics.js) traces a path from the listener to the source through the openings. It uses the first leg to pan the sound and the total path length to set delay and attenuation. A detour around a wall or an obstruction from a cabinet reduces transmission and lowers the cutoff of a low-pass filter. Short delays approximate reflections from the floor and ceiling.
 
 Turning in place changes stereo balance. Stepping behind the wall can make the same voice quieter and less distinct. These are acoustic approximations for the virtual rooms. The archive preserves the original channel and clip identity.
+
+### As loud as the next one
+
+The archive cut its channels at very different levels. The sleeves in *The Descent* differed by 20 decibels. Every player measures a tape after decoding and sets its volume. The loudest crack on the tape limits how far it may go, and nothing but the volume changes. Receivers, sleeves, prints and the room radio share [one rule](walk/programme.js). Close to a dial in *The First Step* a tape runs on through its pauses. There it keeps one volume, because hiss that was raised by itself was as loud as a voice.
+
+Every tape file has 69 thousandths of a second of nothing at its head, and a little more at its end. The coder put them there. The players leave them out, and fade the first and the last twelve thousandths of the tape itself. Without that, a tape begins and ends with a click.
+
+The browser makes the footsteps, the projector, the tape deck and the little air that every room has. [A test](tests/sound.test.js) looks for what a visitor with headphones notices first: a seam in a loop, a hum, a step that begins with a click, a voice in one ear alone.
 
 ### Room music
 
@@ -60,7 +76,7 @@ The build checks the [five files](museum/CREDITS.md#room-music) against [SHA256S
 
 ## One step through a doorway
 
-1. [body.js](walk/body.js) proposes a step in metres. [crossing.js](walk/crossing.js) chooses a collision rule from the previous position. [museum.js](walk/museum.js) opens the rear boundary of Shadow only between the jambs. This lets the walker slide along a wall.
+1. [body.js](walk/body.js) proposes a step in metres. [crossing.js](walk/crossing.js) chooses a collision rule from the previous position. [museum.js](walk/museum.js) opens the rear boundary of Shadow only between the jambs. This lets the walker slide along a wall. Before a photograph that opens nobody slides: [stepin.js](walk/stepin.js) holds whoever walks on against it, up to 40 degrees from the side.
 2. At the passage, the museum interrupts foreground playback and blocks the documentary from starting another chapter. On return, the documentary becomes eligible again. [programme.js](walk/programme.js) keeps the chapter cursor and recent listening history in session storage when available.
 3. Gallery `(x, z)` maps to world `(−x, 24.6 − z)`. The passage runs from world z 7.26 to 13.52 m, with a 1.26 m walking allowance on either side of centre. Close-up sightlines use the current eye height, including when crouching.
 4. [thread.js](walk/thread.js) resolves the primary lifted print or the tape that actually started playing. The print moves to the table once. The tape keeps its outline across changes of order. When related cuts stack together, the outline marks the family.
@@ -146,6 +162,8 @@ A visitor can ask what’s on their right while photographs are still loading. T
 
 At the start of a visit the server includes the validated opening view in Live’s initial context. When a print holds your attention, [the browser](walk/guide-sight.js) looks up the first image and title results, the next exposure and any measured overlap in [the same atlas](walk/guide-atlas.js) as the chart. The server checks the source and frame formats, then sends the facts through the silent context channel. This lookup makes no additional model request and leaves the camera alone. While a comparison is open its source stays fixed.
 
+On the Moon the guide has no route, no prints and no recordings of its own. [guide-abroad.js](walk/guide-abroad.js) answers from [one closed list](walk/guide-outside.js), and [guide-line.js](walk/guide-line.js) holds the voice and its captions for as long as light needs there and back. These files are fetched when somebody goes outside. [What becomes of words in the air](docs/voice-guide.md#while-you-are-on-the-moon).
+
 A request to see the first steps illustrates how retrieval works. The [catalogue](walk/guide-catalog.js) runs three searches within reviewed groups of Magazine 40 exposures. The first ranked result for each supplies a different piece of evidence. Frame 5866 shows the ladder, 5878 a footprint and 5880 a boot. For other subjects, Astra can propose up to three catalogue words. [The search](walk/guide-search.js) checks support for every concept and uses the gallery’s precomputed scores and visual neighbours to rank eligible prints. A request for a room takes a separate path through the navigator.
 
 ### Walking beside someone
@@ -154,7 +172,7 @@ A request to see the first steps illustrates how retrieval works. The [catalogue
 
 It decides when to talk from your body. Stand still in front of something for a few seconds and it may say one sentence about it. Walk away and it drops the sentence. It never speaks over a recording. A question can be answered with **Y**, **N**, a button, a nod, a typed sentence or a spoken one. All of these reach the same function.
 
-[Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. The memory lives in the page and is gone when you reload.
+[Its memory](walk/friend-walk.js) holds the rooms you visited, where you stood, what you heard to the end and which exhibits have come into view. “Where have we been?” draws it on the floor. “Goodbye” sends the lamp to something that never came into view. What an outing on the Moon leaves behind is kept [next to it](walk/friend-trip.js) and goes when you smooth out your footprints. All of it lives in the page and is gone when you reload.
 
 Each room adds [one scene](docs/companion.md#writing-a-scene). Its lines are [written in advance with their sources](walk/friend-lines.js), and a [test](tests/friend.test.js) checks that no line lacks one. Its short remarks about exhibits are the facts in the [exhibit list](walk/guide-map.js), which doesn’t name sources yet.
 
@@ -166,7 +184,7 @@ The [map](walk/guide-map.js) holds 141 landmarks in museum coordinates. Each pai
 
 “On my right” asks for a direction. The browser rotates the offsets of nearby landmarks into the visitor’s frame of reference. It ranks candidates in four sectors by angle, elevation and distance. It excludes lines through the drum and the folds of the photograph walls. A marker on the edge of the screen can point to a door outside the view. These are approximate bearings. A desk or another object can still get in the way.
 
-“What am I looking at?” asks about a surface. [The reader](walk/guide-focus.js) casts a ray into the current room. On the comparison table it checks which exposure is visible at the moving join. In the contact sheet it inverts the rack transform and checks the bounds of the individual print. When it can’t identify a print, the guide can still give a bearing to a nearby landmark.
+“What am I looking at?” asks about a surface. [The reader](walk/guide-focus.js) casts a ray into the current room. On the comparison table it checks which exposure is visible at the moving join. In the contact sheet it inverts the rack transform and checks the bounds of the individual print. When it can’t identify a print, the guide can still give a bearing to a nearby landmark. A touch or a click that is no drag asks the same reader. [touch.js](walk/touch.js) then has the route walk there, also when nobody has opened the guide. Any further touch, drag or key ends that walk.
 
 [The conversation](walk/guide-story.js) keeps the subject, the last direction, facts already used and the next stop in a story for this visit. Asking for directions can select a nearby door while keeping a more distant destination. Turning updates the bearings without losing that destination. Asking for a new exhibit changes the subject. Ending the visit clears the history.
 
@@ -229,7 +247,7 @@ The current film and the earlier tour use different encoders. Both draw neighbou
 
 [The listening experiment](https://muratcankoylan.github.io/soundings/paper/#listening) and the walkable listening room import the same [synthesizer](demo/score.js). One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
-[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. The demo can show the three prints even without WebGL 2. The static site includes three stills from the original tour, two subtitle tracks and a [radio chart](site/bands.json).
+[The Pages build](site/build.py) renders the paper, validates local links beneath a project prefix and copies a fixed set of public files. It serves Three.js and the rounded box geometry module from the same origin. A browser keeps every file from GitHub Pages for ten minutes, so the build marks each script and style in a page with the start of its digest, as in `walk.js?v=3f2a9c01`, and an import map carries these names to the modules. A page never runs the scripts of another release. The demo can show the three prints even without WebGL 2. The static site includes three stills from the original tour, two subtitle tracks and a [radio chart](site/bands.json).
 
 ### The connected museum
 

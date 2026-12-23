@@ -26,7 +26,12 @@ export function boundary(constrain){
     if(inGallery(last)){
       p.x=clamp(p.x,-18.53,18.53)
       p.z=Math.min(p.z,origin-1.53)
-      if(Math.abs(p.x)>clearance)p.z=Math.max(p.z,landing+.001)
+      // Between the jambs one walks on into the passage. Beside them the wall
+      // begins a quarter of a metre before its face, as in the other rooms.
+      if(Math.abs(p.x)>clearance&&p.z<landing+.26){
+        if(last.z<landing+.26&&Math.abs(last.x)<=clearance)p.x=clamp(p.x,-clearance,clearance)
+        else p.z=landing+.26
+      }
     }else if(inPassage(last)){
       p.x=clamp(p.x,-clearance,clearance)
     }else{
@@ -36,6 +41,10 @@ export function boundary(constrain){
     }
   }
 }
+
+// What is typed into a field stays in it. On many keyboards the minus sits where
+// others have the slash.
+export const typing=target=>!!target?.closest?.('input:not([type=checkbox]),textarea,select')
 
 export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,running,speak=()=>false}){
   const guide=el('guide'),sheet=el('evidence'),input=el('question')
@@ -47,7 +56,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const catalog=await checked('./lab/data.json','dbbd9a0aa89e8ac42ace6c4e5308a998771b224f45980f15a8f594b63500fcde')
   const index=JSON.parse(new TextDecoder().decode(catalog))
   const trail=pathRecord(seed==='example'?example:seed,index.atlas.previous)
-  const kit=await architecture(foyer,index.hashes)
+  const kit=await architecture(foyer,index.hashes,media.surfaces)
   const marks=passage(scene,kit,wings.vault.drawContact).userData.marks
   const pages=returnWall(foyer,kit,media)
   foyer.name='Investigations'
@@ -71,6 +80,8 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
   const stage={
     marks,
     get free(){return armed&&!guiding&&!route&&!trail.playing&&!trail.recording},
+    // Nobody talks about two photographs that are still on their way.
+    get there(){return instruments.photo.status.there!==false},
     get clock(){return audio.clock},get heard(){return instruments.time.status.t},
     get met(){return audio.time==null?null:audio.time-index.time.start},
     open(study='time'){
@@ -182,7 +193,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     message('This address now contains your route. Copy it to retrace your walk.',6)
   }
   addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target===input||e.target.id==='word')return
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return
     if(!running()){
       if(e.code==='KeyI'&&!sheet.hidden){e.preventDefault();enter()}
       return
@@ -237,7 +248,7 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     else if(trail.recording)hint='RECORDING    /    R   finish     •     '+hint
     else if(!to)hint+=innerWidth>740?'          I  where this comes from':''
     if(touch&&!to&&!trail.playing){
-      hint='Slide left thumb to move   ·   Drag right to turn   ·   Hold upper left to pause'
+      hint='Left side walks   ·   Right side looks round   ·   Pause shows the sources'
       if(s.mode==='reset')line='Move forward and the tapes start.'
     }
     if(el('detail').textContent!==line)el('detail').textContent=line
@@ -347,6 +358,12 @@ export async function museum(scene,view,wings,media,{rest,enter,reset,interrupt,
     },
     // Mark the request and reply on the wall while the guide plays one of them.
     guide(value){if(guiding!==value){guiding=value;audio.stop();instruments.time.mark(value)}},
+    // Out to the Moon from the middle of the hall. Nothing in here goes on without the visitor.
+    leave(){
+      if(trail.recording)finish()
+      trail.end();audio.stop();instruments[loc]?.reset()
+      loc='';held=local=null;guide.hidden=true
+    },
     pause(){guide.hidden=true;if(touch&&(held||local))source()},
     resume(){sheet.hidden=true;askRoute=false},
     get active(){return !!loc},get name(){return names[loc]},get replay(){return trail.playing},

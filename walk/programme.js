@@ -16,6 +16,30 @@ export function balance(samples){
   if(!Number.isFinite(power)||!power)return 0
   return Math.min(4,.7/peak,.071/Math.sqrt(power/samples.length))
 }
+// The same for a tape that sounds from a place in a room. Two ears and a step of distance
+// take five decibels away, and a receiver should be as loud as the radio.
+export const away=1.5
+export const placed=samples=>away*balance(samples)
+// When a tape begins. The clock tells how far the loudspeaker has got, and it is already past
+// that moment when the order arrives. A fade that begins "now" would be over before it is heard.
+// Ask for it last. To weigh a whole tape takes as long again.
+export const soon=ctx=>ctx.currentTime+.025
+// Starts a whole tape. The coder left 69 ms of nothing at the head of every file and a little more
+// at its end, but the tape itself begins and ends at full strength. So its fades belong to the
+// tape and not to the file. Some decoders have already taken the head off. Returns the moment at
+// which the file would have begun.
+// A gain lets everything through until its first order, and the loudspeaker may count the start of
+// a tape one sample before the start of its fade. That is a needle, so every gain begins at nothing.
+const lead=1105/16000
+export function roll(ctx,node,gain,level,seconds){
+  const whole=node.buffer.duration,from=whole-seconds>lead-.004?lead:0,long=Math.min(seconds,whole-from)
+  const at=soon(ctx),fade=Math.min(.012,long/3)
+  gain.value=0
+  gain.setValueAtTime(0,at);gain.linearRampToValueAtTime(level,at+fade)
+  gain.setValueAtTime(level,at+long-fade);gain.linearRampToValueAtTime(0,at+long)
+  node.start(at,from,long)
+  return at-from
+}
 
 export function history(storage,key){
   let saved

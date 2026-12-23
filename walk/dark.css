@@ -1,4 +1,6 @@
 *{box-sizing:border-box}
+/* Two fingers across a touchpad mean the page before this one. Nobody leaves here by mistake. */
+html,body{overscroll-behavior:none}
 body{margin:0;overflow:hidden;background:#070609;color:#fff7e9;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 #room{outline:none;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
 [hidden]{display:none!important}
@@ -13,6 +15,7 @@ h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing
 #arriving:indeterminate::-moz-progress-bar{background:none}
 #meanwhile{display:block;font:16px/1.5 system-ui,sans-serif;color:#c3b496}
 #status:has(#recovery:not([hidden])) :is(#arriving,#meanwhile){display:none}
+#status:has(#recovery:not([hidden])){z-index:6}
 #recovery{display:flex;justify-content:center;gap:24px;margin-top:12px;pointer-events:auto}
 #recovery a{color:inherit;display:inline-block;padding:12px 0;font:16px/1.4 system-ui,sans-serif;text-underline-offset:4px}
 dialog{width:min(88vw,510px);max-height:86dvh;overflow:auto;padding:26px;background:#191715;color:#f9efe3;border:1px solid #72644f}
@@ -20,6 +23,8 @@ dialog::backdrop{background:#080708b8}
 label{display:flex;gap:10px;padding:7px 0}
 input{width:18px;height:18px;accent-color:#e4a466}
 #caption{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(760px,90%);background:#0a0808d1;padding:9px 17px;text-align:center;pointer-events:none}
+/* The words come first. Who wrote them and where they are from is there for whoever asks. */
+#caption small{display:block;margin-top:3px;font:12px/1.4 Menlo,Consolas,monospace;color:#d9cdbb;overflow-wrap:anywhere}
 
 #ask{display:grid;grid-template-columns:1fr;gap:4px}
 #ask label{grid-column:1/-1}
@@ -27,36 +32,84 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #question::placeholder{color:#d6c4ae;font-size:13px}
 
 .touch{display:none}
+@media(any-pointer:coarse) and (hover:none){#pause .desk{display:none}#pause span.touch{display:inline}}
 @media(any-pointer:coarse){
-  .touch{display:block}
+  p.touch{display:block}
+  body:not(.outside) p.touch .out,.outside p.touch .in{display:none}
   #pause label{min-height:44px}
   #pause p{margin:10px 0}
   #pause #ask label{min-height:0}
   #pause{max-height:82dvh;font-size:14px;padding:20px}
+  /* An iPhone enlarges the page for a field with smaller letters, and for two quick taps on
+     a button, and leaves it so. Over the picture two fingers cannot bring it back. */
+  #question{font-size:16px}
+  button,a,label,input,select{touch-action:manipulation}
 }
 #pause-title:focus{outline:none}
+#resume,#halt{min-height:44px;padding:0 18px;font:17px Georgia,serif;color:#fff4df;background:#0b1212ed;border:1px solid #d6bd8966;cursor:pointer}
+#resume{margin-top:12px}
+/* What a visitor looks for here: the way on, what is new, and the keys. */
+#pause{width:min(92vw,660px)}
+#latest div{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#latest div button{width:112px}
+#latest p{margin:8px 0 0}
+#latest p:empty{display:none}
+#keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:6px 26px;margin:16px 0}
+#keys table{border-collapse:collapse;align-self:start;font-size:15px;line-height:1.3}
+#keys caption{text-align:left;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-transform:uppercase;letter-spacing:.095em;color:#ffcf8e;padding-bottom:4px}
+#keys :is(th,td){text-align:left;vertical-align:baseline;padding:4px 0;border-top:1px solid #c8b68830}
+#keys th{font:400 13px/1.3 Menlo,Consolas,monospace;color:#edc487;white-space:nowrap;padding-right:14px;width:1%}
+/* For whoever has no Escape key and cannot hold a corner. Nobody sees it before Tab or a
+   screen reader gets to it. */
+#halt{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+#halt:not(:focus){width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 
 /* Keep the picture unobstructed during silent intervals. */
+/* The note of a recording, and below it its words: one column, so that neither can lie across the
+   other in any window. walk.js tells how high it is, and other words stand above that: --clear. */
+body{--clear:calc(max(4.7vh,env(safe-area-inset-bottom)) + var(--aloud,0px))}
+#aloud{position:fixed;left:max(4vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right));bottom:max(4.7vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+/* In a small window with large letters the end of the words gives way, not the head of the note. */
+#aloud{max-height:calc(100dvh - max(4.7vh,env(safe-area-inset-bottom)) - 62px)}#aloud>*{flex:none}body:not(.outside,.asking) #aloud>#caption{flex:0 1 auto;min-height:0;overflow:hidden}
+.outside #aloud{display:contents}
+body:not(.outside) #dispatch{position:static}
+body:not(.outside,.asking) #caption{position:static;transform:none;align-self:center;max-width:min(760px,100%)}
+body:not(.outside,.asking) #dispatch:not([hidden])+#caption{align-self:flex-start;max-width:min(610px,100%);text-align:left}
 #dispatch{position:fixed;bottom:max(4.7vh,env(safe-area-inset-bottom));left:4vw;color:#fffbf3;max-width:min(610px,91vw);padding:12px 19px 14px 16px;background:linear-gradient(104deg,#0c0a08e8,#100e0cea);border-left:2px solid #f2b55e;pointer-events:none;text-shadow:0 1px 3px #000}
+/* Somebody stands before the photograph that is about to open: see stand() in walk.js. */
+.waits:not(.outside) #dispatch{display:none}
 #dispatch div{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap}
 #chapter{font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-transform:uppercase;letter-spacing:.095em;color:#ffcf8e}
-#source{font:11px/1.4 Menlo,monospace;letter-spacing:.015em;color:#e0d9cf}
+#source{font:13px/1.4 Menlo,Consolas,monospace;letter-spacing:.015em;color:#e0d9cf;overflow-wrap:anywhere;min-width:0}
 #line{font:clamp(17px,1.42vw,22px)/1.31 Georgia,serif;margin:6px 0 0}
-#dispatch:not([hidden])+#caption{top:3.5%;bottom:auto;font-size:14px}
-@media(max-width:570px){#dispatch{bottom:3vh;padding:9px 13px}#source{font-size:10px}#chapter{font-size:11px}}
+#dispatch:not([hidden])+#caption{font-size:15px}
+.outside #dispatch:not([hidden])+#caption{top:3.5%;bottom:auto;font-size:14px}
+@media(max-width:570px){#dispatch{padding:9px 13px}}
 
 #guide{position:fixed;bottom:max(3.1vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:10px 20px;color:#fff4df;background:linear-gradient(104deg,#0e1111eb,#0b0f10e8);border-left:2px solid #d7a765;pointer-events:none}
 #detail{font:clamp(16px,1.34vw,21px)/1.33 Georgia,serif}
-#trail{margin-top:4px;font:clamp(10px,.95vw,13px)/1.46 Menlo,monospace;color:#ffce89;white-space:normal;text-wrap:balance}
+#trail{margin-top:4px;font:clamp(12px,.95vw,13px)/1.46 Menlo,monospace;color:#ffce89;white-space:normal;text-wrap:balance}
 #guide.way{bottom:auto;text-align:center;text-wrap:balance;top:max(3.2vh,env(safe-area-inset-top));background:#0e0e0bd9}
 #guide.way #trail{display:none}
 #evidence{font:14px/1.54 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1716;padding:15px;color:#fff4df;user-select:text}
 #pause .figures a{color:#acdcca;text-underline-offset:3px}
+/* The answer to whatever was pressed above it. A link in it has no room to break. */
+#reason{overflow-wrap:anywhere}
+#reason:empty{margin:0}
+#shots div{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(44px,calc((100% - 30px)/6)),1fr));gap:6px;margin-bottom:14px}
+/* What came of a walk outside. */
+#beyond:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
+#beyond :is(button,a),#fresh{font:inherit;color:#f6cb87;background:none;border:1px solid #72644f;border-radius:3px;min-height:44px;padding:8px 14px;cursor:pointer}
+#pause #beyond a{color:#f6cb87;text-decoration:none}
+#pause #beyond :is(button,a):is(:hover,:focus-visible),#fresh:is(:hover,:focus-visible){color:#fff;border-color:#ffcf8e}
+:is(#shots,#latest) div button{padding:0;border:0;background:none;line-height:0;cursor:pointer;outline:1px solid #72644f}
+:is(#shots,#latest) div button:is(:hover,:focus-visible){outline:2px solid #ffcf8e}
+:is(#shots,#latest) img{display:block;width:100%;aspect-ratio:1}
 #pause .score{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 12px;border-block:1px solid #c8b68847;padding:6px 0}
 #pause .score small{color:#ddd0bd}
 #evidence a{color:#acdcca}
 #pause:has(#evidence:not([hidden])){width:min(92vw,760px)}
-#pause:has(#evidence:not([hidden]))>p:not(:last-child){display:none}
+#pause:has(#evidence:not([hidden]))>:is(p,#keys,#latest):not(:last-child){display:none}
 @media(max-width:570px){#guide{padding:8px 12px}#detail{font-size:15px}}
 
 /* A word asked of the photographs. No panel stands between it and the prints. */
@@ -77,13 +130,18 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #settle button:hover,#settle button:focus-visible{color:#fff}
 #settle kbd{font:.82em Menlo,monospace;border:1px solid #e8dccb80;border-radius:3px;padding:0 .4em;margin-right:.45em}
 #settle .how{color:#e8dccb}
+/* Which way the head goes for it, and that it has been seen on its way there. */
+#settle i,#friend-ask i{font:600 1.05em/1 system-ui;margin-right:.4em;opacity:.8}
+#settle .half,#friend-ask .half{color:#fff;box-shadow:inset 0 -3px #ffcf8e}
+#friend-ask .half{box-shadow:inset 0 -3px #86e9cd}
 /* Clear of the captions above and below it, and of the answers. */
 #invite{position:fixed;right:max(3vw,env(safe-area-inset-right));top:max(96px,12vh);min-height:44px;font:18px Georgia,serif;color:#fff7e9;text-shadow:0 1px 2px #000,0 0 18px #000}
 #kept{padding:7px 0}
 #kept button{color:#acdcca;text-decoration-color:currentColor}
 .asking #dispatch{display:none}
 .asking #caption{top:3.5%;bottom:auto}
-@media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle kbd,#settle .how{display:none}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}
+@media(any-pointer:coarse) and (hover:none){#settle kbd,#settle .how,#settle i{display:none}}
+@media(any-pointer:coarse){#wish{bottom:auto;top:22vh}#settle button{min-height:44px;padding:8px 20px;font-size:20px;text-decoration:underline;text-underline-offset:4px}#named{bottom:max(6vh,env(safe-area-inset-bottom))}}
 
 /* One quiet caption rail. Keep the horizon and every exhibit clear. */
 #guide-open,#companion,#start-guide{color:#fff4df}
@@ -102,7 +160,27 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #guide-open,#companion{position:fixed;z-index:4;background:#0b1212ed;border:1px solid #d6bd8966;
   box-shadow:0 8px 32px #0003;border-radius:4px}
 #guide-open{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));min-height:44px;padding:0 14px;font:17px Georgia,serif;cursor:pointer}
-#guide-open kbd{font:12px monospace;margin-left:9px;color:#edc487}
+#guide-open kbd,#moon-open kbd{font:12px monospace;margin-left:9px;color:#edc487}
+/* The way to the Moon stands in every room, beside the guide, and on the photograph that is the
+   door: see moon-button.js. Until somebody has been there it is the brightest thing on the page. */
+#moon-open,#moon-pin,#moon{color:#fff4df;border:1px solid #d6bd8966;cursor:pointer}
+#moon-open,#moon-pin{position:fixed;z-index:4;background:#0b1212ed}
+#moon-open{top:max(19px,env(safe-area-inset-top));right:calc(max(22px,env(safe-area-inset-right)) + 104px);min-height:44px;padding:0 14px;font:17px Georgia,serif}
+#guide-open[hidden]~#moon-open{right:max(22px,env(safe-area-inset-right))}
+#moon-open.new,#moon-pin,#moon{color:#17130d;background:#edc487;border-color:#edc487}
+#moon-open.new kbd{color:#5b3d12}
+#moon-open.new.ready:not(.still){animation:called 1.8s ease-out}
+@keyframes called{30%{box-shadow:0 0 0 9px #edc48766}100%{box-shadow:0 0 0 16px #edc48700}}
+:is(#moon-open,#moon-pin,#moon):hover{color:#000;background:#ffe0ad}#moon-open:not(.new):hover{color:#fff;background:#0b1212ed}
+:is(#moon-open,#moon-pin,#moon):focus-visible{outline:2px solid #a5e6d1;outline-offset:2px}
+#moon-pin{left:0;top:0;z-index:2;display:grid;gap:1px;min-height:44px;padding:7px 15px 8px;font:17px/1.25 Georgia,serif;text-align:center;box-shadow:0 0 18px 4px #0009}
+#moon-pin small{font:14px/1.3 system-ui,sans-serif}
+#moon-pin::before{content:'';position:absolute;left:50%;bottom:100%;border:8px solid transparent;border-bottom-color:#edc487;border-top:0;transform:translateX(-50%)}
+#moon-pin[hidden],#moon-open[hidden],#moon[hidden]{display:none}
+#moon{min-height:44px;margin-left:10px;padding:0 18px;font:17px Georgia,serif}
+@media(any-pointer:coarse) and (hover:none){#moon-open kbd{display:none}#moon-open{right:calc(max(22px,env(safe-area-inset-right)) + 82px)}}
+@media(max-width:360px){#moon-open{padding:0 8px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){#moon-open.new.ready{animation:none}}
 #companion{bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   width:min(580px,94vw);max-height:75dvh;overflow:auto;padding:6px 16px 10px;border-top:2px solid #f1c587}
 #journey,#guide-ask{display:flex;align-items:center;gap:10px}
@@ -114,10 +192,14 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #voice-line{color:#c9c4b9;font-size:16px}
 #voice-line:before{content:'You   ';font:12px Menlo,monospace;color:#a9a397}
 #guide-ask{border-top:1px solid #c8b68847}
+/* What was typed last, above its answer. Where the lamp has answered, it says nothing. */
+#guide-asked{font:15px/1.32 Georgia,serif;color:#c9c4b9;margin:.34em 0 -.06em;overflow-wrap:anywhere}
+#guide-asked:before{content:'You   ';font:12px Menlo,monospace;color:#a9a397}
+#guide-asked:has(+#guide-answer:empty){display:none}
 #companion input{width:100%;height:42px;min-width:0;padding:0 4px;font:16px/1.35 system-ui;background:transparent;color:#fff9ea;border:0}
 #companion input::placeholder{color:#bfbbb3;font-size:14px}
 #companion button,#start-guide{background:none;border:0;padding:4px;cursor:pointer;font:14px/1.25 system-ui;min-height:42px;color:#f6cb87}
-#companion :focus-visible,#guide-open:focus-visible,#start-guide:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#companion :focus-visible,#guide-open:focus-visible,#start-guide:focus-visible,#halt:focus,#resume:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
 #companion button:hover,#guide-open:hover,#start-guide:hover{color:white}
 #companion button{white-space:nowrap}
 #companion #guide-end{color:#fff4df}
@@ -135,8 +217,12 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #consent button:hover{background:#ffe3b6;color:#101919}
 /* The museum keeps talking while the guide is open. Move, never hide. */
 .escorted :is(#guide:not(.way),#invite){display:none}
+.escorted #aloud{bottom:auto;top:max(19px,env(safe-area-inset-top));left:22px;right:22px}
+.escorted{--clear:0px}
 .escorted #dispatch{bottom:auto;top:max(19px,env(safe-area-inset-top));left:22px;max-width:min(520px,66vw)}
-.escorted #dispatch:not([hidden])+#caption{top:148px}
+body.escorted:not(.outside,.asking) #dispatch:not([hidden])+#caption{max-width:min(520px,66vw)}
+@media(max-width:700px){body.escorted:not(.outside,.asking) #dispatch:not([hidden])+#caption{max-width:100%}.asking:not(.escorted) #caption{top:76px}}
+.outside.escorted #dispatch:not([hidden])+#caption{top:148px}
 .escorted #caption{top:max(3.5%,env(safe-area-inset-top));bottom:auto}
 /* Keep the voice caption below the floating prints. The exhibit result
    remains a status for assistive technology and returns after speech. */
@@ -151,7 +237,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
   #guide-open kbd{display:none}
   #companion{padding:3px 9px 4px}
   #journey,#guide-ask{gap:4px}
-  #journey{font-size:10px}
+  #journey{font-size:12px}
   #companion button{font-size:13px;min-height:44px}
   #guide-answer,#voice-line{font-size:16px}
   #companion:focus-within{max-height:53dvh}
@@ -175,7 +261,7 @@ input{width:18px;height:18px;accent-color:#e4a466}
 @media(min-width:1000px){.escorted #named{left:auto;right:3vw;bottom:max(3.4vh,env(safe-area-inset-bottom));transform:none;width:min(50vw,max(60vh,420px))}}
 
 /* The companion speaks from the side its lamp is on. No box, one line. */
-#friend{position:fixed;z-index:3;right:max(4vw,env(safe-area-inset-right));bottom:max(17vh,env(safe-area-inset-bottom));max-width:min(430px,44vw);
+#friend{position:fixed;z-index:3;right:max(4vw,env(safe-area-inset-right));bottom:max(17vh,env(safe-area-inset-bottom),var(--clear));max-width:min(430px,44vw);
   text-align:right;pointer-events:none;color:#effff8;text-shadow:0 1px 2px #000,0 0 12px #000,0 0 28px #000,0 0 44px #000}
 #friend p{margin:0}
 #friend::before{content:'';position:absolute;z-index:-1;inset:-34px -8vw -30px -60px;background:radial-gradient(ellipse at 62% 50%,#000a 0,#0008 42%,#0000 72%)}
@@ -204,20 +290,41 @@ input{width:18px;height:18px;accent-color:#e4a466}
 #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{opacity:.5}
 /* The brass plate of the empty frame stays clear of the words beside it. */
 @media(min-width:1000px){.framed #friend{max-width:min(370px,29vw)}}
-@media(max-width:999px){.framed #friend{bottom:max(5vh,env(safe-area-inset-bottom))}.escorted.framed #friend{bottom:auto;top:max(76px,9vh)}}
-#walkhelp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(3.2vh,env(safe-area-inset-bottom));margin:0;pointer-events:none;color:#f4ead8;font:15px/1.4 system-ui;text-align:center;width:max-content;max-width:92vw;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000;transition:opacity .8s}
+@media(max-width:999px){.framed #friend{bottom:max(5vh,env(safe-area-inset-bottom),var(--clear))}.escorted.framed #friend{bottom:auto;top:max(76px,9vh)}}
+#walkhelp{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--clear);margin:0;pointer-events:none;color:#f4ead8;font:15px/1.4 system-ui;text-align:center;width:max-content;max-width:92vw;text-shadow:0 1px 2px #000,0 0 14px #000,0 0 30px #000;transition:opacity .8s}
 #walkhelp .touch{display:none}
+/* The companion's words stand above it: --line, from walk.js. */
+#friend{--clear:calc(max(4.7vh,env(safe-area-inset-bottom)) + var(--aloud,0px) + var(--line,0px))}
+/* The word of a touch stands above the line that says how to walk, or in its place: touch.js. */
+#walkhelp{display:flex;flex-direction:column;gap:.3em}#walkhelp .word{order:-1}#walkhelp .word:empty,#walkhelp.leads .desk{display:none}
 body:has(#companion:not([hidden])) #walkhelp{display:none}
 #walked{color:#c9e9dd;font:17px/1.4 Georgia,serif}
 #walked:empty{display:none}
-@media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#friend-ask kbd,#friend-ask .how{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
-@media(max-width:700px){#friend{left:18px;right:18px;max-width:none;bottom:max(24vh,env(safe-area-inset-bottom))}}
+@media(any-pointer:coarse) and (hover:none){#walkhelp .touch{display:inline}#walkhelp .desk,#guide-open kbd,#friend-ask kbd,#friend-ask .how,#friend-ask i{display:none}#friend-ask button{font-size:19px;text-decoration:underline;text-underline-offset:4px;padding-inline:20px 4px}}
+/* A fingertip needs 44 pixels. */
+@media(any-pointer:coarse){#companion button,#start-guide{min-width:44px;min-height:44px}}
+@media(max-width:700px){#friend{left:18px;right:18px;max-width:none;bottom:max(24vh,env(safe-area-inset-bottom),var(--clear))}}
+/* From the left, when its lamp stands there and the window has room on both sides: walk.js.
+   A note on the other side is then in nobody's way. */
+@media(min-width:1000px){
+  body:not(.escorted,.asking,.framed) #friend.left{right:auto;left:max(4vw,env(safe-area-inset-left));text-align:left}
+  body:not(.escorted,.asking,.framed) #friend.left::before{inset:-34px -60px -30px -8vw;background:radial-gradient(ellipse at 38% 50%,#000a 0,#0008 42%,#0000 72%)}
+}
+@media(min-width:1130px){body:has(#dispatch:not([hidden])) #friend:not(.left){--clear:0px}}
 /* Above the guide until there is room beside it. In a low window, such as a phone
    on its side, the top is the only free place. */
 @media(max-width:999px){.escorted #friend{bottom:max(230px,34vh)}}
 @media(max-width:999px){.escorted:has(#guide-radio:not([hidden])) #friend{bottom:400px}.escorted:has(#consent:not([hidden])) #friend{display:none}}
 /* Below the sign of the passage and the caption of a tape, right of the radio card. */
-@media(max-width:999px) and (max-height:560px){.escorted #friend{left:auto;bottom:auto;top:max(80px,env(safe-area-inset-top));max-width:min(430px,60vw)}.escorted:has(#guide-radio:not([hidden])) #friend{bottom:auto;top:max(14px,env(safe-area-inset-top))}.escorted #dispatch{max-width:32vw}}
+@media(max-width:999px) and (max-height:560px){
+  .escorted #friend{left:auto;bottom:auto;top:max(80px,env(safe-area-inset-top));max-width:min(430px,60vw)}
+  .escorted:has(#dispatch[hidden]) #friend{top:max(80px,calc(max(19px,env(safe-area-inset-top)) + var(--aloud,0px)))}
+  .escorted:has(#dispatch:not([hidden])) #friend{max-width:min(430px,45vw)}
+  .escorted:has(#guide-radio:not([hidden])) #friend{bottom:auto;top:max(14px,env(safe-area-inset-top))}
+  .escorted #dispatch,body.escorted:not(.outside,.asking) #dispatch:not([hidden])+#caption{max-width:min(420px,46vw)}
+  .escorted #aloud #caption{font-size:14px;line-height:1.35;padding-block:7px}
+  .escorted #aloud small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 /* On a phone the caption of the prints needs that place. The spoken line takes
    the room of the answer it repeats. */
 @media(max-width:700px){
@@ -225,3 +332,224 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
   .asking.escorted #friend:has(#friend-voice:not([hidden]))~#companion #guide-answer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:470px){#guide-radio small{display:none}#guide-ask{gap:2px}#guide-ask input{flex:1}}
+/* On the other side of the photograph none of the room's own signs are left. */
+.outside :is(#invite,#named,#friend,#guide-pin,#walkhelp){display:none}
+/* The guide is a call home. Its button hangs under the clock. On a narrow window
+   the clock needs the whole row, and a hand that holds the upper left corner wants
+   to pause, so there it stands at the lower right. The key's act, the small notes
+   and the spoken words stand above the panel, however high that is: guide-panel.js
+   tells its height. */
+.outside #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 60px);background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
+.outside.escorted{--over:calc(max(18px,env(safe-area-inset-bottom)) + var(--call,178px) + 18px)}
+.outside.escorted :is(#act,#aside,#wish){top:auto;bottom:var(--over)}
+/* The line for a word has its place to itself while it is open. On glass that is where the spoken words and the guide's button stand. */
+.outside:has(#wish:not([hidden])) :is(#act,#aside,#mission){visibility:hidden}
+@media(any-pointer:coarse){.outside:not(.escorted):has(#wish:not([hidden])) :is(#dispatch,#guide-open){visibility:hidden}}
+.outside.escorted:has(#consent:not([hidden])) :is(#act,#aside){display:none}
+/* While the list on the cuff is up, the words that lower the arm stand below the glove or
+   beside it, and never on the list. A narrow window has the button above it for that. */
+.outside.escorted #act.low{left:auto;right:max(20px,env(safe-area-inset-right));transform:none}
+@media(min-width:1000px){.outside.escorted #act.low{left:calc(max(22px,env(safe-area-inset-left)) + min(520px,44vw) + 18px);right:auto;bottom:max(7vh,env(safe-area-inset-bottom))}}
+@media(max-width:599px){.outside.escorted #act.low{visibility:hidden}}
+@media(min-width:701px){.outside:has(#act.low) #aside{max-width:min(330px,27vw)}}
+@media(max-width:999px) and (min-height:561px){.outside.escorted #friend{bottom:calc(var(--over) + 104px)}}
+@media(max-width:700px){
+  .outside #guide-open{top:auto;bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 56px)}
+  .outside #aside{max-width:calc(96vw - 130px)}
+  .outside.escorted #aside{bottom:calc(var(--over) + 62px)}
+}
+/* A telephone on its side: the two lines above the panel share one row, and the
+   place at the top belongs to whoever speaks. What does not fit there is scrolled. */
+@media(min-width:600px) and (max-width:999px) and (max-height:480px){
+  .outside.escorted #dispatch{top:max(22px,env(safe-area-inset-top));max-width:min(430px,calc(96vw - 427px));max-height:calc(100vh - var(--call,178px) - 62px);overflow:hidden auto;pointer-events:auto}
+  .outside.escorted #act{left:auto;right:max(20px,env(safe-area-inset-right));transform:none}
+  .outside.escorted #aside{bottom:var(--over);max-width:calc(96vw - 340px)}
+  .outside.escorted:has(:is(#consent,#friend-voice):not([hidden])) #dispatch{visibility:hidden}
+}
+/* The page that asks for consent fills a small window. */
+@media(max-width:400px),(max-height:400px){.outside.escorted:has(#consent:not([hidden])) :is(#hours,#dispatch){visibility:hidden}}
+/* Nobody talks over the photograph while it opens. Only the line that says that it is open does. */
+.opening :is(#friend,#walkhelp:not(.leads)){opacity:0!important;transition:opacity .4s}
+#shutter{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s}
+#shutter.closed{opacity:1;transition-duration:.08s}
+/* Outside there is a clock, one act at a time, and the plate of the raised camera. */
+#hours,#act{position:fixed;z-index:4;color:#fff4df;background:#0b1212ed;border:1px solid #d6bd8966}
+#hours{top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));display:flex;align-items:center;font:17px Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+:is(#seen,#cuff){padding:0 10px 0 8px;font-size:15px!important}
+@media(max-width:350px){#hours{right:max(4px,env(safe-area-inset-right));font-size:15px}:is(#seen,#cuff){padding:0 5px 0 4px;font-size:14px!important}}
+#hours button{min-width:44px;min-height:44px;font:inherit;color:#edc487;background:none;border:0;cursor:pointer}
+#act{left:50%;bottom:max(7vh,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:18px Georgia,serif;white-space:nowrap;cursor:pointer}
+#act kbd{font:12px Menlo,monospace;margin-right:10px;color:#edc487}
+:is(#hours button,#act):hover{color:#fff}
+#seen[aria-pressed=true],#seen[aria-pressed=true]:hover{color:#0b1212;background:#edc487}
+:is(#hours button,#act):focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#finder{position:fixed;left:50%;top:50%;width:var(--side,0);height:var(--side,0);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 200vmax #000000a8;outline:1px solid #ffffff38}
+#finder::after{content:attr(data-left) ' left';position:absolute;right:10px;bottom:8px;font:13px Menlo,Consolas,monospace;color:#ffe9c2;padding:1px 5px;background:#0000008f}
+#finder.taken::before{content:'';position:absolute;inset:0;background:#000;animation:shutter .32s both}
+@keyframes shutter{0%,38%{opacity:1}100%{opacity:0}}
+@media(any-pointer:coarse) and (hover:none){#act kbd{display:none}}
+@media(any-pointer:coarse){#hours kbd{font-size:20px}}
+/* Read out by a screen reader, and seen by nobody: see moon/words.js. */
+#told{position:fixed;width:1px;height:1px;margin:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+/* The sky out there is black and empty, so words stand in it without a box.
+   Over the ground the same black is a soft patch behind them. */
+/* They stand over the dark round the raised camera's square, not under it. */
+.outside #dispatch{z-index:4;top:max(22px,env(safe-area-inset-top));bottom:auto;left:max(28px,env(safe-area-inset-left));max-width:min(430px,calc(96vw - 427px));padding:2px 4px;border:0;background:#0000008f;box-shadow:0 0 20px 14px #0000008f}
+.outside #dispatch #line{font-size:17px;line-height:1.4}
+/* A photograph that hangs before the visitor begins 42 % of the window's height left of the middle. Its words stand beside it, where there is room. On glass they begin further in, beside the button that pauses. */
+@media(min-aspect-ratio:8/5) and (min-height:640px){.outside:not(.escorted) #dispatch.beside{max-width:clamp(200px,calc(50vw - 42vh - 48px),430px)}}
+@media(any-pointer:coarse) and (hover:none) and (min-aspect-ratio:8/5) and (min-height:640px){.outside:not(.escorted) #dispatch.beside{max-width:clamp(200px,calc(50vw - 42vh - 140px),430px)}}
+#aside{position:fixed;z-index:4;left:max(28px,env(safe-area-inset-left));bottom:max(7vh,env(safe-area-inset-bottom));max-width:min(330px,34vw);margin:0;padding:2px 4px;color:#e9dcc4;font:15px/1.4 Georgia,serif;font-variant-numeric:tabular-nums;background:#0000008f;box-shadow:0 0 16px 10px #0000008f;pointer-events:none}
+@media(max-width:700px){#aside{left:max(20px,env(safe-area-inset-left));bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 62px);max-width:84vw}}
+.outside :is(#hours,#act){background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
+.outside #act{min-height:44px;font-size:17px;background:linear-gradient(90deg,#edc48755 calc(var(--wind,0)*100%),transparent 0) #0000008f}
+/* Whoever compares a photograph with the place needs no dark patch on either of them. */
+.outside #act.faint:not(:hover,:focus-visible){background:none;box-shadow:none;opacity:.7;text-shadow:0 0 5px #000,0 0 2px #000}
+.outside:has(#act.faint) :is(#hours,#guide-open):not(:hover,:focus-visible,:focus-within){background:none;box-shadow:none;opacity:.7;text-shadow:0 0 5px #000,0 0 2px #000}
+@media(max-width:700px){.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 66px);left:max(20px,env(safe-area-inset-left));max-width:88vw}.outside #dispatch #line{font-size:16px}}
+/* On a narrow telephone the clock leaves the corner free that pauses. */
+@media(max-width:420px){.outside #hours{flex-wrap:wrap;justify-content:flex-end;width:216px}.outside #dispatch{top:calc(max(19px,env(safe-area-inset-top)) + 110px)}}
+/* A walk that somebody laid out: see moon/stops.js. What a visitor wrote is ink on a slip
+   of paper. What the museum adds stands in the dark, like all of its words out here. */
+#stop{position:fixed;z-index:4;right:max(28px,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));width:min(370px,34vw);display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+#stop p{margin:0}
+#stop-paper{width:100%;padding:15px 20px 14px;color:#1b1712;background:#e9dfc9;box-shadow:0 0 22px 6px #0009;overflow-wrap:break-word}
+#stop-count{font:600 13px/1.4 Menlo,Consolas,monospace;color:#54432a}
+#stop #stop-title{margin-top:7px;font:italic 19px/1.3 Georgia,serif}
+:is(#stop-title,#gift-title.said)::before{content:'“'}:is(#stop-title,#gift-title.said)::after{content:'”'}
+#stop #stop-words{margin-top:7px;font:20px/1.4 Georgia,serif;text-wrap:pretty}
+#stop #stop-by{margin-top:9px;font:13px/1.4 system-ui,sans-serif;color:#54432a}
+#stop-way{padding:2px 4px;font:17px/1.4 Georgia,serif;text-align:right;font-variant-numeric:tabular-nums;background:#0000008f;box-shadow:0 0 16px 10px #0000008f}
+#stop-on{pointer-events:auto;min-height:44px;padding:8px 16px;font:17px/1.3 Georgia,serif;text-align:right;color:#fff4df;background:#0000008f;border:0;box-shadow:0 0 16px 8px #0000008f;cursor:pointer;text-wrap:balance}
+#stop-on:hover{color:#fff}#stop-on:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#stop-on kbd{display:none;font:12px Menlo,monospace;margin-right:10px;color:#edc487}#stop-on[data-key] kbd{display:inline}
+@media(any-pointer:coarse) and (hover:none){#stop-on[data-key] kbd{display:none}}
+@media(max-width:1199px){#stop{bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 64px)}}
+/* On a telephone its button stands beside the guide's. What is said in passing makes room. */
+@media(max-width:700px){
+  #stop{right:max(16px,env(safe-area-inset-right));bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 56px);width:min(340px,calc(100vw - 32px));gap:8px}
+  #stop-paper{padding:12px 16px 11px}#stop #stop-words{font-size:18px}#stop.over{display:none}
+  /* It would lie on the lower lines of the list. */
+  .outside:has(#act.low) #stop{display:none}
+  :is(#stop-on,#stop-way){margin-right:84px}
+  .outside:has(#stop:not([hidden],.over)) #aside{bottom:auto;top:40vh}
+}
+/* The longest words fill the screen of a small one, and leave the clock free. */
+@media(max-width:700px) and (max-height:700px){
+  #stop #stop-words{font-size:16px}#stop #stop-title{font-size:17px}.outside.escorted #stop #stop-title{display:none}
+  .outside:has(#stop:not([hidden],.over)) #aside{visibility:hidden}
+}
+@media(min-width:701px) and (max-width:999px){.outside:not(.escorted) #aside{bottom:calc(max(7vh,env(safe-area-inset-bottom)) + 62px)}}
+.outside.escorted #stop{bottom:calc(var(--over) + 64px)}
+/* On its side there is room for the slip in one corner, and none beside the guide's sheet. */
+@media(max-height:480px){
+  #stop{right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(300px,35vw);gap:6px}
+  #stop-paper{padding:8px 14px}#stop #stop-words{margin-top:3px;font-size:16px;line-height:1.3}#stop #stop-title{margin-top:3px;font-size:16px}#stop #stop-by{margin-top:4px}#stop-on,#stop-way{font-size:16px}
+  :is(#stop-on,#stop-way){margin-right:0}
+  .outside:not(.escorted):has(#stop:not([hidden])) #act{left:38%}
+  .outside:not(.escorted):has(#stop:not([hidden])) #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 44px)}
+  .outside.escorted #stop{display:none}
+}
+@media(min-width:1000px){.outside.escorted #stop{bottom:max(7vh,env(safe-area-inset-bottom))}}
+/* What there is to do outside, one thing at a time: see moon/missions.js. The words are the
+   museum's own, so they stand in the dark. One step stands there, the one that comes now. */
+#mission{position:fixed;z-index:4;right:max(28px,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));width:min(346px,42vw);padding:13px 17px 12px;color:#fff4df;background:#0b0c0cd9;border-left:3px solid #edc487;box-shadow:0 0 22px 8px #0009;pointer-events:none}
+#mission :is(p,h2,ol){margin:0}
+#mission-count{font:600 13px/1.4 system-ui,sans-serif;color:#edc487}
+#mission-title{margin-top:3px!important;font:22px/1.2 Georgia,serif;text-wrap:balance}
+#mission-why{margin-top:6px!important;font:15px/1.4 system-ui,sans-serif;color:#d8cdb8;text-wrap:pretty}
+#mission-steps{margin-top:9px!important;padding:0;list-style:none}
+#mission-steps li{font:17px/1.4 system-ui,sans-serif;color:#fff}#mission-steps li:not(.now),#mission.brief:not(.won) #mission-why{display:none}
+#mission-steps :is(span,button){font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0}
+#mission-steps button{pointer-events:auto;cursor:pointer}#mission-steps button:hover{text-decoration:underline;text-decoration-color:#edc487}
+#mission-steps li b{font-weight:600;color:#edc487;white-space:nowrap}
+#mission-steps .press{display:block;min-height:46px;margin-top:9px;padding:8px 16px;color:#17130d;background:#edc487;border-radius:3px;font-weight:600}
+#mission kbd{display:inline-block;min-width:1.1em;margin-right:8px;padding:1px 6px 2px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;color:#17130d;background:#edc487;border-radius:3px}
+#mission-way{display:flex;align-items:center;gap:10px;margin-top:9px!important;font:17px/1.35 Georgia,serif;font-variant-numeric:tabular-nums}
+#mission-way i{flex:none;font:600 24px/1 system-ui,sans-serif;width:1em;text-align:center;color:#edc487}
+#mission-keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px!important}
+#mission-keys button{pointer-events:auto;min-height:40px;padding:5px 12px 5px 9px;font:15px/1.25 system-ui,sans-serif;text-align:left;color:#fff4df;background:#1d1a15;border:1px solid #d6bd8966;border-radius:3px;cursor:pointer}
+#mission-keys button:hover{border-color:#edc487;color:#fff}
+:is(#mission,#missions) button:focus-visible{outline:2px solid #a5e6d1;outline-offset:1px}
+#mission.won{border-left-color:#a5e6d1}#mission.won #mission-count{color:#a5e6d1}#mission.won #mission-why{font:18px/1.4 Georgia,serif;color:#fff4df}
+#mission [hidden],#mission[hidden],#missions[hidden]{display:none}
+@media(any-pointer:coarse) and (hover:none){#mission kbd{display:none}#mission-keys button{min-height:44px}}
+/* All of them on one page. */
+#missions{position:fixed;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(94vw,760px);max-height:min(92vh,92dvh);overflow:hidden auto;padding:18px 24px 20px;color:#fff4df;background:#0c0d0d;border:1px solid #d6bd8966;box-shadow:0 0 0 200vmax #0007;font:16px/1.4 system-ui,sans-serif}
+#missions header{display:grid;grid-template-columns:1fr auto 44px;align-items:center;gap:12px}
+#missions :is(h2,h3,p){margin:0}#missions h2{font:26px/1.2 Georgia,serif}#missions-done{color:#a5e6d1}
+#missions-shut{width:44px;height:44px;font:28px/1 system-ui,sans-serif;color:#edc487;background:none;border:0;cursor:pointer}
+#missions>p{margin:4px 0 10px;color:#d8cdb8}
+#missions-list{columns:2;column-gap:26px}
+#missions h3{padding-top:11px;font:600 14px/1.4 system-ui,sans-serif;color:#edc487;break-after:avoid}
+#missions-list button{display:grid;grid-template-columns:26px 1fr auto;gap:4px;align-items:baseline;width:100%;min-height:44px;padding:9px 8px;font:inherit;text-align:left;color:inherit;background:none;border:0;border-top:1px solid #c8b68830;cursor:pointer;break-inside:avoid}
+#missions-list i{font-style:normal;color:#edc487}#missions-list .done i{color:#a5e6d1}#missions-list small{font-size:14px;color:#a5e6d1;white-space:nowrap}
+#missions-list button:hover{background:#edc4871c}#missions-list .now{background:#edc48726;box-shadow:inset 3px 0 #edc487}
+#missions footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#missions footer button{min-height:44px;padding:8px 16px;font:inherit;color:#fff4df;background:#1d1a15;border:1px solid #d6bd8966;border-radius:3px;cursor:pointer}#missions footer button:hover{border-color:#edc487;color:#fff}
+@media(max-width:640px){#missions{padding:12px 16px 16px}#missions-list{columns:1}}
+@media(min-width:641px) and (max-height:640px){#missions{padding:8px 22px 12px;max-height:min(98vh,98dvh)}#missions>p{margin:0 0 2px}#missions h3{padding-top:7px}#missions footer{margin-top:9px}}
+@media(min-width:641px) and (max-height:640px) and (hover:hover){#missions-list button{min-height:33px;padding:5px 8px}#missions footer button{min-height:36px;padding:5px 14px}}
+/* The key's act stands in the middle of what the card leaves free. */
+@media(min-width:701px) and (max-width:1099px){
+  .outside:not(.escorted):has(#mission:not([hidden])) #act{left:calc((100vw - min(346px,42vw) - 28px)/2)}
+  .outside:not(.escorted):has(#mission:not([hidden])) #aside{max-width:calc(100vw - min(346px,42vw) - 90px)}
+}
+/* In a narrow window the card stands at the lower edge, the act above it, and the guide's button
+   under the clock. What the card's own step does needs no second button there. */
+@media(max-width:700px){
+  #mission{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box;width:min(380px,calc(100vw - 24px));padding:10px 14px}
+  .outside:not(.escorted):has(#mission:not([hidden])) #act{bottom:calc(var(--card,210px) + max(12px,env(safe-area-inset-bottom)) + 12px)}
+  .outside:not(.escorted):has(#mission:not([hidden]) li.now button) #act{display:none}
+  #mission.won #mission-why{font-size:17px}
+  .outside:not(.escorted):has(#mission:not([hidden])) #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 60px);bottom:auto}
+  .outside:not(.escorted):has(#mission:not([hidden])) #dispatch{max-width:calc(100vw - 150px)}
+  .outside:has(#mission:not([hidden])) #aside{bottom:auto;top:38vh}
+}
+@media(max-width:420px){.outside:not(.escorted):has(#mission:not([hidden])) #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 104px)}}
+@media(max-height:560px){#mission{bottom:max(12px,env(safe-area-inset-bottom));padding:9px 14px 10px}#mission-why{font-size:14px;line-height:1.35;margin-top:3px!important}#mission-steps{margin-top:6px!important}#mission-title{font-size:20px}#mission-keys,#mission-way{margin-top:7px!important}#mission.won #mission-why{font-size:16px}}
+@media(max-height:440px){#mission-why{display:none}#mission.won #mission-why{display:block}#mission{width:min(300px,40vw)}}
+/* The guide's panel needs the lower edge. On a wide screen there is room for both. */
+@media(max-width:1099px),(max-height:700px){.outside.escorted #mission{display:none}}
+/* The same walk on the page behind Escape. */
+#gift{border-block:1px solid #c8b68847;padding:12px 0 2px;margin:14px 0}
+#pause #gift p{margin:0 0 8px}#pause #gift-title{font:21px/1.3 Georgia,serif}
+#gift ol{list-style:none;margin:0 0 12px;padding:0}
+#gift li button{display:grid;grid-template-columns:1.6em 1fr;gap:2px 8px;width:100%;min-height:44px;padding:9px 10px;font:inherit;text-align:start;color:#f9efe3;background:none;border:1px solid transparent;border-top-color:#c8b68830;cursor:pointer;overflow-wrap:anywhere}
+#gift li b{font:14px/1.6 Menlo,Consolas,monospace;color:#f6cb87}
+#gift li span{font-family:Georgia,serif;grid-column:2}#gift li .covered{font-style:italic;color:#c9bba4}
+#gift li button:is(:hover,:focus-visible){border-color:#ffcf8e}#gift li [aria-current]{border-color:#f6cb87;background:#f6cb8714}
+#gift .figures{display:flex;flex-wrap:wrap;gap:8px}#gift .figures :is(button,a){font:inherit;color:#f6cb87;text-decoration:none;background:none;border:1px solid #72644f;border-radius:3px;min-height:44px;padding:8px 14px;cursor:pointer}
+#gift .figures :is(button,a):is(:hover,:focus-visible){color:#fff;border-color:#ffcf8e}
+
+/* In Eagle, where there is no list, the left thumb flies in the lower corner. The
+   numbers of the flight stand above it. */
+@media(any-pointer:coarse){.outside:not(.escorted):has(#cuff[hidden]) #aside{bottom:auto;top:46vh}}
+/* Whoever has only fingers sees the way out that the others reach with Escape or Tab. What
+   stands in that corner moves beside it, and below it where the window is narrow. */
+@media(any-pointer:coarse) and (hover:none){
+  #halt:not(:focus){width:auto;height:auto;min-width:44px;min-height:44px;padding:0 13px;border:1px solid #d6bd8966;overflow:visible;clip-path:none}
+  #status:not([hidden])~#halt{display:none}
+  .outside #halt{background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
+  .escorted #aloud{left:calc(max(12px,env(safe-area-inset-left)) + 96px)}
+  #source{font-size:14px}
+  /* However high the note below it is, and however large the letters, this line is seen. */
+  #walkhelp{z-index:3;bottom:min(var(--clear),calc(100dvh - 66px - var(--line,0px)));font-size:19px;line-height:1.35;max-width:min(92vw,31em);padding:6px 12px;background:#0c0a08b8;box-shadow:0 0 18px 12px #0c0a08b8;text-wrap:balance}
+  #walkhelp.leads .touch{display:none}
+}
+@media(any-pointer:coarse) and (hover:none) and (min-width:701px){
+  .outside #dispatch,.outside.escorted #dispatch{left:calc(max(12px,env(safe-area-inset-left)) + 108px);max-width:min(430px,calc(96vw - 519px))}
+  .asking:not(.escorted) #caption{max-width:min(760px,calc(100vw - 204px))}
+}
+@media(any-pointer:coarse) and (hover:none) and (min-width:701px) and (max-width:999px) and (max-height:560px){
+  .escorted:has(#dispatch:not([hidden])) #friend{max-width:min(430px,35vw)}
+}
+/* On its side a telephone has room for the line beside the companion's words, and none below them. */
+@media(any-pointer:coarse) and (hover:none) and (min-width:701px) and (max-height:480px){
+  #walkhelp{left:max(4vw,env(safe-area-inset-left));transform:none;max-width:46vw;text-align:left}
+  #friend{--line:0px}
+}
+@media(any-pointer:coarse) and (hover:none) and (max-width:700px){
+  #guide.way{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
+  .escorted #aloud{left:22px;top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
+}

@@ -68,6 +68,7 @@ test('the friend says hello from its instructions, and nothing is queued for it 
   assert.match(session.instructions,/Speak first, once/)
   assert.match(session.instructions,/nothing about the museum/)
   assert.match(session.instructions,/I’m not sure/)
+  assert.match(session.instructions,/only a program, and ask them to tell somebody near them/)
   assert.match(session.instructions,/Never name a person by their looks/)
   assert.match(session.instructions,/Never invent or act out a quotation/)
 })

@@ -1,15 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group, MeshBasicMaterial, PerspectiveCamera} from 'three'
+import {Group, MeshBasicMaterial, PerspectiveCamera, Quaternion, Vector3} from 'three'
 import {createHash} from 'node:crypto'
 import {investigate} from '../walk/lab/investigate.js'
 import {panorama} from '../walk/lab/panorama.js'
 import {comparisons} from '../walk/photographs.js'
-import {boundary} from '../walk/museum.js'
+import {boundary,typing} from '../walk/museum.js'
 import {thread} from '../walk/thread.js'
 import {seconds, pathAt} from '../walk/lab/seconds.js'
 import {shelves, slot, rankAt, linkAt} from '../walk/lab/shelves.js'
 import {pathRecord} from '../walk/lab/trail.js'
+import {toe} from '../walk/lab/hall.js'
 
 // Labels are painted on a stub canvas. No browser, network or WebGL context.
 function withLabels(build) {
@@ -82,6 +83,31 @@ test('a held second follows the listener across desks, respecting gaps and cut b
   assert.deepEqual(wall.status.ids, ['line'])
   step(-1, 6)
   assert.deepEqual(runs, [start, start + 2.25])
+})
+
+test('while the first question is asked its chart makes room, and the plate over it keeps its words', () => {
+  const group = new Group(), material = new MeshBasicMaterial(), channels = Array.from({length: 52}, (_, i) => ({code: 'CH' + i, clips: []}))
+  const audio = {ready: true, time: 0, stop() {}, mix() {}, run() {}, cue() {}}
+  const lines = [{id: 'line', start: 0, role: 'test', text: 'sample', page: 1}]
+  const shown = withLabels(() => {
+    const wall = seconds(group, {brass: material, black: material}, {start: 0, channels, focus: ['CH0', 'CH1', 'CH2', 'CH3'], lines, matches: []}, audio, false)
+    const seen = state => { wall.stage(state); wall.update(-4, 6, .05, true, undefined, 1.4); return group.children.filter(o => o.visible) }
+    return [seen(null), seen({})]
+  })
+  const plate = group.children.find(o => o.geometry?.parameters?.width === 9.5)
+  assert.ok(plate && shown.every(list => list.includes(plate)), 'a bare board of copper hung there')
+  assert.ok(shown[1].length < shown[0].length)
+})
+
+test('the floor knows how far its walls are, so the seam of a slow card lies where they stand', () => {
+  const body = toe.match(/float toe\(vec3 P\)\{([\s\S]*)\}\s*$/)[1].replace(/float (?=\w+=)/g, 'let ')
+  const gap = (x, z) => Function('P,abs,min,max,vec2,length,bay', body)({x, z}, Math.abs, Math.min, Math.max, (...v) => v, v => Math.hypot(...v),
+    x => 13 * Math.max(-1, Math.min(1, Math.floor(x / 13 + .5))))
+  // Measured on the built rooms, three centimetres above the boards.
+  for (const [x, z, far, where] of [[0, 24.18, .1, 'a study wall'], [13, 24.18, .1, 'the right one'], [-18.8, 24.18, .1, 'its last hand'], [6.5, 24.18, .1, 'a pier'],
+    [6.1, 24.61, .1, 'the wall behind them'], [19.39, 18, .1, 'the side wall'], [-8, 13.45, .1, 'the wall behind the visitor'], [1.4, 10, .106, 'the passage']])
+    assert.ok(Math.abs(gap(x, z) - far) < .005, `${where}: ${gap(x, z)}`)
+  assert.ok(gap(0, 13.35) > 1.4 && gap(0, 13.36) > 1.4, 'no seam across the way in')
 })
 
 test('all path centres and both halves of the contact sheet can be addressed', () => {
@@ -236,6 +262,53 @@ function photoCase() {
   }
 }
 
+test('until its two photographs have come the wall shows empty mounts, says so and counts no points', async t => {
+  const {openMedia, opened, updateMedia} = await import('../walk/media.js')
+  const data = photoCase()
+  data.hashes = Object.fromEntries(['/a.jpg', '/b.jpg', '/AS11-37-5400.jpg', '/AS11-38-5600.jpg', '/atlas.jpg']
+    .map(p => [p, createHash('sha256').update('late' + p).digest('hex')]))
+  let line = false
+  const waiting = []
+  t.mock.method(globalThis, 'fetch', async path => {
+    if (!line) await new Promise(resolve => waiting.push(resolve))
+    return new Response('late' + path.slice('/walk/lab'.length))
+  })
+  globalThis.Image = class { async decode() {} }
+  const labels = []
+  const ctx = {fillText: text => labels.push(text), fillRect() {}}
+  globalThis.document = {createElement: () => ({getContext: () => ctx})}
+  t.after(() => { delete globalThis.Image; delete globalThis.document })
+  openMedia({initTexture() {}})
+  const root = new Group()
+  const panel = await panorama(root, {brass: new MeshBasicMaterial()}, data, false)
+  const glass = []
+  root.traverse(o => { if (o.material?.uniforms?.leftScan) glass.push(o.material.uniforms.come.value) })
+  opened(new Group())
+  const eye = {position: new Vector3(-10.6, 1.64, 20), quaternion: new Quaternion()}
+  const stand = async seconds => {
+    let view
+    for (let i = 0; i < seconds * 20; i++) {
+      updateMedia(.05, eye)
+      await new Promise(resolve => setTimeout(resolve))
+      view = panel.update(2.4, 5, .05, true)
+    }
+    return view
+  }
+  const early = await stand(4)
+  assert.equal(early.there, false)
+  assert.match(early.line, /on their way/)
+  assert.ok(labels.includes('The two photographs are on their way.'))
+  assert.equal(early.ringed, 0, 'the points that line up are drawn on nothing')
+  assert.deepEqual(glass[0].toArray(), [0, 0], 'black, before there is a picture')
+  line = true
+  for (const go of waiting) go()
+  const late = await stand(6)
+  assert.equal(late.there, true)
+  assert.doesNotMatch(late.line, /on their way/)
+  assert.equal(late.ringed, data.photo.points.length)
+  assert.deepEqual(glass[0].toArray(), [1, 1])
+})
+
 test('photo questions distinguish title retrieval, whole images and missing evidence', () => {
   const data = photoCase()
   const title = investigate('Which photograph ranks first for SigLIP 2?', data)
@@ -291,4 +364,12 @@ test('a shared walk keeps the selected photograph when the gallery changes order
   assert.equal(pathRecord(hash, previous).advance(.1, camera).picked, 0)
   previous[0] = previous[1]
   assert.throws(() => pathRecord(hash, previous), /Invalid print position/)
+})
+
+test('a slash or a minus typed into a field stays in it',()=>{
+  // As the browser reads it: a list of selectors, one of them with an exception.
+  const at=(tag,type='')=>({closest:list=>list.split(',').some(q=>q===tag||q.startsWith(tag+':not')&&!q.includes(`type=${type}]`))?{}:null})
+  assert.ok(typing(at('input','text')));assert.ok(typing(at('textarea')));assert.ok(typing(at('select')))
+  assert.ok(!typing(at('input','checkbox')),'a box to tick keeps no letters')
+  assert.ok(!typing(at('canvas')));assert.ok(!typing(null))
 })

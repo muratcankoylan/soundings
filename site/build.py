@@ -5,10 +5,13 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 import json
 import os
+import posixpath
 import re
 
 from paper import render
 from installation import gallery_plan, install, local_packs
+from plan import publish
+from lists import lists
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -110,18 +113,24 @@ def files():
     if paper.count('<!-- wall-map -->') != 1:
         raise ValueError('Expected a single wall map in the paper')
     result['paper/index.html'] = paper.replace('<!-- wall-map -->', wall_map(report)).encode()
+    result['credits/index.html'] = (SITE/'credits.html').read_bytes()
+    result['credits/credits.css'] = (SITE/'credits.css').read_bytes()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
-                 'docs/frames.jpg', 'docs/alignment.jpg', 'LICENSE']:
+                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'docs/tranquility.jpg', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'
     for name in ['three.module.js', 'three.core.js']:
         result['vendor/' + name] = (vendor/'build'/name).read_bytes()
     result['vendor/LICENSE'] = (vendor/'LICENSE').read_bytes()
+    for path in sorted((ROOT/'museum/licences').glob('*.txt')):
+        result['museum/licences/' + path.name] = path.read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
     add_voice(result, origin)
+    result.update(publish(result))
+    result.update(lists(result))
     rows = json.loads(result['museum/plates.json'])['rows']
     points = json.loads((SITE/'projection.json').read_bytes())
     if len(points) != 1361 or [p[0] for p in points] != [row['frame'] for row in rows]:
@@ -140,8 +149,48 @@ def files():
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
         b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
+    name_by_content(result)
     validate(result)
     return result
+
+
+def name_by_content(assets):
+    """Give each script and style in a page a name that changes with what is in it.
+
+    GitHub Pages lets a browser keep every file for ten minutes. Whoever came back just after a
+    release would run the old scripts in the new page. An import map carries the names, so the
+    modules stay as they are. A browser that does not know import maps takes the plain names.
+    """
+    def marked(name):
+        return '?v=' + sha256(assets[name]).hexdigest()[:8]
+
+    def named(folder, link):
+        name = posixpath.normpath(posixpath.join(folder, link))
+        return name if name in assets else None
+
+    def asked(folder, code):
+        links = re.findall(r"""(?:\bsrc=|\bimport\s*\(?\s*|\bfrom\s*)['"]([^'"]+\.js)['"]""", code)
+        return [name for link in links if (name := named(folder, link))]
+
+    for page in [name for name in assets if name.endswith('.html')]:
+        html, folder = assets[page].decode(), posixpath.dirname(page)
+        scripts = ''.join(re.findall(r'<script type="module"[^>]*>.*?</script>', html, re.S))
+        queue, modules = asked(folder, scripts), set()
+        while queue:
+            name = queue.pop()
+            if name not in modules:
+                modules.add(name)
+                queue += asked(posixpath.dirname(name), assets[name].decode())
+        links = r'(<(?:script|link)\b[^>]*? (?:src|href)=")([^":?#]+\.(?:js|css))(?=")'
+        html = re.sub(links, lambda m: m[0] + marked(named(folder, m[2])) if named(folder, m[2]) else m[0], html)
+        if modules:
+            paths = {name: posixpath.relpath(name, folder or '.') for name in sorted(modules)}
+            paths = {name: path if path.startswith('../') else './' + path for name, path in paths.items()}
+            table = json.dumps({'imports': {path: path + marked(name) for name, path in paths.items()}}, separators=(',', ':'))
+            # The browser has to know the names before it loads the first module.
+            start = re.search(r'<script\b|<link rel="modulepreload"', html).start()
+            html = html[:start] + f'<script type="importmap">{table}</script>' + html[start:]
+        assets[page] = html.encode()
 
 
 class Page(HTMLParser):
@@ -218,6 +267,9 @@ def validate(assets):
             if not target.startswith(base) or path not in assets:
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
+            # The museum reads these from its own address: walk/outside.js.
+            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?', fragment):
+                continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')
 

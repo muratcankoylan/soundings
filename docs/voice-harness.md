@@ -83,7 +83,7 @@ sequenceDiagram
     S->>L: the reply
 ```
 
-The [server](../guide-server/friend.js) looks the id up in the [same line file](../walk/friend-lines.js) the page uses. A line that rests on the archive is said word for word. Only lines marked `host`, which make no claim, can be reworded.
+The [server](../guide-server/friend.js) looks the id up in the [same line file](../walk/friend-lines.js) the page uses. A line that rests on the archive is said word for word. Only lines marked `host`, which make no claim, can be reworded. A line marked `private` is about an earlier visit on this device. The page writes it and sends nothing.
 
 A moment belongs to one second. Both sides check that nobody is talking, that no recording has the floor and that the last line was not too recent. If any check fails, the line is written in the usual place. If the voice is given a line and says nothing for 2.8 seconds, the page writes it too. Nothing waits in a queue, so the companion never comments on a room you have left.
 
@@ -127,6 +127,7 @@ Five development visits in Chrome used synthesized English over WebRTC, three wi
 | Let the companion ask a question, then answer in your own words. | The words appear faintly in the panel. The room moves on or the request continues. The question closes once. |
 | Talk over a line. | The line is written beside the lamp. It is not said later. |
 | Stay until the voice runs out. | One goodbye. The prints and the walk remain. |
+| Walk through the photograph in *Shadow* while the voice talks. | The rest of the sentence comes by radio, 2.6 seconds late. [What else happens out there](../guide-server/README.md#while-you-are-on-the-moon). |
 | Ask what happens if you say “end the visit.” | The question leaves the microphone connected. An explicit request to disconnect releases it. |
 
 [Run the offline tests](../guide-server/README.md#reproduce-the-checks) · [Diagnose a missed action](../guide-server/README.md#diagnosing-a-missed-action) · [Read the original design proposal](voice-guide.md)

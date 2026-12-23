@@ -42,21 +42,22 @@ const room='The First Step'
 const answers=[
   {ask:/^(?:please )?(?:(?:can|could) (?:you|we|i) )?(?:play|hear|replay|repeat|let me hear|start)(?: (?:it|this|that|this dial|that dial|this tape|this one|that one|the tape|the sentence|this sentence|armstrong|neil|him))?(?: again| once more| one more time)?(?: please)?$/,id:'step.replay',room},
   {ask:/^(?:again|once more|one more time|i missed (?:it|that)|say (?:it|that) again|what was that|come again)$/,id:'step.replay',room},
-  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) (?!.*\b(?:land|touch(?:ed)? down|launch|lift|t(?:ake|ook) off|splash|return|(?:come|came|get|got|go|went) (?:home|back)|leave|left)).*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: .*)?)$/,id:'step.when',room},
+  {ask:/^(?:when (?:was|is) (?:it|this|that|the (?:first )?step|the sentence)(?: .*)?|when (?:did|was) (?:he|neil|armstrong|neil armstrong|they) (?!.*\b(?:sleep|slept|rest|eat|ate|drink|wake|born|die|died|pray|sing|laugh|call|land|touch(?:ed)? down|launch|lift|t(?:ake|ook) off|splash|return|(?:come|came|get|got|go|went) (?:home|back)|leave|left)).*|what time (?:is|was|did) (?:it|this|that|he|the (?:first )?step)(?: (?!.*\b(?:now|today|moon)\b).*)?)$/,id:'step.when',room},
   {ask:/\b(?:why|whats with|what are)\b.*\b(?:52|fifty two|so many|all these|these) ?(?:dials|clocks|channels|tapes)?\b|^how many (?:dials|clocks|channels|tapes)\b/,id:'step.fifty',room},
   {ask:/\bwhat (?:do|does|are|is) (?:the|these|those|this|that) (?:numbers?|plus|minus|plates?|signs?|\d+)\b|\b(?:plus|minus) \d+\b.*\bmean\b|^what (?:do|does) \d+ mean$|\bdials from red\b/,id:'step.numbers',room},
-  {ask:/^what (?:did|does|is|was) (?:he|armstrong|neil|neil armstrong|the astronaut) (?:say|saying)(?: .*)?$|^what (?:is|was|are) (?:the|this|that) (?:sentence|words|line)$|^what (?:am i|are we) hearing$/,id:'step.said',room},
-  {ask:/\bfor a man\b|\ba man\b|\bthe missing a\b|\b(?:did|does) he (?:say|forget) (?:the )?a\b/,id:'step.aman',room},
+  {ask:/^what (?:did|does|is|was) (?:he|armstrong|neil|neil armstrong|the astronaut) (?:say|saying)(?: .*)?$|^what (?:is|was|are) (?:the|this|that) (?:sentence|words|line)$|^what (?:am i|are we) (?:hearing|listening to)$/,id:'step.said',room},
+  {ask:/\bfor a man\b|^(?!.*\b(?:is|was) there a man\b)(?!.*\ba man (?:on|in) the moon\b).*\ba man\b|\bthe missing a\b|\b(?:did|does) he (?:say|forget) (?:the )?a\b/,id:'step.aman',room},
   {ask:/^(?:who is|whos|who was) (?:speaking|talking|that|this|it|he|saying (?:this|that|it))$|^whose voice (?:is|was) (?:it|this|that)$/,id:'step.who',room},
   {ask:/\b(?:which|why|what)\b.*\b(?:dials?|ones|lamps|these)\b.*\b(?:empty|dark|silent|dead|off|blank)\b|\bwhy (?:is it|are they|is this one) (?:so )?(?:dark|silent|empty)\b/,id:'step.empty',room},
   {ask:/\bwhy\b.*\b(?:twice|two times|echo|repeat)\b|^(?:is that an echo|why is there an echo)$/,id:'step.copies',room},
-  {ask:/\bhow (?:many|long)\b.*\b(?:seconds?|gap|pause|silence|between|it takes?)\b|\bhow long (?:is|was) (?:it|that|this)\b/,id:'step.seconds',room},
-  {ask:/\b(?:was(?:nt)?|is(?:nt)?|did(?:nt)?)\b.*\b(?:he|she|they|anyone|anybody|nobody)\b.*\b(?:listen|listening|hear|paying attention)\b/,id:'step.headset',room},
+  {ask:/\bhow (?:many|long)\b(?!.*\b(?:moon|fly|flew|flight|space|get (?:here|there|to)|days?|nights?|hours?)\b).*\b(?:seconds?|gap|pause|silence|between|it takes?)\b|\bhow long (?:is|was) (?:it|that|this)\b/,id:'step.seconds',room},
+  {ask:/^(?!.*\b(?:music|songs?)\b).*\b(?:was(?:nt)?|is(?:nt)?|did(?:nt)?)\b.*\b(?:he|she|they|anyone|anybody|nobody)\b.*\b(?:listen|listening|hear|paying attention)\b/,id:'step.headset',room},
   {ask:/\b(?:who|what) (?:wrote|made|writes|makes|is|are)\b.*\b(?:slips?|captions?|machine|papers?)\b|\bwhat is the machine\b|\bwhy (?:does|did) (?:it|the machine) (?:say|write)\b/,id:'step.machine',room},
   {ask:/^(?:walk|take|lead|show) me (?:around|round|something)(?: .*)?$|^(?:where next|whats next|where now|which one (?:is )?different)$/,id:'step.round',room},
   {ask:/\bwalk (?:the|those|these) seconds\b|\bwalk (?:from one (?:line )?to the other|the gap|the minute|that again|it again)\b/,id:'step.walk',room},
   {ask:/\b(?:two|both|same) (?:lines|times?|stamps?|seconds?)\b/,id:'step.stamps',room},
   {ask:/^(?:what|why) (?:is|are|do|does)\b.*\b(?:lights?|circles?|rings?|spots?|discs?)\b(?:.*\bfloor\b|(?: mean| for)?$)/,id:'step.lights',room},
+  {ask:/^(?!.*\b(?:he|his|him|their|they|your|my|neil|armstrong|buzz|aldrin|astronauts?|shake|shook)\b)(?:what|why|how|which)\b.*\b(?:hands?|needles?|pointers?)\b|^what (?:is|does|are) (?:the |this |that )?levels?(?: (?:mean|for|scale))*$/,id:'step.hands',room},
   ...finds,...pairs
 ]
 
@@ -82,6 +83,9 @@ export default {
     'step.both':{text:'The page and the tape don’t agree. I can’t tell you which one is right.',sure:false,source:page+'. HR1.03'},
     'step.broken':{text:'That tape won’t start. Let’s try again in a moment.',source:'host'},
     'step.again':{text:'Still the same three seconds in here.',source:copies},
+    // For somebody who has been out on the Moon, see lines-outside.js
+    'step.there':{text:'This was said at the foot of the ladder, a few steps from where you came out.',source:'Air-to-ground transcript, printed page 377, 109:23:38, “I’m at the foot of the ladder”. The camera of AS11-40-5903, walk/moon/poses.js'},
+    'step.there.hour':{text:'Out there you turned the clock to this. In here you can walk around it.',source:'The hours the visitor turned to outside. '+minute},
     'step.hint.near':{text:'Go right up to a dial. Then step sideways and listen to the next one.',source:'host'},
     'step.hint.walk':{text:'Just walk with me. Every second leaves a light on the floor.',source:'host'},
 
@@ -91,6 +95,7 @@ export default {
     'step.when':{text:'The page says 109:24:48 into the flight. This tape says 109:24:24, give or take 2.5 seconds. Neither one gives the moment of the foot.',source:page+'. HR1.03'},
     'step.fifty':{text:'The archive has 52 channels for this minute. Each dial is one of them.',source:minute},
     'step.numbers':{text:'They count dials from the red one. Plus is to the right, minus is to the left.',source:order},
+    'step.hands':{text:'Red is the second on the clock. The dark one says how loud the tape is there.',source:'firststep.json, marks per quarter of a second, and walk/firststep-needles.js'},
     'step.said':{text:'The page prints “That’s one small step for man, one giant leap for mankind.” Compare it with your own ears.',source:page},
     'step.aman':{text:'The page prints “for man”. No machine caption in this minute has an “a” there. Listen, and decide for yourself.',source:page+'. '+tapes},
     'step.stamps':{text:'The page gives both lines the same second. On this tape they’re more than twenty seconds apart.',source:page+'. HR1.03'},

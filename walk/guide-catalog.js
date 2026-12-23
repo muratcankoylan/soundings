@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {subjects,isSearch} from './guide-intent.js'
 import {searchPrints} from './guide-search.js'
+import {facing} from './develop.js'
 
 // Membership comes from the reviewed catalogue. Order comes from the same
 // search used in the room, including its restrictions on recognisable people.
@@ -166,7 +167,7 @@ function travel(scene,camera,row,wall,atlas){
       border.add(horizontal,vertical)
     }
     border.children[0].onAfterRender=(renderer,scene,cam)=>{
-      if(cam===camera&&!renderer.getRenderTarget())drawn=true
+      if(cam===camera&&facing(renderer))drawn=true
     }
     wall.mesh.add(border)
   }

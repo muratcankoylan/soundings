@@ -1,4 +1,4 @@
-import {rooms,series,subjects,intent,isIntent,isSearch,isPrintRequest,observations} from './guide-intent.js'
+import {rooms,roomFor,series,subjects,intent,isIntent,isSearch,isPrintRequest,observations} from './guide-intent.js'
 import {story} from './guide-story.js'
 import {landmarks} from './guide-map.js'
 import {createFocus} from './guide-focus.js'
@@ -8,9 +8,9 @@ import {createRoute} from './guide-route.js'
 import {createCatalog,relatedPrints} from './guide-catalog.js'
 import {createFloor} from './guide-floor.js'
 import {panel} from './guide-panel.js'
+import {hand,keycap} from './keys.js'
 
 const wall={'S69-39600':'descent','S69-39601':'wall39601','S69-39817':'wall39817','AS11-36-5396':'wall5396'}
-const roomFor=stop=>rooms[stop]??rooms.descent
 const description={
   shadow:'Look at the reel and the transcript below the screen. The camera and radio ran on separate clocks.',
   descent:'Ninety-eight tapes hang on these rails. Thirty-four sound like one sentence. For ten of those the machine wrote no words.',
@@ -38,6 +38,14 @@ const played={
   step:'The page stamps two lines 109:24:48. This tape puts the first words at 109:24:24.6, give or take two and a half seconds. Those are two clocks, and neither is the second itself.',
   columbia:'The transcript gives that line to the command module pilot. He is still in orbit, and two of them have landed.'
 }
+// One photograph in Shadow is the way outside: see outside.js. The friend stays.
+const wayOut={
+  ready:'Stand still close in front of it and it opens. Walk through. I’ll stay here, and you can call me.',
+  loading:'The Moon is still being built. Stand here, and the photograph opens by itself when it’s ready.',
+  failed:'The way out didn’t load, so the photograph stays shut. Reload the museum to try again.',
+  dry:'It stays shut while “Listen to the original channel without room effects” is on. You’ll find that on the pause page.'
+}
+const nameFor=stop=>stop==='outside'?'the photograph that opens':roomFor(stop)
 const lost='I didn’t follow that. Say it another way, or face something and ask “What is this?”'
 const help='Try “Show me what you see”, “Find frame 5930”, then “Show me the connections”. Move to take over.'
 const peers={next_exposure:'next',prev_exposure:'previous',partner:'match',overlapping:'match',image_peer:'image',title_peer:'title',origin:'origin'}
@@ -50,20 +58,25 @@ const control=(r)=>r.state==='moving'||r.state==='pointing'||r.state==='turning'
 const tapeNames={request:'the crew asking about the 1202 alarm',reply:'Houston’s answer',earth:'the Earth call',
   echo:'its possible relay',step:'the words at the first step',columbia:'a line from Columbia'}
 
-export function visit({route,catalog,floor,room,display,atlas,friend=null,visible=()=>[],pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
+export function visit({route,catalog,floor,room,display,atlas,friend=null,door=null,dry=()=>false,visible=()=>[],pose=()=>({x:0,z:3.6,yaw:0,pitch:0}),read=()=>null}){
   const thread=story({room,pose,read})
   const sight=createSight({room,read,atlas})
   let paused,viewAge=0,lastScene='',misses=0,turning
   let trip,work,kind=null,selection=null,revision=0,prior='',mode='walk',current='shadow'
   let last='',cue=null,observer,receipt,mediaJob,film=false
-  let recentRadio=null,pauseCount=0
+  let recentRadio=null,pauseCount=0,waiting=false
   const visited=new Set(),history=[],events=[]
   function trace(event){
     if(events.length===32)events.shift()
     events.push({event,room:room?.(),at:Math.round(performance.now())})
   }
+  // What the photograph would do now for somebody in front of it.
+  function gate(){
+    const state=door?.snapshot().state??'failed'
+    return state==='failed'?state:dry()?'dry':state==='ready'?state:'loading'
+  }
   function view(){
-    const c=catalog.snapshot()
+    const c=catalog.snapshot(),stop=trip?.stop??paused?.stop??null
     const audio=floor?.snapshot?.()
     const r=route?.snapshot?.()
     return {room:room(),frames:c.frames,focus:c.held,kind:kind??c.kind,cue,revision,mode,
@@ -72,7 +85,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       ...(audio?.background&&recentRadio?{radioId:recentRadio.id,onAir:!!audio.broadcast}:{}),
       ...(atlas?{sight:sight.view(r.distance)}:{}),
       scene:thread.here(),point:thread.selection(),paused:!!paused,...(paused?{pauseId:paused.pauseId}:{}),
-      destination:trip?.stop??paused?.stop??null,carried:c.carried??null,...(friend?.asking?{asking:friend.asking.id??'question'}:{})}
+      destination:stop==='outside'?'shadow':stop,carried:c.carried??null,...(friend?.asking?{asking:friend.asking.id??'question'}:{})}
   }
   function report(seq,state,text){
     trace(state)
@@ -93,9 +106,10 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     reset(true)
     paused=resume
   }
-  function stop(all=true){
-    reset()
-    if(all){catalog.stop();floor.stop();selection=kind=null;film=false;thread.clear();sight.drop();sight.scan(false)}
+  // Whoever goes outside loses the walk and the prints, and never a sentence.
+  function stop(all=true,hush=true){
+    reset();waiting=false
+    if(all){catalog.stop();floor.stop(hush);selection=kind=null;film=false;thread.clear();sight.drop();sight.scan(false)}
   }
   function leave(){
     thread.end();sight.clear();events.length=0;turning=null;misses=0;lastScene=''
@@ -182,12 +196,17 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
         held:'The frame is still. You can move closer.',released:'The reel is running again.'}
       return report(seq,line[result.state]?result.state:'failed',line[result.state]||'The projector couldn’t play that shot.')
     }
+    if(dest==='outside'){
+      // An open question would keep it shut.
+      friend?.dismiss?.();waiting=true
+      return report(seq,'arrived',wayOut[gate()])
+    }
     // An exhibit the companion has promised speaks for itself.
     report(seq,'arrived',friend?.arriving?.(dest)??description[dest]??description.descent)
   }
   function go(dest,operation,seq,keep=false,point=null,print=null,method=null,source=null){
-    if(!Object.hasOwn(rooms,dest)&&!Object.values(wall).includes(dest))return
-    paused=null
+    if(dest!=='outside'&&!Object.hasOwn(rooms,dest)&&!Object.values(wall).includes(dest))return
+    paused=null;waiting=false
     if(dest==='photographs'&&!operation&&!point&&!print&&atlas){
       const c=catalog.snapshot()
       if(room()===rooms.photographs){
@@ -228,11 +247,13 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       return report(seq,'blocked','The way is blocked. Step into the aisle and try again.')
     }
     const r=route.snapshot()
-    if(r.state==='pointing')return report(seq,'pointing','Directions only. Follow the arrow to '+roomFor(dest)+'. You control the walk.')
+    if(r.state==='pointing')return report(seq,'pointing',pose().reduced?
+      'Follow the arrow to '+nameFor(dest)+'. Or press '+(hand?.matches?'':keycap('KeyE')+' or ')+'“Take me there”, and you stand there at once.':
+      'Directions only. Follow the arrow to '+nameFor(dest)+'. You control the walk.')
     if(operation==='team'&&control(r))return report(seq,r.state,'On the way to see the flight crew and Houston.')
     const exhibit=print??landmarks[named]
     const toward=exhibit?.room===roomFor(dest)?exhibit.name:
-      ['play','hold','release'].includes(operation)&&room()===rooms.shadow?landmarks.screen.name:roomFor(dest)
+      ['play','hold','release'].includes(operation)&&room()===rooms.shadow?landmarks.screen.name:nameFor(dest)
     if(method&&control(r))return report(seq,r.state,connection(sight.anchor,method,print))
     if(control(r))report(seq,r.state,'On the way to '+toward+'.')
   }
@@ -265,7 +286,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       }
       if(trip?.phase!=='walking')return answer('There’s no walk in progress.')
       pauseWalk()
-      return answer('Paused on the way to '+roomFor(paused.stop)+'. We can continue from here.')
+      return answer('Paused on the way to '+nameFor(paused.stop)+'. We can continue from here.')
     }
     if(action==='dismiss_prints'){
       const pending=trip?.phase==='loading'||trip?.phase==='printing'
@@ -303,7 +324,7 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     if(action==='progress'){
       const r=route.snapshot()
       if(!trip||!r.waypoint)return answer('We’re in '+room()+'. There’s no walk in progress.')
-      return answer('About '+Math.ceil(r.distance)+' metres to '+(trip.print?.frame??landmarks[trip.point]?.name??roomFor(trip.stop))+'.')
+      return answer('About '+Math.ceil(r.distance)+' metres to '+(trip.print?.frame??landmarks[trip.point]?.name??nameFor(trip.stop))+'.')
     }
     if((action==='explain_match'||action==='why')&&c.kind==='related'&&c.ready&&c.note)
       return answer(c.note)
@@ -437,6 +458,11 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       if(!dest||rooms[dest]===room())dest=choices.find(d=>!visited.has(d))??choices[0]
       return go(dest,null,seq)
     }
+    if(action==='go_outside'){
+      // It may not even be on its way yet: whoever asks for it gets it now.
+      door?.wake?.('as11-40-5903')
+      return gate()==='failed'?answer(wayOut.failed):go('outside',null,seq)
+    }
     if(action.startsWith('go_'))return go(action.slice(3),null,seq)
     if(isSearch(action))return go('photographs',action,seq)
     if(action==='team'||action.startsWith('show_'))return go('photographs',action==='team'?'team':action.slice(5),seq)
@@ -493,6 +519,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     const r=route.snapshot()
     const c=catalog.snapshot()
     sight.update(dt,c)
+    // Somebody stands there and waits for it. They hear if it will not come.
+    if(waiting&&gate()==='failed'){waiting=false;display(wayOut.failed)}
     if(turning&&r.state!=='turning'){
       const {id,seq,print}=turning
       turning=null
@@ -544,6 +572,8 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
     }
   }
   return {execute,ask:text=>execute(intent(text,view())||'clarify'),view,after,stop,leave,
+    // The same as asking for an exhibit by its name, for whoever has touched it.
+    lead:(stop,id,print)=>stop==='outside'?execute('go_outside'):go(stop,null,undefined,false,id,print),
     enter(value){mode=value;floor.enter();current=labels.find(k=>rooms[k]===room())||'shadow';visited.add(current)},
     mode(value){
       if(mode===value)return
@@ -571,20 +601,64 @@ export function visit({route,catalog,floor,room,display,atlas,friend=null,visibl
       anchor:sight.anchor?.frame??null})}
 }
 
-export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,reduced,friend=null,...options}){
+// 'outside' is the way out of the museum (outside.js). 'dry' and 'quiet' are the
+// two switches for sound on the pause page.
+export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,reduced,friend=null,outside=null,dry=()=>false,quiet=()=>false,easel=()=>null,through=()=>false,...options}){
   const atlas=createAtlas(wings.vault)
-  const route=createRoute({body:walker,atlas})
+  const route=createRoute({body:walker,atlas,own:easel})
   const catalog=createCatalog({asking:wish,photos:wings.vault,descent:wings.bank,camera,scene,atlas})
   const floor=createFloor(options)
   const read=createFocus({wings,camera,annex,shadow:options.shadow})
-  const tour=visit({route,catalog,floor,room,atlas,friend,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
-  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault})
-  return {get active(){return floor.active},end:ui.end,before:tour.before,
+  const tour=visit({route,catalog,floor,room,atlas,friend,door:outside,dry,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
+  const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault,door:outside,ctx:options.ctx,record:options.record,plain:()=>dry()||quiet(),
+    land})
+  // At the end of the way, in one step. Somebody closes the shutter before.
+  function land(){
+    const p=route.land()
+    if(!p)return
+    camera.position.set(p.x,camera.position.y,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');walker.reset()
+  }
+  // Somebody has touched the picture at x and y, or their own easel. Whatever the guide
+  // knows a way to, it takes them to, also when nobody has opened it. It returns the name.
+  function show(x,y,own=null){
+    const here=room(),seen=own?null:read.probe(here,x,y),print=seen?.hit.kind==='photo'&&here===rooms.photographs?atlas.byId(seen.hit.id):null
+    let id=null,best=16
+    if(seen&&!print)for(const [key,t] of Object.entries(landmarks)){
+      const d=t.room===here&&!key.startsWith('door')?seen.point.distanceToSquared(t):best
+      if(d<best){best=d;id=key}
+    }
+    if(!own&&!seen)id=read.toward(here,x,y)
+    const target=own??print??landmarks[id]
+    if(!target)return null
+    // The large photograph in Shadow is a door. Whoever wants to go there gets it now.
+    const stop=id==='portrait'&&outside&&outside.snapshot().state!=='failed'?'outside':target.stop,name=stop==='outside'?nameFor(stop):target.frame??target.name.replace(/^the .+ to (?=[A-Z])/,'')
+    // Once it has opened, a touch goes through it. With no moving view a shutter closes instead.
+    if(stop==='outside'){
+      if(outside.open>.9&&(route.pass(()=>outside.active||outside.open<.5)||through()))return true
+      outside.wake?.('as11-40-5903')
+    }
+    if(floor.active&&!own)tour.lead(stop,print?null:id,print)
+    else if(stop!=='outside'&&route.near(stop,target)&&route.face(target)){}
+    else if(!route.lead(stop,'walk',stop==='outside'?null:target))return null
+    else if(route.snapshot().state==='pointing'){
+      // Nobody who wants no moving view is walked there. They stand there at once.
+      const shutter=document.getElementById('shutter').classList
+      shutter.add('closed');setTimeout(()=>{land();setTimeout(()=>shutter.remove('closed'),260)},140)
+    }
+    return name
+  }
+  return {get active(){return floor.active},end:ui.end,show,
+    before(dt){if(floor.active)tour.before(dt);else route.update(dt)},
     // The guide owns the visitor's attention only while it is really using it.
     get holding(){return floor.recording||floor.talking||tour.travelling},
     get moving(){return tour.travelling},scene:tour.here,floor,route,
     get recording(){return floor.recording},get talking(){return floor.talking},get connected(){return floor.connected},
+    // The visitor has gone outside, to 'place' of moon/scenes.js, or is home again
+    // (null). It may be told in every frame.
+    abroad:ui.abroad,
     after(dt){
+      // The rooms stand still while nobody is in them.
+      if(ui.away){if(floor.active)ui.update();return}
       floor.rendered()
       if(floor.active){tour.after(dt);ui.update()}
       else catalog.update(dt)
@@ -592,5 +666,5 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     speak:ui.speak,get owes(){return ui.owes},
     // The companion can offer a walk that the guide then leads.
     visit(dest){if(floor.active)tour.execute('go_'+dest)},
-    snapshot:()=>({...tour.snapshot(),live:ui.live()})}
+    snapshot:()=>({...tour.snapshot(),live:ui.live(),radio:ui.radio()})}
 }

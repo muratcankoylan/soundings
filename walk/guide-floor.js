@@ -72,15 +72,33 @@ function incoming(ctx,remote) {
   sink.muted = true
   sink.srcObject = stream
   sink.play().catch(()=>{}) // The Web Audio graph is the actual output.
-  let open = false
+  let open = false, dry = null, away = null
+  function ramp(volume,to) {
+    const t = ctx.currentTime
+    volume.cancelScheduledValues(t)
+    volume.setValueAtTime(volume.value,t)
+    volume.linearRampToValueAtTime(to,t+fade)
+  }
   return {
     gate(value) {
       if (open === value) return
       open = value
-      const t = ctx.currentTime, volume = gate.gain
-      volume.cancelScheduledValues(t)
-      volume.setValueAtTime(volume.value,t)
-      volume.linearRampToValueAtTime(value ? 1 : 0,t+fade)
+      ramp(gate.gain,value ? 1 : 0)
+    },
+    // Somebody on the Moon hears the friend through 'line' (guide-line.js) and
+    // not beside the lamp. Null brings the voice back into the room.
+    send(line) {
+      if (line === away) return
+      if (!dry) {
+        dry = ctx.createGain()
+        gate.disconnect()
+        gate.connect(dry)
+        dry.connect(side ?? ctx.destination)
+      }
+      if (away) gate.disconnect(away)
+      if (line) gate.connect(line)
+      away = line
+      ramp(dry.gain,line ? 0 : 1)
     },
     place(pan) {side?.pan.setTargetAtTime(pan,ctx.currentTime,.12)},
     speaking() {
@@ -93,6 +111,7 @@ function incoming(ctx,remote) {
       source.disconnect()
       meter.disconnect()
       gate.disconnect()
+      dry?.disconnect()
       side?.disconnect()
       sink.pause()
       sink.srcObject = null
@@ -108,6 +127,8 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   let film = null, filmTicket = 0
   let radioOn = true, duckUntil = 0
   let owned = false, lowered = false
+  // While the visitor is outside, the line that carries the voice to them.
+  let line = null
 
   // The museum stays alive around a conversation. A requested tape takes the
   // whole room for its own length. A spoken sentence only lowers the exhibits,
@@ -129,13 +150,13 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   // between turns, lower under an open mic and lower again during narration.
   // Only an explicit tape request takes exclusive use of the speakers.
   function mixRadio() {
-    if (speaking && !closed) duckUntil = ctx.currentTime + .28
+    if (speaking && !closed && !line) duckUntil = ctx.currentTime + .28
     if (!radio) return
     const gain = ctx.currentTime < duckUntil ? .09 : mic || remote ? .32 : .62
-    radio.level(!active ? 1 : !radioOn || current ? 0 : gain)
+    radio.level(!active ? 1 : !radioOn || current || line ? 0 : gain)
   }
   function background(enabled) {
-    if (!active || !radio || typeof enabled !== 'boolean') return false
+    if (!active || !radio || line || typeof enabled !== 'boolean') return false
     radioOn = enabled
     mixRadio()
     const status = snapshot()
@@ -144,9 +165,9 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   }
 
   function snapshot() {
-    const background = radioOn && !!radio?.enabled()
+    const background = radioOn && !line && !!radio?.enabled()
     return {
-      active, owner:!active ? 'walk' : current?.node ? 'archive' : 'guide',
+      active, owner:!active ? 'walk' : current?.node || line?.tape ? 'archive' : 'guide',
       background, broadcast:background ? radio.stats.broadcast : null,
       radioLevel:background ? radio.stats.level : 0,
       state, cue, cut:cut?.id??null, channel:cut?.channel??null, start:cut?.start??null,
@@ -162,8 +183,10 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   }
   function capture() {
     if (!mic || mic.readyState === 'ended') return
-    // An open microphone would hear the exhibit's voices as the visitor's.
-    const enabled = active && !muted && !current?.node && !sounding() && ctx.currentTime >= micAfter
+    // An open microphone would hear the exhibit's voices as the visitor's, and
+    // out there those of the original tapes.
+    if (line?.tape) micAfter = ctx.currentTime + .09
+    const enabled = active && !muted && !current?.node && !(line ? line.tape : sounding()) && ctx.currentTime >= micAfter
     if (mic.enabled !== enabled) mic.enabled = enabled
   }
   function enter() {
@@ -190,16 +213,29 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     if (nextRemote && remote !== nextRemote) {
       voice?.close()
       voice = incoming(ctx,nextRemote)
+      if (line) voice.send(line.input)
       remote = nextRemote
       quietFrom = null
     }
     mixRadio()
     return true
   }
+  // What has left the museum already cannot be taken back: it still arrives.
   function hush() {
     voice?.gate(false)
     closed = true
     quietFrom = null
+  }
+  // Somebody has gone outside with a line of their own, or is home again (null).
+  function abroad(next = null) {
+    if (next === line) return
+    if (next) finish('interrupted')
+    line = next
+    voice?.send(line?.input ?? null)
+    duckUntil = 0
+    mixRadio()
+    share()
+    capture()
   }
   function finish(next) {
     const job = current
@@ -238,13 +274,14 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     job.resolve(report('started'))
   }
   function play(job) {
+    const level = balance(job.buffer.getChannelData(0))
+    if (!level) throw Error('No signal in tape')
     const t = ctx.currentTime
     const node = ctx.createBufferSource(), output = ctx.createGain()
     const {duration} = job.cut
     const at = t+fade+.004
-    const level = balance(job.buffer.getChannelData(0))
-    if (!level) throw Error('No signal in tape')
     node.buffer = job.buffer
+    output.gain.value = 0
     output.gain.setValueAtTime(0,at)
     output.gain.linearRampToValueAtTime(level,at+.006)
     output.gain.setValueAtTime(level,at+duration-.006)
@@ -276,6 +313,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     const t = ctx.currentTime
     capture()
     speaking = voice?.speaking()??false
+    line?.update(t,speaking && !closed)
     mixRadio()
     share()
     // A long render stall or a suspended tab cannot certify a quiet gap.
@@ -288,7 +326,8 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
       return
     }
     if (closed && quiet) closed = false
-    voice?.gate(!closed && t >= micAfter)
+    // Out there a tape closes the ear and not the mouth: see guide-line.js.
+    voice?.gate(!closed && (!!line || t >= micAfter))
     if (current?.buffer && t >= micAfter &&
         (!voice || quiet || t-current.ready >= maxWait)) {
       try {play(current)}
@@ -363,18 +402,24 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
     stop()
     active = false
     radioOn = true
+    // Hanging up ends the line. What is under way is not heard any more.
+    line?.close()
+    line = null
     disconnect()
     film = last = cue = cut = null
     state = 'idle'
     share()
   }
-  return {enter,connect,disconnect,listen,project,stop,hush,leave,update,snapshot,background,
+  return {enter,connect,disconnect,listen,project,stop,hush,leave,update,snapshot,background,abroad,
     get active(){return active},
+    get away(){return !!line},
+    // Captions travel with their sound. False at home, where they stand at once.
+    carry(text){line?.carry(text);return !!line},
     get recording(){return !!current},
     get talking(){return active && ctx.currentTime < duckUntil},
     get connected(){return !!(mic || remote)},
     // An exhibit is speaking in this room. The companion lets it.
-    get sounding(){return !!sounding()},
+    get sounding(){return !line && !!sounding()},
     place(pan){voice?.place(pan)},
     mute(value){muted = !!value;capture()},
     rendered(){if (active) bench.rendered()}

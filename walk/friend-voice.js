@@ -11,9 +11,10 @@ export const cues=Object.freeze({
   request:'the crew’s 1202 call',reply:'Houston’s reply',earth:'the Earth call',echo:'its possible relay',
   step:'the words at the first step',columbia:'the line from Columbia'
 })
-// A companion line, or one fact from a landmark that it can point out.
+// A companion line, or one fact from a landmark that it can point out. A line
+// about an earlier visit is no line here: the page writes it and sends nothing.
 export function reviewed(id){
-  if(isLine(id))return lines[id]
+  if(isLine(id))return lines[id].private?null:lines[id]
   const [,place,n]=typeof id==='string'&&fact.exec(id)||[]
   const text=place&&Object.hasOwn(landmarks,place)?landmarks[place].facts[n]:null
   return text?{text,source:'guide-map.js'}:null
@@ -30,7 +31,7 @@ export function voiced(id,text,answering=false){
   return words.filter(word=>said.has(word)).length>=words.length/2
 }
 // Rooms may ask something that has no reviewed id. Say only that a question is open.
-export const question=id=>isLine(id)?id:'question'
+export const question=id=>isLine(id)&&reviewed(id)?id:'question'
 
 const places=10,sentences=14
 const isPlace=id=>typeof id==='string'&&Object.hasOwn(landmarks,id)

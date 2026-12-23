@@ -69,6 +69,19 @@ function strip(root){
   return {place,feed,draw}
 }
 
+// One reel has one gain. Here a tape runs on through the pauses, and hiss that was raised by
+// itself was as loud as a voice. So a cut in which nobody speaks keeps the gain of the last
+// voice on its tape. The sentence is a voice, also where the machine could not read it.
+export function oneReel(bus){
+  let known=true
+  return {...bus,
+    fresh(silent){known=silent;bus.balance()},
+    balance(pcm,{status}){
+      if(status!=='speech'&&(known||status!=='unclear'))return
+      known=true;bus.balance(pcm)
+    }}
+}
+
 export function register(clock,{read,record,issue,describe}){
   const frame=adapter(T,clock.root),head=shuttle(read),paperLog=strip(clock.root)
   const slips=witnesses(clock,{read,describe(text){if(text||!stats.open)describe(text)}})
@@ -158,12 +171,13 @@ export function register(clock,{read,record,issue,describe}){
     const a=(hit.index-24)*pitch
     point.set(Math.sin(a)*radius,top-height*.5,drumZ+Math.cos(a)*radius)
     clock.root.localToWorld(point)
-    bus?.move(point.toArray())
+    const said=held(hit.index)
+    bus?.move(point.toArray());bus?.fresh(!said||!!said.silent)
     paperLog.place(hit.index)
     notice='';dirty=true;extension=0
     return advance(true)
   }
-  function update(dt,camera){
+  function update(dt,camera,real=dt){
     const eye=frame.point(camera.getWorldPosition(foot))
     const x=eye.x,y=eye.y,z=eye.z+9.6
     const to=frame.point(camera.localToWorld(ahead.set(0,0,-1)))
@@ -181,7 +195,7 @@ export function register(clock,{read,record,issue,describe}){
       dirty=false
     }
     if(!stats.reading||stats.pending||data.playing||data.pending)return
-    elapsed+=dt
+    elapsed+=real
     // One retained excerpt at a time. Leave a readable interval for silence,
     // deliberately short cuts, and marked discontinuities in mission time.
     const hold=Math.max(.32,(notice?2.5:1.8)-data.duration)
@@ -190,7 +204,7 @@ export function register(clock,{read,record,issue,describe}){
   return {stats,approach,pick:()=>null,focus(hit){stats.focus=hit?.tapeKey==='archive'?hit.id:null},
     use,close,update,init(context,audio){
       ctx=context
-      bus=audio.source({id:'Register',point:[-12.6,top-height*.5,3.6],level:1,priority:2})
+      bus=oneReel(audio.source({id:'Register',point:[-12.6,top-height*.5,3.6],level:1,priority:2}))
     }}
 }
 

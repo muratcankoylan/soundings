@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {clamp,smooth,box,amber,mint,paper,label,screen,studyHeader,ink} from './stage.js'
 import {board as stand} from './board.js'
+import {spent} from '../spent.js'
+import {steps} from '../keys.js'
 
 const ways=['text','clock','sound','collapsed']
 const names=['By caption','By clock','By sound','One voice, maybe']
@@ -37,20 +39,25 @@ export function missing(g,kit,v,audio,baseline){
     c.restore()
   })
   const tex=new T.CanvasTexture(at);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
-  // Render a genuinely different plate when recording evidence is removed.
-  const textAtlas=document.createElement('canvas')
-  textAtlas.width=at.width;textAtlas.height=at.height
-  const t=textAtlas.getContext('2d')
-  rows.forEach((r,i)=>{
-    t.save();t.translate(i%7*410,Math.floor(i/7)*194)
-    t.fillStyle=r===target?'#facc7f':'#152724';t.fillRect(0,0,410,194)
-    const col=r===target?'#17221f':paper
-    label(t,r.channel.split(' ')[0],22,46,43,col)
-    label(t,r.captioned?'HAS CAPTION':'NO CAPTION',22,112,35,col)
-    label(t,(r.start-369500).toFixed(3)+' s from print',22,161,25,col)
-    t.restore()
-  })
-  const print=new T.CanvasTexture(textAtlas);print.colorSpace=T.SRGBColorSpace;print.anisotropy=4
+  spent(tex)
+  // Render a genuinely different plate when recording evidence is removed. It is
+  // as large as the first one, so it is drawn when somebody mutes the voices.
+  let print=null
+  function silent(){
+    const textAtlas=document.createElement('canvas');textAtlas.width=7*410;textAtlas.height=14*194
+    const t=textAtlas.getContext('2d')
+    rows.forEach((r,i)=>{
+      t.save();t.translate(i%7*410,Math.floor(i/7)*194)
+      t.fillStyle=r===target?'#facc7f':'#152724';t.fillRect(0,0,410,194)
+      const col=r===target?'#17221f':paper
+      label(t,r.channel.split(' ')[0],22,46,43,col)
+      label(t,r.captioned?'HAS CAPTION':'NO CAPTION',22,112,35,col)
+      label(t,(r.start-369500).toFixed(3)+' s from print',22,161,25,col)
+      t.restore()
+    })
+    print=new T.CanvasTexture(textAtlas);print.colorSpace=T.SRGBColorSpace;print.anisotropy=4
+    return spent(print)
+  }
   const geo=new T.PlaneGeometry(.754,.353)
   geo.setAttribute('slot',new T.InstancedBufferAttribute(Float32Array.from(rows,(_,i)=>i),1))
   const mat=new T.ShaderMaterial({uniforms:{plates:{value:tex}},
@@ -126,7 +133,7 @@ export function missing(g,kit,v,audio,baseline){
     const caption=hit.captioned?'it has a caption':'no caption'
     const score=hit.sound==null?'too short to test':hit.match?'sounds like the Earth call':'doesn’t sound like it'
     status.line=hit.channel+'   ·   '+caption+(muted?'':'   ·   '+score)
-    status.hint='Look at another tape     ↓  back to all of them'
+    status.hint=steps('Look at another tape     ↓  back to all of them')
     status.evidence=hit.channel+'   '+hit.duration.toFixed(3)+' s   '+caption+
       '\nTape start '+hit.start.toFixed(3)+' s MET   ±2.5 s. Clock rank '+hit.rank.clock+'.'+
       (muted?'':('\n'+score+(hit.sound==null?'':'. Held-out score '+hit.sound.toFixed(3)+'. '+hit.votes+' of 34 reference templates selected it.')+
@@ -137,7 +144,7 @@ export function missing(g,kit,v,audio,baseline){
   function reset(){watch=null;still=0;lens.visible=false;last=-1;lastRank=-1;age=0;played=false}
   function update(x,z,dt,active,replay,span=1.4,muted=false,look){
     const m=muted?Math.min(1,modeAt(x)):modeAt(x)
-    mat.uniforms.plates.value=muted?print:tex
+    mat.uniforms.plates.value=muted?print??silent():tex
     const k=baseline?m:smooth((x+2.84)/.88)+(muted?0:smooth((x+.44)/.88)+smooth((x-1.96)/.88))
     stack.mesh.visible=k>2.93&&!muted
     const i=Math.floor(k),u=k-i
@@ -180,7 +187,7 @@ export function missing(g,kit,v,audio,baseline){
     status.mode=s;status.rank=target.rank[s];status.transition=k;status.position=focus.position.toArray()
     status.ids=m===0?[origin.id,'record-line-313-369500-13']:[origin.id,target.id]
     status.line=notes[m]
-    status.hint='←  captions      clocks      sound      one voice, maybe  →'
+    status.hint=steps('←  captions      clocks      sound      one voice, maybe  →')
     status.evidence='“'+v.text+'”   Printed page '+v.printed+'   /   scan page '+v.page+
       '\nReference HR1.15 at +1.120 s. HR2.28 at +1.152 s. Compare 1.568 s from each.\nHR2.28 was retrieved by '+target.votes+' of 34 reference templates. Ten matches lack captions. The cutoff also accepted 15 of 480 displaced controls.\nOne family is a test of dependence. It cannot tell us who heard the call.'
     if(muted)status.evidence='Printed page '+v.printed+'   /   “'+v.text+'”\nHR2.28 has no machine caption. Clock distance ranks it seventh. Audio is excluded.'
@@ -197,7 +204,7 @@ export function missing(g,kit,v,audio,baseline){
       if(current===origin.id)status.line=m===2?'On your left, HR1.15. This one has a caption.':'One tape plays for all 34.'
       else if(current===target.id)status.line=m===2?'On your right, HR2.28. The same words? The machine left it blank.':'HR2.28. No caption, and its clock found it.'
       else if(m===2&&played)status.line='Step right and 34 of them close into one stack.'
-      if(!muted&&z<=7.65)status.hint+='     ↑  hear one alone'
+      if(!muted&&z<=7.65)status.hint+=steps('     ↑  hear one alone')
       status.listening=current??null
     }
     for(const part of [bank,call.mesh,info.mesh,header.mesh])part.visible=!staged

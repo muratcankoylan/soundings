@@ -27,6 +27,8 @@ const after={
 }
 
 export function trail(room,action,visited,{explore=true}={}){
+  // Nothing in the museum is worth an offer to somebody on the Moon.
+  if(!first[room])return null
   const start=after[action]??first[room]
   const options=explore?[start,first[room],...Object.keys(links)]:[after[action]]
   const key=options.find(k=>k&&

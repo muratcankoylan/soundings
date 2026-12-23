@@ -20,7 +20,7 @@ export function createScore(ctx,issue){
   const bus=ctx.createGain(),tracks=new Map()
   bus.gain.value=0
   bus.connect(ctx.destination)
-  let enabled=false,room=null,level=0,resuming=null
+  let enabled=false,room=null,level=0,resuming=null,ending=0
 
   // Keep a streaming player per visited room. Returning resumes that phrase.
   function open(name){
@@ -56,9 +56,11 @@ export function createScore(ctx,issue){
   }
   function failed(track){
     if(track.failed)return
-    track.failed=true
+    // One lost request is not the end of the music. It is asked for again after a minute.
+    track.failed=true;track.again=ctx.currentTime+60
     silence(track)
-    issue('Music unavailable in '+track.name)
+    if(!track.told)issue('Music unavailable in '+track.name)
+    track.told=true
   }
   function play(track){
     if(track.failed||track.ticket||track.gap||track.blocked||!track.player.paused)return
@@ -92,9 +94,9 @@ export function createScore(ctx,issue){
   }
   function update(name,mix){
     // A frame can arrive between the activating event and resume() settling.
-    if(resuming&&ctx.state==='suspended')return
+    if(resuming&&ctx.state!=='running')return
     if(!enabled||ctx.state!=='running'||!pieces.has(name)){
-      if(room)pause()
+      if(room&&!ending)pause()
       return
     }
     const now=ctx.currentTime,changed=room!==name
@@ -114,7 +116,10 @@ export function createScore(ctx,issue){
       if(t.name!==room&&t.until<=now&&t.player&&!t.player.paused)silence(t)
     }
     const t=tracks.get(name)??open(name)
-    if(t.failed)return
+    if(t.failed){
+      if(!t.player||now<t.again)return
+      t.failed=false;t.player.load()
+    }
     if(t.gap){
       if(!changed)t.gap=Math.max(0,t.gap-(now-t.last))
       t.last=now
@@ -126,7 +131,14 @@ export function createScore(ctx,issue){
     }
   }
   return {
-    enable(value){enabled=value;if(!enabled)pause()},
+    enable(value){
+      enabled=value
+      clearTimeout(ending);ending=0
+      if(value||!room)return
+      // The switch is in reach while the music plays, and a wave cut in the middle is a click.
+      level=0;bus.gain.setTargetAtTime(0,ctx.currentTime,.008)
+      ending=setTimeout(()=>{ending=0;pause()},50)
+    },
     gesture(name=room,resume){
       if(!enabled||!pieces.has(name)||(room&&room!==name))return
       if(resume){

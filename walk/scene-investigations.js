@@ -52,7 +52,7 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
   }
   return {
     enter(me){
-      if(phase!=='new'||!stage.free||me&&aside(me))return
+      if(phase!=='new'||!stage.free||stage.there===false||me&&aside(me))return
       stage.open('photo');stage.show({});stage.settle()
       friend.hold({exhibits:true,radio:true})
       friend.go({x:edge-.35,z:22.35},{seconds:120})
@@ -298,6 +298,10 @@ export function scene(kit){
         if(room===voice&&label.fresh)label.enter()
       }
       call.update(dt,me);edge.update(dt,me);label.update(dt,me)
+      // The question of the hall comes first. Then one line, for somebody who has
+      // stood where all of this was going.
+      if(room===hall&&me.calm>6&&me.still>1.5&&!steered()&&!call.live&&!edge.live&&!label.live&&!(call.phase==='armed'&&stage.sealed)&&
+        friend.walk.trip?.untold('call'))friend.say('call.there',{hold:6})
     },
     snapshot:()=>({room,call:call.snapshot(),edge:edge.snapshot(),label:label.snapshot(),echo:echo.snapshot()})
   }

@@ -2,31 +2,36 @@ import {gesture,pressed} from './asking.js'
 import {landmarks} from './guide-map.js'
 import {intent,rooms} from './guide-intent.js'
 import {lines} from './friend-lines.js'
-import {converse,leaning,overheard,repeats,reply,tidy} from './friend-talk.js'
+import {converse,leaning,overheard,recounts,repeats,reply,tales,tidy,unwell} from './friend-talk.js'
+import {personal} from './friend-trip.js'
 import {sharedWalk} from './friend-walk.js'
+import {replies} from './lines-outside.js'
 
 // Someone to walk with. This layer needs no key and no network. It decides
 // when a person would say something, and mostly decides not to. The guide
 // panel, the live voice and the rooms all share it.
 const angle=.60,ahead=1.95,near=1.45
+// How long somebody may think or type before a story counts as told.
+const TALE=180
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
-    reduced=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
+    reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},nod=()=>{},body=null,sound=()=>{},speak=()=>false,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
-  let clock=0,room=null,entered=0,still=0,last=null,at=null,side=1,checked=0,stand=null
-  let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false
-  let replying=false,aloud=false,latest=null,missed=null
-  const acts=new Map()
+  let clock=0,room=null,entered=0,still=0,calm=0,last=null,at=null,side=1,checked=0,stand=null
+  let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false,tale=-1,part=0
+  let replying=false,aloud=false,latest=null,missed=null,half=null
+  const acts=new Map(),answered=replies(walk.said)
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
   function add(act){for(const name of act.rooms)acts.set(name,act);return act}
 
   function say(what,{sure,hold,after=0}={}){
     const entry=typeof what==='string'?lines[what]:what
-    // Asked to be quiet, it speaks only when it is spoken to.
-    if(!entry?.text||!enabled()||muted&&!replying)return false
+    // Asked to be quiet, it speaks only when it is spoken to. Nobody is here to
+    // read a line while they stand on the Moon.
+    if(!entry?.text||!enabled()||suspended||muted&&!replying)return false
     const id=typeof what==='string'?what:entry.id??null
     // Nothing talks over an open question.
     if(asking&&id!==asking.id)return false
@@ -45,7 +50,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   function write(l){l.given=null;l.written=true;show(l.text,l.sure)}
   // One question at a time. A nod, a key, a typed or a spoken word can answer.
   function ask({id=null,text,yes=()=>{},no=()=>{},words=null,unsure=null,silence=null,seconds=26,sure=true,choices=['yes','no'],how=null}){
-    if(!enabled()||muted&&!replying)return false
+    if(!enabled()||suspended||muted&&!replying)return false
     if(asking)finish()
     asking={id,text,yes,no,words,unsure,silence,until:clock+seconds,choices,how}
     head.clear()
@@ -59,6 +64,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(!asking)return null
     const job=asking
     asking=null;head.clear();question(null)
+    if(half)nod(half=null)
     if(line?.id===job.id)drop()
     return job
   }
@@ -82,6 +88,9 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     try{return understand(text)}finally{replying=aloud=false}
   }
   function understand(text){
+    // Somebody is not well. No question stays open, and no remark follows soon.
+    const need=unwell(text)
+    if(need){finish();drop();latest={text:need,at:clock};nextAt=Math.max(nextAt,clock+90);return need}
     // “Leave me alone” is never an answer. One word such as “silence” can be,
     // when the question was what they hear.
     const away=converse(text,context())?.act==='hush'&&(!asking?.words||/^shh|\s/.test(tidy(text)))
@@ -98,10 +107,23 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         if(next!==false&&next!=null){finish();return tell(next)}
       }
     }
+    const listening=clock<tale
+    tale=-1
     // A request that only this room understands.
     const local=acts.get(room)?.hear?.(text)
     // The room has begun already. Its late welcome must not start over it.
     if(local){if(muted)missed=null;muted=false;return tell(local)}
+    // Whoever tells of that day is heard for as long as they like. That is no open
+    // question: the photograph still opens, and the tapes play. A command or a
+    // question is what it always is, and ends it. So does a single word, which is
+    // meant for the photographs.
+    if(listening&&!/\?\s*$/.test(text)){
+      const more=reply(text)==='yes'
+      if(more||recounts(text)||/\S\s+\S+\s+\S/.test(text)&&!intent(text)&&!converse(text,context())){
+        tale=clock+TALE
+        return tell({text:tales[more?1:part++%2]})
+      }
+    }
     const said=converse(text,context())
     // The last chance before the museum's commands. One word is enough for the photographs.
     // “Silence” is a word for them too. Anywhere else it means quiet.
@@ -117,7 +139,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(said.act==='point')beside(walk.behind(room??'Shadow'),40)
     // “What do you think?” gets the same reply, and an open question stays open.
     if(said.act==='listen'&&!asking)ask({id:'host.listen',choices:null,seconds:40,
-      words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:'Then let’s stay with that for a while.'}})
+      words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:tales[0]}})
+    if(said.act==='story'){tale=clock+TALE;part=0}
     if(said.sure===false)doubt=1
     if(said.id)walk.said.add(said.id)
     // A room carries these out by itself. Whoever asks for one wants company.
@@ -143,7 +166,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   }
   function context(){
     const act=acts.get(room)
-    return {room,live:live(),alone:!enabled(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
+    return {room,trip:walk.trip,live:live(),touch:touch(),alone:!enabled(),recap:recap(),goodbye:walk.goodbye(room??'Shadow').text,
       hint:act?.hint?.()??null,next:null,hearing:hearing(),missed:landmarks[walk.behind(room??'Shadow')]??null,facing:near5(scene().ahead),
       // Asked aloud, it is about what the voice said last. The voice knows that.
       last:latest&&!aloud&&clock-latest.at<60?latest.text:null}
@@ -240,8 +263,10 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         if(d<18&&-(Math.sin(me.yaw)*dx+Math.cos(me.yaw)*dz)>d*.82)walk.face(id)
       }
     }
-    const act=acts.get(room)
-    if(awake&&!suspended)act?.update?.(dt,{...me,still,seconds:clock-entered,ahead,busy:busy()})
+    // How long nobody has said, asked or played anything.
+    const act=acts.get(room),sounds=busy()
+    calm=line||asking||sounds?0:calm+dt
+    if(awake&&!suspended)act?.update?.(dt,{...me,still,calm,seconds:clock-entered,ahead,busy:sounds})
 
     if(line&&!line.shown&&clock>=line.from){
       line.shown=true
@@ -261,6 +286,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(!line)doubt=Math.max(0,doubt-dt*.8)
     if(asking){
       const move=head.update(clock,me.pitch,me.yaw)
+      if(half!==head.half)nod(half=head.half)
       if(move)answer(move==='yes','head')
       else if(clock>asking.until){const job=finish();tell(job.silence?.())}
     }else if(awake&&!line&&!quiet.has(room)&&talkative()&&clock>nextAt&&clock-entered>5&&
@@ -307,7 +333,33 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     come(){stand=null},
     wave:seconds=>body?.wave(seconds),reveal,farewell,
     tremble(){doubt=1},
-    suspend(value){suspended=!!value},
+    // The visitor steps out of the museum, or is home again. The companion stays
+    // behind and its clock stands still. What was open is closed. Its light is at
+    // the place where it waits, for whoever looks back in.
+    suspend(value){
+      if(suspended===!!value)return
+      suspended=!!value
+      if(!suspended)return walk.trip.back(clock)
+      finish();drop();walk.trip.leave(room)
+      if(!at)return
+      Object.assign(at,follow(walker.pose(),0))
+      body?.update(.5,{x:at.x,z:at.z,present:enabled(),speaking:false,doubt:0,reduced:true})
+    },
+    // Its answer to a call from the Moon: see lines-outside.js. 'q' is {call,
+    // story, look} as they were when the visitor called. The Moon shows it once
+    // light has been there and back.
+    called(q){
+      const line=enabled()?answered({...q,story:walk.trip.known(q?.story),light:walk.trip.from==='Shadow'},{quiet:muted}):{id:'outside.alone',...lines['outside.alone'],title:'The Earth'}
+      if(enabled())latest={text:line.text,at:clock}
+      record('friend',line.id)
+      return {...line,hold:reading(line.text)}
+    },
+    // The visitor has smoothed out their footprints on the Moon. Nothing that was
+    // said about them stays behind either.
+    smooth(){
+      walk.trip.forget();latest=null
+      if(personal(asking?.id??line?.id))finish(),drop()
+    },
     hush(){muted=true;drop();finish()},
     // Opening the guide is asking for company again.
     wake(){muted=false;quiet.clear()},

@@ -52,6 +52,15 @@ test('concurrent rights lookups share indexes and never fetch audio', async t =>
   assert.deepEqual(requests.sort(), ['./radio/180.json', './radio/sources.json'])
 })
 
+test('the rights of a recording are read in a browser without Response.json', async t => {
+  const answer = value => new Response(JSON.stringify(value))
+  const {archiveFetch} = await visit(t, url => answer(url === './radio/sources.json' ? [{channel:'CAPCOM'}] : rows))
+  const json = Response.json
+  t.after(() => { Response.json = json })
+  delete Response.json
+  assert.equal((await (await archiveFetch('/loops/rights/' + remote)).json()).clipSha256, 'remote-sha')
+})
+
 test('a failed index can be retried without reloading the other index', async t => {
   let first = true
   const {archiveFetch, requests} = await visit(t, url => {
@@ -100,6 +109,39 @@ for (const [status, body] of [[206, 'cde'], [200, 'abcdef']]) {
     assert.equal(await clip.text(), 'cde')
   })
 }
+
+// Six cuts of a tape. Four lie side by side, then there is a gap, and one is in another file.
+const side = Object.fromEntries([[0,3],[3,2],[5,4],[9,1],[20,2]].map(([start,length],i) => ['radio-1-02-240-' + i, [0, 2.5, 12, start, length, 'sha', false]]))
+side['radio-1-02-240-5'] = [0, 2.5, 13, 10, 2, 'sha', false]
+test('cuts that lie side by side and are asked for together come in one request, each as soon as it is here', async t => {
+  const asked = [], {signal} = new AbortController()
+  let tape = null
+  const {archiveFetch} = await visit(t, (url, options) => {
+    if (url === './radio/240.json') return Response.json(side)
+    if (url.startsWith('./')) return
+    asked.push([/(\d+)\.bin$/.exec(url)[1], options.headers.Range]);assert.equal(options.signal, signal)
+    if (asked.length > 1) return new Response('xy', {status:206})
+    return new Response(new ReadableStream({start(to) { tape = to }}), {status:206})
+  })
+  const heard = [], cuts = [3,0,1,5,2,4].map(i => archiveFetch('/loops/media/radio-1-02-240-' + i, {signal}).then(async r => heard.push(i + await r.text()), () => heard.push(i + ' lost')))
+  const rest = () => new Promise(done => setTimeout(done, 30))
+  await rest();await rest()
+  assert.deepEqual(asked, [['0012','bytes=0-9'],['0012','bytes=20-21'],['0013','bytes=10-11']])
+  const put = text => tape.enqueue(new TextEncoder().encode(text))
+  assert.deepEqual(heard.sort(), ['4xy','5xy']);heard.length = 0
+  put('ab');await rest();assert.deepEqual(heard, []);put('cde');await rest();assert.deepEqual(heard.sort(), ['0abc','1de'])
+  // A line that breaks takes only what has not come. The reader asks for that once more.
+  put('fghi');await rest();tape.error(Error('broken'));await Promise.all(cuts);assert.deepEqual(heard.slice(2).sort(), ['2fghi','3 lost'])
+})
+test('neighbours for two visitors who may leave at different times stay apart', async t => {
+  const asked = [], one = new AbortController(), two = new AbortController()
+  const {archiveFetch} = await visit(t, (url, options) => {
+    if (url === './radio/240.json') return Response.json(side)
+    if (!url.startsWith('./')) { asked.push(options.headers.Range);return new Response('abc'.slice(0, asked.length === 1 ? 3 : 2), {status:206}) }
+  })
+  await Promise.all([archiveFetch('/loops/media/radio-1-02-240-0', {signal:one.signal}), archiveFetch('/loops/media/radio-1-02-240-1', {signal:two.signal})])
+  assert.deepEqual(asked, ['bytes=0-2','bytes=3-4'])
+})
 
 test('truncated ranges, short packs and failed responses cannot reach playback', async t => {
   const replies = [206, 200, 404]

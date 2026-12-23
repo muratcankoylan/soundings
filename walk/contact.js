@@ -2,7 +2,12 @@ import {counter} from './follow.js'
 import {missionIndex,heardOnAnyChannel,evidence,comparisons} from './mission.js'
 import * as T from 'three'
 import {photograph} from './finish.js'
+import {spent} from './spent.js'
+import {placed,roll} from './programme.js'
+import {merge} from './merge.js'
 
+// A print is heard from two steps away, a receiver from one.
+const near=pcm=>1.25*placed(pcm)
 const met=seconds=>[Math.floor(seconds/3600),Math.floor(seconds%3600/60),Math.floor(seconds%60)]
   .map(n=>String(n).padStart(2,'0')).join(':')
 const tape=v=>met(v.start)+'.'+String(Math.round(v.start*1000)%1000).padStart(3,'0')+' ±'+v.uncertainty+'s'
@@ -70,18 +75,14 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     for(let j=0;j<uv.count;j++)uv.setY(j,1-(i+1-uv.getY(j))/voices.length)
     return surface
   })
-  function receiver(parent,v,y,offset){
-    const body=new T.Mesh(box,trim)
-    body.position.set(0,y,offset);parent.add(body)
-    const plate=v?new T.Mesh(rows[voices.indexOf(v)],mat):new T.Mesh(new T.PlaneGeometry(2,.125),stripMaterial)
-    plate.position.z=.023;body.add(plate)
-    const lamp=new T.Mesh(pilot,new T.MeshBasicMaterial({color:0x99451e}))
-    lamp.position.set(.982,0,.033);body.add(lamp)
-    return {body,lamp}
+  spent(mat.map)
+  const labels=new Map(),slide={body:new T.Mesh(box,trim),lamp:new T.Mesh(pilot,new T.MeshBasicMaterial({color:0x99451e}))}
+  {
+    const plate=new T.Mesh(new T.PlaneGeometry(2,.125),stripMaterial)
+    plate.position.z=.023;slide.lamp.position.set(.982,0,.033)
+    slide.body.position.set(0,-.769,.053);slide.body.visible=false
+    slide.body.add(plate,slide.lamp);vault.easel.add(slide.body)
   }
-  const labels=new Map()
-  const slide=receiver(vault.easel,null,-.769,.053)
-  slide.body.visible=false
   // Group co-located anchors into the same base rail.
   const bays=new Map()
   for(const v of voices){
@@ -89,6 +90,9 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!bays.has(bay))bays.set(bay,[])
     bays.get(bay).push(v)
   }
+  // The receivers never move. Their housings and pilot lamps join the furniture of the
+  // room, and their plates are one mesh. What is hung on a receiver later still finds it.
+  const parts=[],plates=[],seat=new T.Matrix4(),DARK=0xc05a28,LIT=new T.Color(1.5,1.02,.32)
   for(const [bay,bank] of bays){
     const center=vault.point(bay===34?1360:bay*40+18)
     const rack=new T.Group()
@@ -97,18 +101,27 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     rack.rotation.y=Math.atan2(center.normal.x,center.normal.z)
     vault.root.attach(rack)
     for(const [i,v] of bank.entries()){
-      const unit=receiver(rack,v,0,bay===34?.57:.534)
+      const body=new T.Object3D()
+      body.position.z=bay===34?.57:.534
       if(bank.length>1){
-        unit.body.scale.setScalar(.516)
-        unit.body.position.x=(i-(bank.length-1)*.5)*1.09
+        body.scale.setScalar(.516)
+        body.position.x=(i-(bank.length-1)*.5)*1.09
       }
-      unit.body.rotation.x=-.44
-      labels.set(v,unit)
+      body.rotation.x=-.44
+      rack.add(body);rack.updateWorldMatrix(true,true)
+      const at=seat.copy(vault.root.matrixWorld).invert().multiply(body.matrixWorld).clone()
+      const part=(x,z,w,h,d,colour)=>parts.push([at.clone().multiply(seat.makeTranslation(x,0,z)).scale(new T.Vector3(w,h,d)),colour])
+      part(0,0,2.034,.145,.037,0xa87a49)
+      labels.set(v,{body,lamp:parts.length})
+      part(.982,.033,.031,.086,.028,DARK)
+      plates.push(rows[voices.indexOf(v)].translate(0,0,.023).applyMatrix4(at))
     }
   }
+  const paint=vault.fit?.(parts)
+  vault.root.add(new T.Mesh(merge(plates),mat))
   let ctx,bus,current,selected,epoch=0,cooldown=0,request=0,called=0
   function light(){
-    for(const [v,r] of labels)r.lamp.material.color.setHex(current?.v===v?0xffdd72:0x99451e)
+    for(const [v,r] of labels)paint?.(r.lamp,current?.v===v?LIT:DARK)
     slide.lamp.material.color.setHex(current&&current.v===selected?0xffdd72:0x99451e)
   }
   let deferred=null,mounted=null,dwell=null
@@ -122,7 +135,7 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     ++epoch
     if(!current)return
     const old=current
-    old.level.gain.setTargetAtTime(0,ctx.currentTime,.009)
+    old.level.gain.cancelScheduledValues(ctx.currentTime);old.level.gain.setTargetAtTime(0,ctx.currentTime,.009)
     old.node.stop(ctx.currentTime+.045)
     current=null;stats.playing=null;bus.active(false)
     cooldown=ctx.currentTime+2.4;describe('');light()
@@ -150,20 +163,16 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
       if(ticket!==epoch||heard(v)||quiet())return
       const node=ctx.createBufferSource(),level=ctx.createGain()
       node.buffer=buffer
-      // The launch loop is exceptionally quiet. Only apply gain on that
-      // verified excerpt, with a decoded-peak bound. Keep the stored bytes.
-      let scale=1
+      // Every line is as loud as the next one. The launch loop is exceptionally
+      // quiet. Only that verified excerpt gets more gain than the others may have,
+      // with a decoded-peak bound. Keep the stored bytes.
+      let scale=near(buffer.getChannelData(0))
       if(v.anchor===1329){
         let peak=0
         for(const sample of buffer.getChannelData(0))peak=Math.max(peak,Math.abs(sample))
         scale=Math.min(18,.38/Math.max(.0001,peak))
       }
-      const now=ctx.currentTime
-      level.gain.setValueAtTime(0,now)
-      level.gain.linearRampToValueAtTime(1,now+.011)
-      level.gain.setValueAtTime(1,now+buffer.duration-.018)
-      level.gain.linearRampToValueAtTime(0,now+buffer.duration)
-      // Both paths share the edit fades. Only the spatial feed lifts quiet speech.
+      // Both paths share the edit fades. Only the spatial feed changes the level.
       const boost=ctx.createGain()
       boost.gain.value=scale
       node.connect(level);level.connect(bus.original)
@@ -177,8 +186,8 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
         cooldown=ctx.currentTime+3.1;describe('');light()
       }
       api.interrupt()
-      node.start()
-      current={v,node,level,time:now}
+      roll(ctx,node,level.gain,1,v.end-v.start)
+      current={v,node,level}
       stats.count++
       stats.playing=v.id
       seen.add(v.id)
@@ -204,30 +213,27 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     try{
       const buffer=await fetchClip(v)
       if(ticket!==epoch||ctx.state!=='running')return false
-      const node=ctx.createBufferSource(),level=ctx.createGain(),now=ctx.currentTime
+      const node=ctx.createBufferSource(),level=ctx.createGain(),even=ctx.createGain()
       node.buffer=buffer
-      level.gain.setValueAtTime(0,now)
-      level.gain.linearRampToValueAtTime(1,now+.011)
-      level.gain.setValueAtTime(1,now+buffer.duration-.018)
-      level.gain.linearRampToValueAtTime(0,now+buffer.duration)
-      node.connect(level);level.connect(bus.original);level.connect(bus.input)
+      even.gain.value=near(buffer.getChannelData(0))
+      node.connect(level);level.connect(bus.original);level.connect(even);even.connect(bus.input)
       bus.move(p);bus.active(true)
       api.interrupt()
-      current={v,node,level,time:now}
+      current={v,node,level}
       stats.count++;stats.playing=v.id;seen.add(v.id)
       describe('“'+v.printed+'” · '+v.role+' · PRINT '+met(v.met)+' ±1s · scan page '+v.page+' · '+v.channel+' '+tape(v)+'.')
       light()
       record('audition',{id:v.id,point:p})
       return await new Promise(resolve=>{
         node.onended=()=>{
-          node.disconnect();level.disconnect()
+          node.disconnect();level.disconnect();even.disconnect()
           if(ticket!==epoch)return resolve(false)
           api.complete(v.id)
           current=null;stats.playing=null;bus.active(false)
           cooldown=ctx.currentTime+3.1;describe('');light()
           resolve(true)
         }
-        node.start()
+        roll(ctx,node,level.gain,1,v.end-v.start)
       })
     }catch{
       if(ticket===epoch)stats.failed++
@@ -265,9 +271,15 @@ export function contacts(vault,collection,{read,record,describe,issue,memory,nar
     if(!ctx)return
     if(deferred&&!vault.queued)touch(deferred)
     if(!vault.stats.active)slide.body.visible=false
-    // Walking past a print must not cancel a line that was asked for.
-    if(current||called)return
     const p=camera.position,now=ctx.currentTime
+    // Walking past a print must not cancel a line that was asked for. Out of the room it
+    // would go on for ten seconds and hold up every other voice. There it fades.
+    if(current&&!called){
+      const {gain}=current.level
+      if(!current.left&&p.x<6.5){current.left=now;gain.cancelScheduledValues(now);gain.setTargetAtTime(0,now,.3)}
+      if(now>current.left+1.2)stop()
+    }
+    if(current||called)return
     if(quiet()||p.x<6.5||now<cooldown){cancel();return}
     const atPrint=mounted&&vault.lifting&&vault.stats.active?.[0]===mounted.id
     const pick=atPrint?mounted:canInvite?nearest(p):null

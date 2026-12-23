@@ -99,8 +99,9 @@ export function shuttle(read,registry=registered){
     const other=source.order[k+direction]
     return other===undefined?null:codeOf(source.channels[other])
   }
-  async function open(){
-    const record=selection(),signal=start()
+  // One cut with the museum's record of it. Everything is checked before it is
+  // handed on.
+  async function take(record,signal){
     const res=await fetch('/loops/rights/'+record.id,{signal})
     check(res.ok)
     const rights=await res.json()
@@ -114,9 +115,15 @@ export function shuttle(read,registry=registered){
     const bytes=record.playable?await read('/loops/media/'+record.id,rights.clipSha256,signal):null
     signal.throwIfAborted()
     check(!bytes||bytes.byteLength>0&&bytes.byteLength<=524288)
+    return {rights,bytes}
+  }
+  async function open(){
+    const record=selection(),signal=start(),{rights,bytes}=await take(record,signal)
     return {record,rights,bytes,signal}
   }
-  return {seek,step,shift,peer,neighbor,open,stop,stats,minutes:minutes.length,
+  // A cut that is already known by name. The head does not move.
+  const cut=(id,code,signal)=>take({id,desk:lanes.get(code),playable:true},signal)
+  return {seek,step,shift,peer,neighbor,open,cut,stop,stats,minutes:minutes.length,
     get current(){return current},get cached(){return cache.size}}
 }
 

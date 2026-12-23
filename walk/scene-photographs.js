@@ -55,6 +55,19 @@ export function ahead(me,dx,dz){
   return {x:me.x-Math.sin(a)*2.4,z:me.z-Math.cos(a)*2.4}
 }
 
+// Metres in front of somebody. Less than nothing is behind them.
+const toward=(p,me)=>-(Math.sin(me.yaw)*(p.x-me.x)+Math.cos(me.yaw)*(p.z-me.z))
+// Whether a print hangs at arm's length in front of somebody.
+export function before(p,me){
+  if(!p)return false
+  const d=Math.hypot(p.x-me.x,p.z-me.z)
+  return d<1.7&&toward(p,me)>d*.8
+}
+
+// A print of the ground that the visitor has walked on, by its caption.
+export const terrain=row=>/^AS11-40-/.test(row?.frame)&&/^Moonwalk/.test(row.note??'')&&
+  /\b(?:ground|soil|craters?|plain|terrain|surface|dust|rocks|landing site)\b/i.test(row.label)
+
 // Say “you” only for an answer given during this walk.
 export function question(answer,row,{lone=false,tries=0}={}){
   if(lone)return 'photographs.lone'
@@ -71,7 +84,7 @@ export function scene(kit){
   let atlas=null
   let clock=0,phase='idle',time=0
   let greeted=false,answer=null,offer=-1,tries=0,dwell=0,from=null,kept=null,back=false
-  let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null
+  let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null,own=[],hung=0,shownAt=0,shows=0
   const here=()=>!kit.annex.active&&wings.name()===WALL
   const to=next=>{phase=next;time=0}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.')
@@ -173,6 +186,23 @@ export function scene(kit){
       yes:()=>{to('leaving');return 'photographs.still'},no:()=>{to('leaving');return 'photographs.changed'},
       words:()=>false,silence:()=>{to('leaving');return null}})
     to('return')
+  }
+
+  // They have stood where some of these were taken, see friend-trip.js. One line
+  // about it. The prints come off the wall for it, unless the visitor is looking
+  // at one already. Whoever walks off meanwhile is shown them once more, no more.
+  function stood(trip){
+    const hit=kit.visits?.active,row=hit?.photo?asked.rows[hit.index]:null
+    if(row&&trip.matched(row.frame.toLowerCase()))return friend.say('photographs.there',{hold:7})
+    if(!trip.frames.length)return terrain(row)&&friend.say('photographs.there.ground',{hold:7})
+    if(shows>1)return
+    // The last three. That is as many as the room can hold up.
+    own=trip.frames.map(id=>asked.rows.findIndex(r=>r.frame.toLowerCase()===id)).filter(i=>i>=0).slice(-3)
+    if(!own.length||!wish.present('Where you stood',own))return
+    ++shows
+    shown=wish.current;shownAt=hung=0
+    wish.hand(true);friend.hold({radio:true})
+    to('stood')
   }
 
   // The empty frame. The roll keeps its own time and needs nobody to run it.
@@ -305,6 +335,7 @@ export function scene(kit){
     leave(){
       if(links.stats.playing===CLIP)links.stop()
       document.body.classList.remove('framed')
+      if(phase==='stood')wish.dismiss()
       wish.hand(false);answer=null;offer=-1;tries=0
       to('idle')
     },
@@ -381,11 +412,24 @@ export function scene(kit){
           // It was sent away, or the guide has put something else up.
           if(friend.asking?.id==='photographs.return')friend.dismiss()
           shown=null;wish.hand(false);friend.hold(null);to('idle')
-        }else if(phase==='returning'){if(flat(asked.at(kept.row),me)<1.9||time>12)still()}
+        }else if(phase==='returning'){
+          // Nobody is asked about a print behind their back.
+          const p=asked.at(kept.row),far=p?flat(p,me):9
+          if(p&&toward(p,me)>far*.6){if(far<1.9||time>12)still()}
+          else if(time>20)wish.dismiss()
+        }
         else if(phase==='leaving'&&time>3.2)wish.dismiss()
+      }else if(phase==='stood'){
+        if(!asked.out||wish.current!==shown){shown=null;wish.hand(false);friend.hold(null);to('idle')}
+        else if(!shownAt){
+          // They come round the visitor first. The line waits until they hang there.
+          hung=own.every(i=>before(asked.at(i),me))?hung+dt:0
+          if((time>9||hung>.5)&&!friend.speaking){shownAt=time;friend.say(own.length>1?'photographs.there.these':'photographs.there',{hold:7})}
+        }else if(time>shownAt+11&&!friend.speaking)wish.dismiss()
       }else if(phase==='idle'&&!asked.out&&!busy&&!friend.asking&&!friend.speaking){
         if(kept&&!kept.done&&friend.clock-kept.at>30&&(me.x>44||back&&me.seconds>2)&&me.still>.4)remember()
         else if(!greeted&&me.seconds>2.2&&!kit.sounding())greet()
+        else if(greeted&&me.seconds>20&&me.calm>6&&me.still>1.5&&friend.walk.trip?.untold('photographs'))stood(friend.walk.trip)
       }
     },
     snapshot:()=>({phase,offer,tries,kept:kept&&{...kept},pending:!!pending,

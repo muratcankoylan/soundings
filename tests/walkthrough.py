@@ -59,7 +59,7 @@ def opening(browser, base):
     page = browser.new_page(viewport={'width':390, 'height':844})
     page.add_init_script("""const get = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function(kind, options) {
-        if (kind === 'webgl2' && (options?.antialias || !sessionStorage.getItem('retry')))
+        if (kind === 'webgl2' && (options?.powerPreference === 'high-performance' || !sessionStorage.getItem('retry')))
           return null
         return get.call(this, kind, options)
       }""")
@@ -154,7 +154,7 @@ def walk(page, base):
         page.evaluate(OBSERVE)
         shadow = capture('01-shadow', 'Shadow')
         assert [shadow[k] for k in ('prints','desks','tapes')] == [1361,52,98], shadow
-        assert abs(shadow['pose'][0]-1.40)<.02 and abs(shadow['pose'][2]-4.69)<.02, shadow
+        assert abs(shadow['pose'][0]-1.25)<.02 and abs(shadow['pose'][2]-4.11)<.02, shadow
 
         # The desktop starting sightline in walk.js and pointer gain in body.js.
         quarter = round(pi/2/.0026)

@@ -27,25 +27,70 @@ Added 22 December 2026. The design below describes a guide you call for. The mus
 | Past visits and typed history stay in the browser. | They still do. During one visit the browser also sends a capped list of ids for what the two of you have seen, and which action a typed request became. |
 | Visitor text stays between Live, the server and Astra. | While the companion waits for an answer, the server returns the visitor’s words to their own page. The room decides what counts as an answer. |
 | The connection ends at the limit. | It says one goodbye first. The walk, the prints and the written companion stay. |
+| The guide leads the way. | In the museum it still does. On the Moon you walk alone, and it has only words. |
+| The voice is as near as the lamp. | On the Moon it comes by radio, 2.6 seconds after it could have been heard at home. |
 
 ### What crosses each boundary now
 
 | Boundary | What crosses |
 | --- | --- |
 | Browser to Live | Microphone audio, after consent. |
-| Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. |
+| Browser to guide server | The room, exhibit ids in four directions, frame numbers, distances and results. The id of an open question. The id of a line to say. At most 24 ids of places and lines, with the rooms, recordings and longest stop. The name of an action that came from typing. On the Moon the hour, the mission clock, the ids of what you look at and of the photograph you stand in, your distance from Eagle, whether you hold a stone or a tape plays, an offer that is still open and how much of your list is done. The list itself, with your longest jump and throw, only when you ask the voice what you have done. |
 | Live to guide server | Transcript fragments and session events. |
 | Guide server to browser | Named actions. The visitor’s own words while a question is open. The id of a line it let go. A goodbye signal. |
 | Guide server to Decisions and Astra | The current words, bounded context, the open question and the names of places seen together. |
-| Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, earlier visits. |
+| Never | Camera, screen, coordinates, the path you walked, typed words, words you searched for, prints you kept, your footprints and pictures on the Moon. Earlier visits, except for the list just named. |
 
 The consent panel says this in plain words before the browser asks for the microphone. The [full list](../guide-server/README.md#what-gets-sent) names every message.
 
 Without a paid session these changes could be tested only against a stand-in for Live. Listen for four things. Does the hello arrive without prompting? Is a line said soon enough to belong to the moment? Do the archive lines stay word for word? Does the goodbye sound like a friend?
 
+### While you are on the Moon
+
+Added 22 December 2026. The large photograph in *Shadow* is also a door onto [Tranquility Base](tranquility.md). The companion does not come along. It stays at home and stays on the line, for a visitor who types as much as for one who talks.
+
+**The delay is real.** Light needs about 1.3 seconds for one way, and the distance changes a little with the hour. So an answer comes twice that much later than it would in the museum. The whole wait lies behind the voice: Live hears a question at once, and the page holds the answer back for both ways. Out there nobody can tell the difference, because a question and its answer are the only way to notice it.
+
+**It sounds like a radio.** The voice is cut to 300 to 3000 Hz and comes from the loudspeaker in the helmet. A short soft tone opens each turn and another closes it, 1480 and 1320 Hz, a quarter of a second each. On the tapes Houston’s words open and close with tones of about 2520 and 2475 Hz, measured on the cuts of the walk. The companion’s are lower, so nobody takes it for Houston. The switches for the original channel and for silent machinery take the tones away. A caption appears in the same moment as its sound.
+
+**Typed words take the same way.** They stand there at once, above the place of the answer, and the page says once that they are under way. The answer appears after both ways, with one soft tone.
+
+| What happens | What becomes of the words in the air |
+| --- | --- |
+| You interrupt | Your words need 1.3 seconds as well. What is already on its way still arrives. |
+| An original tape begins | Nobody talks over it. The voice breaks off at once, and less than a second after the tape it begins the same phrase again. A phrase that is by then eight seconds older than its journey is dropped, sound and caption. An answer to typed words is still written, without a tone. |
+| You go out in the middle of a sentence | The part that was said in the room has been heard. There is a gap as long as both ways, and the rest comes by radio. |
+| You come home in the middle of a sentence | The sound that was still on its way is lost. Its caption is shown, so nothing is missing, and the voice goes on beside the lamp. |
+| You come home before a typed answer | What you wanted to know is shown at once. An order for the clock, or a direction, has no meaning any more and is dropped. |
+| You close the guide | You have hung up. The sound stops, and answers that were under way are not shown. |
+| You walk through a photograph with the guide open | The panel folds away, so that nothing stands before your first look round. **G** opens it again. A voice call goes along, and the panel with it. |
+| The files for the radio cannot be loaded | The page says so, and says that the photograph still brings you home. |
+
+**What it can talk about** is one closed list, the same for typed and spoken words: the eleven hours on the ground, the landing before them, this very minute and the next sunset or sunrise after it, what stands there and when, where it is in metres and to which side, where Neil Armstrong and Buzz Aldrin were at that second, what you could do and what you have done, which key does what, where the photograph with these four digits was taken, and more than a hundred questions about the place, the day and the companion itself, such as why the sky is black. “Where is it?”, “Take me there” and “What is he doing?” mean whatever was named in the last minute, and “When was this taken?” the photograph that is up. “Tell me something interesting” gets a fact, and the next time another one. Each answer stands with its source in [guide-outside.js](../walk/guide-outside.js), and [the tests](../tests/guide-outside.test.js) compare every id with the Moon itself. It does not know what is not there. It never plays Houston or the crew, and it never offers a tape that the museum does not have. Whatever it does not understand gets a short and honest answer.
+
+**Today is one of the hours.** Turned on to this very minute, the clock shows the place as nobody has seen it from the ground. The companion then says where the Sun stands now, or in how many days it comes up. At night the Earth is the lamp and the stars are out, and its answers know that. “Show me the sunset” turns the clock one step farther, to the next sunset or sunrise at the place, which may be two weeks ahead. [The tests](../tests/guide-outside.test.js) compare day and night with the drawn sky until the year 2100. It also says that the flag has fallen, that nobody knows what colour it has, and that how things lie there is a guess. Nobody has walked there since the crew left, so it promises no footprints and no stone to throw.
+
+**Some things matter more than the Moon.** Whoever types that they feel sick is told to take a break. Whoever writes that they want to hurt themselves reads that this is only a program, and that they should tell somebody near them or call the emergency number where they are. Whoever is hurt by others is asked to tell a person they trust. Whoever asks about God or death hears that this is a question for people, and that it is worth talking about with somebody they trust. Whoever asks about flashing light gets no promise: nothing here is made to flash more than three times a second, and old film can still flicker. The voice has the same rules. Rude words get a calm answer. Asked to speak as Neil Armstrong, the companion says that it only speaks for itself.
+
+**It knows what you did there.** How far did my stone fly, how high did I jump, where did I land, how many pictures did I take, whose footprints are these? The page has the numbers from your list and the marks on the ground, and the companion says them. It does not say how well you did. When a trail or a photograph came with a link, it knows that too, and says that a link carries no name. Of [a walk](tranquility.md#a-walk-for-somebody-else) that somebody laid out it knows only that there is one. The words on it, the title and the name reach neither the companion nor the service. The answers to typed questions stay in the page. A spoken answer goes through the service, so it leaves your numbers out unless you ask for them. See `deeds` in [guide-abroad.js](../walk/guide-abroad.js).
+
+**At home it still knows all this.** When a typed question names the Moon and the museum has no answer, the companion answers from the same list, without the delay. If nobody wrote down an answer, it says that it does not know that one. Day and night on the Moon are then those of today. The files for that are fetched with the first such question, so the answer to it takes a moment longer. Nobody else pays for them.
+
+**People type in a hurry.** “wheres teh flag”, “how r u” and “take me 2 the moon” are read as they are meant. A sentence that nobody understood is read a second time, with one slip of the finger allowed in each name: *Colombia*, *Armstong*, *seismomter*. What was understood the first time is never changed. See `clean`, `nearly` and `typed` in [guide-intent.js](../walk/guide-intent.js). Whoever adds a pattern should not let a repeated group read the same words in two ways. On a long sentence of such words the page would stand still, and [a test](../tests/guide-outside.test.js) looks for that.
+
+**How the page works is a question too.** Keys, captions, a sound that does not come, small letters, a lost pointer, a black screen, a slow device, a game controller, a headset, a screen reader, the code for the voice and the way out: each has a short answer, at home and outside. See `asides` and `manual` in [friend-talk.js](../walk/friend-talk.js).
+
+**Nobody gets a wrong exhibit for an answer.** “Who paid for it?” names nothing that hangs in the museum, so the guide explains neither the thing in front of the visitor nor the picture search. If the radio's list has an answer, it is given at home too. If not, the guide says that it does not know. See `elsewhere` and `points` in [guide-intent.js](../walk/guide-intent.js) and `known` in [guide-abroad.js](../walk/guide-abroad.js).
+
+**Children ask about the people.** Where did they sleep, what did they eat, did they laugh, did they have children? NASA's transcript answers about twenty such questions. Each answer keeps to what is printed there and names the page. What they felt is not in it, and the companion does not guess.
+
+**It gives you time.** Between a question and its answer lie 2.6 seconds, so the voice says one short thing and waits. It never repeats itself and never asks whether you are still there.
+
+The voice outside has been tested against stand-ins for Live, and the nodes for the sound in a browser. Nobody has yet listened to it. Listen for three things. Is the radio voice easy to understand under the breath of the suit? Does the pause feel like distance, or like a fault? Does the voice keep to one short sentence?
+
 ## The first walk
 
-The visitor chooses **Explore with voice** at entry or in Pause. A short disclosure explains the AI voice, microphone and cloud processing. The initial choice between **Walk with me** and **Point the way** is remembered for this visit. Default to directions for reduced motion. Keep the microphone state and an accessible way to stop visible. No avatar, chat panel or equipment to operate at each exhibit.
+The visitor chooses **Explore with voice** at entry or in Pause. A short disclosure explains the AI voice, microphone and cloud processing. The initial choice between **Walk with me** and **Point the way** is remembered for this visit. Default to directions for reduced motion. There the button for assisted walking says **Take me there** as long as the guide points somewhere. The screen goes dark for a moment, and the visitor stands at the stop without a moving view. Keep the microphone state and an accessible way to stop visible. No avatar, chat panel or equipment to operate at each exhibit.
 
 | What you say | What happens in the room | What you might hear |
 | --- | --- | --- |

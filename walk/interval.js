@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {photograph} from './finish.js'
+import {spent} from './spent.js'
 
 // The rail measures elapsed time in the printed transcript. Its cursor
 // points at the selected *page*, never an inferred playback timestamp.
@@ -45,7 +46,7 @@ export function interval(parent,turns,work){
     c.fillRect(x-3,532,long?9:5,long?55:24)
   }
   c.fillRect(x0,531,x1-x0,5)
-  const inked=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:photograph(plate)}))
+  const inked=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:spent(photograph(plate),true)}))
   inked.position.z=.051;wall.add(inked)
   for(const s of [-1,1]){
     cube(wall,metal,0,s*(h*.5+.003),.044,w+.079,.025,.066)

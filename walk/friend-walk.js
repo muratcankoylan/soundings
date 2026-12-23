@@ -1,5 +1,6 @@
 import {landmarks} from './guide-map.js'
 import {rooms} from './guide-intent.js'
+import {tripMemory} from './friend-trip.js'
 
 // One walk, shared by two and kept in this page only. A reload forgets it.
 // It knows where the visitor stood, what was ahead of them and which tapes
@@ -10,7 +11,7 @@ const keys=Object.fromEntries(Object.entries(rooms).map(([key,name])=>[name,key]
 export const list=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1)
 
 export function sharedWalk(){
-  const visited=[],dwell=new Map(),faced=new Set(),heard=new Map(),said=new Set(),kept=[]
+  const visited=[],dwell=new Map(),faced=new Set(),heard=new Map(),said=new Set(),kept=[],trip=tripMemory(said)
   let steps=0,metres=0,last=null
   function enter(room){
     const again=visited.includes(room)
@@ -56,8 +57,8 @@ export function sharedWalk(){
   function behind(room){
     return Object.keys(landmarks).find(id=>landmarks[id].room===room&&!faced.has(id)&&!ways.test(id)&&!series.test(id))??null
   }
-  // With the voice on, the reply leaves the page. A word the visitor asked for
-  // and the print they kept stay here.
+  // With the voice on, the reply leaves the page. A word the visitor asked for,
+  // the print they kept and their time on the Moon stay here.
   function recap(room,{keepsake=true}={}){
     const lines=['So far we’ve walked '+(visited.length>1?'through '+list(visited.map(plain)):'around '+plain(visited[0]??room))+
       (metres>30?', about '+Math.round(metres/10)*10+' metres':'')+'.']
@@ -67,6 +68,8 @@ export function sharedWalk(){
     if(cuts.length)lines.push('We heard '+list(cuts.slice(-2))+'.')
     const word=kept.at(-1)
     if(word&&keepsake)lines.push('For “'+word.word+'” you kept '+word.frame+'.')
+    const n=trip.times,moon=trip.away?'Right now you’re out on the Moon':!trip.been?'':n<2?'You also went out to the Moon':'You went out to the Moon '+(n>2?n+' times':'twice')
+    if(moon&&keepsake)lines.push(moon+', without me.')
     return lines.join(' ')
   }
   function goodbye(room){
@@ -76,7 +79,7 @@ export function sharedWalk(){
     if(!lines.length)lines.push('Come back any time. The tapes keep running.')
     return {text:lines.join(' '),point:missed}
   }
-  return {enter,face,step,stand,stood:room=>stops.filter(s=>s.room===room&&s.seconds>3),longest,behind,recap,goodbye,said,
+  return {enter,face,step,stand,stood:room=>stops.filter(s=>s.room===room&&s.seconds>3),longest,behind,recap,goodbye,said,trip,
     hear(id,label){if(id&&label)heard.set(id,label)},
     keep(word,frame){kept.push({word,frame})},
     get visited(){return visited.slice()},get kept(){return kept.at(-1)??null},

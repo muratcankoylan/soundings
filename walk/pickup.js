@@ -1,3 +1,5 @@
+import {soon} from './programme.js'
+
 // One visitor, one head. The caller owns the shared AudioContext and bus.
 // head.open() owns the checked read. Never request a second copy here.
 export function pickup(head,{output,onChange=()=>{},issue=()=>{}}){
@@ -73,14 +75,15 @@ export function pickup(head,{output,onChange=()=>{},issue=()=>{}}){
       if(buffer.numberOfChannels!==1||!Number.isFinite(extra)||extra< -1/ctx.sampleRate||extra>.15)
         throw Error('Unexpected tape channels or duration')
       if(busContext!==ctx){busContext=ctx;freeAt=0}
-      const at=Math.max(ctx.currentTime,freeAt),end=at+seconds
+      bus.balance?.(buffer.getChannelData(0),record)
+      const at=Math.max(soon(ctx),freeAt),end=at+seconds
       const edge=Math.min(.006,seconds/3)
       const node=ctx.createBufferSource(),shape=ctx.createGain(),gain=shape.gain
       const detach=()=>{node.onended=null;node.disconnect();shape.disconnect()}
       try{
         node.buffer=buffer
-        bus.balance?.(buffer.getChannelData(0))
       node.connect(shape);shape.connect(bus.input)
+        gain.value=0
         gain.setValueAtTime(0,at)
         gain.linearRampToValueAtTime(1,at+edge)
         gain.setValueAtTime(1,end-edge)

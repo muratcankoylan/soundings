@@ -1,6 +1,12 @@
 import {readRecord} from './records.js'
 import {print} from './media.js'
 import {review} from './review.js'
+import {spent} from './spent.js'
+import {placed,roll} from './programme.js'
+import {LAMP} from './develop.js'
+import {patina} from './patina.js'
+import {traces} from './descent-wear.js'
+import {fittings,pitch,start} from './descent-fittings.js'
 import {chorus,label as credit,reel,lineAt,alarmAt,shelve,phrase} from './chorus.js'
 // Installed on the two steel comparator cabinets. Share one front texture
 // between both ends of the passage. Only confirmed playback advances it.
@@ -68,7 +74,7 @@ function transportClock(T,rows,sequence,panel){
 // The Descent. A physical archive of channels surrounding one printed line.
 // All geometry uses metres. Place the root at the northern exit of Shadow.
 const PACK='f5e4bcfc8f3038190484d78d3a70a170944e36f65662a8f6e700adfc7d1310be'
-const pitch=.399, start=3.22, tau=2*Math.PI
+const tau=2*Math.PI
 const sleeveZ=i=>-start-Math.floor(i/2)*pitch
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
 // Positions share the hall's local coordinates in metres. Both directories
@@ -157,80 +163,140 @@ function flat(T,parent,map,x,y,z,w,h,rotation=[0,0,0]){
   return mesh
 }
 
+// The same few shapes come hundreds of times, so each is worked out once: a box
+// with a bevel, a plain one, and a cylinder for every number of sides. `rim` is 0
+// on an outer edge and 1 where its bevel ends, for the paint that rubs off there.
+const shapes=new Map()
+function shape(T,kind){
+  if(shapes.has(kind))return shapes.get(kind)
+  const bevel=kind==='bevel',g=kind>0?new T.CylinderGeometry(1,1,1,kind):new T.BoxGeometry(2,2,2,...bevel?[3,3,3]:[])
+  const {position:{array:spot},normal:{array:face}}=g.attributes,rim=new Float32Array(spot.length/3).fill(1)
+  if(bevel)for(let i=0;i<spot.length;i+=3){
+    const v=[0,1,2].map(j=>Math.abs(spot[i+j])>.8?Math.sign(spot[i+j]):0),l=Math.hypot(...v)
+    rim[i/3]=l>1?0:1
+    for(let j=0;j<3;j++){spot[i+j]=Math.sign(spot[i+j]);face[i+j]=v[j]/l}
+  }
+  shapes.set(kind,{spot,face,rim,index:g.index.array})
+  return shapes.get(kind)
+}
+
 // Indexed subassemblies. Bevelled seams get a bevel in geometry so that
 // the area strip can crawl across the leading edge as the eye moves.
-function batch(T){
-  const p=[],n=[],colour=[],flags=[],ix=[]
+export function batch(T){
+  const p=[],n=[],colour=[],flags=[],rims=[],ix=[]
   const paint=new Map()
-  const q=new T.Quaternion(),zero=new T.Vector3(),scale=new T.Vector3(1,1,1)
-  function part(g,k,x,y,z,rot,finish=0){
-    if(!paint.has(k))paint.set(k,new T.Color(k))
-    const {r,g:v,b}=paint.get(k)
-    if(rot?.isQuaternion)q.copy(rot)
-    else if(rot)q.setFromEuler(new T.Euler(...rot))
-    else q.identity()
-    g.applyMatrix4(new T.Matrix4().compose(zero.set(x,y,z),q,scale))
-    const pos=g.attributes.position,normal=g.attributes.normal,offset=p.length/3
-    for(let i=0;i<pos.count;i++){
-      p.push(pos.getX(i),pos.getY(i),pos.getZ(i))
-      n.push(normal.getX(i),normal.getY(i),normal.getZ(i))
-      colour.push(r,v,b);flags.push(finish)
-    }
-    if(g.index)for(const i of g.index.array)ix.push(i+offset)
-    else for(let i=0;i<pos.count;i++)ix.push(i+offset)
+  const q=new T.Quaternion(),V=new T.Vector3()
+  function part(g,k,x,y,z,rot,finish){
+    const {position,normal,rim}=g.attributes
+    stamp({spot:position.array,face:normal.array,rim:rim?.array,index:g.index?.array},1,1,1,0,k,x,y,z,rot,finish)
     g.dispose()
   }
-  function box(k,x,y,z,w,h,d,edge=0,rot,finish=0){
-    if(!edge)return part(new T.BoxGeometry(w,h,d),k,x,y,z,rot,finish)
-    const g=new T.BoxGeometry(2,2,2,3,3,3)
-    const {position:P,normal:N}=g.attributes
-    const e=Math.min(edge,.45*Math.min(w,h,d))
-    const V=new T.Vector3()
-    for(let i=0;i<P.count;i++){
-      const a=P.getX(i),b=P.getY(i),c=P.getZ(i)
-      V.set(Math.abs(a)>.8?Math.sign(a):0,Math.abs(b)>.8?Math.sign(b):0,Math.abs(c)>.8?Math.sign(c):0).normalize()
-      N.setXYZ(i,V.x,V.y,V.z)
-      P.setXYZ(i,Math.sign(a)*(w/2-e)+e*V.x,Math.sign(b)*(h/2-e)+e*V.y,Math.sign(c)*(d/2-e)+e*V.z)
+  // Half of the size without the bevel, then the bevel itself.
+  function stamp({spot,face,rim,index},a,b,c,bevel,k,x,y,z,rot,finish=0){
+    if(!paint.has(k))paint.set(k,new T.Color(k))
+    const {r,g:v,b:l}=paint.get(k),offset=p.length/3,count=spot.length/3
+    if(rot?.isQuaternion)q.copy(rot)
+    else if(rot)q.setFromEuler(new T.Euler(...rot))
+    for(let i=0,j=0;j<count;i+=3,j++){
+      V.set(spot[i]*a+face[i]*bevel,spot[i+1]*b+face[i+1]*bevel,spot[i+2]*c+face[i+2]*bevel)
+      if(rot)V.applyQuaternion(q)
+      p.push(V.x+x,V.y+y,V.z+z)
+      V.set(face[i],face[i+1],face[i+2])
+      if(rot)V.applyQuaternion(q)
+      n.push(V.x,V.y,V.z)
+      colour.push(r,v,l);flags.push(finish);rims.push(rim?rim[j]:1)
     }
-    part(g,k,x,y,z,rot,finish)
+    for(let i=0,m=index?.length??count;i<m;i++)ix.push((index?index[i]:i)+offset)
   }
+  function box(k,x,y,z,w,h,d,edge=0,rot,finish){
+    const e=Math.min(edge,.45*Math.min(w,h,d))
+    stamp(shape(T,edge?'bevel':'plain'),w/2-e,h/2-e,d/2-e,e,k,x,y,z,rot,finish)
+  }
+  // A sheet cut to an outline, which runs anticlockwise as seen from the door.
+  // It is mirrored for the left side, faces the way `look` says along z, and has
+  // `d` of depth behind its face.
+  function cut(k,outline,side,z,look,d,edge,finish=0){
+    const m=side*look,line=(m<0?[...outline].reverse():outline).map(([x,y])=>[x*m,y]),n=line.length
+    const way=line.map(([x,y],i)=>{const [a,b]=line[(i+1)%n],l=Math.hypot(a-x,b-y);return [(a-x)/l,(b-y)/l]})
+    const inset=w=>line.map(([x,y],i)=>{
+      const [a,b]=way[(i+n-1)%n],[c,e]=way[i],q=w/(1+a*c+b*e)
+      return [x-(b+e)*q,y+(a+c)*q]
+    })
+    const outer=inset(0),shoulder=inset(edge),inner=inset(edge+.014)
+    const spots=[],faces=[],rim=[],index=[],up=[0,0,1]
+    const put=([x,y],h,face,r)=>{spots.push(x,y,h);faces.push(...face);rim.push(r);return rim.length-1}
+    const quad=(a,b,c,d)=>index.push(a,b,c,a,c,d)
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n,out=[way[i][1],-way[i][0],0],r=edge/(edge+.014)
+      quad(put(outer[i],-edge,out,0),put(outer[j],-edge,out,0),put(shoulder[j],0,up,r),put(shoulder[i],0,up,r))
+      quad(put(shoulder[i],0,up,r),put(shoulder[j],0,up,r),put(inner[j],0,up,1),put(inner[i],0,up,1))
+      const back=Math.min(edge+.014,d)
+      quad(put(outer[i],-edge,out,0),put(outer[i],-back,out,1),put(outer[j],-back,out,1),put(outer[j],-edge,out,0))
+      if(back<d)quad(put(outer[i],-back,out,1),put(outer[i],-d,out,1),put(outer[j],-d,out,1),put(outer[j],-back,out,1))
+    }
+    const face=inner.map(q=>put(q,0,up,1)),behind=outer.map(q=>put(q,-d,[0,0,-1],1))
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(inner.map(q=>new T.Vector2(...q)),[]))
+      index.push(face[a],face[b],face[c],behind[c],behind[b],behind[a])
+    const g=new T.BufferGeometry()
+    for(const [name,a,size] of [['position',spots,3],['normal',faces,3],['rim',rim,1]])g.setAttribute(name,new T.Float32BufferAttribute(a,size))
+    g.setIndex(index)
+    part(g,k,0,0,z,look<0?[0,Math.PI,0]:null,finish)
+  }
+  // Light has to fall off toward the ends of a tube, and on the enamel round it.
+  function fade(g,axis,length,from){
+    const {position:P}=g.attributes,rim=new Float32Array(P.count)
+    for(let i=0;i<P.count;i++){
+      const u=P.getComponent(i,axis),inside=Math.abs(u)<.49*length
+      if(inside)P.setComponent(i,axis,Math.sign(u)*(length/2-from))
+      rim[i]=+inside
+    }
+    g.setAttribute('rim',new T.BufferAttribute(rim,1))
+    return g
+  }
+  // With `look` there is only the front, three faces round that direction from
+  // straight below. A face seen edge on shines through whatever hides it.
+  const tube=(k,x,y,z,r,d,axis='z',look=null)=>part(fade(look==null?new T.CylinderGeometry(r,r,d,12,3,true):
+    new T.CylinderGeometry(r,r,d,3,3,true,look-1.257,2.514),1,d,.30),k,x,y,z,axis==='x'?[0,0,Math.PI/2]:[Math.PI/2,0,0],1)
+  const glow=(k,x,y,z,w,h,d,rot)=>part(fade(new T.BoxGeometry(w,h,d,1,1,3),2,d,.34),k,x,y,z,rot,5)
   function round(k,x,y,z,r,d,axis='z',steps=20,finish=0){
-    part(new T.CylinderGeometry(r,r,d,steps),k,x,y,z,axis==='z'?[Math.PI/2,0,0]:axis==='x'?[0,0,Math.PI/2]:null,finish)
+    stamp(shape(T,steps),r,d,r,0,k,x,y,z,axis==='z'?[Math.PI/2,0,0]:axis==='x'?[0,0,Math.PI/2]:null,finish)
   }
   function rod(k,a,b,r,steps=8){
     const v=new T.Vector3(...a),w=new T.Vector3(...b)
     const axis=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),w.clone().sub(v).normalize())
     const mid=v.clone().lerp(w,.5)
-    part(new T.CylinderGeometry(r,r,v.distanceTo(w),steps),k,mid.x,mid.y,mid.z,axis)
+    stamp(shape(T,steps),r,v.distanceTo(w),r,0,k,mid.x,mid.y,mid.z,axis)
   }
-  function finish(parent,material,name,instances){
+  // A shell round everything else is drawn last, and from the piece that was added
+  // last to the first one. Then what lies behind is not worked out for nothing.
+  function finish(parent,material,name,instances,shell=false){
     const g=new T.BufferGeometry()
-    for(const [tag,a] of [['position',p],['normal',n],['pigment',colour],['coating',flags]])
-      g.setAttribute(tag,new T.Float32BufferAttribute(a,tag==='coating'?1:3))
-    g.setIndex(ix)
+    for(const [tag,a] of [['position',p],['normal',n],['pigment',colour],['coating',flags],['rim',rims]])
+      g.setAttribute(tag,new T.Float32BufferAttribute(a,tag==='coating'||tag==='rim'?1:3))
+    g.setIndex(shell?ix.map((_,i)=>ix[ix.length-3-i+2*(i%3)]):ix)
     const mesh=instances?new T.InstancedMesh(g,material,instances.length):new T.Mesh(g,material)
     if(instances)instances.forEach((m,i)=>mesh.setMatrixAt(i,m))
-    mesh.name=name
+    mesh.name=name;mesh.renderOrder=+shell
     parent.add(mesh)
     return mesh
   }
-  return {part,box,round,rod,finish}
+  return {part,box,round,rod,cut,tube,glow,finish}
 }
 const brass=0xa07b4b,steel=0x686c6c,black=0x111519,iron=0x304047,slate=0x222c32,
       apron=0x445556,mint=0x91d6cb,ivory=0xefe3c7,gold=0xffb265,red=0xc63824
 function material(T,metal,uniforms){
-  const maps=!!(metal?.diff&&metal?.arm&&metal?.nor_gl)
+  const maps=!!(metal?.diff&&metal?.nor_gl)
   return new T.ShaderMaterial({
     defines:maps?{SCANNED:1}:{},
-    uniforms:{...uniforms,diff:{value:metal?.diff},arm:{value:metal?.arm},bump:{value:metal?.nor_gl}},
+    uniforms:{...uniforms,diff:{value:metal?.diff},bump:{value:metal?.nor_gl},patinaMap:{value:patina()}},
     vertexShader:`
       attribute vec3 pigment;
-      attribute float coating;
+      attribute float coating,rim;
       varying vec3 stain,N,P;
-      varying float finish;
+      varying float coat,brink;
       uniform mat4 inverseHall;
       void main(){
-        stain=pigment;finish=coating;
+        stain=pigment;coat=coating;brink=rim;
         mat4 local=modelMatrix;
         #ifdef USE_INSTANCING
           local*=instanceMatrix;
@@ -242,44 +308,108 @@ function material(T,metal,uniforms){
       }`,
     fragmentShader:`
       uniform mat4 inverseHall;
-      uniform sampler2D diff,arm,bump;
+      uniform sampler2D diff,bump;
       uniform float alarm,voice,pilotZ,shift,adaptation;
       uniform vec3 receiver;
       varying vec3 stain,N,P;
-      varying float finish;
-      float hash(vec3 p){
-        p=fract(p*.1031);
-        p+=dot(p,p.zyx+31.32);
-        return fract((p.x+p.y)*p.z);
-      }
+      varying float coat,brink;
+      uniform vec4 lantern;
+      ${traces}
+      float sixteenth(float x){x=max(0.,x);x*=x;x*=x;x*=x;return x*x;}
       void main(){
+        // Across a face the number arrives as .9999 here and there.
+        float finish=floor(coat+.5);
+        // What slides or rides along has no marks. They would stay behind in the air.
+        float still=step(finish,7.5);
+        finish*=still;
         vec3 n=normalize(N);
         vec3 v=normalize((inverseHall*vec4(cameraPosition,1.)).xyz-P);
-        vec3 w=abs(n);
+        // The scan and the tile are laid on a face from one side. The smooth normal
+        // turns over just at a rounded edge, and every second pixel there would read
+        // them far too coarse. So the face decides from where, and in steps, or one
+        // that is cut at 45 degrees could not make up its mind.
+        vec3 facet=floor(17.*normalize(cross(dFdx(P),dFdy(P)))+.5)/17.,w=abs(facet);
         vec2 st=(w.x>w.y&&w.x>w.z?P.zy:w.y>w.z?P.xz:P.xy)*.46;
-        float seed=hash(floor(P*62.));
-        float rough=.36;
-        vec3 tint=stain*(.96+seed*.08);
+        float side=abs(P.x),deep=-P.z,along=w.x>w.z?P.z:P.x;
+        float pixel=max(.0004,max(fwidth(P.y),fwidth(side))),stride=max(.0004,fwidth(deep));
+        vec4 age=mix(vec4(.8,0.,0.,0.),worn(P,facet),still),use=causes(P,n,age.x)*still;
+        // The same tile again, drawn out the way people go along a floor or a board.
+        vec2 q=w.y>.6?vec2(P.x*1.9,P.z*.21):finish==6.?vec2(along*.21,P.y*6.3):vec2(along*.9,P.y*2.6);
+        vec4 drag=mix(vec4(.36,0.,.1,.1),textureLod(patinaMap,q,log2(max(1.,512.*max(fwidth(q.x),fwidth(q.y))))),still);
+        float rough=.36,spread=age.x*1.335;
+        vec3 tint=stain*mix(1.,spread,.7);
         #ifdef SCANNED
           vec3 tex=texture2D(diff,st).rgb;
-          vec3 surface=texture2D(arm,st).rgb;
           float gain=finish==2.?1.:.55;
           tint*=mix(vec3(1.),.6+tex*2.7,gain);
-          rough=mix(.38,surface.g,.52);
+          // The roughness of this plate follows its green so closely (-.97) that
+          // its own scan does not have to be read.
+          rough=.77-3.6*tex.g;
           vec3 micro=texture2D(bump,st).xyz*2.-1.;
           vec3 slope=w.x>w.y&&w.x>w.z?vec3(0.,micro.y,micro.x):
             w.y>w.z?vec3(micro.x,0.,micro.y):vec3(micro.xy,0.);
-          n=normalize(n+.28*slope);
+          n=normalize(n+.28*slope*(1.-.62*use.x));
         #endif
+        rough=clamp(rough+.8*age.y,.12,.9);
+        // Paint goes first from an outer edge, and sooner where somebody comes by.
+        // Nobody comes as far as the wall behind the photograph.
+        float busy=max(max(use.y,.8*use.z*(1.-smoothstep(1.55,1.8,side))),.30*(1.-smoothstep(1.9,2.6,P.y)))*(1.-smoothstep(25.4,26.,deep));
+        float often=smoothstep(.70,1.05,age.x),limit=min(.85,busy*(.03+.8*often*(.35+drag.r))),soft=max(fwidth(brink),.02);
+        float bare=(1.-smoothstep(limit,limit+1.5*soft,brink))*min(1.,limit/soft);
+        float grit=0.,polish=0.,knob=0.;
+        if(finish==2.){
+          // Feet keep the middle of the aisle bright. What they carry in stays in
+          // the joints and along the edge, where nobody treads and no mop turns.
+          polish=clamp(use.x*(.62+1.05*drag.r),0.,1.);
+          grit=max(dirt(joint(P.z,.9),stride),dirt(abs(side-1.332),pixel))*(.40+1.2*drag.r+.9*age.z)*(1.-.45*use.x);
+          tint*=mix(.62,1.26,polish);
+          tint=mix(tint,vec3(.040,.034,.027),clamp(grit+.35*(1.-use.x)*smoothstep(1.,1.34,side),0.,.9));
+          tint*=1.+1.1*age.w*use.x;
+          rough=mix(rough+.10,.20,polish);
+        }else if(finish==6.){
+          // A board: grain along its length, and at its foot what shoes have left,
+          // dark where rubber rubbed off and pale where the varnish went.
+          tint=stain*(.92+1.25*drag.r)*mix(1.,spread,.5);
+          float kicked=use.z*textureLod(patinaMap,vec2(along*.43,P.y*.9)+.31,log2(max(1.,220.*max(stride,pixel)))).g;
+          tint=mix(tint,vec3(.012,.011,.010),.55*use.z*smoothstep(.45,.75,age.x));
+          tint=mix(tint,vec3(.13,.10,.068),smoothstep(.12,.62,kicked));
+          rough=.66;
+        }else if(finish==7.){
+          // Rubber with grooves. Shoes have taken them off where they rest.
+          float groove=(1.-smoothstep(.0018,.0018+pixel,joint(side-1.373,.0127)))*(1.-smoothstep(.0020,.0038,pixel));
+          tint=stain*(1.6+1.6*drag.r);
+          tint=mix(tint,vec3(.075,.068,.057),clamp(.30*drag.r+.5*age.z*(1.-drag.r)+.5*age.w,0.,.6));
+          tint*=1.-.62*groove*(1.-.6*smoothstep(.4,.75,drag.r));
+          rough=.7;
+        }else if(finish<.5){
+          float rubbed=.0005+.009*often;
+          bare=max(bare,use.y*(1.-smoothstep(rubbed,rubbed+2.*pixel+.002,held(vec2(side,P.y))))*min(1.,.5*rubbed/pixel));
+          // The knobs at the foot of each sleeve, some of them turned more often.
+          knob=smoothstep(.885,.895,P.y)*(1.-smoothstep(.945,.955,P.y))*smoothstep(1.475,1.49,side)*(1.-smoothstep(1.545,1.56,side))
+            *step(.05,max(stain.r,stain.g))*smoothstep(2.9,3.1,deep)*(1.-smoothstep(22.6,22.8,deep));
+          tint*=1.-.5*use.z*(1.-smoothstep(.02,.20,P.y))*drag.r;
+          // Brass is bright where fingers pass and brown where nobody rubs it.
+          float dull=step(.25,stain.r)*step(2.5*stain.b,stain.r)*max(use.w,step(1.4,side)*step(side,2.2)*smoothstep(.86,1.05,P.y));
+          tint*=1.-dull*(.38+.35*drag.r);rough=mix(rough,.55,dull);
+          tint=mix(tint,vec3(.13,.132,.127)*(.5+1.1*drag.r),bare*.9);
+          // A scratch shows as much as the paint can show it: little on black.
+          tint+=age.w*max(use.y,.7*use.z)*(.35*tint+.006);
+          rough=mix(rough,.24,max(bare,max(.7*use.y,knob)));
+          tint*=1.-.64*seam(P,normalize(N),pixel,stride);
+        }
+        // Dust lies where no cloth comes, and most of it in front of a wall.
+        float corner=exp(-3.2*min(min(abs(deep-.16),abs(deep-26.4)),6.86-side))*step(P.y,.3);
+        float dust=clamp(age.z*use.w*(.85+1.1*corner)+step(.6,n.y)*smoothstep(24.9,26.5,deep)*(.22+.55*drag.r),0.,.78)*step(finish,2.5)*(1.-.7*polish);
+        tint=mix(tint,vec3(.135,.121,.098),dust);rough=mix(rough,.92,dust);
         vec3 R=reflect(-v,n);
         float distanceToRib=abs(fract((-P.z+.03)/3.35+.5)-.5)*3.35;
         float nearBar=abs(abs(P.x)-1.93);
         float end=smoothstep(1.,23.,-P.z);
         float bank=exp(-abs(P.y-1.1)*1.4-nearBar*1.5);
         float skylight=.42+.58*exp(-distanceToRib*1.22);
-        float ray=pow(max(0.,dot(R,normalize(vec3(.16,.8,.44)))),16.);
+        float ray=sixteenth(dot(R,normalize(vec3(.16,.8,.44))));
         float horizon=exp(-abs(R.y-.22)*11.);
-        float rim=pow(1.-clamp(dot(v,n),0.,1.),3.);
+        float rim=1.-clamp(dot(v,n),0.,1.);rim*=rim*rim;
         vec3 fill=vec3(.29,.38,.44)*(.36+.69*max(n.y,0.));
         float contact=1.-.68*exp(-abs(abs(P.x)-1.61)*4.)*exp(-max(0.,P.y)*3.);
         vec3 fromBar=normalize(vec3(-P.x*.25,3.5-P.y,.41));
@@ -287,26 +417,34 @@ function material(T,metal,uniforms){
         vec3 area=mix(vec3(.77,.91,.99),vec3(1.,.64,.33),end);
         vec3 lamps=area*(.40+1.5*skylight)*(.17+.9*b);
         lamps+=vec3(1.,.72,.43)*(1.3*bank+.31*horizon);
-        vec3 c=tint*(fill+lamps)*contact;
+        vec3 c=tint*(fill+lamps+area*2.3*wash(P,n))*contact;
         // Each cassette sits between two milled ribs. The lower apron and
         // service chase catch little direct light from the overhead strips.
         float positionInBank=abs(fract((-P.z-3.22)/.399+.5)-.5)*.399;
-        float inBank=step(-22.76,P.z)*step(P.z,-2.88)*step(1.38,abs(P.x))*step(abs(P.x),2.52);
+        float low=.17*step(P.y,.62);
+        float inBank=step(deep,22.76+low)*step(2.88-low,deep)*step(1.38,side)*step(side,2.52)*step(.2,P.y);
         float lip=exp(-abs(P.y-.846)*18.);
         float recess=smoothstep(.104,.194,positionInBank)*.46;
-        c*=1.-inBank*clamp(.39*lip+recess+.28*(1.-smoothstep(.48,.99,P.y)),0.,.76);
+        c*=1.-inBank*clamp(.39*lip+recess*smoothstep(.60,.66,P.y)+.28*(1.-smoothstep(.48,.99,P.y)),0.,.76);
+        // The long rails and boards come in lengths of seven sleeves.
+        float gap=joint(deep-FIRST,BOARD)+step(deep,4.)+step(22.,deep);
+        c*=1.-.86*inBank*(1.-smoothstep(.0014,.0014+stride,gap))*min(1.,.0030/stride)*step(finish,.5);
         float shadow=1.-.43*smoothstep(1.64,4.57,P.y);
         c*=shadow*(.74+.26*skylight);
         float sheen=.018+.35*dot(tint,vec3(.33));
         c+=vec3(.92,.96,1.)*sheen*(.23*horizon+.55*ray+.5*rim);
         float glint=pow(max(0.,dot(R,fromBar)),mix(128.,18.,rough));
         c+=area*(.01+.53*sheen)*glint;
+        // Whatever hands and shoes have polished shows the lamps as a soft line.
+        c+=area*(bare*.10+use.y*.06*(finish<.5?1.:0.)+knob*tint*(1.1+1.6*drag.r))*sixteenth(dot(R,normalize(vec3(-P.x*.5,2.,.2))));
+        c+=vec3(1.,.47,.17)*kerb(P,n)*(finish==2.?.22*tint+.008:min(.15*tint,vec3(.011))+.0035);
+        c+=paperlight(P,n,lantern)*(tint+.012);
         if(finish==2.){
           vec3 reflected=P+R*(max(0.,3.7-P.y)/max(.001,R.y));
           float rail=abs(abs(reflected.x)-1.77);
           float stripe=abs(fract((-reflected.z+.03)/3.35+.5)-.5)*3.35;
           float zones=.5+.5*exp(-stripe);
-          c+=area*exp(-rail*2.7)*zones*(.042+.13*rough);
+          c+=area*exp(-rail*mix(1.7,3.9,polish))*zones*mix(.050,.125,polish)*(1.-.8*min(1.,grit));
           c+=vec3(.4,.57,.72)*exp(-abs(reflected.x)*.71-abs(reflected.z+26.)*.55)*.23;
           vec2 p=abs(P.xz-vec2(-1.296,-1.774));
           float cabinet=length(max(vec2(0.),p-vec2(.343,.22)));
@@ -359,7 +497,7 @@ function material(T,metal,uniforms){
             c*=.49+.51*smoothstep(.008,.26,deck);
             // Broad strip reflections wrap around the curved tubes even
             // when the seated visitor looks down past the raised platform.
-            if(peg<.122 && P.y<1.22){
+            if(peg<.122 && P.y<(P.x>.6?1.77:1.22)){
               float pipe=(1.-smoothstep(.077,.122,peg))*(1.-smoothstep(.1,.7,abs(n.y)));
               float lobe=dot(R.xz,normalize(vec2(-.41,.94)));
               float second=dot(R.xz,normalize(vec2(.71,-.68)));
@@ -401,21 +539,26 @@ function material(T,metal,uniforms){
             c+=vec3(.09,.81,.63)*tint*reach*glow*drive;
           }
         }
-        if(finish==1.)c=stain*(1.2+.17*skylight);
+        vec3 hue=stain/max(stain.r,max(stain.g,stain.b));
+        // A tube is brightest in the middle and warmer where its wires glow.
+        if(finish==1.)c=hue*${LAMP.toFixed(1)}*mix(vec3(.52,.45,.38),vec3(1.),brink)*(.70+.30*abs(dot(n,v)));
+        if(finish==5.)c=sqrt(hue)*enamel(P,normalize(N),v)*mix(.42,1.,brink)*(.94+.075*age.x);
         if(finish==3.){
           float pupil=length(P.xy-vec2(0.,1.198));
           c=stain*(.34+.86*alarm)*(.44+.56*abs(n.z));
           c+=vec3(.41,.082,.018)*exp(-pupil*22.);
           c+=vec3(.54,.33,.16)*exp(-length((P.xy-vec2(-.023,1.248))*vec2(19.,66.))*3.);
         }
-        gl_FragColor=vec4(c*adaptation,1.);
+        // The enamel is lit from everywhere, so the picture must not shade it
+        // again. An alpha this high tells develop.js to leave it alone.
+        gl_FragColor=vec4(c*adaptation,finish==5.?1000.:1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   })
 }
 
-function ribs(T,parent,mat,archive,images){
+function ribs(T,parent,mat,copies,archive,images){
   const mounts=new Map()
   function mount(i,mesh){
     const {id,frame,hash}=archive.plates[i]
@@ -451,9 +594,9 @@ function ribs(T,parent,mat,archive,images){
     B(steel,sign*1.47,1.75,-.18,.074,3.5,.195,.01)
     B(brass,sign*1.54,1.75,-.205,.022,3.5,.19,.004)
     // Expose the aisle's edge fasteners and close the gap at the side wall.
-    B(iron,sign*(radius+deckEdge)/2,.017,-13.5,radius-deckEdge,.068,26.97)
+    // Plates lie on it wherever somebody can look, and make it 51 mm in all.
+    B(0x2f3b40,sign*(radius+deckEdge)/2,.0165,-13.5,radius-deckEdge,.057,26.97)
     B(black,sign*2.185,.415,-12.81,1.27,.805,20.18,.018)
-    B(iron,sign*2.053,.425,-12.815,.96,.62,20.11,.012)
     B(steel,sign*1.52,.701,-12.81,.111,.12,20.16,.012)
     B(black,sign*1.505,.786,-12.81,.125,.105,20.2,.016)
     B(black,sign*2.076,1.017,-12.81,.698,.392,20.15,.011,[0,0,sign*.641])
@@ -461,23 +604,19 @@ function ribs(T,parent,mat,archive,images){
     B(steel,sign*2.166,1.494,-12.81,.1,.104,20.18,.019)
     B(brass,sign*2.172,1.556,-12.81,.08,.023,20.2,.006)
     B(slate,sign*1.43,.079,-12.86,.144,.12,20.45,.011)
-    B(gold,sign*1.43,.151,-12.86,.013,.013,20.13,0,null,1)
     // Stagger the service rails so their depth is legible on approach.
     for(let i=0;i<4;i++){
       const x=sign*(2.83+i*.159)
       const h=4.96-i*.097
-      C([brass,iron,steel,black][i],x,h,-13.51,.054,26.8,'z',12)
+      C([brass,iron,steel,black][i],x,h,-13.12,.054,26.02,'z',12)
+      C(iron,x,h,-26.12,.063,.034,'z',12)
+      R(iron,[x,h,-26.02],[x,6.98,-26.02],.016)
       bolt(brass,x,h,0,.074,.138,'z',12)
       tube(iron,[x,h,0],[x,ribY(x),0],.022)
     }
     const x=sign*1.868
-    B(iron,x,3.752,-13.52,.246,.173,26.82,.023)
-    B(black,x,3.674,-13.56,.22,.034,26.79)
-    for(let j=0;j<8;j++){
-      const z=-1.68-j*3.35
-      B(j<3?mint:j<5?ivory:gold,x,3.65,z,.146,.02,2.93,0,null,1)
-      for(const k of [-1,1])B(brass,x,3.69,z+k*1.48,.241,.075,.036,.003)
-    }
+    B(iron,x,3.752,-13.09,.246,.173,25.96,.023)
+    B(black,x,3.674,-13.1,.22,.034,25.9)
     for(const s of [-1,1])tube(steel,[x+s*.074,3.76,0],[x+s*.12,ribY(x+s*.12),0],.016)
     tube(iron,[x,3.78,.082],[sign*3.59,ribY(3.59),.082],.039)
     beam(black,x,3.71,0,.289,.197,.29,.022)
@@ -487,12 +626,11 @@ function ribs(T,parent,mat,archive,images){
     beam(steel,sign*4.86,.63,0,.107,.257,.214,.022)
     for(let j=0;j<5;j++){
       const h=.26+j*.096
-      B(j===4?brass:iron,sign*3.38,h,-13.41,.082,.047,26.3,.006)
+      B(j===4?brass:iron,sign*3.38,h,-13.275,.082,.047,26.03,.006)
     }
-    B(slate,sign*3.57,.718,-13.43,.765,.137,26.2,.024)
-    // Anchor the five low rails to the deck at each arch and both ends.
+    B(slate,sign*3.57,.718,-13.32,.765,.137,25.98,.024)
+    // Anchor the five low rails to the deck at each arch.
     beam(steel,sign*3.48,.35,0,.18,.62,.139,.012)
-    for(const z of [-.44,-26.39])B(steel,sign*3.48,.35,z,.18,.62,.139,.012)
     for(let j=0;j<6;j++){
       const i=j+(sign<0?1:7)
       const info=archive.plates[i]
@@ -522,7 +660,7 @@ function ribs(T,parent,mat,archive,images){
     }
   }
   B(iron,0,5.71,-.1,3.1,4.42,.171)
-  B(brass,0,3.53,-.207,2.92,.06,.158,.012)
+  B(brass,0,3.528,-.207,2.92,.06,.158,.012)
   B(0x10171c,0,3.91,-26.924,14.86,7.82,.141)
   const w=6.476,h=w*archive.plates[0].height/archive.plates[0].width
   const center=3.362
@@ -530,10 +668,16 @@ function ribs(T,parent,mat,archive,images){
   for(const s of [-1,1]){
     B(brass,s*(w/2+.047),center,-26.658,.071,h+.194,.12,.012)
     B(steel,0,center+s*(h/2+.05),-26.675,w+.2,.08,.126,.015)
-    for(let j=0;j<9;j++){
-      B(iron,s*(3.63+j*.219),2.69,-26.55,.093,5.36,.347,.016)
+    // Cleats hold the panel to the wall, on the black border and off the print.
+    for(let j=0;j<6;j++){
+      const y=center+(j-2.5)*h/5.4
+      B(steel,s*(w/2+.166),y,-26.672,.112,.17,.036,.006)
+      for(const t of [-1,1])C(brass,s*(w/2+.166),y+t*.05,-26.652,.011,.008,'z',8)
     }
   }
+  // It stands on a sill that reaches the floor.
+  B(slate,0,.060,-26.575,w+.54,.130,.30,.010)
+  B(steel,0,.128,-26.437,w+.52,.014,.03,.004)
   mount(0,flat(T,parent,texture(T,images[0]),0,center,-26.65,w,h))
   B(black,0,-.093,-13.5,3.1,.147,26.99)
   for(let j=0;j<30;j++){
@@ -567,8 +711,9 @@ function ribs(T,parent,mat,archive,images){
     turn(black,.025,.007)
     turn(brass,.011,.005)
   }
-  hall.finish(parent,mat,'Vault and steel aisle')
-  truss.finish(parent,mat,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
+  fittings(hall,{steel,brass,iron,slate,black,apron,mint,ivory,gold})
+  hall.finish(parent,mat,'Vault and steel aisle',null,true)
+  truss.finish(parent,copies,'Segmented iron arches',Array.from({length:7},(_,i)=>new T.Matrix4().makeTranslation(0,0,-(i+1)*3.35)))
   return mounts
 }
 
@@ -641,7 +786,7 @@ function cassettes(T,parent,mat,archive,rows,uniforms){
   for(let j=0;j<9;j++)B(black,-.102+j*.025,.28,.017,.014,.028,.005)
   socket.finish(parent,mat,'Cassette sleeves and retainers',positions)
   const panel=new T.PlaneGeometry(.315,.478).translate(0,-.01,.0102)
-  const atlas=texture(T,canvas)
+  const atlas=spent(texture(T,canvas),true)
   const printed=new T.ShaderMaterial({
     uniforms:{...uniforms,atlas:{value:atlas}},
     vertexShader:`
@@ -844,8 +989,8 @@ function readingRoom(T,parent,mat,paper,indicator){
   const lens=texture(T,paper)
   lens.repeat.set(720/paper.width,77/paper.height)
   function frame(kit,w,h){
-    kit.box(brass,0,0,0,w+.058,h+.058,.031,.01)
-    kit.box(iron,0,0,.015,w+.034,h+.034,.018,.007)
+    kit.box(brass,0,0,0,w+.058,h+.058,.031,.01,null,8)
+    kit.box(iron,0,0,.015,w+.034,h+.034,.018,.007,null,8)
   }
   function glass(parent,w,h){
     const reading=flat(T,parent,lens,0,0,.028,w,h)
@@ -880,18 +1025,19 @@ function readingRoom(T,parent,mat,paper,indicator){
   }
   read(lineAt(0))
   flat(T,stand,label(T,['NASA   /   AIR TO GROUND   ·   PDF 313   /   PRINT 311'],.934,.079),0,-.637,.093,.934,.079)
-  const plaques=batch(T)
-  plaques.box(iron,1.163,1.525,-24.928,1.135,.617,.116,.028)
-  for(const s of [-1,1])plaques.round(brass,1.163+s*.372,.63,-24.928,.034,1.29,'y')
+  // The words about the Earth stand above the stands before them, not in one row with them.
+  const plaques=batch(T),eyes=2.075
+  plaques.box(iron,1.163,eyes,-24.928,1.135,.617,.116,.028)
+  for(const s of [-1,1])plaques.round(brass,1.163+s*.372,eyes/2-.1325,-24.928,.034,eyes-.235,'y')
   for(const s of [-1,1]){
-    socket(plaques,1.163,0,-24.928,s,1.2165,.372)
+    socket(plaques,1.163,0,-24.928,s,eyes-.3085,.372)
     for(const t of [-1,1]){
-      plaques.round(brass,1.163+s*.548,1.525+t*.278,-24.866,.011,.014,'z',12)
-      plaques.box(black,1.163+s*.548,1.525+t*.278,-24.858,.013,.003,.003,0,[0,0,.23*s*t])
+      plaques.round(brass,1.163+s*.548,eyes+t*.278,-24.866,.011,.014,'z',12)
+      plaques.box(black,1.163+s*.548,eyes+t*.278,-24.858,.013,.003,.003,0,[0,0,.23*s*t])
     }
   }
   plaques.finish(parent,mat,'Print identification')
-  flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,1.525,-24.865,1.047,.538)
+  flat(T,parent,label(T,['AS11-44-6549     /     NASA JSC','Earth above Mare Smythii','Lunar orbit before separation','Exposure time unknown','102∶38∶20   ·   LMP   ·   PRINT 311','“Got the Earth right out our front window.”'],1.047,.538),1.163,eyes,-24.865,1.047,.538)
   return {display,read,stand,bar,monitor}
 }
 
@@ -936,12 +1082,9 @@ function transport(notify,state,stats){
       const src=context.createBufferSource(),gain=context.createGain()
       src.buffer=buffer
       src.connect(gain);gain.connect(destination)
-      const now=context.currentTime
-      Object.assign(voice,{src,gain,context,now,duration:buffer.duration})
-      gain.gain.setValueAtTime(0,now)
-      gain.gain.linearRampToValueAtTime(1,now+.012)
       src.onended=()=>{src.disconnect();gain.disconnect();release(voice)}
-      src.start()
+      const now=roll(context,src,gain.gain,placed(buffer.getChannelData(0)),row.end-row.begin)
+      Object.assign(voice,{src,gain,context,now,duration:buffer.duration})
       notify({type:'sounding',id:row.id})
       stats.playing=stats.last=row.id;stats.pending=null;stats.plays++
       return true
@@ -971,13 +1114,15 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   const rows=sorted(archive.voices,'sound'),printed=sorted(archive.voices,'line')
   const root=new T.Group()
   root.name='The Descent'
-  const state={pilotZ:{value:sleeveZ(rows.findIndex(row=>row.id===archive.find))},inverseHall:{value:new T.Matrix4()},receiver:{value:new T.Vector3()}}
+  const state={pilotZ:{value:sleeveZ(rows.findIndex(row=>row.id===archive.find))},inverseHall:{value:new T.Matrix4()},receiver:{value:new T.Vector3()},lantern:{value:new T.Vector4()}}
   for(const key of ['shift','voice','alarm','progress','engaged','focus','failure'])
     state[key]={value:['engaged','focus','failure'].includes(key)?-1:0}
   state.adaptation=adaptation
-  const mat=material(T,metal,state)
-  const mounts=ribs(T,root,mat,archive,images)
-  const bank=cassettes(T,root,mat,archive,rows,state)
+  // What stands in rows is drawn as copies, and that is a program of its own. If
+  // one material served both, three.js would look it up again at every change.
+  const mat=material(T,metal,state),copies=material(T,metal,state)
+  const mounts=ribs(T,root,mat,copies,archive,images)
+  const bank=cassettes(T,root,copies,archive,rows,state)
   const indicator=nameplate(T,rows)
   const desk=readingRoom(T,root,mat,paper,indicator)
   const stats={mode:'sound',passes:0,count:rows.length,matches:archive.hitCount,find:archive.find,rank:8,
@@ -998,13 +1143,30 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
   const place=p=>new T.Vector3().copy(p).applyMatrix4(root.matrixWorld).toArray()
   function build(page,w,h){
     const kit=batch(T)
-    kit.box(iron,0,0,-.012,w+.022,h+.022,.03,.006)
+    kit.box(iron,0,0,-.012,w+.022,h+.022,.03,.006,null,8)
     for(const s of [-1,1]){
-      kit.box(brass,s*(w/2+.006),0,.004,.03,h+.05,.03,.005)
+      kit.box(brass,s*(w/2+.006),0,.004,.03,h+.05,.03,.005,null,8)
       for(const t of [-1,1])kit.round(steel,s*(w/2+.006),t*(h/2-.02),.021,.008,.008,'z',8)
       kit.rod(brass,[s*.2,-h/2,-.03],[s*.2,-h/2-.13,-.17],.011)
+      kit.rod(brass,[s*w*.38,h/2-.004,-.018],[s*w*.38,h/2+.050,.026],.0055)
+      kit.box(steel,s*w*.452,h/2+.034,.040,.014,.026,.030,.003,null,8)
     }
+    // It brings its own lamp. The words are what this room is about.
+    kit.box(iron,0,h/2+.054,.036,w*.92,.018,.062,.005,null,8)
+    kit.tube(ivory,0,h/2+.036,.040,.0065,w*.895,'x')
     kit.finish(page,mat,'Paper carriage')
+  }
+  // The lamp on the carriage lights the sheet, and a little of what is round it.
+  // Paper stays below 1, as all that is read.
+  let carriage=null
+  function lead(song){
+    carriage=root.getObjectByName('The words that travel with you')
+    carriage?.traverse(({material:m})=>{if(m?.map)m.color.setRGB(1.2,1.22,1.2)})
+    return song
+  }
+  function shine(){
+    const {x,y,z}=carriage?.position??eye
+    state.lantern.value.set(x*.97,y+.30,z,carriage?.visible?carriage.scale.y/carriage.scale.x:0)
   }
   const sample=new T.Vector3(),prior=new T.Vector3()
   function constrain(next,previous){
@@ -1132,7 +1294,7 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     const here=beat++<3&&view&&view.z<0&&!!camera
     if(here){
       view=look(camera)
-      song??=chorus(T,{parent:root,rows,shelf:printed,rail:railX,start,pitch,centres:bank.centres,seat:i=>sleeveZ(i),notify,read,build,place})
+      song??=lead(chorus(T,{parent:root,rows,shelf:printed,rail:railX,start,pitch,centres:bank.centres,seat:i=>sleeveZ(i),notify,read,build,place}))
     }
     if(!here)state.focus.value=-1
     player.update();uncut.update()
@@ -1144,6 +1306,7 @@ export async function descent(T,{notify=()=>null,reduced=false,metal,adaptation=
     const near=song?.update(dt,{...view,order,live:here,busy:player.busy||uncut.busy,shifting:phase>0,held,
       hidden:uncut.busy,reduced,level:.5+.5*clamp((Math.abs(view.x)-.1)/.6,0,1)})
     song?.hang(order,phase===0||phase===1)
+    shine()
     if(!player.busy){
       const row=near?.sounding?near.row:null
       const slot=row?bank.address.get(row.id):stats.listenID?bank.address.get(stats.listenID):-1

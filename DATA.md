@@ -72,6 +72,56 @@ Likeness isn’t presence. The room was asked for 24 things from spaceflight and
 
 Three weights combine the opinions. A logistic regression on 1,056 other pairs set them at 1.142 for the weaker opinion, 3.239 for a title that names the thing and −2.718 for the offset. Fitting again after the corrections gives 1.22, 3.93 and −2.62. The first weights stayed, because the random test had been read by then. `python3 -B -m unittest -v test_words` recomputes the other three rows from the table as it ships. The row marked first version is a record.
 
+## Tranquility Base
+
+[tranquility.json](site/tranquility.json) holds one walk: where Neil Armstrong and Buzz Aldrin were on the Moon on 21 July 1969, Universal Time, from the opening of the hatch to its closing, what happened when, and what stood around them. The museum walks on these numbers. The page [Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/) draws them.
+
+The switch *Real ground* on that page lays the photographs themselves under the chart, flat, each from the place of its camera in this file. Those pictures, [above.webp](site/above.webp) and [above-near.webp](site/above-near.webp), hold no new measurement. [How they were made](docs/site-survey.md#the-ground-from-above)
+
+| Part | What it holds | How sure it is |
+| --- | --- | --- |
+| `paths` | 95 stops of Neil Armstrong and 92 of Buzz Aldrin: from when until when, where, and what he did | Half are good to 0.55 m, the weakest to 3 m |
+| `events` | 56 moments | Half are good to 3 seconds, the weakest to 20 |
+| `cameras` | 118 photographs: the place of the lens, its direction and how much it took in | Half are good to 0.15 m, the weakest to 0.8 m |
+| `things` | 30 things that stood or lay there, and for how long | Half are good to 0.25 m, one only to 1.6 m |
+| `ground` | 215 craters and stones | Half are good to 0.3 m. West Crater, 550 m away, is good to 60 m |
+| `radio`, `sun` | The minutes of which the museum has a tape, and the place of the Sun | 2.5 seconds, and a hundredth of a degree |
+
+Every row has its own `sure`, in metres or in seconds, and a `source` in plain words. The last part, `fields`, explains every name in the file.
+
+### How it was made
+
+The seconds come from NASA’s transcript, the Mission Control tapes and the photograph times of [Apollo in Real Time](https://apolloinrealtime.org/11). The places come from the photographs. What several of them show fixes the cameras and the things together. Eagle gives the scale, because its size is known from the drawings. The scale may be 4 percent off. Known lengths in the photographs come out between 0.92 and 1.04 of their true size. The Earth in two pictures and the photographers’ own shadows in seven others give north. Where a man was between two photographs was read from the words, the television picture and the film from Eagle’s window. The last two were read through the notes of the Lunar Surface Journal.
+
+Then the place was rebuilt from these numbers, drawn from all 118 cameras, each at its own second, and laid over the photographs. Thirteen cameras stood a little askew and were moved, by 3 to 19 centimetres, ten of them together with the neighbours whose points they share. Their `source` says so. Now the horizon is right to 0.1 degrees in half of the photographs. Eagle’s outlines lie within 4 pixels of the scan in half of them, which is 3 centimetres at a distance of ten metres. Chance alone would give 19 pixels.
+
+**An AI model worked this out in December 2026. No person has checked it.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs that turn these numbers into the museum’s ground, and what they read off each photograph, are in [`survey/`](survey/README.md). This is how it compares with what others found:
+
+| Distance | Here | Others |
+| --- | ---: | --- |
+| Seismometer to the middle of Eagle | 28.3 m | 28.5 m, [from orbit](https://doi.org/10.1016/j.icarus.2016.05.011) |
+| Laser reflector to the middle of Eagle | 21.3 m | 21.6 m, [from orbit and by laser](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) |
+| Farthest point of the walk | 59.2 m | 61 m, [NASA](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-30_Extravehicular_Activity.htm) |
+| All ways of both men together | About 940 m | About 1,000 m, NASA, the same table |
+
+Vladislav Pustynski and Eric Jones [measured 116 cameras of this walk](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11Photogrammetry.html) long before us. The two lists have not been laid side by side yet.
+
+Nobody knows every step. Between two stops the file has the shortest way round what stood there. The seconds of the photographs are often estimates: that of 5903 is good to 15 seconds, others may be worse. `speed`, `pace` and `most` are estimates that the museum needs for its boot prints. The weakest camera is that of 5882. Those at the seismometer and at Little West Crater, 5946 to 5961, are good to half a metre. Six photographs of the walk have no place: 5876 to 5880 show only soil and a boot print, and 5904 is blurred.
+
+### How to use it
+
+Places are metres east and south of the middle of Eagle, headings are degrees clockwise from true north, and times are seconds since launch. Eagle stands here as the photographs show it, with the ladder toward 255.4 degrees, on ground that falls to the east. The museum stands on the same numbers.
+
+```sh
+python3 tranquility.py --geojson moon.geojson
+python3 tranquility.py new
+node --test tests/tranquility-data.test.js
+```
+
+The first line writes every place as longitude and latitude on the Moon, for QGIS and other map programs. If yours shows the Earth, set it to `IAU_2015:30100`, the Moon as a sphere. The zero is Eagle at 0.67416° N, 23.47314° E, [measured from orbit](https://doi.org/10.1016/j.icarus.2016.05.011) to a third of a metre. The second line writes the museum’s `crew.js` and `poses.js` into the folder `new`, and the third checks the file. Correct a number in the JSON file and nowhere else, then make the modules again.
+
+The terms at the top of this page hold here too. No redistribution license has been selected for this file. The photographs, the tapes, the transcript and the works named under `sources` retain their own terms.
+
 ## Two one-minute trials
 
 The [first experiment](https://muratcankoylan.github.io/soundings/paper/#the-first-experiment) asked whether a search could recover relationships in time. The touchdown sample covers mission elapsed time 102:45:30 to 102:46:30 (51 records). The second sample comes from earlier in the approach, 102:31:00 to 102:32:00 (14 transmissions, 11 stretches of noise, four printed lines and one document).

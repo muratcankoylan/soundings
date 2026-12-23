@@ -1,5 +1,7 @@
 import {counter} from './follow.js'
 import * as T from 'three'
+import {spent} from './spent.js'
+import {placed,roll} from './programme.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Every bay is also independently playable. The story graph supplies
@@ -154,6 +156,7 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
     r.index=i
   }
   stations.forEach(draw)
+  spent(atlas,true)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xy,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setIndex(ix)
@@ -191,7 +194,7 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
     if(source){
       source.onended=null
       const {node,gain}=source
-      gain.gain.setTargetAtTime(0,context.currentTime,.006)
+      gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setTargetAtTime(0,context.currentTime,.006)
       node.stop(context.currentTime+.04)
       source=null
     }
@@ -221,13 +224,9 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
       }
       const node=context.createBufferSource()
       const gain=context.createGain()
-      const at=context.currentTime
       bus.move(position);bus.active(true)
       node.buffer=cache.get(key)
       node.connect(gain);gain.connect(bus.input)
-      gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+.009)
-      const end=at+node.buffer.duration
-      gain.gain.setValueAtTime(1,end-.012);gain.gain.linearRampToValueAtTime(0,end)
       node.onended=()=>{
         node.disconnect();gain.disconnect()
         if(id!==epoch)return
@@ -236,8 +235,9 @@ export async function relay(scene,{read,media,levels,record,describe,issue}){
         if(!order.length){stop();return}
         delay=setTimeout(()=>advance().catch(failure),.52*1000)
       }
+      // The archive cut its channels at very different levels.
+      const at=roll(context,node,gain.gain,placed(node.buffer.getChannelData(0)),m.end-m.start)
       source={node,gain,at}
-      node.start()
       stats.playing=key;stats.seen++
       record('relay',{key,audio:s.audio,point:position,ms:time()-begin})
       const print=s.reviewed[0]

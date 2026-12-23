@@ -1,13 +1,21 @@
 import {readRecord} from './records.js'
 import {print} from './media.js'
+import {spent} from './spent.js'
 // The silver vault. All geometry is in local metres. The host owns the camera.
 import {lexicon} from './words.js'
 import {flock} from './flock.js'
 import {emptyFrame} from './roll.js'
+import {facing} from './develop.js'
+import {patina} from './patina.js'
+import {vertex,stone,traces} from './photographs-surface.js'
+import {SIGN,bays,hours,letter} from './photographs-signs.js'
+import {scanCode} from './moon/scan.js'
+import {greenish} from './teal.js'
+import {unaided} from './light.js'
 const WORDS='89b051e67c28c19e8dc59aecc3d95d182b123ea1557d3106b81dfbd61f22782a'
 const MANIFEST='c53b4f1b705cf0427685e15ac6bcc35b2934d8f8ebd2c7d06dd556d8a502e608'
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-const pi=Math.PI,TWO=pi*2,BAYS=17,LENGTH=2.6,LEAD=1.1
+const pi=Math.PI,TWO=pi*2,BAYS=17,LENGTH=2.6,LEAD=1.1,SPARE=64
 const half=[2.15,3.72,3.92,2.21,2.68,4.22,3.76,3.03,2.02,3.33,4.14,2.94,2.13,3.06,4.23,3.56,2.26,3.48]
 const depth=j=>-LEAD-j*LENGTH
 const bank=(s,j)=>s*(half[j]+(s===1?.43*Math.sin(j*1.75):0))
@@ -20,106 +28,20 @@ async function jpeg(T,name,hash,w,h,signal,small){
   const picture=await print(hash,()=>bytes(name,hash,signal),{width:w,height:h,signal,small,room:'The Photographs'})
   return picture.hang()
 }
-
-const vertex=`
-varying vec3 p,n,ink,v;
-uniform mat4 inverseRoot;
-void main(){
-  mat4 local=inverseRoot*modelMatrix;
-  #ifdef USE_INSTANCING
-    local*=instanceMatrix;
-    ink=instanceColor;
-  #elif defined(USE_COLOR)
-    ink=color;
-  #else
-    ink=vec3(1.);
-  #endif
-  p=(local*vec4(position,1.)).xyz;
-  v=(inverseRoot*vec4(cameraPosition,1.)).xyz-p;
-  n=normalize(mat3(local)*normal);
-  gl_Position=projectionMatrix*modelViewMatrix*
-  #ifdef USE_INSTANCING
-    instanceMatrix*
-  #endif
-  vec4(position,1.);
-}`
-const stone=`
-varying vec3 p,n,ink,v;
-uniform sampler2D ore;
-#ifdef DECK
-  uniform vec4 reels[REEL_COUNT];
-#endif
-float hash(vec2 p) {
-  vec3 a=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
-  a+=dot(a,a.yzx+19.19);
-  return fract((a.x+a.y)*a.z);
+// The two prints on the easel arrive while somebody watches the lift. Unpacked off
+// the main thread they do not hold it up. They stay as they lie in the file, with
+// the first row first.
+async function unpacked(T,{src,sha,w,h},signal){
+  const name='/media/'+src,blob=new Blob([await bytes(name,sha,signal)],{type:'image/jpeg'})
+  const image=await globalThis.createImageBitmap?.(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>null)
+  if(!image)return jpeg(T,name,sha,w,h,signal)
+  if(image.width!==w||image.height!==h)throw Error('Image bounds '+sha)
+  const map=new T.Texture(image)
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  map.flipY=false;map.needsUpdate=true
+  return map
 }
-float noise(vec2 x) {
-  vec2 b=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),
-             mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);
-}
-float band(float x,float width){
-  float d=max(.00001,fwidth(x));
-  return (1.-smoothstep(width,width+d,abs(x)))*min(1.,width/d);
-}
-void main(){
-  vec3 N=normalize(n),V=normalize(v);
-  float farFog=1.-exp(-length(v)*.0245);
-  float shaft=max(0.,cos((p.z+1.1)*1.2083+p.x*.86-p.y*.15));
-  #ifdef DECK
-    vec2 tile=p.xz/vec2(.855,1.71);
-    tile.y+=.5*mod(floor(tile.x),2.);
-    vec2 edge=(fract(tile+.5)-.5)*vec2(.855,1.71);
-    float seam=max(band(edge.x,.003),band(edge.y,.003));
-    vec2 uv=p.xz*vec2(1.8,1.);
-    float grain=noise(uv*2.)*.32+noise(uv*18.)*.22+hash(floor(uv*770.))*.09;
-    #ifdef SCAN
-      grain+=.44*texture2D(ore,uv*.37).r;
-    #endif
-    vec3 c=mix(vec3(.024,.025,.025),vec3(.137,.124,.098),grain);
-    float shade=clamp(1.06-abs(p.x)*.244,.09,1.);
-    float gloss=pow(1.-abs(V.y),2.);
-    float window=pow(shaft,5.)*(.46+.3*noise(uv*6.));
-    float copper=band(abs(p.x)-.963,.012)+band(abs(p.x)-1.022,.003);
-    c*=shade*(.47+3.28*window)*(.9+.26*hash(floor(tile)));
-    c*=1.-.79*seam;
-    c+=vec3(.47,.23,.054)*copper*(.35+gloss);
-    c+=vec3(.112,.137,.145)*gloss*shade*pow(max(0.,cos(4.2*p.x+grain*.7)),12.);
-    float spill=pow(max(0.,1.0-abs(p.x*.38+cos(p.z*.63)*.46)),7.);
-    c+=vec3(.054,.122,.118)*gloss*spill;
-    // Pool the light under each suspended edge. This is diffuse spill on
-    // the tiles, separate from the wall prints reflected below the deck.
-    float rim=0.;
-    for(int i=0;i<REEL_COUNT;i++){
-      vec2 delta=p.xz-reels[i].xy;
-      float offset=length(vec2(delta.x/reels[i].z,delta.y))-reels[i].w;
-      rim+=1./(1.+offset*offset*8.);
-    }
-    c+=vec3(.065,.183,.174)*rim*grain*(1.-.79*seam);
-    gl_FragColor=vec4(c,.965-.32*gloss-.055*grain);
-  #else
-    vec2 uv=p.xy*abs(N.z)+p.yz*abs(N.x)+p.xz*abs(N.y);
-    float grain=.68+.23*noise(uv*13.)+.085*hash(floor(uv*720.));
-    #ifdef SCAN
-      grain*=.91+texture2D(ore,uv*.55).r;
-    #endif
-    float h=abs(dot(V,N));
-    vec3 l=normalize(vec3(-p.x,5.4-p.y,mod(-p.z+1.5,5.2)-2.6));
-    float g=max(0.,dot(l,N));
-    float spec=pow(max(0.,dot(reflect(-l,N),V)),26.);
-    vec3 c=ink*grain*(.049+.53*g*g+.243*shaft*shaft);
-    c+=vec3(.55,.33,.14)*(spec*.71+pow(1.-h,5.)*.09)*(g+.2);
-    c+=ink*max(0.,N.y)*.28;
-    float bounce=pow(max(0.,cos(p.z*1.18+.4*p.x+.5*p.y)),10.);
-    c+=vec3(.05,.032,.01)*bounce*max(0.,.8-N.y);
-    c*=.95+.11*noise(uv*vec2(27.,64.));
-    c*=.56+.44*smoothstep(.0,.28,p.y);
-    if(max(ink.r,max(ink.g,ink.b))>1.)c=ink;
-    gl_FragColor=vec4(mix(c,vec3(.031,.047,.055),farFog),1.);
-  #endif
-  #include <colorspace_fragment>
-}`
+function drop(map){map.dispose();map.image.close?.()}
 
 // Two indexed triangles per print keep the ray result tied to its source.
 function batch(T){
@@ -138,8 +60,8 @@ function batch(T){
     for(const [k,a,w] of [['position',xyz,3],['uv',uv,2],['color',tones,3],['corner',corners,2]])
       shape.setAttribute(k,new T.Float32BufferAttribute(a,w))
     shape.setIndex(indices)
-    return new T.Mesh(shape,new T.ShaderMaterial({
-      side,vertexColors:true,uniforms:{map:{value:map},developed:{value:1},guideEdge:{value:0}},
+    const mesh=new T.Mesh(shape,new T.ShaderMaterial({
+      side,vertexColors:true,uniforms:{map:{value:map},developed:{value:1},guideEdge:{value:0},air:{value:1}},
       vertexShader:`
         attribute vec2 corner;
         varying vec2 c,at;
@@ -153,32 +75,30 @@ function batch(T){
         }`,
       fragmentShader:`
         uniform sampler2D map;
-        uniform float guideEdge,developed;
+        uniform float guideEdge,developed,air;
         varying vec2 c,at;
         varying vec3 p,d;
         varying float level;
         void main(){
           vec3 normal=normalize(cross(dFdx(d),dFdy(d)));
-          float rim=pow(1.-abs(dot(normal,normalize(d))),3.);
+          float rim=pow(max(0.,1.-abs(dot(normal,normalize(d)))),3.);
           float edge=min(min(c.x,1.-c.x),min(c.y,1.-c.y));
-          float distance=length(d);
-          float veil=1.-exp(-max(0.,distance-4.)*.026);
-          float pool=pow(max(0.,cos(1.39*p.z+.035*p.x+1.20*p.y)),6.);
+          float veil=air*(1.-exp(-max(0.,length(d)-4.)*.024));
           // The back is bare fibre paper. It catches the lamps overhead as a print turns.
           float fibre=fract(sin(dot(floor(c*vec2(210.,190.)),vec2(12.9898,78.233)))*43758.5453);
           float lamp=.30+.70*pow(abs(dot(normal,normalize(vec3(.35,.80,.48)))),1.6);
           vec3 film=gl_FrontFacing?texture2D(map,at).rgb*developed:vec3(.80,.74,.62)*lamp*(.965+.035*fibre);
-          float matte=mix(.68,1.,smoothstep(0.,.067,edge));
-          float falloff=.92-.19*pow(clamp((3.8-p.y)/3.6,0.,1.),2.);
-          vec3 plate=film*matte*level*(falloff+.23*pool);
-          float strip=smoothstep(.945,1.,sin(1.15*p.z+.52*p.x+.29*p.y+normalize(d).x));
-          plate+=vec3(.69,.74,.83)*rim*(.028+.145*strip);
-          plate+=vec3(.013,.009,.003)*strip*pool;
+          // The lamps hang above the cases. Their light is a little weaker lower down.
+          float falloff=1.-air*.19*(1.-smoothstep(.3,3.9,p.y));
+          vec3 plate=film*level*falloff+vec3(.69,.74,.83)*rim*.030*air;
           plate+=guideEdge*vec3(1.,.62,.24)*(1.-smoothstep(.004,.014,edge));
-          gl_FragColor=vec4(mix(plate,vec3(.048,.069,.08),veil),1.);
+          gl_FragColor=vec4(mix(plate,vec3(.011,.0135,.0155),veil),1.);
           #include <colorspace_fragment>
         }`
     }))
+    // Pictures and writing are drawn first. No light is worked out for what they hide.
+    mesh.renderOrder=-1
+    return mesh
   }
   return {quad,mesh}
 }
@@ -191,7 +111,7 @@ function paper(T,w,h){
   return {texture,ctx}
 }
 
-export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
+export async function photographs(T,{reduced=false,credits={}}={}){
   const book=JSON.parse(new TextDecoder().decode(await bytes('./plates.json',MANIFEST)))
   const {side,rows,groups}=book
   const large=rows[1360]
@@ -206,9 +126,10 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   const mirror=new T.Matrix4(),scratch=new T.Object3D()
   const stats={printed:0,groups:groups.length,pressed:0,paired:0,failures:0,active:null,detail:0}
   const contacts=batch(T),ribbon=batch(T),inscriptions=batch(T),places=[],cast=[],barriers=[]
-  const paint=paper(T,1024,34*64)
-  const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.26,1.55,1.61)
-  const bronze=0xb38251,gun=0x465451,brown=0x4a3224,black=0x18191b,brass=0xf1ba73
+  // Under the cornice a line for each bay, in two columns, then the signs over the way in.
+  const signs=bays(rows),paint=paper(T,2048,17*64+5*208+16)
+  const lamp=new T.Color(1.6,1.03,.56),tube=new T.Color(1.05,1.28,1.34),high=new T.Color(.96,1.17,1.22)
+  const bronze=0x806341,gun=0x474f52,brown=0x4a3224,black=0x18191b,brass=0xb28e5e,card=new T.Color(-1,0,0)
   // Each depth and radius also locates its pool of light on the floor.
   // Tilt is the difference in height from the centre to the rim in metres.
   // Choose anchor posts between the roof arches (spaced every 2.6 metres).
@@ -219,12 +140,15 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     {z:-40.6,radius:3.02,tilt: .49,rows:3,start:984,anchor:2}
   ]
   // A tilted rim projects an ellipse, offset from the centre of its drum.
-  const pools=[]
-  const silver=new T.Color(.47,1.38,1.19)
-  const drawing=(deck=false)=>new T.ShaderMaterial({
-    vertexShader:vertex,fragmentShader:stone,transparent:deck,depthWrite:!deck,
-    defines:{...(metal?{SCAN:1}:{}),...(deck?{DECK:1,REEL_COUNT:reels.length}:{})},
-    uniforms:{inverseRoot:{value:mirror},ore:{value:metal},...(deck?{reels:{value:pools}}:{})}
+  const pools=[],chosen=new T.Vector2()
+  const silver=new T.Color(.37,1.08,.93)
+  const fold=half.map((_,j)=>new T.Vector2(bank(-1,j),bank(1,j))),glow=traces(T,rows),hung={value:0}
+  const narrow=Math.min(...fold.flatMap(({x,y})=>[-x,y]))-.01
+  const drawing=(kind='')=>new T.ShaderMaterial({
+    vertexShader:vertex,fragmentShader:stone,
+    defines:{REEL_COUNT:reels.length,WIDE:(7.89*large.w/large.h).toFixed(4),NARROW:narrow.toFixed(3),...(kind?{[kind]:1}:{})},
+    uniforms:{inverseRoot:{value:mirror},patinaMap:{value:patina()},fold:{value:fold},reels:{value:pools},chosen:{value:chosen},
+      ...(kind==='DECK'?{trace:{value:glow.map},earth:{value:enlargement},hung,alone:{value:0}}:{})}
   })
   function block(p,u,w,h,d,colour,target=cast){
     scratch.position.copy(p)
@@ -239,9 +163,11 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     scratch.scale.set(dir.length(),h,d);scratch.updateMatrix()
     cast.push([scratch.matrix.clone(),colour])
   }
+  // The room's own furniture keeps some places free for the receivers.
   function frame(list=cast){
-    const m=new T.InstancedMesh(new T.BoxGeometry(1,1,1),drawing(),list.length)
+    const m=new T.InstancedMesh(new T.BoxGeometry(1,1,1),drawing(list===cast?'':'MOVING'),list.length+(list===cast?SPARE:0))
     const c=new T.Color()
+    m.count=list.length
     for(let i=0;i<list.length;i++){
       const [matrix,colour]=list[i]
       m.setMatrixAt(i,matrix);m.setColorAt(i,c.set(colour))
@@ -266,16 +192,23 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const pt=(x,y,h=0)=>mid.clone().addScaledVector(u,x).addScaledVector(n,h).setY(y)
     const bar=(x,y,z,dx,dy,dz,c)=>block(pt(x,y,z),u,dx,dy,dz,c)
     const k=places.length
-    bar(0,2.215,-.095,w,4.39,.19,black)
     block(pt(0,2.215,-.095),u,w,4.39,.19,black,barriers)
     bar(0,.123,.033,w,.246,.095,gun)
-    bar(0,.111,.087,w,.022,.029,lamp)
+    // The lamps stand in brass sockets, the upper one under a cover. From the aisle one
+    // sees what they light, and of the lamps themselves no more than a line.
+    const long=w-.46
+    bar(0,.105,.090,w-.3,.016,.018,lamp)
     rail.push(cast.length-1)
     bar(0,4.323,-.041,w,.132,.332,bronze)
-    bar(0,4.24,.067,w,.027,.068,lamp)
+    bar(0,4.216,.176,long,.024,.030,lamp)
     rail.push(cast.length-1)
+    bar(0,4.240,.176,long+.05,.014,.078,bronze)
+    bar(0,4.2275,.2115,long+.05,.038,.007,bronze)
     bar(0,4.035,.01,w,.292,.047,brown)
     for(let c=-1;c<=1;c+=2){
+      bar(c*(w/2-.138),.108,.092,.026,.032,.034,brass)
+      bar(c*(long/2+.012),4.217,.176,.026,.036,.044,brass)
+      bar(c*(long/2-.18),4.262,.100,.022,.020,.170,gun)
       bar(c*(w/2-.032),2.28,.046,.076,4.29,.146,gun)
       block(pt(c*(w/2-.047),2.28,.046),u,.092,4.29,.15,gun,barriers)
       bar(c*(w/2-.069),2.28,.122,.021,4.25,.034,bronze)
@@ -300,18 +233,23 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       // Traverse back down each neighbouring column.
       for(let r=0;r<8;r++){
         const y=.50+.45*((c+j)%2?7-r:r)
-        bar(x,y,.009,pitch-.034,.407,.036,0x514433)
-        bar(x,y,.028,pitch-.046,.397,.012,0x151618)
+        // The sheet lies on its card. The shader lets the card show round it by a hair.
+        const {w:wide,h:high}=rows[places.length],a=wide/high
+        bar(x,y,.0315,.383*Math.min(1,a)+.010,.383/Math.max(1,a)+.010,.007,card)
+        bar(x,y,.012,pitch-.016,.419,.036,new T.Color(-2,.1915*Math.min(1,a),.1915/Math.max(1,a)))
         bar(x-.066,y-.207,.118,.127,.014,.024,brass)
         tabs.push(cast.length-1)
         hang(places.length,pt(x,y,.036),u,n,.383,w,mid,x)
       }
     }
-    const ctx=paint.ctx,row=k/40,labels=[...new Set(rows.slice(k,k+40).map(r=>groups[r.group]))]
+    // The back comes last. What stands before it is already drawn, and hides most of it.
+    bar(0,2.215,-.095,w,4.39,.19,black)
+    const ctx=paint.ctx,row=k/40,left=Math.floor(row/17)*1024,top=row%17*64,labels=[...new Set(rows.slice(k,k+40).map(r=>groups[r.group]))]
     const line=names=>names.join(' · ').toUpperCase()
-    ctx.fillStyle='#291c15';ctx.fillRect(0,row*64,1024,64)
+    ctx.save();ctx.translate(left,top)
+    ctx.fillStyle='#291c15';ctx.fillRect(0,0,1024,64)
     ctx.fillStyle='#ffd690';ctx.font='bold 45px monospace'
-    ctx.fillText(String(row+1).padStart(2,'0'),27,row*64+48)
+    ctx.fillText(String(row+1).padStart(2,'0'),27,48)
     ctx.font='37px Georgia';ctx.fillStyle='#fff1cc'
     // A few bays span as many as six mission phases. Keep the labels
     // legible by splitting at the most even break between phase names.
@@ -322,20 +260,34 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
         const size=Math.max(ctx.measureText(line(labels.slice(0,j))).width,ctx.measureText(line(labels.slice(j))).width)
         if(size<width){split=j;width=size}
       }
-      ctx.fillText(line(labels.slice(0,split)),124,row*64+27,735)
-      ctx.fillText(line(labels.slice(split)),124,row*64+54,735)
-    }else ctx.fillText(line(labels),124,row*64+46,735)
-    ctx.font='30px monospace';ctx.fillText(String(k+1).padStart(4,'0'),898,row*64+44)
-    inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[0,row*64,1024,64],1024,2176)
+      ctx.fillText(line(labels.slice(0,split)),124,27,735)
+      ctx.fillText(line(labels.slice(split)),124,54,735)
+    }else ctx.fillText(line(labels),124,46,735)
+    ctx.font='30px monospace';ctx.fillText(String(k+1).padStart(4,'0'),898,44)
+    ctx.restore()
+    inscriptions.quad(pt(0,4.036,.042),u.clone().multiplyScalar(w-.2),V(0,.222,0),[left,top,1024,64],2048,2144)
     const x=bank(s,j),z=depth(j)
     span(V(x,4.29,z),V(5.2*s,6.04,z),.12,.16,gun)
     block(V(x,4.51,z),X,.17,.56,.184,gun)
     block(V(x,4.72,z),X,.19,.043,.206,brass)
     block(V(x,4.39,z),X,.198,.068,.211,bronze)
     span(V(x,4.44,z),V(5.2*s,6.50,z),.042,.055,bronze)
-    span(V(x,4.49,z),V(5.2*s,6.55,z),.018,.027,lamp)
+    span(V(x,4.49,z),V(5.2*s,6.55,z),.018,.027,brass)
   }
   for(const s of [-1,1])for(let j=0;j<BAYS;j++)wall(s,j)
+  // Whoever walks in reads the front of a sign and is about to enter that bay. Whoever
+  // walks back reads its other side. None hangs before the photograph on the end wall.
+  signs.forEach((sign,i)=>letter(paint.ctx,sign,i%8*256,1088+Math.floor(i/8)*208,256,208))
+  for(const s of [-1,1])for(let j=0;j<BAYS;j++){
+    const x=bank(s,j)-s*(SIGN.off+SIGN.width/2),y=SIGN.bottom+SIGN.height/2,z=depth(j)
+    block(V(bank(s,j)-s*.49,SIGN.bottom+SIGN.height+.050,z),X,1.0,.024,.030,gun)
+    for(const c of [-1,1])block(V(x+c*.29,SIGN.bottom+SIGN.height+.021,z),X,.012,.050,.012,brass)
+    block(V(x,y,z),X,SIGN.width+.016,SIGN.height+.016,.016,bronze)
+    for(const face of [1,-1]){
+      const i=(face>0?j:Math.max(0,j-1))+(s>0?BAYS:0)
+      inscriptions.quad(V(x,y,z+face*.0095),V(face*SIGN.width),V(0,SIGN.height),[i%8*256,1088+Math.floor(i/8)*208,256,208],2048,2144,.54)
+    }
+  }
   fittings.push({rail:[],posts:[]})
   hang(1360,V(0,4.24,-47.43),X,Z,7.89,8.28,V(0,0,-47.43),0)
   stats.printed=places.length
@@ -353,32 +305,32 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     block(V(3.986*s,4.24,-47.378),X,.023,8.08,.008,tube)
     fittings[34].posts.push(cast.length-1)
   }
+  // The cases end two metres before the end wall. A panel closes the way behind them.
+  const niche=s=>[V(bank(s,BAYS),0,depth(BAYS)),V(4.12*s,0,-47.42)]
+  for(const s of [-1,1]){
+    const [a,b]=niche(s),u=b.clone().sub(a),w=u.length(),mid=a.lerp(b,.5)
+    u.normalize()
+    block(mid.setY(2.2),u,w,4.39,.07,0x3a3029)
+    block(mid,u,w,4.39,.07,black,barriers)
+    block(mid.setY(4.42),u,w,.066,.10,bronze)
+    block(mid.setY(.123),u,w,.246,.11,gun)
+    block(mid.setY(1.18),u,w,.022,.09,bronze)
+    if(s>0)continue
+    // The left one says what hangs there, in the words of the catalogue. Its cream card
+    // lies apart from the signs, or from afar they would get a pale edge from it.
+    const n=u.clone().cross(Y),c=paint.ctx,when=hours([large])
+    block(mid.setY(1.56).addScaledVector(n,.037),u,1.34,.292,.012,bronze)
+    inscriptions.quad(mid.addScaledVector(n,.0075),u.clone().multiplyScalar(1.31),V(0,.266,0),[768,1936,1024,208],2048,2144,.8)
+    c.fillStyle='#e6d4ab';c.fillRect(768,1936,1024,208)
+    c.fillStyle='#3a261b';c.font='bold 46px monospace';c.fillText(large.frame,804,1983,400)
+    c.font='bold 28px monospace';c.textAlign='right';c.fillText(when.hours+' '+when.from+'–'+when.to,1756,1979,520);c.textAlign='left'
+    c.font='41px Georgia';c.fillText(large.label,804,2028,952)
+    c.fillStyle='#643d24';c.font='25px monospace';c.fillText(large.note,804,2063,952)
+    c.fillText('Teal cast of the scan taken out',804,2094,952)
+    c.font='19px monospace';c.fillText(large.credit||credits[large.id],804,2124,952)
+  }
   block(V(0,(ceiling+3.2)/2,-.16),X,3.2,ceiling-3.2,.153,0x4a4542)
   block(V(0,3.26,-.22),X,3.27,.12,.12,bronze)
-  // Line the shell continuously behind the folded cases, including the
-  // space before the first bay and the return behind the last one.
-  for(const s of [-1,1]){
-    block(V(5.51*s,4.1,-23.8),X,.28,8.2,47.6,0x202a31)
-    block(V(5.36*s,(ceiling+8.2)/2,-23.8),X,.12,ceiling-8.2,47.6,0x1d2528)
-    block(V(s*5.07,7.56,-23.88),X,.094,4.11,47.30,0x304953)
-    block(V(s*5.02,7.56,-23.88),X,.073,.046,47.30,tube)
-    block(V(s*5.34,5.29,-23.88),X,.14,.085,47.30,0x66645e)
-  }
-  block(V(0,11.55,-23.85),X,11.7,.27,47.7,0x191b22)
-  // Raking ribs follow a changing aperture above the casework.
-  for(let j=0;j<=BAYS;j++){
-    const z=depth(j),radius=4.45+.67*Math.cos(j*.81)
-    for(const s of [-1,1]){
-      // Carry the rib across the lining to a shoe on the structural wall.
-      span(V(s*radius,5.87,z),V(s*5.37,5.87,z),.16,.19,gun)
-      block(V(s*5.14,6.20,z),X,.40,.99,.24,bronze)
-    }
-    const ring=(k,off)=>V((radius+off)*Math.cos(k*pi/22),5.87+(radius+off)*Math.sin(k*pi/22),z)
-    for(let k=0;k<22;k++){
-      span(ring(k,0),ring(k+1,0),.17,.19,j%4?gun:bronze)
-      span(ring(k,-.100),ring(k+1,-.100),.032,.041,j%4?bronze:lamp)
-    }
-  }
   // Tilt the entire reel as a rigid object. A vertical offset between
   // individually tilted panels would leave steps at their common edges.
   const suspension=[]
@@ -413,7 +365,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
         for(const s of [-1,1]){
           ribbon.quad(p.clone().addScaledVector(n,.043*s),
             u.clone().multiplyScalar(s*size*Math.min(1,aspect)),
-            up.clone().multiplyScalar(size/Math.max(1,aspect)),rec.crop,side,side,1.08)
+            up.clone().multiplyScalar(size/Math.max(1,aspect)),rec.crop,side,side,.56)
           repeated++
         }
       }
@@ -428,6 +380,32 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     suspension.push({first,end:cast.length})
   }
   stats.overheadCopies=repeated
+  // The shell comes after the reels, which hide much of it. Line it continuously
+  // behind the folded cases, including the space before the first bay and the return
+  // behind the last one. It begins two centimetres in, so as not to lie in one plane
+  // with the wall of Shadow.
+  for(const s of [-1,1]){
+    block(V(5.51*s,4.1,-23.81),X,.28,8.2,47.58,0x2f3d46)
+    block(V(5.36*s,(ceiling+8.2)/2,-23.81),X,.12,ceiling-8.2,47.58,0x2b363c)
+    block(V(s*5.07,7.56,-23.88),X,.094,4.11,47.30,0x304953)
+    block(V(s*5.02,7.56,-23.88),X,.073,.046,47.30,high)
+    block(V(s*5.34,5.29,-23.88),X,.14,.085,47.30,0x66645e)
+  }
+  block(V(0,11.55,-23.86),X,11.7,.27,47.68,0x282d35)
+  // Raking ribs follow a changing aperture above the casework.
+  for(let j=0;j<=BAYS;j++){
+    const z=depth(j),radius=4.45+.67*Math.cos(j*.81)
+    for(const s of [-1,1]){
+      // Carry the rib across the lining to a shoe on the structural wall.
+      span(V(s*radius,5.87,z),V(s*5.37,5.87,z),.16,.19,gun)
+      block(V(s*5.14,6.20,z),X,.40,.99,.24,bronze)
+    }
+    const ring=(k,off)=>V((radius+off)*Math.cos(k*pi/22),5.87+(radius+off)*Math.sin(k*pi/22),z)
+    for(let k=0;k<22;k++){
+      span(ring(k,0),ring(k+1,0),.17,.19,j%4?gun:bronze)
+      span(ring(k,-.100),ring(k+1,-.100),.032,.041,j%4?bronze:lamp)
+    }
+  }
   // Sweep the slot, inlays and beveled toe along the folded cases. At each
   // corner both bays cut to the same bisector, even on a reverse bend.
   const throat=.354,lip=.052
@@ -470,10 +448,14 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
   sill.name='Gallery carriage track'
   root.add(sill)
   const skeleton=frame(),prints=contacts.mesh(atlas,T.DoubleSide)
+  // From twenty metres on, the depth cannot tell a print from its card, a millimetre
+  // behind it. So the furniture gives way by a few steps, and no print has holes.
+  Object.assign(skeleton.material,{polygonOffset:true,polygonOffsetUnits:4})
   skeleton.name='Gallery structure'
   skeleton.userData.suspension=suspension
-  // Use the existing lamp channels and metal edges. Only update the
-  // instances on a detent. The last relation survives closing the hood.
+  // Use the existing lamp channels. Of the chosen bay only the lamp along its foot
+  // burns red, and its light lands on the floor. Only update the instances on a
+  // detent. The last relation survives closing the hood.
   const ember=new T.Color(1.7,.203,.044), relay=new T.Color()
   const trim=new T.Color(bronze), tab=new T.Color(brass)
   let lastTab=-1
@@ -481,31 +463,48 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const a=Math.floor(left/40),b=Math.floor(right/40)
     const start=a===34?BAYS:a%BAYS,end=b===34?BAYS:b%BAYS
     const side=Math.floor((b===34?a:b)/BAYS)
+    chosen.set(b===34?0:b<BAYS?-1:1,b%BAYS)
     for(const [k,{rail,posts}] of fittings.entries()){
       const j=k%BAYS
       const along=Math.floor(k/BAYS)===side&&(j-start)*(j-end)<=0
       const t=Math.abs(start-j)/Math.max(1,Math.abs(end-start))
       if(along)relay.setRGB(1.44,.72-.37*t,.285-.18*t)
-      for(const i of rail)skeleton.setColorAt(i,k===b?ember:along?relay:lamp)
-      for(const i of posts)skeleton.setColorAt(i,k===b?ember:k===34?tube:trim)
+      rail.forEach((i,high)=>skeleton.setColorAt(i,k===b&&!high?ember:along&&k!==b?relay:lamp))
+      for(const i of posts)skeleton.setColorAt(i,k!==34?trim:k===b?ember:tube)
     }
     if(lastTab!==-1)skeleton.setColorAt(lastTab,tab)
     lastTab=tabs[right]??-1
     if(lastTab!==-1)skeleton.setColorAt(lastTab,ember)
     skeleton.instanceColor.needsUpdate=true
   }
+  // More still furniture for the same mesh, so that it needs no draw of its own.
+  // Returns a way to paint it anew.
+  function fit(list){
+    const first=skeleton.count
+    if(first+list.length>cast.length+SPARE)throw Error('No room for more furniture')
+    list.forEach(([matrix,colour],i)=>{
+      skeleton.setMatrixAt(first+i,matrix);skeleton.setColorAt(first+i,relay.set(colour))
+    })
+    skeleton.count+=list.length
+    skeleton.boundingBox=skeleton.boundingSphere=null
+    skeleton.instanceMatrix.needsUpdate=skeleton.instanceColor.needsUpdate=true
+    return (i,colour)=>{skeleton.setColorAt(first+i,relay.set(colour));skeleton.instanceColor.needsUpdate=true}
+  }
   const solids=frame(barriers)
   solids.visible=false
-  const glass=new T.Mesh(prints.geometry,new T.MeshBasicMaterial({
-    map:atlas,side:T.DoubleSide,color:0x858888,toneMapped:false,vertexColors:true}))
-  glass.scale.y=-1
   const end=batch(T)
   end.quad(V(0,4.24,-47.426),V(7.89*large.w/large.h),V(0,7.89),
     [0,0,large.w,large.h],large.w,large.h)
-  root.add(end.mesh(enlargement))
-  const deck=new T.Mesh(new T.PlaneGeometry(11,47.6),drawing(true))
+  // The Earth has its own light, and no air of this room between it and the visitor. It
+  // is as bright as in the file, but the black round it is black: see teal.js.
+  const goal=end.mesh(enlargement)
+  goal.material.uniforms.air.value=0
+  goal.material.fragmentShader=scanCode+goal.material.fragmentShader.replace('texture2D(map,at).rgb','scan(texture2D(map,at).rgb)')
+  root.add(goal)
+  const deck=new T.Mesh(new T.PlaneGeometry(11,47.6,22,95),drawing('DECK'))
   deck.rotation.x=-pi/2;deck.position.z=-23.8
-  root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(paint.texture),solids,glass,deck)
+  deck.onBeforeRender=unaided(deck.material.uniforms)
+  root.add(skeleton,prints,ribbon.mesh(atlas),inscriptions.mesh(spent(paint.texture)),solids,deck)
   // The original sheet never leaves its slide. Two facsimiles rise from
   // an attached, sliding hood. The open instrument stays fixed in the room.
   const easel=new T.Group(),follower=new T.Group()
@@ -572,11 +571,14 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     enlarge(pages[1],1,rows[index],right)
   }
   function adopt(m,map,crop=[0,0,side,side]){
-    if(m.material.map!==atlas)m.material.map.dispose()
+    if(m.material.map!==atlas)drop(m.material.map)
     m.material.map=map
     const uv=m.geometry.attributes.uv
     const [x,y,w,h]=crop
-    for(let i=0;i<4;i++)uv.setXY(i,(x+(i%2)*w)/side,1-(y+Math.floor(i/2)*h)/side)
+    for(let i=0;i<4;i++){
+      const down=(y+Math.floor(i/2)*h)/side
+      uv.setXY(i,(x+(i%2)*w)/side,map.flipY?1-down:down)
+    }
     uv.needsUpdate=true
   }
   function label(i,r){
@@ -593,7 +595,9 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     c.fillText(acc,x,y,942)
     c.fillStyle='#643d24';c.font='25px monospace'
     c.fillText(r.note,x,243,940)
-    c.font='19px monospace';c.fillText(r.credit||credits[r.id],x,271,935)
+    const green=greenish((pen,...at)=>drawContact(pen,rows.indexOf(r),...at),r.id)
+    if(y<200)c.fillText(green,x,207,940)
+    c.font='19px monospace';c.fillText((r.credit||credits[r.id])+(y<200||!green?'':'  ·  '+green),x,271,935)
     names.texture.needsUpdate=true
   }
   async function enlarge(m,i,r,session){
@@ -601,8 +605,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     m.scale.set(.878*Math.min(1,a),.878/Math.max(1,a),1)
     label(i,r);adopt(m,atlas,r.crop)
     try {
-      const tex=await jpeg(T,'/media/'+r.src,r.sha,r.w,r.h,session.signal)
-      if(session.signal.aborted){tex.dispose();return}
+      const tex=await unpacked(T,r,session.signal)
+      if(session.signal.aborted){drop(tex);return}
       adopt(m,tex)
       if(++stats.detail===2)stats.paired++
     }catch(err){
@@ -733,6 +737,9 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     observer.copy(camera.position).applyMatrix4(mirror)
     if(observer.z<0)void words()
     drift(dt,camera)
+    // The floor shows the prints only while they hang on the wall.
+    const there=glow.known&&!air?.out
+    hung.value=clamp(hung.value+(there?dt:-dt)/(reduced?dt||1:.8),0,1)
     if(show&&(observer.distanceTo(origin)>3.2||observer.distanceTo(easel.position)>5.6||observer.z>.1))show=false
     if(active===-1)return
     const q=places[active]
@@ -783,7 +790,10 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     const f=clamp((-p.z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
     const edge=s=>{
       const width=bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
-      return width-s*(.83+clamp(-p.z-.76,0,.48)*.5)
+      // Behind the last case there is no sill to stay clear of, only the panel. The way widens
+      // slowly, or its edge would push whoever runs back along it.
+      const past=clamp((-p.z+depth(BAYS))/2.12,0,1)
+      return width+(4.12*s-width)*past-s*(.83+clamp(-p.z-.76,0,.48)*.5-.5*Math.min(1,past*2))
     }
     if(p.z>-.72){
       if(Math.abs(last.x)>1.304&&last.z<=-.72)p.z=-.72
@@ -797,7 +807,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     disposed=true
     release();lookup.abort();for(const i of [...near.keys()])putAway(i)
     roll?.dispose()
-    const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture])
+    const data=new Set([atlas,enlargement,paint.texture,names.texture,mechanism.texture,glow.map])
     root.traverse(o=>{if(o.isMesh){data.add(o.geometry);data.add(o.material);if(o.isInstancedMesh)data.add(o)}})
     for(const d of data)d.dispose()
     root.removeFromParent()
@@ -904,7 +914,7 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
       one.quad(V(),V(1),V(0,1),[0,0,w,h],w,h)
       item.mesh=one.mesh(texture);item.mesh.frustumCulled=false
       item.mesh.onAfterRender=(renderer,scene,camera)=>{
-        if(camera===viewedBy&&!renderer.getRenderTarget())item.drawn=true
+        if(camera===viewedBy&&facing(renderer))item.drawn=true
       }
       for(const k of ['position','color'])item.mesh.geometry.attributes[k].setUsage(T.DynamicDrawUsage)
       root.add(item.mesh)
@@ -1037,8 +1047,8 @@ export async function photographs(T,{reduced=false,metal=null,credits={}}={}){
     }
   }
   drawContact.ready=Promise.all([atlas,enlargement].map(t=>t.source.picture.ready))
-  drawContact.ready.catch(()=>{})
-  return {drawContact,asked,root,easel,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
+  drawContact.ready.then(()=>glow.read(atlas.source.picture.copy??atlas.image,side)).catch(()=>{})
+  return {drawContact,asked,root,easel,fit,get queued(){return queued},get lifting(){return show},contactSheet:atlas,manifest:MANIFEST,update,pick,focus,use,approach,withdraw,constrain,dispose,stats,point,setReduced(value){reduced=!!value;if(air)air.reduced=reduced}}
 }
 
 // A light-tight roller covers the second mount during a change of print.

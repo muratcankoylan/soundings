@@ -192,7 +192,8 @@ test('the ring leaves through the exhibits’ own volume, so a spoken guide can 
     createDelay:()=>node({delayTime:level()}),createStereoPanner:()=>node({pan:level()}),
     createBuffer:(channels,length)=>{const data=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData:c=>data[c]}}}
   const audio=acoustics(ctx)
-  assert.deepEqual(audio.ring.to,[out])
+  // Everything in the museum passes one last gain, which closes on the Moon.
+  const [all]=audio.ring.to;assert.deepEqual(all.to,[out])
   audio.guide(.16);assert.equal(audio.ring.gain.value,.16)
   audio.guide(true);assert.equal(audio.ring.gain.value,0)
   audio.guide(false);assert.equal(audio.ring.gain.value,1)

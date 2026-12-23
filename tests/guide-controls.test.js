@@ -97,7 +97,7 @@ test('switching modes cannot restart a walk cancelled between animation frames',
 async function voiced(t,friend){
   const {tour,route,floor,room,leads}=museum()
   const nodes={}
-  const el=id=>nodes[id]??={hidden:true,querySelectorAll:()=>[],getContext:()=>({}),setAttribute(){},focus(){}}
+  const el=id=>nodes[id]??={hidden:true,querySelectorAll:()=>[],getContext:()=>({}),setAttribute(){},removeAttribute(){},focus(){}}
   const window={isSecureContext:true,addEventListener(){}}
   window.top=window
   const location={protocol:'http:',hostname:'127.0.0.1',host:'127.0.0.1:8079'}

@@ -27,6 +27,7 @@ async function reconstruct(source,entry){
     start+=count
   }
   if(start!==body.length)throw Error('Film layout changed')
+  if(!globalThis.crypto?.subtle)return body // see records.js
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',body))
   if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==entry.sha)
     throw Error('Film fragments changed')
@@ -73,19 +74,29 @@ function open(bytes,seek,signal,entry,body){
   const v=document.createElement('video')
   v.loop=!entry;v.muted=v.playsInline=true;v.preload='auto'
   return new Promise((resolve,reject)=>{
-    let done=false
+    let done=false,nudge
     const cancel=()=>fail(Error('Film cancelled'))
-    const alarm=setTimeout(()=>fail(Error('Film decoder timed out')),entry?3500:12000)
+    const alarm=setTimeout(()=>entry?fail(Error('Film decoder timed out')):dark(),entry?3500:12000)
     function detach(){
       done=true
-      clearTimeout(alarm)
+      clearTimeout(alarm);clearTimeout(nudge)
       signal?.removeEventListener('abort',cancel)
-      v.onloadeddata=v.onseeked=v.onerror=v.oncanplay=null
+      v.onloadedmetadata=v.onloadeddata=v.onseeked=v.onerror=v.oncanplay=null
+    }
+    // Size and length are enough to open a room with. The picture comes when the film runs.
+    function dark(){
+      if(!v.readyState)return fail(Error('Film decoder timed out'))
+      if(!v.paused)v.pause()
+      detach()
+      if(v.readyState<2&&seek<duration(v))v.currentTime=seek
+      resolve(v)
     }
     function ready(){
       // loadeddata/seeked can resolve on the first image, before there is
       // a second decoded frame to play. Do not hand off a stalled projector.
       if(v.readyState<3){v.oncanplay=ready;return}
+      // It ran on while it was opened.
+      if(!v.paused){v.pause();v.onseeked=ready;v.currentTime=seek;return}
       detach()
       resolve(v)
     }
@@ -119,7 +130,13 @@ function open(bytes,seek,signal,entry,body){
     }
     try{
       if(entry)thread(v,entry,body,fail)
-      else v.src=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}))
+      else{
+        v.src=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}))
+        // An iPhone takes preload="auto" for "metadata" and fetches no picture until somebody
+        // calls load() or play(). To save power it also refuses play() before a touch.
+        v.onloadedmetadata=()=>{nudge=setTimeout(()=>{if(v.readyState<2)v.play().catch(()=>{if(!done)dark()})},1200)}
+        v.load()
+      }
     }catch(error){fail(error)}
   })
 }

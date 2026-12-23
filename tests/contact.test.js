@@ -88,9 +88,9 @@ test('the moving easel carries the quotation through playback and stays quiet af
   globalThis.document={createElement:()=>({getContext:()=>context})}
   t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document})
   const graph={connect(){},disconnect(){},start(){},stop(){}}
-  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}}
+  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){},cancelScheduledValues(){}}
   const ctx={currentTime:0,state:'running',createGain:()=>({...graph,gain}),
-    createBufferSource:()=>graph,async decodeAudioData(){return {duration:1.85}}}
+    createBufferSource:()=>graph,async decodeAudioData(){return {duration:1.85,getChannelData:()=>new Float32Array(64).fill(.05)}}}
   const vault={manifest:'fixture',stats:{active:[shadow]},lifting:true,point,
     root:new T.Group(),easel:new T.Group()}
   const controls={record:(type,data)=>events.push({type,data}),describe:s=>captions.push(s),
@@ -122,15 +122,37 @@ test('the moving easel carries the quotation through playback and stays quiet af
   assert.equal(links.stats.playing,null)
 })
 
+test('a line goes on behind whoever walks on, and fades when they leave the room',async t=>{
+  const context={save(){},restore(){},translate(){},fillRect(){},fillText(){}}
+  const old=globalThis.document
+  globalThis.document={createElement:()=>({getContext:()=>context})}
+  t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document})
+  const fades=[],graph={connect(){},disconnect(){},start(){},stop(){}}
+  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime:(...a)=>fades.push(a),cancelScheduledValues(){}}
+  const ctx={currentTime:0,state:'running',createGain:()=>({...graph,gain}),
+    createBufferSource:()=>graph,async decodeAudioData(){return {duration:1.85,getChannelData:()=>new Float32Array(64).fill(.05)}}}
+  const vault={manifest:'fixture',stats:{active:[shadow]},lifting:true,point,root:new T.Group(),easel:new T.Group()}
+  const links=contacts(vault,{schema:1,platesSha:'fixture',voices:[crater]},{record(){},describe(){},issue:assert.fail,read:async()=>{}})
+  links.init(ctx,{source:()=>({move(){},active(){}})})
+  links.interrupt=links.complete=()=>{}
+  const update=(t,x)=>{ctx.currentTime=t;links.update({position:new T.Vector3(x,1,0)},false)}
+  links.touch({id:shadow,index:4});update(1,8);update(2,8)
+  await new Promise(resolve=>setImmediate(resolve))
+  update(2.1,40);assert.ok(links.busy&&!fades.length)
+  update(2.2,6.4);assert.deepEqual(fades,[[0,2.2,.3]],'no word is cut')
+  update(2.9,5);assert.ok(links.busy&&fades.length===1)
+  update(3.5,9);assert.ok(!links.busy,'coming back finds the room quiet')
+})
+
 test('a line asked for by an exhibit plays although it was heard before, and says when it has ended',async t=>{
   const context={save(){},restore(){},translate(){},fillRect(){},fillText(){}}
   const old=globalThis.document
   globalThis.document={createElement:()=>({getContext:()=>context})}
   t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document})
   const nodes=[],moves=[],captions=[],done=[]
-  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}}
+  const gain={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){},cancelScheduledValues(){}}
   const ctx={currentTime:0,state:'running',createGain:()=>({connect(){},disconnect(){},gain}),
-    createBufferSource(){const n={connect(){},disconnect(){},start(){},stop(){}};nodes.push(n);return n},async decodeAudioData(){return {duration:5.12}}}
+    createBufferSource(){const n={connect(){},disconnect(){},start(){},stop(){}};nodes.push(n);return n},async decodeAudioData(){return {duration:5.12,getChannelData:()=>new Float32Array(64).fill(.05)}}}
   const vault={manifest:'fixture',stats:{active:[]},lifting:false,point,root:new T.Group(),easel:new T.Group()}
   const links=contacts(vault,{schema:1,platesSha:'fixture',voices:[crater]},
     {record(){},describe:s=>captions.push(s),issue:assert.fail,read:async()=>{},memory:{has:()=>true}})

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {matchingMount} from './guide-catalog.js'
 import {rooms} from './guide-intent.js'
+import {landmarks} from './guide-map.js'
 
-const probes={left:-.54,ahead:0,right:.54}
+const probes={left:-.54,ahead:0,right:.54},doorway=/^(?:door|from|passage)/
 const receipt=(kind,id,name,detail,more)=>({kind,id,name,detail,...(more?{more}:{})})
 function print(row){
   return row?.frame&&row.label?receipt('photo',row.id,row.frame,row.label,row.note):null
@@ -133,6 +134,23 @@ export function createFocus({wings,camera,annex,shadow}){
     const hit=cast(room,x,y,true)
     if(!hit||!Number.isFinite(distance)||distance<=0)return null
     return {hit,point:ray.ray.at(distance,new T.Vector3())}
+  }
+  // A doorway answers no ray, and a study in Investigations only where it lies open. Whoever
+  // points at one means it anyway. Returns the name that guide-map.js has for it, or null.
+  const spot=new T.Vector3()
+  read.toward=(room,x,y)=>{
+    camera.updateMatrixWorld();ray.setFromCamera({x,y},camera)
+    let id=null,best=1
+    for(const [key,t] of Object.entries(landmarks)){
+      const way=doorway.test(key)
+      if(t.room!==room||!way&&!annex.active)continue
+      const along=spot.copy(t).sub(ray.ray.origin).dot(ray.ray.direction)
+      // Not behind them, and not through the floor.
+      if(along<1||ray.ray.at(along,spot).y<0)continue
+      const off=spot.distanceTo(t)/(way?1.7:Math.max(1.1,.22*along))
+      if(off<best){best=off;id=key}
+    }
+    return id
   }
   return read
 }

@@ -10,6 +10,8 @@ import {landmarks} from '../walk/guide-map.js'
 import {boundary} from '../walk/museum.js'
 import {wallStops} from '../walk/room.js'
 import {clearShades} from '../walk/shade-clearance.js'
+import {opening} from '../walk/moon/gate.js'
+import {PLACES} from '../walk/opening.js'
 
 // Use the reviewed Shadow floor, real First Step annulus and annex doorway.
 // The two long wings have narrow test aisles in place of the textured exhibits.
@@ -28,7 +30,7 @@ const floor=boundary((p,q)=>{
   else shadow(p,q)
 })
 
-function visit(x=1.4,z=4.69,constrain=floor,atlas){
+function visit(x=1.25,z=4.11,constrain=floor,atlas,own){
   const camera=new T.PerspectiveCamera()
   camera.position.set(x,1.64,z)
   const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget()
@@ -39,7 +41,7 @@ function visit(x=1.4,z=4.69,constrain=floor,atlas){
   Object.assign(canvas,{ownerDocument:doc,style:{},setPointerCapture(){},hasPointerCapture:()=>false,
     getBoundingClientRect:()=>({left:0,top:0,width:800})})
   const walker=body(T,camera,canvas,{constrain,reduced:false})
-  const route=createRoute({body:walker,atlas})
+  const route=createRoute({body:walker,atlas,own})
   function tick(dt=1/60){
     route.update(dt)
     walker.update(dt)
@@ -81,6 +83,18 @@ test('walk through Shadow to every stop without pose jumps and face the correspo
   }
 })
 
+test('the way outside ends where the photograph opens, from every room and at any frame rate',()=>{
+  for(const [x,z,dt] of [[1.25,4.11,1/60],[-24,3.6,1/24],[49,3.2,1/24],[.76,-29,1/12],[15,19,1/15],[4.38,-3.55,1/60],[6.9,5,1/30],[-5,-2,1/10],[4.4,-1,1/20]]){
+    const p=walk(visit(x,z),'outside',dt)
+    // See 'step' in walk/moon/index.js: the print hangs at (4.38,-6.36).
+    const door=opening(),far=Math.hypot(p.z+6.36,Math.max(0,Math.abs(p.x-4.38)-1.3)*1.4)
+    for(let i=0;i<120;i++)door.update(1/60,far)
+    assert.ok(door.value>=.98,`from ${x},${z}: ${far.toFixed(2)} m away it opens to ${door.value.toFixed(3)}`)
+    assert.ok(p.z>-5.6,'clear of the kerb')
+    assert.ok(Math.abs(Math.sin(p.yaw))<.02&&Math.cos(p.yaw)>0,'facing it')
+  }
+})
+
 test('approach the door from behind an instrument, behind a desk or deep in an aisle',()=>{
   for(const [x,z] of [[-24,3.6],[-17.6,10],[-4,-5.2],[5,-3.5],[49,3.2],[.76,-29],[15,19]]){
     const p=walk(visit(x,z),'shadow',1/12)
@@ -98,6 +112,43 @@ test('keep a short first leg if rounding the corner early would cross a wall lig
       p=q
     }
     if(mode==='walk')walk(v,'photographs')
+  }
+})
+
+test('half a step before the easel with somebody’s photograph is not there yet: the next touch goes on to where it opens',()=>{
+  const reach=+readFileSync(new URL('../walk/stepin.js',import.meta.url),'utf8').match(/REACH=([\d.]+)/)[1]
+  for(const {at:[u,,v],easel:[x,y,z]} of Object.values(PLACES)){
+    // As letter.js has it.
+    const a=Math.atan2(u-x,v-z),on=far=>[x+far*Math.sin(a),z+far*Math.cos(a)],own=Object.freeze({room:'Shadow',stop:'shadow',name:'the photograph on the easel',x,y,z,at:Object.freeze(on(1.3))})
+    for(let far=1.45;far<2;far+=.05)assert.ok(far<reach||!visit(...on(far),floor,null,()=>own).route.near('shadow',own),far+' m')
+    for(const far of [.9,1.1,1.3])assert.ok(visit(...on(far),floor,null,()=>own).route.near('shadow',own),'nobody is led back from '+far+' m')
+    const w=visit(...on(1.76),floor,null,()=>own),p=walk(w,'shadow',1/30,own);assert.ok(Math.hypot(p.x-x,p.z-z)<reach-.1);assert.ok(w.route.near('shadow',own))
+  }
+})
+
+test('the floor may ask where the guide goes while the way is still being looked for',()=>{
+  // walk.js does: a print that lets people in holds back nobody whom the guide leads past it.
+  for(const mode of ['walk','point']){
+    let shut=false;const seen=new Set();let v=null;v=visit(1.25,4.11,(p,q)=>{seen.add(v?.route.snapshot().state);if(shut)[p.x,p.z]=[q.x,q.z];else floor(p,q)})
+    assert.ok(v.route.lead('descent',mode));assert.ok(seen.has(mode==='walk'?'moving':'pointing'));assert.ok(v.tick().waypoint)
+    // And once more after a way that could not be found.
+    shut=true;assert.equal(v.route.lead('photographs',mode),false);assert.equal(v.route.snapshot().waypoint,null);shut=false;assert.ok(v.route.lead('photographs',mode));assert.ok(v.route.snapshot().waypoint)
+  }
+})
+
+test('whoever wants no moving view is set down where the way ends, facing the same thing',()=>{
+  const points=[['shadow',landmarks.portrait],['descent',landmarks.eastTapes0],['step',null],['photographs',landmarks.earthPrint]]
+  for(const [name,point] of [...['photographs','descent','alarm','tapes','overlap','outside','shadow'].map(n=>[n,null]),...points.filter(([,p])=>p===null||p)]){
+    const v=visit(),walked=visit();v.walker.setReduced(true)
+    assert.equal(v.route.land(),null,'nowhere to go yet')
+    assert.ok(v.route.lead(name,'point',point),name);assert.equal(v.tick().state,'pointing')
+    const before=v.walker.pose(),p=v.route.land();assert.deepEqual(v.walker.pose(),before,'the way itself moves nobody');assert.equal(v.route.snapshot().state,'arrived')
+    // guide.js does this with the camera and the body.
+    v.camera.position.set(p.x,v.camera.position.y,p.z);v.camera.rotation.set(p.pitch,p.yaw,0,'YXZ');v.walker.reset()
+    const there=v.walker.pose(),q=walk(walked,name,1/30,point),off=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+    assert.ok(Math.hypot(there.x-q.x,there.z-q.z)<.1&&off(there.yaw,q.yaw)<.04&&off(there.pitch,q.pitch)<.04,`${name}: as somebody who was walked there`)
+    for(let i=0;i<30;i++)v.tick();const still=v.walker.pose();assert.ok(Math.hypot(still.x-there.x,still.z-there.z)<1e-9&&off(still.yaw,there.yaw)<1e-9&&off(still.pitch,there.pitch)<1e-9,'and stands there')
+    assert.equal(v.route.land(),null,'one time only')
   }
 })
 

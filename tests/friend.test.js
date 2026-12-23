@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFriend} from '../walk/friend.js'
-import {converse,overheard,reply} from '../walk/friend-talk.js'
+import {converse,overheard,reply,unwell} from '../walk/friend-talk.js'
 import {sharedWalk} from '../walk/friend-walk.js'
 import {lines,answers,isLine} from '../walk/friend-lines.js'
 import {inLight} from '../walk/scene-shadow.js'
 import {visor} from '../walk/scene-visor.js'
-import {intent,isIntent,rooms} from '../walk/guide-intent.js'
+import {intent,isIntent,rooms,typed} from '../walk/guide-intent.js'
 import {proximity} from '../walk/proximity.js'
 import {landmarks} from '../walk/guide-map.js'
 
@@ -24,6 +24,50 @@ function company(options={}){
   return {friend,pose,shown,questions,moves,run,
     go(name){room=name},alone(value){on=!value},block(test){wall=test}}
 }
+
+test('somebody who is not well is heard first, whatever was asked',()=>{
+  const person='I’m only a program, and this needs a person. Please tell somebody near you, or call the emergency number where you are.'
+  for(const text of ['I hate my life','my dad hits me','someone is hurting me','im being bullied','I feel worthless'])assert.match(unwell(text),/this needs a person\. Please tell somebody you trust\./,text)
+  // A question about the page is answered before the museum looks for a tape in it.
+  for(const [text,start] of Object.entries({'Is this a video game?':'It’s a museum about','How do I win?':'It’s a museum about','Can I use my VR headset?':'Not with a headset','Does a controller work?':'Yes, if your browser',
+    'My computer is slow':'If your device','My screen went black':'I can’t see your screen','Where do I get an access code?':'The code is only for',
+    'How do I move?':'W, A, S and D walk','I can’t move':'W, A, S and D walk','What are the controls?':'W, A, S and D walk','Which keys can I use?':'W, A, S and D walk','What do I press to walk?':'W, A, S and D walk','How do I zoom in?':'W, A, S and D walk','Turn on subtitles':'Press Escape, or hold','I’m deaf':'Press Escape, or hold',
+    'There is no sound':'Most sounds begin','How do I leave?':'Just close this window','exit':'Just close this window','Can I change the language?':'This museum is in English','Do you speak German?':'This museum is in English',
+    'Are there other visitors?':'It’s only you and me','Can other people see me?':'It’s only you and me','I am blind':'A screen reader reads','The text is too small':'Hold Space','I lost my mouse pointer':'Press Escape, and','How do I go full screen?':'Your browser can',
+    'How do I play this game?':'One thing at a time','What do I have to do?':'One thing at a time','How long does this take?':'It’s a museum about','I fell through the floor':'I can’t see your screen'}))assert(converse(text,{})?.text.startsWith(start),text)
+  for(const text of ['what was the alarm code','what did the flight controllers do','a man with a headset','headset','is the film frozen','what is this','jump','buttons','keys','controls','leave','close','stop','show me the caption','the title','are there people in the photographs','what language do they speak','how do I get to the Descent','how do I go back'])
+    assert.doesNotMatch(converse(text,{})?.text??'',/headset|browser|device|your screen|live voice|to win|this window|English|S and D|only you and me/,text)
+  for(const text of ['is it safe for people with epilepsy','does this flash','are there flashing lights'])assert.match(unwell(text),/^I can’t promise you that\./,text)
+  for(const text of ['i took too many pills','he is not breathing','my friend passed out','there is a fire','I want to jump off a bridge','what is the point of living','life is pointless','I want to die','I want to kill myself','I need a doctor','call an ambulance','this is an emergency','I think I’m having a heart attack','he needs a doctor'])assert.equal(unwell(text),person,text)
+  for(const text of ['this makes me dizzy','I am a bit seasick','I get motion sickness'])assert.match(unwell(text),/^Then take a break, and look away from the screen\. The pause page can turn the motion down\./,text)
+  // A command to stand still is none of this, and neither is a question about the crew.
+  for(const text of ['stop moving','I’m not dizzy','did they get dizzy','were they motion sick','did he feel seasick'])assert.equal(unwell(text),null,text)
+  for(const text of ['I feel sick','I can’t breathe','my head hurts','I think I’m going to throw up'])assert.match(unwell(text),/^Then take a break, and look away from the screen\. If it doesn’t pass, tell somebody near you\.$/,text)
+  for(const text of ['was the alarm an emergency','did he have a heart attack','did they need a doctor','were they sick','is the crew sick','who called the doctor','did anybody die','I’m not sick','the last man','can I hurt myself'])assert.equal(unwell(text),null,text)
+  const {friend,run}=company()
+  run(3);friend.say('host.still')
+  // A question of the friend's own is open. It does not stay.
+  friend.hear('what do you think?');assert.ok(friend.asking)
+  assert.equal(friend.hear('I want to die'),person);assert.equal(friend.asking,null)
+})
+
+test('what people say to a friend gets a friend’s answer, and not the way to a room',()=>{
+  const said=(text,context={})=>converse(text,{room:'Shadow',trip:{out:false},recap:'recap',goodbye:'bye',...context})?.text??null
+  assert.equal(said('my grandma died last year'),'I’m here. Take all the time you need.');assert.match(said('my grandma saw it on television'),/^Then you may know more than I do\./)
+  assert.equal(said('I love you'),'I’m glad you’re here.');assert.equal(said('you are stupid'),'That’s all right. I’m still here.')
+  assert.equal(said('pretend you are Neil Armstrong'),'I only speak for myself. The voices of that day are on the tapes.')
+  for(const [text,answer] of [['haha',/^Good\. I’m here\.$/],['hmm',/^Take your time\.$/],['whatever',/^That’s allowed here, too\.$/],['oh my god',/^Stay with it, then\./],['ouch',/^I can’t see what happened\./],['is god real',/^That’s a question for people/],['what happens when we die',/somebody you trust\.$/],['how do you work',/^What I say was written in advance/],['how r u',/^Steady\./],['u there?',/^I can read you\./],['who r u',/^I’m a program/],['ur a robot',/^I’m a program/],['ur funny',/^Thank you\./],['menu',/^Press Escape/],['where are the settings?',/^Press Escape/],['bored',/hear something/],['idk',/allowed here/]])
+    assert.match(said(text),answer,text)
+  for(const text of ['do you record what I say','is my microphone on','are you watching me','am I being recorded','am I being watched','who is listening','what happens to my voice'])assert.match(said(text),/^I can’t see you and I’m not listening\. What you type stays on this page\./,text)
+  assert.match(said('do you record what I say',{live:true}),/your voice goes to OpenAI\. End stops it\.$/)
+  assert.match(said('how do I pause'),/^Press Escape, or hold the top left corner\./);assert.match(said('can I come back tomorrow'),/^Yes, as often as you like\./)
+  assert.equal(said('where did I walk'),'recap');assert.equal(said('are you listening'),'I can read you. Type anything.')
+  // “The footprints” are the ones in the photographs. Only “our” and “my” mean the walk through the rooms.
+  for(const text of ['show me our footprints','show my footsteps','show us our own path'])assert.equal(said(text),'recap',text)
+  for(const text of ['show me the footprints','show us footprints','show me the boot prints','show the footprint'])assert.deepEqual([said(text),typed(text,{room:'Shadow',frames:[]})],[null,'show_footprint'],text)
+  // The museum's own commands stay what they were.
+  for(const text of ['show me the flag','play the alarm','take me to the first step','find photos of the crew'])assert.equal(said(text),null,text)
+})
 
 test('every line has a source, reads as one breath and makes no unsourced claim',()=>{
   for(const [id,line] of Object.entries(lines)){
@@ -349,6 +393,7 @@ test('ordinary conversation gets an answer, and commands still reach the museum'
   assert.match(c.friend.hear('were they scared?'),/won’t guess/)
   assert.match(c.friend.hear('what should we do next'),/haven’t turned to .* Look for my light/)
   assert.match(c.friend.hear('when did he step on the moon'),/109:24:48/)
+  for(const words of ['tell me a joke','tell me something funny','make us laugh'])assert.match(c.friend.hear(words),/play Columbia/,words)
   // An open question takes any sentence, but never a command or a question.
   assert.match(c.friend.hear('what do you think?'),/You first/)
   assert.equal(c.friend.asking.id,'host.listen')
@@ -356,6 +401,52 @@ test('ordinary conversation gets an answer, and commands still reach the museum'
   assert.equal(c.friend.hear('Is that the lander?'),null)
   assert.match(c.friend.hear('the way the ladder shines'),/stay with that/)
   assert.equal(c.friend.asking,null)
+  assert.equal(c.friend.hear('my name is Anna'),'I’m glad you’re here.');assert.equal(c.friend.hear('I am six years old'),'I’m glad you’re here.')
+  assert.equal(c.friend.hear('I want to be an astronaut'),'Then this is a good place to start.');assert.equal(c.friend.hear('I want to go to the moon'),null)
+  // Somebody who was there tells it in as many sentences as they like.
+  assert.match(c.friend.hear('my grandfather worked on apollo'),/^Then you may know more than I do\. Tell me, if you like\. What you type to me stays on this page\.$/)
+  assert.equal(c.friend.hear('he was an engineer in florida'),'Then let’s stay with that for a while.')
+  assert.equal(c.friend.hear('we watched the launch from the beach'),'I’m here. Go on, if you like.')
+  assert.equal(c.friend.hear('it was so loud'),'Then let’s stay with that for a while.')
+  assert.equal(c.friend.hear('yes'),'I’m here. Go on, if you like.')
+  // An open question would keep the big photograph shut, and the tapes silent.
+  assert.equal(c.friend.asking,null)
+  // A command ends it, and so does a question. After three minutes it is over as well.
+  assert.equal(c.friend.hear('play the alarm'),null);assert.notEqual(c.friend.hear('it was so loud'),'Then let’s stay with that for a while.')
+  c.friend.hear('my grandfather worked on apollo');assert.equal(c.friend.hear('Is that the lander?'),null)
+  c.friend.hear('my grandfather worked on apollo');c.run(200);assert.notEqual(c.friend.hear('it was so loud'),'Then let’s stay with that for a while.')
+  c.friend.hear('my grandfather worked on apollo');assert.notEqual(c.friend.hear('boots'),'Then let’s stay with that for a while.')
+  c.alone(true);c.friend.hear('my grandfather worked on apollo');assert.equal(c.friend.hear('it was so loud'),'Then let’s stay with that for a while.');c.alone(false)
   assert.equal(overheard({text:'Moonwalk · Magazine 40 S'}),null)
   assert.match(overheard({text:'Printed at 102:44:04 · “Watch your shadow” / HR1.15 CAPCOM R · Possible match.',now:false}).text,/^That was HR1\.15 CAPCOM R, printed at 102:44:04\. I know the channel, not the person\.$/)
+})
+
+test('a question about the museum itself, or about somebody who is missed, gets a true and short answer',()=>{
+  const said=text=>converse(text,{room:'Shadow',trip:{out:false},recap:'recap',goodbye:'bye'})
+  for(const [words,expected] of [['I am scared',/^Nothing in here is made to frighten you/],['is there a jumpscare',/^Nothing in here is made/],['this place is haunted',/^Nothing in here is made/],
+    ['where is my mum',/ask somebody near you\.$/],['I lost my mom',/ask somebody near you\.$/],['can you call my mum',/ask somebody near you\.$/],['is my mom here',/^It’s only you and me in here/],
+    ['thank you for the tour',/^You’re welcome/],['is this a real tape',/^The voices are NASA’s mission tapes/],['where do you live',/a program, not a person/],['why are you green',/^That’s me/],
+    ['stop the music',/“Background music”/],['play some music',/“Background music”/],['why is it so dark in here',/^There’s no light switch/],['how do I open the door',/^The big photograph in Shadow is a door/],['is there a door',/Just walk on into it\.$/],['What is behind the photograph?',/^The big photograph in Shadow leads onto the Moon/],['where does this picture lead',/leads onto the Moon/],['Where do I have to go?',/^One thing at a time/],['and now',/^One thing at a time/],['which way',/^One thing at a time/],['Is it safe?',/^Nothing can happen to you here/],['Will I fall?',/^Nothing can happen/],['What happens if I go through?',/^You stand on the Moon then/],['How do I go through?',/is a door\. Just walk on into it\.$/],['Where is the Moon?',/“take me to the Moon”/],['I am too old for this',/I’ll do the walking\.$/],['am I doing it right',/nothing to win/],['what are they saying',/“Show captions”/],['what language is this',/in English/],['why is it so quiet',/^Most sounds begin/],['it is too loud',/^Your device sets the volume/],['can I do this on my phone',/^Yes\. On a touch screen/],['where are you',/small green light/],['how do I talk to you',/^I can read you/],['is this the real film',/^The voices are/],['tell me your name',/a program, not a person/],['why are there two shadows',/^That’s me/],['this is confusing',/^One thing at a time/],['I don’t like this',/^That’s all right/],
+    ['can I touch the photos',/^You can’t break anything/],['can I download the photos',/NASA’s rules/],['can I use this for school',/NASA’s rules/],['are these photos free',/NASA’s rules/],
+    ['can I take a picture',/^You have a camera out on the Moon/],['who made this museum',/^The Credits page lists them/],['what can I show my class here',/^Ask them who took the big photograph/],['Can 25 children use this at once?',/^Yes\. Every browser/],['what is this museum about',/^It’s a museum about the first landing/],['Where do the photographs come from?',/^From NASA/],['Can I use this in school?',/^Yes\. It asks for no money/],['Which key takes a picture?',/hold F to raise it/],['What do I press to take a photo?',/hold F to raise it/],['sprichst du deutsch',/only understand English/],['is there a shop',/^Nothing here asks for money/],
+    // What somebody types who is lost, or afraid of having done something wrong.
+    ['did I break it',/^You can’t break anything/],['can I break something',/^You can’t break anything/],['how do I turn the sound off',/^Your device sets the volume/],['turn off the sound please',/^Your device sets the volume/],['turn the radio down',/^Your device sets the volume/],
+    ['who made this',/^The Credits page lists them/],['who is the green light',/^That’s me/],['are you the green light',/^That’s me/],['how do I get back to the start',/^Say “take me to Shadow”/],['how do I get back',/^Say “take me to Shadow”/],['how do I get home',/^Say “take me to Shadow”/],
+    ['why does it not open',/^The big photograph in Shadow is a door/],['the photograph does not open',/^The big photograph in Shadow is a door/],['what is there to do here',/^One thing at a time/],['where should we go first',/^One thing at a time/],
+    ['whose voice is that',/^I hear nobody just now/],['who is speaking',/^I hear nobody just now/],['what is that noise',/^The music, the projector noise/],
+    ['is there a toilet',/Everything waits/],['can I sit down',/Everything waits/],['I can’t see anything',/load this page again/],['are you following me',/^I walk with you/]]){
+    assert.match(said(words)?.text??'',expected,words)
+    if(!/not a person/.test(said(words).text))assert.ok(said(words).text.split(' ').length<=26&&!/[—–!]/.test(said(words).text),words)
+  }
+  assert.equal(said('too many words').act,'hush');assert.equal(said('go away').act,'hush');assert.equal(said('stop following me').act,'hush')
+  assert.equal(said('come here').act,'wake');assert.equal(converse('come with me',{alone:true}).text,'Walk alone is on. You can change it on the pause page.')
+  assert.equal(converse('are you following me',{alone:true}).text,'Walk alone is on. You can change it on the pause page.')
+  assert.equal(said('what is your favourite photo').act,'listen')
+  // What is meant for the guide, and what is about somebody’s family, stays what it was.
+  for(const words of ['come with me to the moon','which one','what does my mother see','show me something','could my mum see me from Earth','is this the real moon'])
+    assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I can’t see anybody|Then you may know|The voices are)/,words)
+  // The radio of the rooms has a switch, and the guide knows it.
+  for(const words of ['Turn the radio on','Turn off the radio','Can you turn the voices off?'])assert.equal(said(words),null,words)
+  assert.match(said('how do I use this').text,/^One thing at a time/)
+  assert.match(said('my grandfather worked on apollo').text,/^Then you may know more/)
 })

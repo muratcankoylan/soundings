@@ -2,40 +2,67 @@
 // models are unsure, a nod or a shaken head settles it for the visitor.
 import {SURE} from './words.js'
 
-// At least three quick reversals along one axis, with the other axis quiet.
-// Aiming at something overshoots and corrects itself, which makes two. After an answer
-// the head must come to rest before it can give another.
-export function gesture({swing=.03,limit=.34,seconds=1.5,rest=.3}={}){
-  let seen=[],ready=true
-  function reversals(axis){
-    let start=seen[0][axis],far=start,way=0,turns=0,low=start,high=start
-    for(const sample of seen){
-      const x=sample[axis]
-      low=Math.min(low,x);high=Math.max(high,x)
-      if(!way){if(Math.abs(x-far)>=swing){way=Math.sign(x-far);start=far;far=x}}
-      else if((x-far)*way>0)far=x
-      else if(Math.abs(x-far)>=swing){turns++;way=-way;start=far;far=x}
+// A nod is a swing that goes on: strokes of about the same size, one right after
+// the other, along one axis. How large they are says nothing, because a mouse easily
+// makes half a turn of the head. Aiming at something ends in ever smaller strokes, and
+// whoever compares two prints rests on each of them. After an answer the head must
+// come to rest before it can give another.
+export const NOD='Nod or shake your head: look up and down twice, or left and right.'
+// The answer that is on its way lights up, so that nobody wonders whether a nod is seen.
+export function nodding(node,said){
+  for(const b of node.querySelectorAll('button'))b.classList.toggle('half',b.value===said)
+}
+export function gesture({swing=.05,strokes=3,alike=.4,longest=.8,seconds=3,rest=.3}={}){
+  let seen=[],ready=true,half=null
+  // Where the last swing on one axis turned, as [where, when]. It ends with the
+  // stroke that is still on its way.
+  function corners(axis){
+    const [first]=seen,near=swing*.1
+    let low=[first[axis],first[0]],high=low,out=null,far=null,way=0
+    for(const s of seen){
+      const x=s[axis],now=[x,s[0]]
+      if(!way){
+        // Not yet on its way: the swing begins where the head last stood still.
+        if(x<low[0]+near)low=[Math.min(x,low[0]),s[0]]
+        if(x>high[0]-near)high=[Math.max(x,high[0]),s[0]]
+        if(high[0]-low[0]<swing)continue
+        way=high[1]>low[1]?1:-1;out=[way>0?low:high];far=now
+      }else if((x-far[0])*way>0)far=now
+      else if(Math.abs(x-far[0])>=swing){out.push(far);way=-way;far=now}
     }
-    return {turns,span:high-low}
+    return out?[...out,far]:[low]
+  }
+  function swinging(p){
+    let n=0,least=Infinity,most=0
+    for(let i=p.length-2;i>0;i--){
+      const size=Math.abs(p[i][0]-p[i-1][0]),a=Math.min(least,size),b=Math.max(most,size)
+      if(a<b*alike||p[i][1]-p[i-1][1]>longest)break
+      least=a;most=b;n++
+    }
+    return {n,size:most,from:p[p.length-2-n]?.[1]??Infinity}
+  }
+  function span(axis,from=-Infinity){
+    let low=Infinity,high=-Infinity
+    for(const s of seen)if(s[0]>=from){low=Math.min(low,s[axis]);high=Math.max(high,s[axis])}
+    return high-low
   }
   return {
-    clear(){seen=[];ready=true},
+    // Once down and up again has been seen. Whoever asks can say so.
+    get half(){return half},
+    clear(){seen=[];ready=true;half=null},
     update(t,pitch,yaw){
       seen.push([t,pitch,yaw])
       while(t-seen[0][0]>(ready?seconds:rest))seen.shift()
       if(!ready){
-        ready=t-seen[0][0]>rest*.9&&[1,2].every(axis=>{
-          const all=seen.map(sample=>sample[axis])
-          return Math.max(...all)-Math.min(...all)<swing*.5
-        })
+        ready=t-seen[0][0]>rest*.9&&span(1)<swing*.5&&span(2)<swing*.5
         return null
       }
-      const up=reversals(1),side=reversals(2)
-      const yes=up.turns>2&&up.span<limit&&side.span<up.span*.6
-      const no=side.turns>2&&side.span<limit&&up.span<side.span*.6
-      if(!yes&&!no)return null
-      seen=[];ready=false
-      return yes?'yes':'no'
+      const up=swinging(corners(1)),side=swinging(corners(2)),axis=up.n>side.n||up.n===side.n&&up.size>side.size?1:2,main=axis===1?up:side
+      const clean=main.n>0&&span(3-axis,main.from)<.6*span(axis,main.from),said=axis===1?'yes':'no'
+      half=clean&&main.n===strokes-1?said:null
+      if(!clean||main.n<strokes)return null
+      seen=[];ready=false;half=null
+      return said
     }
   }
 }
@@ -89,7 +116,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   const settle=el('settle'),which=el('which'),invite=el('invite'),kept=el('kept'),tally=el('tally')
   const touch=matchMedia('(pointer: coarse)').matches
   const head=gesture(),told=memory(storage)
-  let rows=null,current=null,note='',until=0,clock=0,typing=false,inRoom=0,offered=0,used=false,shown=''
+  let rows=null,current=null,note='',until=0,clock=0,typing=false,other=null,inRoom=0,offered=0,used=false,shown=''
   // The companion can put the question in the room's place, and can take a name
   // that no title has. `mine` is what was answered during this visit.
   let handed=false,seek=null,answered=null,mine=new Set()
@@ -99,18 +126,22 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   function close(){
     if(!typing)return
     typing=false;form.hidden=true;input.value=''
-    asked.tease(null)
+    if(other)other=null;else asked.tease(null)
     el('room').focus({preventScroll:true})
   }
   // Returns false outside this room, so the same key still opens Pause elsewhere.
-  function open(){
-    if(!here()||!running())return false
+  // On the Moon the same field is lent out: 'take' gets the text, or null.
+  const usual=input.placeholder
+  function open({take=null,hint=usual}={}){
+    if(!take&&!here()||!running())return false
+    other=take;input.placeholder=take?hint:usual
     typing=true;note='';form.hidden=false;sign.hidden=true
     input.value='';input.focus()
     void asked.load()
     return true
   }
   input.oninput=()=>{
+    if(other)return
     const book=asked.book,query=book?.find(input.value)
     if(!query?.parts.length||query.parts.some(p=>p.rows&&!p.rows.length)){asked.tease(null);return}
     const answer=book.ask(query)
@@ -129,15 +160,29 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
   },0)
   form.onsubmit=e=>{
     e.preventDefault()
-    const text=input.value.trim()
+    const text=input.value.trim(),lent=other
     close()
-    if(text)send(text);else asked.rest()
+    if(lent)lent(text)
+    else if(text)send(text);else asked.rest()
   }
   invite.onclick=()=>open()
 
   // A request to hear something still belongs to the recordings. So does a question
   // typed in Pause when the archive has a reviewed answer for it.
   let archive=false,steering=false,request=0
+  // The same words, weighed for somebody who is not in this room.
+  async function weigh(text){
+    const book=await asked.load(),query=book?.find(text)
+    if(!query)return null
+    const person=judges(query,asked.rows)
+    if(person)return {heard:query.heard,sorry:'I don’t judge who someone is from a picture. No title says “'+person+'”.'}
+    if(!query.parts.length)return {heard:query.heard,sorry:query.claim?'Looking alike can’t settle “'+query.heard+'”.':'The photographs don’t know “'+query.heard+'”.'}
+    if(query.parts.some(p=>p.rows&&!p.rows.length))return {heard:query.heard,sorry:'No title here mentions “'+query.heard+'”.'}
+    rows??=new Map(asked.frames.map((frame,i)=>[frame,i]))
+    const answer=book.ask(query,told.recall(query.text,rows)),row=id=>rows.get(id.toUpperCase())??-1
+    while(answer.consult());
+    return {heard:query.heard,feeling:answer.feeling,row,chance:id=>answer.p[row(id)]??0,all:answer.p.reduce((n,p)=>n+(p>=.5),0)}
+  }
   async function take({text='',path=[]}){
     const token=++request
     if(here()&&running()&&seek?.(text)){archive=false;used=true;return true}
@@ -199,6 +244,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     if(yes||pressed(e,'n')){if(reply(yes))e.preventDefault()}
     else if(pressed(e,'x'))dismiss()
   })
+  settle.querySelector('.how').textContent=NOD
   for(const button of settle.querySelectorAll('button'))button.onclick=()=>{
     reply(button.value==='yes');el('room').focus({preventScroll:true})
   }
@@ -212,7 +258,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     const url=URL.createObjectURL(new Blob([JSON.stringify(told,null,2)],{type:'application/json'}))
     const link=document.createElement('a')
     link.href=url;link.download='soundings-answers.json';link.click()
-    setTimeout(()=>URL.revokeObjectURL(url),1000)
+    setTimeout(()=>URL.revokeObjectURL(url),60_000)
   }
   el('forget').onclick=()=>{told.forget();mine.clear();remember()}
 
@@ -246,6 +292,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     document.body.classList.toggle('asking',typing||!sign.hidden)
     const print=asked.held
     const move=!steering&&!handed&&!current?.seats&&head.update(clock,camera.rotation.x,camera.rotation.y)
+    nodding(settle,question?head.half:null)
     // A print the models are sure of asks nothing. A visitor may still say no to it.
     if(move&&print&&(question||move==='no'&&asked.settled))reply(move==='yes')
     shown=line
@@ -264,7 +311,7 @@ export function asking({asked,camera,here,running,send,record,hint,voice=()=>fal
     return true
   }
   remember()
-  return {open,take,update,present,dismiss,reply,say,get out(){return asked.out},
+  return {open,take,weigh,update,present,dismiss,reply,say,get out(){return asked.out},
     get current(){return current},
     // While the companion asks, the room keeps the word and the title on show
     // and leaves the nod to the companion.

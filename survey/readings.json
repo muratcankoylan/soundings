@@ -1,0 +1,32 @@
+{"how": [
+ "Read by eye off pieces of the finished picture with a ruled grid. Each piece was turned so that the camera is below, and shifted at random. The place of the survey was not drawn in, but the reader knew the list of the survey.",
+ "Pads: the middle of the circle through their rim. Things: the middle. Stones: halfway between the left edge of the lit side and the right edge of the shaded side, and the foot, which is the lowest edge of the stone or its shade, toward the camera. The survey gives the middle of a stone: here half its width is taken off.",
+ "beside: centimetres across the line of sight, where the height of the ground and the shape of the stone play no part.",
+ "The picture was made again when the ground of the museum had been measured better. Pads, things and two stones were read again on two sets of pieces: first, and read. The other places are shown by the same photograph as before, so what had been read (moved_from) was moved along its line of sight onto the new ground.",
+ "Not read: two stones and one boulder that lie outside the picture (gt2, n7), and six that could not be told from the soil around them (gt8_back, broken_n, e_25, w10, wl, nw_lumps)."
+],
+ "rows": [
+  {"what": "east pad", "kind": "Eagle's foot pads", "survey": [4.09, -1.07], "first": [4.22, -1.07], "read": [4.21, -1.06], "photograph": "AS11-40-5926", "camera_away": 1.6},
+  {"what": "north pad", "kind": "Eagle's foot pads", "survey": [-1.07, -4.09], "first": [-0.98, -4.11], "read": [-0.99, -4.1], "photograph": "AS11-40-5902", "camera_away": 5.0},
+  {"what": "south pad", "kind": "Eagle's foot pads", "survey": [1.07, 4.09], "first": [1.07, 4.09], "read": [1.05, 4.13], "photograph": "AS11-40-5850", "camera_away": 6.5},
+  {"what": "seismometer", "kind": "things of the crew", "survey": [-0.04, 28.3], "first": [0.0, 28.28], "read": [-0.02, 28.29], "photograph": "AS11-40-5953", "camera_away": 1.3},
+  {"what": "bag under Eagle", "kind": "things of the crew", "survey": [-0.99, 2.08], "first": [-1.03, 2.09], "read": [-1.05, 2.1], "photograph": "AS11-40-5892", "camera_away": 2.8},
+  {"what": "laser reflector", "kind": "things of the crew", "survey": [-2.28, 21.08], "first": [-2.27, 21.08], "read": [-2.25, 21.08], "photograph": "AS11-40-5952", "camera_away": 3.8},
+  {"what": "end of the red strip", "kind": "things of the crew", "survey": [1.39, 22.82], "read": [1.35, 22.95], "moved_from": [1.36, 22.93], "photograph": "AS11-40-5953", "camera_away": 6.9},
+  {"what": "split rock beside the seismometer", "kind": "stones", "wide": 0.75, "survey": [-0.28, 26.09], "read": [-0.27, 25.98], "moved_from": [-0.27, 26.04], "beside": 1, "photograph": "AS11-40-5953", "camera_away": 3.8, "sure": 0.25},
+  {"what": "pair in the east, east stone", "kind": "stones", "wide": 0.38, "survey": [14.5, 6.36], "read": [14.31, 6.2], "moved_from": [14.37, 6.27], "beside": -5, "photograph": "AS11-40-5932", "camera_away": 4.2, "sure": 0.12},
+  {"what": "pale upright stone in the west", "kind": "stones", "wide": 0.36, "survey": [-17.48, -0.46], "read": [-17.3, -0.43], "moved_from": [-17.26, -0.38], "beside": 13, "photograph": "AS11-40-5883", "camera_away": 4.3, "sure": 0.15},
+  {"what": "pair in the east, west stone", "kind": "stones", "wide": 0.35, "survey": [13.96, 6.29], "first": [13.78, 6.09], "read": [13.76, 6.09], "beside": -2, "photograph": "AS11-40-5931", "camera_away": 4.7, "sure": 0.12},
+  {"what": "stone 21 m south-east", "kind": "stones", "wide": 0.36, "survey": [15.04, 15.01], "read": [14.81, 15.26], "moved_from": [14.83, 15.22], "beside": 12, "photograph": "AS11-40-5939", "camera_away": 5.4, "sure": 0.31},
+  {"what": "flat stone near the reflector", "kind": "stones", "wide": 0.41, "survey": [1.17, 19.38], "read": [0.89, 19.31], "moved_from": [0.91, 19.28], "beside": 27, "photograph": "AS11-40-5945", "camera_away": 5.8, "sure": 0.2},
+  {"what": "split dome in the south", "kind": "stones", "wide": 0.85, "survey": [5.99, 12.84], "read": [5.99, 12.9], "moved_from": [6.01, 12.8], "beside": -2, "photograph": "AS11-40-5944", "camera_away": 6.9, "sure": 0.12},
+  {"what": "shattered flat rock in the north", "kind": "stones", "wide": 0.6, "survey": [-7.84, -15.66], "read": [-8.05, -15.85], "moved_from": [-8.05, -15.85], "beside": 3, "photograph": "AS11-40-5907", "camera_away": 6.9, "sure": 0.15},
+  {"what": "stone 7 m south", "kind": "stones", "wide": 0.3, "survey": [-0.19, 6.52], "read": [-0.27, 6.45], "moved_from": [-0.29, 6.43], "beside": 1, "photograph": "AS11-40-5851", "camera_away": 7.1, "sure": 0.19},
+  {"what": "stone 8 m south", "kind": "stones", "wide": 0.33, "survey": [-1.45, 7.63], "read": [-1.39, 7.71], "moved_from": [-1.46, 7.6], "beside": -1, "photograph": "AS11-40-5851", "camera_away": 7.2, "sure": 0.21},
+  {"what": "long low rock in the south", "kind": "stones", "wide": 1.05, "survey": [7.24, 14.08], "read": [7.27, 13.83], "moved_from": [7.28, 13.56], "beside": -3, "photograph": "AS11-40-5944", "camera_away": 8.1, "sure": 0.15},
+  {"what": "low stone 18 m west", "kind": "stones", "wide": 0.38, "survey": [-17.26, -5.27], "read": [-17.34, -5.32], "moved_from": [-17.35, -5.35], "beside": -7, "photograph": "AS11-40-5883", "camera_away": 8.6, "sure": 0.2},
+  {"what": "stone 20 m south-south-east", "kind": "stones", "wide": 0.3, "survey": [9.49, 18.14], "first": [9.5, 17.79], "read": [9.53, 17.77], "beside": -21, "photograph": "AS11-40-5951", "camera_away": 18.6, "sure": 0.1},
+  {"what": "low stone 10 m south-south-east", "kind": "stones", "wide": 0.58, "survey": [3.47, 9.62], "read": [3.6, 9.68], "moved_from": [3.64, 9.72], "beside": -5, "photograph": "AS11-40-5851", "camera_away": 12.1, "sure": 0.34},
+  {"what": "boulder 24 m south-south-east", "kind": "stones", "wide": 0.72, "survey": [10.83, 21.33], "read": [10.44, 21.7], "moved_from": [10.72, 21.2], "beside": 17, "photograph": "AS11-40-5939", "camera_away": 13.1, "sure": 0.12},
+  {"what": "boulder 27 m south-south-east", "kind": "stones", "wide": 0.78, "survey": [10.78, 24.02], "read": [10.4, 24.31], "moved_from": [10.8, 23.45], "beside": 21, "photograph": "AS11-40-5939", "camera_away": 15.6, "sure": 0.15}
+ ]}

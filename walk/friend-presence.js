@@ -99,7 +99,10 @@ export function presence(scene){
   group.add(lamp,pool);scene.add(group,steps.mesh,spots)
   group.visible=false
   let on=0,level=0,clock=0,shown=0,until=0,lift=0,wave=0,nod=0,answer=null,seed=0
+  const light={x:0,y:hand,z:0,level:0,real:false}
   return {
+    // The lamp as develop.js needs it, to light the room round it.
+    light,
     prints:steps.add,
     reveal(seconds=14,places=[]){
       until=clock+seconds
@@ -136,7 +139,9 @@ export function presence(scene){
       lamp.scale.set(size,size,1)
       lamp.material.opacity=on*flicker*(.72+.28*level)
       pool.position.x=x;pool.position.z=z
-      pool.material.opacity=on*flicker*(.3+.22*level)
+      Object.assign(light,lamp.position);light.level=on*flicker*(.72+.28*level)
+      // Where the lamp lights the floor itself, the drawn pool is only its shine.
+      pool.material.opacity=on*flicker*(.3+.22*level)*(light.real?.3:1)
       lift=ease(lift,clock<wave?1:0,.22)
       const age=answer?clock-answer.at:9
       const turn=age<1.25?Math.sin(age*13)*(1-age/1.25):0

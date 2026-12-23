@@ -6,7 +6,7 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 
 ## Rules
 
-- Every sentence written for a room is in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. Two gaps are left. The small talk in `walk/friend-talk.js` has no sources, and two of its replies say what the recordings are and how the rooms are hung. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
+- Every sentence written for a room is in a `walk/lines-*.js` file, next to its source. A line without a source must be marked `host`, which means it makes no claim about the archive. Two gaps are left. The small talk in `walk/friend-talk.js` has no sources, and a few of its replies say what the recordings are, how the rooms are hung, how fast something here may flash and what the pause page can do. The short remarks about exhibits come from `walk/guide-map.js`, whose 284 facts don’t name sources yet.
 - It never names a person by their looks, never invents a quotation and never says what somebody heard or felt.
 - Machine captions are always called machine captions. Tape time and printed time stay separate. A tape is placed within ±2.5 seconds.
 - Stillness is certainty and trembling is doubt. An unsure line has `sure:false`. The lamp trembles, the text dot trembles and the companion steps back.
@@ -14,6 +14,10 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 - A room’s scene never blocks the way. Walking off is always an answer. So is a question that somebody sends away, and the scene must then give the room back.
 - “Leave me alone” holds in every room until the visitor asks for something, says “come back” or opens the guide again. It works like **Walk alone** and the lamp stays.
 - A line stays up for as long as it takes to read. “What did you say?” brings the last one back.
+- It stands on the side where the lamp is, if the window is at least 1,000 pixels wide, and never over a caption. Where a line says “step sideways”, the screen adds the keys of this visitor’s keyboard. The line itself has none, because the voice reads it too. Whoever has only fingers gets answers about fingers: `touch` in `friend-talk.js`.
+- What was on this device before the visit is announced as someone’s and never as yours. Such a line has `private:true`. It is written on the page and never sent to the voice service.
+- Somebody who remembers that day knows more than it does. It asks them to tell, answers each further sentence with one of two short lines until a question or a command comes, and keeps nothing of it.
+- It stays on Earth when you go out to the Moon. It never says that it was there, and never speaks as Houston or as the crew.
 
 ## Parts
 
@@ -21,12 +25,15 @@ It is a companion and not a narrator. It says one thing at a time, asks more tha
 | --- | --- |
 | [friend.js](../walk/friend.js) | Where the companion stands, when it speaks, one open question at a time |
 | [friend-walk.js](../walk/friend-walk.js) | What the two of you have seen this visit. Kept in memory only |
+| [friend-trip.js](../walk/friend-trip.js) | What an outing on the Moon has left behind, as ids and numbers. Kept in memory only |
 | [friend-presence.js](../walk/friend-presence.js) | Lamp, floor light, footprints, the pose of the second shadow |
 | [friend-talk.js](../walk/friend-talk.js) | Small talk, and yes, no or not sure |
 | [friend-lines.js](../walk/friend-lines.js) | Collects every reviewed line. It has no Three.js import, so the voice server reads the same file |
 | [friend-paper.js](../walk/friend-paper.js) | The line to write on, under a question that asks for the visitor’s own words |
-| `lines-<room>.js` | `{lines:{'room.id':{text,source,sure?}},answers:[{ask:RegExp,id,room?}]}` |
+| `lines-<room>.js` | `{lines:{'room.id':{text,source,sure?,private?}},answers:[{ask:RegExp,id,room?,when?}]}` |
+| [lines-outside.js](../walk/lines-outside.js) | The lines about the Moon, and when each of them is true |
 | `scene-<room>.js` | The one thing two people can do in that room |
+| [scene-door.js](../walk/scene-door.js) | A part of the scene in Shadow: the photograph that is a door, and coming home through it |
 
 ## Writing a scene
 
@@ -38,7 +45,7 @@ export function scene(kit){
   return {
     rooms:['The Descent'],        // names from guide-intent.js rooms
     enter(again,previous){},      // again: already visited this visit
-    update(dt,me){},              // me: x z yaw pitch still seconds ahead busy
+    update(dt,me){},              // me: x z yaw pitch still calm seconds ahead busy
     leave(){},                    // put everything back. Also runs on “Walk alone”
     idle({ahead,still}){},        // a line id for a quiet moment, or null
     hint(){},                     // the text for “I’m lost”, or null
@@ -50,7 +57,7 @@ export function scene(kit){
 }
 ```
 
-`me.still` counts seconds without walking or turning. `me.ahead` is an id from `guide-map.js` within five metres, or null.
+`me.still` counts seconds without walking or turning, and `me.calm` seconds in which nobody has said, asked or played anything. `me.ahead` is an id from `guide-map.js` within five metres, or null.
 
 | Call | Effect |
 | --- | --- |
@@ -62,7 +69,12 @@ export function scene(kit){
 | `friend.hold({exhibits,radio})`, `friend.hold(null)` | Keep the room’s other sounds silent during a scene |
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
 | `friend.voicing` | True while the live voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
-| `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()` |
+| `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()`, `trip` |
+
+**A nod** is read from the view itself, so it works with a mouse, a trackpad, a finger and the arrow keys. `gesture()` in [asking.js](../walk/asking.js) looks for three strokes or more on one axis, each at least three degrees long, all of about the same size, and none slower than .8 seconds. How large they are doesn’t matter. After the first two strokes the question says that it has seen half a nod. Whoever only looks around, aims at something or compares two prints makes no strokes of the same size, and gets no answer by accident. [The tests](../tests/asking.test.js) play all of these.
+| `friend.suspend(value)` | The visitor steps out to the Moon, or is home again. Its clock stands still and its light stays where it waits |
+| `friend.called({call,story,look})` | The answer to a call from the Moon, as `{id,text,source,title?,hold}` |
+| `friend.smooth()` | The visitor has smoothed out their footprints outside. It forgets the outing, and every line it said about it |
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
 
@@ -84,7 +96,7 @@ Every dial holds the same three seconds. [sentence.js](../walk/sentence.js) keep
 | `b` | 20 | The copy that starts at 25.978 |
 | `x` | 2 | Both copies on one tape, HR1.16 INCO and HR1.14 CAPCOM L |
 | `o` | 1 | Other talk, HR2.15 Computer support |
-| `n` | 5 | A tape, but no sound was kept there |
+| `n` | 5 | A tape, but no sound on it there |
 | `-` | 6 | No tape for this minute |
 
 The gap between the copies is 1.378 seconds on the tape clocks. Its cause is unknown and no line may explain it. HR1.13 Surgeon R is the weakest match (r .35) and the machine labelled it noise.
@@ -108,3 +120,29 @@ The five seconds are the gap between two printed lines, 102:38:48 and 102:38:53.
 **The edge.** Frame 5930 has a scrap of gold at its right edge. The visitor guesses, sees what two searches found and steps right, and 5931 comes out from behind the picture. The 41 matched points show how the two pictures fit. They never show when they were taken.
 
 **The blank label.** HR2.28 has no machine caption. The visitor may write one, then compares the tape with another. The sound search scores the pair at 0.836 and 15 of 480 shifted controls passed the same test, so the companion only ever says *maybe*.
+
+## While you are on the Moon
+
+The large photograph in Shadow is also a door, and you walk through it onto [Tranquility Base](tranquility.md). The companion stays at home. So it only says what can be known from there: what the hour gives, what the outing wrote down, and what hangs in the museum.
+
+**The way out.** The companion mentions the door twice in a visit at most, with a minute and a half in between, and never over a question, a recording or another line. It tells somebody who stands near the photograph, it ends the game with the visor there, and it keeps one more line for a quiet moment. Each time the lamp goes ahead and waits beside the frame. Whoever has been outside is not invited again.
+
+**A call.** Press E while you look at the Earth. The first answer is about the delay itself. After that come lines that are true at this moment. What lasts only a minute goes first. Then the place and the hour, what you did, and what you could look at next take turns. `rules` in [lines-outside.js](../walk/lines-outside.js) holds the condition of each line next to its id, and nothing is repeated until everything that fits has been said. After “leave me alone” the answer is “Still here.” Whoever walks alone reads that nobody answers. When the clock is turned on to this very minute, the lines about the crew, the low Sun and the hidden stars are left out, because they are no longer true. One step farther lies the next sunset or sunrise. There it says that you are ahead of it, because what you see has not happened yet.
+
+Whoever asks at home how a mission out there is done gets the same answer as outside, after “On the Moon:”. “How do I call the Earth?” is asked in front of the door as well.
+
+Press **G** to ask something yourself, typed or spoken. [How the words travel](voice-guide.md#while-you-are-on-the-moon). What you type stands above its answer, and the line stays open for the next question until you press Enter on it empty, press Escape or click into the picture. A question that nothing in the room answers goes to [the list for the Moon](../walk/guide-outside.js), and if that has no answer either, the guide says that it doesn’t know. At Eagle’s window the same words often mean something else: “35 degrees” is no temperature there. So `cabin` in [guide-abroad.js](../walk/guide-abroad.js) is asked first while Eagle comes down.
+
+The page fills in the seconds, metres and kilometres. The voice gets only the id and says the reviewed text, so a line has to be true without its numbers. The Moon is not loaded with the museum, so its hours are written down here once more. [The tests](../tests/friend-outside.test.js) compare them with `walk/moon/`, and check every line at every quarter of a minute in which it can be said.
+
+**Home again.** The order is fixed, so that each part has room:
+
+1. The lamp waits beside the frame. It has noticed one thing that is new since you left, the rarest first (`notice`).
+2. The photograph closes and shows your walk the way a television in 1969 would have. One line points to it.
+3. When the picture is dark again and you stand still, one question: did you look up at the Earth? It is asked once in a visit. Walking towards the photograph sends it away, because an open question keeps the photograph shut.
+
+You can ask as well. “Where were you?”, “Did you see me?”, “Are my footprints still there?” and “Was that the real Moon?” have answers once you have been outside. Other questions about the Moon are answered from [the list for the radio](voice-guide.md#while-you-are-on-the-moon), whether you have been there or not.
+
+**In the other rooms** the outing changes what things mean. Each room has one line about it for the whole visit, after you have looked around and never in the way of its own scene. In The First Step you stood close to where the words were said, or turned the clock to them. In The Descent the crew talks about the Earth in their window, and the line depends on your answer to the question. In The Photographs the prints whose places you stood in come off the wall once. In Investigations it is about the alarm that came when nobody had stood there yet.
+
+**What it knows** comes from `outside.story`, and a value that cannot be right counts as nothing. `today` holds what was done since the page was opened. `done`, `best` and `prints` may come from an earlier visit, so no line tells them as something you did today. Footprints that were there before this visit get one line, and it says *maybe they’re yours*. Somebody who only flew Eagle and never stepped out has not been there: their boots bring no dust in, and the other rooms say nothing. “Smooth out my footprints” on the pause page makes the companion forget as well.

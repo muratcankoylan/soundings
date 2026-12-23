@@ -8,6 +8,8 @@ Each gzip file expands to a 1,024 × 1,024 RGBA8 atlas. The RGB channels store s
 
 These [Poly Haven materials](https://polyhaven.com/license) are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each folder contains the original 1K colour, packed occlusion/roughness/metalness and OpenGL normal maps.
 
+Beside each JPEG is the same map as an AVIF file (4:4:4) for browsers that can read it. Each has the lowest quality that keeps a signal-to-noise ratio of 42 dB for colour and 40 dB for the other two, over all channels that the museum reads. It never reads the metalness, so the AVIF files repeat the roughness there.
+
 - [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) by Amal Kumar
 - [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) by Rob Tuytel
 - [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) by Rob Tuytel

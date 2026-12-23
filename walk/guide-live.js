@@ -19,10 +19,13 @@ export function pilotAvailable(){
   return endpoint(document.querySelector('meta[name="voice-pilot"]')?.content,location,window.isSecureContext,window.top===window)
 }
 
+// Safari opens no microphone while a page only plays: see context() in walk.js.
+const purpose=type=>{if(globalThis.navigator?.audioSession)navigator.audioSession.type=type}
+
 export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     hear=()=>null,unsaid=()=>{},shared=()=>null,farewell=()=>{}},
   {socket=()=>new WebSocket(pilotAvailable().url),
-   capture=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,autoGainControl:true,noiseSuppression:true},video:false}),
+   capture=()=>{purpose('play-and-record');return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,autoGainControl:true,noiseSuppression:true},video:false})},
    sdk=()=>pilotAvailable().shared?import('./sdk/live/webrtc.mjs'):import('/sdk/live/webrtc.mjs')}={}){
   let closed=false,ready=false,joining=false,stream,link,peer,remote,resolveAnswer,rejectAnswer,latest=0
   let testing=false,line='',last=0,expires=0,pendingCancels=0
@@ -45,6 +48,7 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
     send({type:'end'})
     rejectAnswer?.(Error('Ended'))
     stream?.getTracks().forEach(t=>t.stop())
+    purpose('playback')
     remote?.stop()
     // Stop all media immediately. Leave transport up briefly for the
     // provider's terminal usage event, even when the panel has gone away.
@@ -132,7 +136,9 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         if(ready)floor.connect(mic,remote)
       })
       peer.on('session.output_transcript.delta',e=>{
-        if(!ready||floor.snapshot().owner==='archive')return
+        // At home a tape takes the voice away. To the Moon its words are under
+        // way, and guide-line.js keeps them until the tape has ended.
+        if(!ready||floor.snapshot().owner==='archive'&&!floor.away)return
         if(e.start_ms-last>800)line=''
         if(/[.!?]$/.test(line)&&/^[A-Z]/.test(e.delta))line+=' '
         line+=e.delta
@@ -194,7 +200,9 @@ export function liveVisit({code,voice,floor,view,action,status,caption,ended,
         if(m.type==='unsaid')return letGo(m.id)
         if(pendingCancels)return
         if(ready&&m.type==='words'&&Number.isSafeInteger(m.seq)&&m.seq>latest)return words(m)
-        if(!ready||m.type!=='action'||!isIntent(m.action)||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
+        // What can be asked for outside is another list. guide-abroad.js checks it.
+        const known=isIntent(m.action)||m.routeKey==='outside'&&typeof m.action==='string'
+        if(!ready||m.type!=='action'||!known||!Number.isSafeInteger(m.seq)||m.seq<=latest)return
         latest=m.seq
         const now=view()
         if(m.routeKey?m.routeKey!==routeKey(m.action,now):

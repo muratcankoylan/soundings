@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {phrase,period,phaseAt,pause,beside,strip,common,neighbour,shelve,plain,excerpt,singer,cuts,runtime,lineAt,alarmAt,rule} from '../walk/chorus.js'
+import * as T from 'three'
+import {reader,phrase,period,phaseAt,pause,beside,strip,common,neighbour,shelve,plain,excerpt,singer,cuts,runtime,lineAt,alarmAt,rule} from '../walk/chorus.js'
 import {command,inquiry,awaiting,blank,unlike,written} from '../walk/scene-descent.js'
 import descent from '../walk/lines-descent.js'
 import {intent} from '../walk/guide-intent.js'
@@ -21,6 +22,19 @@ test('the sentence keeps one clock and falls silent only between two passes',()=
     assert.ok(gap.until-gap.from>=3-1e-6)
     const back=phaseAt(gap.until+1e-7,zero)
     assert.ok(back<1e-4||period-back<1e-4)
+  }
+})
+
+test('no end of the paper goes in behind the shelf over the tapes',t=>{
+  const pen=new Proxy({},{get:(_,k)=>k==='measureText'?s=>({width:20*s.length}):()=>({addColorStop(){}}),set:()=>true})
+  globalThis.document={createElement:()=>({getContext:()=>pen})}
+  t.after(()=>{delete globalThis.document})
+  const {group,update}=reader(T,new T.Group(),{x:1.775,y:1.45,build(){}}),end=new T.Vector3()
+  for(const side of [0,1])for(const narrow of [false,true])for(let x=-1.1;x<1.2;x+=.2)for(let z=-4;z<=4;z+=.25){
+    for(let i=0;i<9;i++)update(.05,{to:0,side,phase:null,eye:{x,z},still:true,narrow,glide:false})
+    group.updateMatrixWorld(true)
+    // The shelf begins 2.1 m from the middle of the room, and the paper is 1.32 m long.
+    for(const u of [-.66,.66])assert.ok(Math.abs(end.set(u,0,0).applyMatrix4(group.matrixWorld).x)<2.1001,`${x} ${z}`)
   }
 })
 

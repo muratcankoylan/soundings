@@ -9,7 +9,7 @@ const empty={left:null,right:null,ahead:null,behind:null}
 const doors={left:'doorStep',right:'doorPhotos',ahead:'doorDescent',behind:'doorLab'}
 
 test('the opening view and the crossroads name real exits in visitor coordinates',()=>{
-  assert.deepEqual(survey({...hub,x:1.4,z:4.69,yaw:Math.atan2(2.87,10.99),pitch:.0315}),doors)
+  assert.deepEqual(survey({...hub,x:1.25,z:4.11,yaw:Math.atan2(2.87,10.99),pitch:.0315}),doors)
   assert.deepEqual(survey(hub),doors)
   assert.deepEqual(survey({...hub,yaw:-Math.PI/2}),
     {left:'doorDescent',right:'doorLab',ahead:'doorPhotos',behind:'doorStep'})

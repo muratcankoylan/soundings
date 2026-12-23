@@ -2,6 +2,7 @@ import {photograph} from './finish.js'
 import {shuttle} from './shuttle.js'
 import {pickup} from './pickup.js'
 import {visor} from './scene-visor.js'
+import {door} from './scene-door.js'
 
 // Two shadows. The visitor steps sideways in the projector beam and hears one
 // printed second on several recorders. The words above them are the machine's.
@@ -16,7 +17,12 @@ const witnesses=[
   {code:'HR1.27',met:369847,desk:'CCATS TM',doubt:'shadow.panel'}
 ]
 const doors={descent:[[-1.9,-1.2],[-.2,-3.4],[0,-7.4]]}
+// Beside the easel with a photograph that came as a link: see letter.js.
+const easel={x:-1.95,z:-.25}
 export const inLight=({x,z})=>z<-.95&&z>-3.2&&Math.abs(x-lamp.x)<Math.min(1.12,.12+.44*(lamp.z-z))
+// What it says about a link that somebody came with, or null. Of a whole walk it knows no
+// word, and of one that did not arrive in one piece the sign on the easel tells enough.
+export const greeting=letter=>!letter||letter.tour===false?null:letter.tour!==undefined?'shadow.tour':letter.from!=='plan'?'shadow.letter':letter.scan?'shadow.chosen':'shadow.plan'
 
 export function scene(kit){
   const {T,scene:world,friend,audio,ctx,read,record}=kit
@@ -48,7 +54,8 @@ export function scene(kit){
   const lookup=w=>head.seek(w.code,w.met).catch(()=>null)
 
   let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
-  const el=id=>document.getElementById(id),portrait=visor(kit,()=>{if(phase==='waiting')finish()})
+  const el=id=>document.getElementById(id),way=door(kit)
+  const portrait=visor(kit,()=>{if(phase==='waiting')finish()},()=>way.invite('door.stood'))
   function to(next){phase=next;time=0}
   async function witness(i){
     const w=witnesses[i],mine=++ticket
@@ -76,33 +83,44 @@ export function scene(kit){
   // the lamp throws a larger, softer shadow. That is optics, not an effect.
   const beside=me=>({x:me.x+side*(agree?.62:.4),z:agree?me.z-.06:Math.max(me.z+.62,-1.35)})
 
+  const sent=()=>greeting(kit.outside?.letter)
+  // What it says about the easel now. 'waits' is true while somebody has only heard that the picture is coming.
+  let waits=false
+  const news=()=>{const id=sent();return id&&(kit.outside.letter.state==='failed'?null:kit.easel?.()?id:id+'.soon')}
+
   return {rooms:['Shadow'],
     enter(again){
-      if(opened){if(again)friend.say('shadow.back',{after:1.2});return}
+      if(opened){
+        if(again&&!way.fresh&&!way.invite('door.again',{after:1.2}))friend.say('shadow.back',{after:1.2})
+        return
+      }
       opened=true
       to('waiting');clock=0
       agree=1
-      friend.go({x:-4.8,z:-2.3},{seconds:46})
+      friend.go(kit.outside?.letter?easel:{x:-4.8,z:-2.3},{seconds:46})
       friend.hold({radio:true})
-      el('walkhelp').hidden=false
     },
-    leave(){el('walkhelp').hidden=true;portrait.leave();if(phase!=='idle')finish()},
+    leave(){portrait.leave();way.leave();if(phase!=='idle')finish()},
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
     update(dt,me){
       time+=dt;clock+=dt
       const lit=inLight(me)
-      if(!el('walkhelp').hidden&&(friend.walk.metres>1.6||clock>20))el('walkhelp').hidden=true
       const on=phase==='steps'||phase==='listen'
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
+      if(waits&&kit.outside.trips)waits=false
+      if(waits&&kit.easel?.()&&!friend.speaking&&!friend.asking&&!kit.escort?.moving&&friend.say('shadow.there',{hold:8})){waits=false;friend.wave(5)}
       if(phase==='waiting'){
-        if(time>1.4&&time-dt<=1.4){friend.wave(7);friend.say('shadow.come',{hold:15})}
+        // The easel has a sign of its own, and on a telephone the two would soon cover each other.
+        if(time>1.4&&time-dt<=1.4){const id=news();waits=/soon$/.test(id);friend.wave(7);friend.say(id??'shadow.come',{hold:id?8:15})}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
       if(phase==='idle'||phase==='waiting'){
+        if(way.fresh){portrait.leave();if(phase==='waiting')finish()}
         if(friend.walk.metres>1)portrait.update(dt,me)
+        way.update(dt,me,portrait.busy)
         if(!lit||me.still<.18||kit.escort?.moving||friend.asking||seen.size>3&&time<20)return
         side=me.x>lamp.x+.1?-1:1
         friend.hold({exhibits:true,radio:true})
@@ -147,10 +165,11 @@ export function scene(kit){
       const lines=seen.size>2?['shadow.count']:[]
       if(ahead==='screen'||ahead==='projector')lines.push('shadow.film')
       if(ahead==='papers')lines.push('shadow.second')
-      return lines.find(id=>!friend.walk.said.has(id))??null
+      return lines.find(id=>!friend.walk.said.has(id))??way.idle()
     },
-    hint:()=>seen.size?null:friend.line('shadow.come'),
-    snapshot:()=>({visor:portrait.phase,phase,at,seen:seen.size,agree,playing:player.stats.playing})
+    // “Where do I have to go?” before a photograph that is open means in there.
+    hint:()=>news()&&!kit.outside.trips?friend.line(news()):kit.outside?.open>.5?friend.line('door.stood'):seen.size?way.hint():friend.line('shadow.come'),
+    snapshot:()=>({visor:portrait.phase,door:way.snapshot(),phase,at,seen:seen.size,agree,playing:player.stats.playing})
   }
   function offer(){
     offered=true

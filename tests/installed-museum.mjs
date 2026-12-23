@@ -23,7 +23,7 @@ globalThis.Image=class {
     this.height=this.naturalHeight=bytes.readUInt16BE(at+5)
   }
 }
-const context={measureText:()=>({width:0}),fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},stroke(){},
+const context={measureText:()=>({width:0}),drawImage(){},getImageData:()=>({data:[]}),fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},stroke(){},
   save(){},restore(){},translate(){},scale(){},rotate(){},createRadialGradient:()=>({addColorStop(){}})}
 export const win=Object.assign(new EventTarget(),{matchMedia:()=>({matches:false})})
 globalThis.document=Object.assign(new EventTarget(),{defaultView:win,createElement:()=>({getContext:()=>context})})

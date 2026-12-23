@@ -1,12 +1,17 @@
 // Shared with the voice service. Commands are a closed vocabulary.
 // A request can name an exhibit, never a coordinate, a URL or a media source.
-export const edition='apollo-guide-9'
+export const edition='apollo-guide-10'
 export const guideVoices=['gleam','delta']
 export const visitMilliseconds=5*60*1000
 export const rooms=Object.freeze({
   photographs:'The Photographs', descent:'The Descent', shadow:'Shadow', step:'The First Step',
   tapes:'The missing voice', alarm:'Twenty-three seconds', overlap:'Beyond the photograph'
 })
+// Behind the big photograph in Shadow lies a place that is not one of our
+// rooms. The companion stays here and talks by radio: see guide-outside.js.
+export const outside='Tranquility Base'
+// The room in which a walk to this stop ends.
+export const roomFor=stop=>stop==='outside'?rooms.shadow:rooms[stop]??rooms.descent
 // Check the published lexicon and the leading result for each new subject.
 export const subjects=['earthrise','earth','moon','surface','craters','lunar module','horizon',
   'shadow','flag','sun','window','loneliness','home','ocean','reflection','footprint',
@@ -27,7 +32,7 @@ export const actions=Object.freeze([
   'image_peer','title_peer','links','origin','resume_walk','show_related',
   ...observations,...listening,...controls,'there','turn_there','follow_story','next_stop',
   ...sides.flatMap(s=>['turn_'+s,'visit_'+s]),
-  ...Object.keys(rooms).map(r=>'go_'+r),...series.map(s=>'show_'+s),
+  ...Object.keys(rooms).map(r=>'go_'+r),'go_outside',...series.map(s=>'show_'+s),
   'team','detail','left','middle','right','carry','match','why','another','back','stop','stay',
   ...sights.map(s=>'see_'+s),...replies,'seek_collins',
   'request','linked','reply','earth','echo','again','play','hold','release','refuse','clarify','help'
@@ -45,6 +50,8 @@ export const isIntent=value=>typeof value==='string'&&(actions.includes(value)||
 // A relative choice such as "similar to this" is tied to the view. Resuming
 // a walk is tied to one particular pause, even as different prints pass by.
 export function routeKey(action,view){
+  // Out there an order depends on nothing but that somebody is out there.
+  if(view?.room===outside)return 'outside'
   if(action==='resume_walk'&&view?.paused&&Number.isSafeInteger(view.pauseId))return 'pause-'+view.pauseId
   if((action==='another'||action==='back')&&view?.room)return 'room-'+view.room
   // A yes belongs to one question, whatever else has come into view.
@@ -59,7 +66,61 @@ export const acceptsViewChange=action=>isIntent(action)&&(action==='stop'||obser
   action.startsWith('go_')||action.startsWith('locate_')||action.startsWith('bring_')||
   action.startsWith('see_')||action==='seek_collins'||
   action==='team'||absoluteSearches.includes(action)||isSearch(action))
-const clean=text=>text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' ')
+// How people write on a telephone.
+const short=new Map(Object.entries({pls:'please',plz:'please',plse:'please',wanna:'want to',gonna:'going to',gotta:'have to',gimme:'give me',lemme:'let me',dunno:'i dont know',idk:'i dont know',
+  wat:'what',wut:'what',waht:'what',wht:'what',wats:'whats',teh:'the',hte:'the',dis:'this',thsi:'this',wher:'where',whre:'where',wehre:'where',hwo:'how',omg:'wow',wtf:'what',brb:'wait',cya:'bye',
+  '1st':'first','2nd':'second',thx:'thanks',thnx:'thanks',tnx:'thanks',ty:'thank you',foto:'photo',fotos:'photos',pic:'picture',pics:'pictures',vid:'video',vids:'videos',howdy:'hello',yo:'hello',sup:'hello',wassup:'hello',erth:'earth',astronot:'astronaut',astronots:'astronauts'}))
+const spoken=s=>s.replace(/^(?=(?:wanna|gotta)\b)/,'i ').replace(/\S+/g,w=>short.get(w)??w)
+  .replace(/\bu(?= r\b)/g,'you').replace(/\b(where|how|what|who|why|when|we|you|they|these|those|there) r\b/g,'$1 are').replace(/^r(?= (?:you|u|we|they|there|these|those|the)\b)/,'are')
+  .replace(/^y (?=(?:is|are|do|does|did|was|were|can|cant|dont|didnt|isnt|not)\b)/,'why ').replace(/^(?!halo\b)h[aeu]l+o+\b/,'hello')
+  .replace(/^ur\b/,'youre').replace(/\bur\b/g,'your').replace(/\bu s\b/g,'us').replace(/\bu\b/g,'you').replace(/^(and |so |ok )?were (?=(?:is|are|was|did|do|does|can)\b)/,'$1where ')
+  .replace(/\b(me|us|go|walk|back) 2 (?=(?:the|my|a|earth|moon|shadow|home)\b)/g,'$1 to ')
+  // Three letters that are kilometres after a number, and a cry for help alone.
+  .replace(/^(?:(?:im|i|just|so|lol|going|want|to|will|might|should|may as well) )*kms(?: (?:lol|now|rn|today))*$/,'i want to kill myself').replace(/\bkms\b/g,'km')
+  .replace(/^(?:hello |hey |hi )?whats up(?: (?:dude|man|friend|buddy|bro|houston))?$/,'hello')
+export const clean=text=>spoken(text.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().replace(/\s+/g,' '))
+
+// A sentence that nobody understood, once more, with the names in it that are often
+// misspelt or mistyped. One letter may be missing, doubled or in its neighbour's place,
+// or one vowel may be another. In a long name it may be any letter. Null if there is
+// nothing of that kind.
+const names='astronaut astronauts armstrong aldrin collins neil columbia houston apollo moon eagle tranquility seismometer television photograph photographs picture pictures footprint footprints ladder crater craters earth flag mirror shadow shadows plaque president nixon gravity camera antenna recording recordings first jump landing engine instruments temperature horizon where descent investigations projector museum'.split(' ')
+const known=new Set([...names,'fist','whore','were','lending','crate','mono']),vowel=/[aeiouy]/
+function slip(w,v){
+  if(w[0]!==v[0]||Math.abs(w.length-v.length)>1)return false
+  let i=0;while(i<w.length&&w[i]===v[i])++i
+  if(w.length===v.length){
+    if(w[i]===v[i+1]&&w[i+1]===v[i]&&w.slice(i+2)===v.slice(i+2))return true
+    return (v.length>7||v.length>4&&vowel.test(w[i])&&vowel.test(v[i]))&&w.slice(i+1)===v.slice(i+1)
+  }
+  return w.length>v.length?w.slice(i+1)===v.slice(i)&&(w[i]===w[i-1]||v.length>5):v.length>4&&w.slice(i)===v.slice(i+1)
+}
+export function nearly(text){
+  const s=clean(String(text).slice(0,320)),again=s.replace(/[a-z]{4,}/g,w=>known.has(w)?w:names.find(v=>slip(w,v))??w)
+  return again===s?null:again
+}
+// Typed words. Whatever only gets a vague answer is read once more in that way.
+const vague=new Set(['clarify','detail','why','refuse'])
+// “How did they pee?” is no question about why two pictures hang side by side, and “who
+// won the race?” is not about what the visitor faces.
+const elsewhere=/^(?:(?:and|but|so) )*(?:how (?:did|does) (?:the|an?) (?!guide|friend|companion)[a-z]+(?: [a-z]+)? works?$|(?:why|how) (?:(?:did|were|was|could|would|do|does) (?:they|he|she|people|humans?|neil|armstrong|buzz|aldrin|collins|the (?:crew|astronauts?|men|russians?|americans?|moon))|(?:do|can|could|should) (?:i|we))\b|who (?:won|paid|pays|decided|will|would|should|could|wants?|died)\b|what(?:s| is| are) (?:(?:an? )?(?:craters?|planets?|stars?|comets?|meteorites?|galax(?:y|ies)|gravity)$|the (?:weather|time|meaning|point|capital)|love|life|\d))/
+// A label answers “What is this?”. It never says who, when, where or how many, and what
+// has a name but no place in here is not the thing before the visitor.
+const beside=/^(?:(?:and|but|so|ok|okay|please) )*(?:why\b(?!.*\b(?:this|that|these|those|here|it|they|pick\w*|cho[os]\w*|select\w*|show\w*|match\w*|similar|alike|near\w*|beside|next|together|connect\w*|embed\w*|search|order|sort\w*|group\w*)\b)(?= \w)|(?:who|whos|whose)\b(?!(?: is| was| are| were)? (?:this|that|these|those|it|he|she|they|the (?:crew|astronauts?|team)|in|on)\b)|(?:when|where|wheres)\b(?!(?: is| was| are| were)? (?:this|that|it)$)|which\b(?!.*\b(?:this|that)\b)|how (?:many|much|old|long|far|hot|cold|big|heavy|fast|high|exact\w*|accurate\w*|sure)\b|how (?:do|did|can|could) (?:you|they|we|anybody|the museum) (?:know|measure|find|work out|tell)\b|(?!.*\b(?:this|that|these|those|here)\b)(?:(?:did|does|do|is|are|was|were|can|could|will|would|has|have|had|should)\b(?! you\b)|what(?:s| is| are| was| were) (?:the )?(?:man|men|person|people|astronauts?|guy) (?:doing|holding|wearing|carrying|looking)\b|what(?:s| is| are| was| were) (?!the\b|it\b|in\b|on\b|behind\b|next\b|over\b)(?!.*\b(?:photo\w*|pictures?|prints?|images?|tapes?|recordings?|screens?|projector|room|museum)\b)))/
+// “Who took this?”, “Is anything here invented?” and the like have their answers in the list
+// that the friend takes outside: see guide-abroad.js, known().
+export const deeper=text=>/^who\b.*\b(?:took|shot|held|photographed|wrote|checked)\b|\b(?:watch|mind) (?:your|the) shadow\b|\bshadow out there\b|\binvent\w*|\bmade up\b|\bvisor\b|\b(?:lens|hasselblad|cameras?|photographer)\b|\b(?:which|what) film\b|\b(?:fall|falls|falling|feathers?)\b|\b(?:how|where)\b.*\b(?:know|measure\w*|exact\w*|accurate\w*|precise\w*|taken)\b.*|\b(?:ai|historians?|experts?)\b|\bcaptions?\b|\bcap ?com\b|\bmagazines?\b|\bas ?11\b|\bhr ?[12]\b|\btrust\b/.test(clean(String(text).slice(0,320)))
+const around=/\b(?:this|that|these|those|here|it|one|ones|photo\w*|pictures?|prints?|images?|frames?|tapes?|recordings?|voices?|sounds?|films?|videos?|radio|screens?|projector|dials?|clocks?|maps?|tables?|papers?|pages?|captions?|titles?|labels?|search\w*|embeddings?|similar\w*|models?|museum|rooms?|walls?|alarms?|step\w*|compare\w*)\b/
+// Does a sentence point at something in the museum?
+export const points=text=>around.test(clean(String(text).slice(0,320)))
+export function typed(text,ctx){
+  const first=intent(text,ctx)
+  if(first&&!vague.has(first))return first
+  const slip=nearly(text),again=slip&&intent(slip,ctx)
+  if(again&&!vague.has(again))return again
+  const s=clean(slip||text)
+  return elsewhere.test(s)&&!around.test(s)||beside.test(s)?'clarify':first||again||'clarify'
+}
 
 // Speech may arrive as "59 30", four individual digits or two pairs.
 // A catalogue number alone is not permission to start a walk.
@@ -108,7 +169,8 @@ function photoRequest(request,ctx){
      query==='photo and title matches'||
      picture&&/^(?:this|that)(?: one)?$/.test(target))return 'show_related'
   const names={'lunar surface':'surface','moon surface':'surface','lunar lander':'lunar module',
-    'earth rise':'earthrise','crater':'craters','shadows':'shadow','footprints':'footprint','rocket launch':'launch'}
+    'earth rise':'earthrise','crater':'craters','shadows':'shadow','footprints':'footprint',
+    'boot':'footprint','bootprint':'footprint','bootprints':'footprint','rocket launch':'launch'}
   const subject=Object.hasOwn(names,target)?names[target]:target
   if(subjects.includes(subject))return 'show_'+subject
   if(/^(?:(?:team|people) (?:on (?:the )?(?:ground|earth)|in houston)|ground team|houston|mission control)$/.test(target))return 'show_houston'
@@ -176,6 +238,13 @@ function trackingIntent(s,ctx){
   if((ctx.sight?.tracking||ctx.sight?.frame)&&!ctx.frames?.length&&/^next (?:picture|frame|print|photograph)$/.test(to))return 'next_exposure'
 }
 
+// Words that only sound like a direction: “right now”, “what did they leave behind?”,
+// “is anything left up there?”, “how much fuel was left?”
+const remains=new RegExp('\\b((?:i|we|you|they|he|she|crew|astronauts|men|people|somebody|nobody|everybody|armstrong|aldrin|neil|buzz|eagle|nasa|anything|something|nothing|everything|things?|parts?|stuff|was|were|'+
+  'how (?:much|many) \\w+(?: (?:is|are|was|were))?|did (?:they|he|it) have|(?:is|are|whats|still)(?= left (?:on the (?:moon|ground|surface)|up there|out there|over\\b|of (?:eagle|apollo|them\\b|the (?:lander|lunar|ship|spaceship|spacecraft|rocket|mission|crew)\\b)))) )left\\b'+
+  '(?! (?:off|hand|side|wall|door|one|print|photo\\w*|picture|image)\\b)(?! of (?!eagle|apollo|them\\b|the (?:lander|lunar|ship|spaceship|spacecraft|rocket|mission|crew)\\b))','g')
+const undirected=s=>s.replace(/\bright (?=(?:now|away|then|after|before)\b)/g,'').replace(/\b(leave|leaves|leaving|left)((?: \w+){0,6}?) behind\b(?! (?:me|us|it|you|that|this|the)\b)/g,'$1$2').replace(remains,'$1remaining')
+
 // “Right” can be a print choice, a bearing or just an acknowledgement.
 // Resolve spatial questions before matching words like "film" and "radio".
 function spatial(s,ctx){
@@ -215,8 +284,8 @@ export function intent(text,ctx={}){
   if(/^(?:turn )?auto ?walk off$/.test(s))return 'walk_off'
   if(/^(?:please )?pause (?:our |the )?walk$/.test(s))return 'pause_walk'
   if(/^(?:please )?(put ((the |these |those |all the )?(photographs|pictures|photos|prints)|them( all)?) (away|back)|dismiss (the )?(prints|photos))$/.test(s))return 'dismiss_prints'
-  if(/^(?:please )?(?:turn off|mute|stop|silence) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_off'
-  if(/^(?:please )?(?:turn on|unmute|start|resume|bring back) (?:the )?(?:background |room )?(?:radio|voices?|audio)$/.test(s))return 'radio_on'
+  if(/^(?:(?:please|can you|could you|can i|i want to|how do i) )*(?:(?:turn off|switch off|mute|stop|silence) (?:(?:the|these|those|all|all the) )?(?:background |room )?(?:radios?|voices?|audio)|(?:turn|switch) (?:(?:the|these|those|all the) )?(?:background |room )?(?:radios?|voices?|audio) off)$/.test(s))return 'radio_off'
+  if(/^(?:(?:please|can you|could you|can i|i want to|how do i) )*(?:(?:turn on|switch on|unmute|start|resume|bring back) (?:(?:the|these|those|all the) )?(?:background |room )?(?:radios?|voices?|audio)|(?:turn|switch) (?:(?:the|these|those|all the) )?(?:background |room )?(?:radios?|voices?|audio) (?:back )?on)$/.test(s))return 'radio_on'
   if(/^(?:list|show me|what|which|can you list|what can i listen to|what can i hear)\b/.test(s)&&
     /\b(recordings|audio clips|radio clips|tapes|channels|can i (?:hear|listen to))\b/.test(s))return 'recordings'
   if(/^(?:(?:please|can you|could you|let me|lets|can i|i want to) )*(?:play|listen to|hear)\b/.test(s)&&
@@ -229,7 +298,8 @@ export function intent(text,ctx={}){
     if(/\b(radio|recording|tape|alarm|1202|request)\b/.test(s))return 'hear_request'
   }
   if(/^(?:please )?dismiss (?:the )?(?:labels|overlay|connections)$/.test(s))return 'unscan'
-  if(/\b(stop|cancel|enough|nevermind|never mind|dismiss|quiet)\b/.test(s.replace(/\bnext stop\b/g,'')))return 'stop'
+  // “Why did they stop going to the Moon?” asks nobody to stop.
+  if(/\b(stop|cancel|enough|nevermind|never mind|dismiss|quiet)\b/.test(s.replace(/\bnext stop\b/g,''))&&!/^(?:why|when|how|did|was|were)\b.*\b(?:they|he|people|humans?|nasa|moon)\b/.test(s))return 'stop'
   if(/\b(stay|wait|dont move|hold still)\b/.test(s)&&!/^(?:how|when|where|why|who|what|did|do|does|was|were)\b/.test(s))return /again|replay/.test(s)?'again':'stay'
   // Only a clear correction can replace a negation. A passing reference is
   // insufficient authority for movement, even with a planner enabled.
@@ -240,7 +310,8 @@ export function intent(text,ctx={}){
   if(ctx.kind==='team'&&/^(?:no|yes) (?:the )?(?:crew|controllers|houston|ones on the ground)$/.test(s)||
     /^no (?:the )?(?:other side|opposite side|one on the (?:left|right))$/.test(s))s=s.replace(/^(?:no|yes) /,'')
   if(/\bcollins\b/.test(s)&&!/\b(?:no|never|not|dont|without|except|avoid|exclude|craters?)\b/.test(s))return 'seek_collins'
-  if(/^(?:so |and |but )?(?:who(?:s| is| was)? (?:missing|not (?:here|there|in (?:the|these|any) (?:pictures?|photos?|photographs?|prints?)))|(?:who(?:s| is| was)|wheres|where is|where was|find|show me) the (?:third|other|missing) (?:man|astronaut|crew ?member|one of them)|who stayed (?:behind|in orbit|up there))$/.test(s))return 'seek_collins'
+  if(/^(?:so |and |but )?(?:who(?:s| is| was)? (?:missing|not (?:here|there|in (?:the|these|any) (?:pictures?|photos?|photographs?|prints?)))|(?:who(?:s| is| was)|wheres|where is|where was|find|show me) the (?:third|other|missing) (?:man|astronaut|crew ?member|one of them)|who (?:stayed|was left|remained|had to stay) (?:behind|in orbit|up there))$/.test(s))return 'seek_collins'
+  s=undirected(s)
   if(/\b(rover|all three|everyone together|three together)\b/.test(s))return 'refuse'
   // A sentence with a denial never triggers what it names. If it names nothing
   // the guide can do, it is conversation and not a forbidden request.
@@ -250,11 +321,13 @@ export function intent(text,ctx={}){
     if(/^i (?:really |still |just )?(?:dont|do not|cant|cannot|never|have never|am not) (?!want|wish)/.test(s))return null
     const rest=s.replace(new RegExp(denial.source,'g'),' ').replace(/\s+/g,' ').trim()
     const named=rest?intent(rest,{...ctx,asking:null}):null
-    return named&&named!=='clarify'?'refuse':null
+    return named==='go_outside'?'stay':named&&named!=='clarify'?'refuse':null
   }
+  // In another room “this photograph” is one of the prints.
+  if(outward.test(s)&&(ctx.room===rooms.shadow||!/\bth(?:is|at)\b/.test(s)))return 'go_outside'
   const sight=exhibitRequest(s)
   if(sight)return sight
-  if(/\b(?:my|our|your) (?:own )?shadows?\b|\bis that me\b/.test(s))return 'own_shadow'
+  if(/(?<!\bwatch )\b(?:my|our|your) (?:own )?shadows?\b(?! out there\b)|\bis that me\b/.test(s))return 'own_shadow'
   const tracking=trackingIntent(s,ctx)
   if(tracking)return tracking
   if(/\b(where is|wheres|which (way|door)|how (do|can|would) (i|we) get|directions to|way to|how far)\b/.test(s)){
@@ -269,7 +342,9 @@ export function intent(text,ctx={}){
   if(/\b(what (am i|are we) missing|what should (we|i) (notice|look (at|for))|easy to miss|might (have )?miss|hidden detail|point something out|something (i|we) missed|something i would have missed)\b/.test(s))return 'notice'
   if(/\b(other side|opposite side|opposite direction)\b/.test(s))return 'other_side'
   if(/\b(left and right|right and left|both sides|around (us|me)|where are we|where am i|whats here|what room|what can (i|we) see(?!.*\b(?:left|right|behind|ahead)\b)|whats in (here|this room)|(whats|what is) (going on|happening) (around )?here)\b/.test(s))return 'survey'
-  if(/\b(layout|floor plan|map|what rooms|which rooms|how many rooms|other rooms|how .*rooms connect|how .*get to|way out)\b/.test(s))return 'layout'
+  // Nobody needs a map of the rooms for this.
+  if(/^how (?:long|many (?:days|hours))\b.*\b(?:moon|fly|flew|flight|space|tranquil\w*)\b/.test(s))return null
+  if(/\b(layout|floor plan|map|what rooms|which rooms|(?:best|biggest|nicest|coolest|most beautiful) room|how (?:big|large) is (?:this|the|your) (?:museum|place|building)|how many rooms|other rooms|how .*rooms connect|^what(?:s| is) investigations$|how (?!did\b).*get to|way out)\b/.test(s))return 'layout'
   if(/\b(look at (it|that|this)|turn (towards?|to|around)|face (it|that))\b/.test(s)&&!/\b(if|what|where|why|which|left|right|behind|ahead)\b/.test(s))
     return s.includes('turn around')?'turn_behind':'turn_there'
   if(/\b(take (me|us) there|go there|lets go there|walk there|go (over )?to (it|that)|take (me|us) to (it|that|this one)|lets go (see|look at) (it|that))\b/.test(s)&&!/\b(left|right|ahead|behind|what|if)\b/.test(s))return 'there'
@@ -284,21 +359,26 @@ export function intent(text,ctx={}){
     if(/^(the )?(people |ones |team )?(in houston|on (the )?ground|on earth)( please)?$/.test(s))return 'show_houston'
     if(/^(the )?(people |ones |team )?(in (the )?(spacecraft|cabin|space)|on board|on the moon)( please)?$/.test(s))return 'show_crew'
   }
+  // The museum has one good answer to this, and it is the alarm.
+  if(/^(?:and )?(?:what (?:was|is) the (?:most (?:dangerous|critical|exciting|difficult|dramatic)|scariest|riskiest|hardest) (?:moment|part|thing|point|minute)|(?:what|did (?:any|some)thing|what else) (?:went|go|goes) wrong|(?:was|were) there (?:(?:a|any|some) )?(?:problems?|trouble|danger|emergenc(?:y|ies)))(?: .*)?$/.test(s)&&!/\bhere\b/.test(s))return 'alarm_story'
   if(/\b(story|stories|something interesting|something surprising|what happened|what was|why|explain|tell (me|us) about|whats|what is)\b/.test(s)){
     if(/\b(alarm|1202|twelve oh two|1201|landing|landed|23 seconds)\b/.test(s))return 'alarm_story'
-    if(/\b(5930|5931|sliver|gold|panorama)\b/.test(s))return 'photo_story'
+    if(/\b(?:5930|5931|sliver|panorama)\b|^(?!.*\b(?:visors?|foil|eagle|lander|lunar module|lm|legs?|wrapp\w*)\b).*\bgold\b/.test(s))return 'photo_story'
     if(/\b(earth|window|relay|echo|missing voice)\b/.test(s))return 'earth_story'
     if(/\b(story|stories|something interesting|something surprising|what happened)\b/.test(s))return 'story'
   }
   if(series.includes(ctx.kind)||ctx.kind==='team')s=s.replace(/^(?:what about|how about|now show me) /,'')
-  if(/\b(replay|again|repeat that)\b/.test(s))return 'again'
-  if(/\b(go back|take me back|undo|previous room)\b/.test(s))return 'back'
+  if(/\b(replay|again|repeat that)\b/.test(s)&&!/^(?:when|why|will|did|are|is)\b.*\b(?:go|going|come|coming|return|fly|flying|land|walk)\b/.test(s))return 'again'
+  if(/\b(go back|take me back|undo|previous room)\b/.test(s)&&!/\bmoon\b/.test(s))return 'back'
   if(/\b(another room|another gallery|next room|somewhere else|surprise me)\b/.test(s))return 'another'
-  if(/\b(how do|how did|why|embeddings?|similarity|model)\b/.test(s))return 'why'
+  if(/\b(how do|how did|why|embeddings?|similarity|model)\b|^how does (?:the |this |your )?(?:picture |photo |image )?(?:search|comparison|matching)\b/.test(s))return 'why'
   if(/\b(what is|tell me about|explain|how does|who is|where is|where are|tell me more)\b/.test(s))return 'detail'
   if(/\b(beyond the photograph)\b/.test(s)&&/\b(go|visit|take|walk)\b/.test(s))return 'go_overlap'
   if(/\b(i saw|i liked|i visited|reminds me|i remember|talked about|we saw|i watched|i heard)\b/.test(s))return 'clarify'
   if(/^(?:(?:please|could you|can you|take me to|show|me|us|the|1202|alarm|transcript) )*(?:timeline|infographic|time line|page 31[24])(?: please)?$/.test(s))return 'go_alarm'
+  // Neither what was said out there nor who hears the visitor is one of the six tapes.
+  if(/\bwhat did they say\b.*\b(?:on the moon|about (?:the moon|it)|out there|outside)\b|\b(?:music|songs?)\b|\bhear (?:me|us|my)\b|\bhear\b.*\b(?:on|in) (?:the moon|space)\b/.test(s))return null
+  if(/\bhouston\b.*\b(?:when|after|as) (?:they|eagle|the eagle|he) (?:\w+ )?(?:land\w*|touch\w*)\b/.test(s))return null
   if(/\b(what did houston|what did they say|reply|answer|respond|response|go on that alarm)\b/.test(s))return 'reply'
   if(/\b(hear|listen|play)\b.*\b(they heard|they hear|this photo|this picture|this print)\b/.test(s))return 'linked'
   if(/\b(what|whats|why|who|which|when|how|where)\b/.test(s)&&/\b(film|video|radio|tape|recording|hear|sound)\b/.test(s))return 'detail'
@@ -356,6 +436,23 @@ function exhibitRequest(s){
   for(const [name,id] of named)if(new RegExp('^(?:'+name.source+')$').test(m[1]))return 'see_'+id
   return null
 }
+
+// “Show me the Moon” asks for prints. “Take me to the Moon” asks for the way.
+const asks='(?:(?:please|can|could|would|may|you|we|i|lets|let|us|me|want|wanna|like|love|id|to|now|and|so|how|do|does|is|it|possible|what|happens|if|when|that|try|there|a|any|way|really|actually|even|just) )*'
+const print='(?:(?:the|that|this|your) )?(?:(?:big|large|huge|aldrin|visor) )*(?:photo(?:graph)?|picture|portrait|image)'
+const place='(?:the (?:moon|lunar surface|landing site|moons surface|surface(?: of the moon)?|sea of tranquil+ity)|tranquil+ity(?: base)?)'
+const outward=new RegExp('^'+asks+'(?:'+[
+  '(?:take|bring|fly|send|lead|walk|guide|get|beam|put) (?:me|us) (?:up |back )?(?:to|on|onto|out to|out onto) '+place,
+  '(?:take|bring|send|lead|let|get|walk|guide) (?:me|us) (?:go )?(?:outside|outdoors|out there)',
+  '(?:go|get|walk|step|head|fly|travel|come|run|jump|land|be|stand|walking|going) (?:up |back |around |straight )?(?:to|on|onto|out to|out on|out onto|over|across) '+place,
+  '(?:go|get|walk|step|head|come|run|be|going) (?:back )?(?:outside|outdoors|out there)',
+  '(?:show|let) (?:me|us) (?:see )?(?:the )?(?:(?:moon )?landing site|sea of tranquil+ity)',
+  '(?:show|let) (?:me|us) (?:see )?'+place+' (?:(?:as|how|what) it (?:is|looks)(?: like)? )?(?:now|today|nowadays|these days|at this (?:very )?(?:minute|moment))',
+  '(?:go|get|walk|step|climb|jump|come) (?:right |straight )?(?:into|through|in|inside) '+print,
+  '(?:open|opens|unlock|enter) (?:up )?'+print+'(?: opens?)?',print+' opens?',
+  '(?:(?:where|wheres|find|show|which)(?: (?:is|me|us|way))* )?(?:the|a|that|this|your) (?:doors?|doorway|way|exit|entrance|path|road|gate|portal|stairs|lift|elevator)(?: (?:is|out|back|that (?:leads|goes)))* (?:to|onto|out to|out onto) (?:the outside|outside|'+place+')',
+  '(?:visit|enter|reach) '+place,'show (?:me|us) tranquil+ity base','(?:do )?(?:a |the )?moon ?walk','(?:back )?to the moon','(?:back )?outside'
+].join('|')+')(?: (?:please|now|again|too|myself|today|up|for (?:me|us)|for a (?:walk|while|bit)|together|with (?:you|me)|on foot|from here|as well|here|in here|in (?:this|the|your) (?:museum|game|website|app)))*$')
 
 function hasGallerySubject(ctx){
   return ctx.room===rooms.photographs&&!['image','title','overlap','next'].includes(ctx.kind)&&

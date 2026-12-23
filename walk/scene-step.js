@@ -176,6 +176,9 @@ export function scene(kit){
     darkness=seat&&dark.has(seat.index)&&me.still>.3?darkness+dt:0
     if(darkness>.7&&once('step.dark',{hold:6}))return
     if(c.playing&&c.passes<1||me.still<.6)return
+    // Somebody who has been out there has stood close to where this was said.
+    const trip=friend.walk.trip,there=trip?.hour('step')?'step.there.hour':trip?.left('Shadow')?'step.there':null
+    if(there&&met.size>1&&since>5&&trip.untold('step')&&once(there,{hold:7}))return
     // Three dials that agree are enough to know the game. Now the one that
     // does not, a good few metres round.
     if(met.size>=3&&!met.has(busy)&&since>4&&once('step.further',{hold:7}))return guideTo(busy)

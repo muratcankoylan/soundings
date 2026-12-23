@@ -54,6 +54,15 @@ float lampVisibility(vec3 receiver) {
 }
 `
 
+// develop.js shades the corners, but not for a slow card. There each floor paints a dark
+// seam by itself where a wall or a plinth stands on it: 'gap' is how far that is, in
+// metres. Four samples are the mark of a fast card.
+export const seam=`
+uniform float alone;
+float heavy(float gap){return 1.-.7*alone*exp(-gap*gap*80.);}
+`
+export const unaided=uniforms=>renderer=>{uniforms.alone.value=renderer.getRenderTarget()?.samples>2?0:1}
+
 export const returnLight=`
   // Four-point rectangular quadrature over the actual lit aperture.
   // Keep primary shadows and the view across the reading desk separate.

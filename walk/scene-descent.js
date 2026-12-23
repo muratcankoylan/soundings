@@ -216,6 +216,10 @@ export function scene(kit){
           return
         }
         if((passes>0||steps>3)&&whisper('descent.same',3.4))return
+        // Whoever has been out there knows where these two are going.
+        const trip=friend.walk.trip
+        if(steps>8&&trip?.untold('descent')&&friend.walk.said.has('descent.same')&&
+          whisper(trip.earth?'descent.there.seen':trip.earth===false?'descent.there.missed':'descent.there',4))return
         const odd=oddities[s.row?.id]
         if(odd&&s.stay>1.6&&s.passes>0&&whisper(odd,4))return
         if(s.row?.id===lookalike&&bank.stats.mode==='line'&&s.stay>1.4&&whisper('descent.close',4.4))return

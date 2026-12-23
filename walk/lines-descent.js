@@ -22,6 +22,10 @@ export default {
     'descent.free':{text:'Then we keep walking.',source:'host'},
     'descent.six':{text:'Six seconds on the page, from the window to the alarm.',source:page},
     'descent.back':{text:'Your words are still on that tape.',source:'host'},
+    // For somebody who has been out on the Moon, see lines-outside.js
+    'descent.there':{text:'On this tape it’s seven minutes to the landing. You’ve already stood where they come down.',source:page+'. The landing at 102:45:40, walk/moon/frame.js'},
+    'descent.there.seen':{text:'They’re talking about the Earth in their window. You’ve seen it from up there yourself.',source:page+', “Got the Earth right out our front window.” The visitor looked at it outside'},
+    'descent.there.missed':{text:'They’re talking about the Earth in their window. It hung over you too, high in the west.',source:page+', “Got the Earth right out our front window.” The sky over the landing site, walk/moon/ephemeris.js'},
     'descent.hint':{text:'Walk along the rail and watch the paper. The voice stays, the words change.',source:'chorus.js'},
     'descent.twice':{text:'See the tapes light up twice? Fifteen, then nineteen, a second later. I can’t tell you why.',sure:false,
       source:'front.json, begin plus sync falls in two groups 1.34 to 1.38 s apart, clocks ±2.5 s'},
@@ -37,7 +41,7 @@ export default {
     'descent.already':{text:'They already are.',source:'host'}
   },
   answers:[
-    {ask:/^what (?:are|were|do|did|is|does) (?:they|he|the (?:voice|voices|man|tape|tapes)|it) (?:say|saying|talking about)$|^what is (?:the|this|that) sentence$|^what (?:am i|are we) hearing$/,id:'descent.what',room:'The Descent'},
+    {ask:/^what (?:are|were|do|did|is|does) (?:they|he|the (?:voice|voices|man|tape|tapes)|it) (?:say|saying|talking about)$|^what is (?:the|this|that) sentence$|^what (?:am i|are we) (?:hearing|listening to)$/,id:'descent.what',room:'The Descent'},
     {ask:/^who (?:is|was) (?:speaking|talking|saying (?:this|that|it)|the voice)$|^whose voice is (?:this|that|it)$/,id:'descent.who',room:'The Descent'},
     {ask:/^why (?:is|are|does|do|did) .*\b(?:blank|empty|no words|without words|no caption|wrote nothing|write nothing)\b/,id:'descent.why',room:'The Descent'},
     {ask:/^why (?:does|is|do) .*\b(?:same|repeat|repeating|loop|looping|again)\b|^how does (?:this|it) work$/,id:'descent.how',room:'The Descent'},

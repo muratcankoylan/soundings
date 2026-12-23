@@ -6,6 +6,9 @@ const WALL=1360,ROUNDS=12,TRUST=2,LIMIT=6
 const chance=x=>1/(1+Math.exp(-x)),odds=p=>Math.log(p/(1-p))
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const opening=/^(?:(?:please|can|could|you|show|find|bring|give|me|us|i|want|would|like|to|see|look|looking|for|where|is|are|there|do|have|any|some|something|anything|with|about|a|an|the|my) |(?:pictures?|photos?|photographs?|images?|prints?) of )+/
+// 'Größe' is looked up without its signs.
+const spelt={ß:'ss',æ:'ae',œ:'oe',ø:'o',ł:'l',đ:'d',ı:'i'}
+const plainly=text=>text.normalize('NFD').replace(/\p{M}/gu,'').replace(/[ßæœøłđı]/g,c=>spelt[c])
 const small=new Set('a an the of in on at with and or to for from by my your his her their our its it is are was were be this that these those there here me you i we they us he she some any please'.split(' '))
 
 export function wordTableHeader(buffer){
@@ -44,10 +47,10 @@ export function lexicon(buffer){
   const title=part=>part.rows?part.word[0].toUpperCase()+part.word.slice(1):part.word
   // Nothing is sent anywhere or stored. An unknown word stays unknown.
   function find(text){
-    const plain=String(text).toLowerCase().replace(/[’‘]/g,"'").replace(/'s\b/g,'').replace(/[^a-z ]+/g,' ').replace(/ +/g,' ').trim()
-    const asked=(plain+' ').replace(opening,'').trim()||plain
+    const typed=String(text).toLowerCase().normalize('NFC').replace(/[’‘]/g,"'").replace(/'s\b/g,'').replace(/[^\p{L}\p{M} ]+/gu,' ').replace(/ +/g,' ').trim()
+    const said=(typed+' ').replace(opening,'').trim()||typed,asked=plainly(said).replace(/[^a-z ]+/g,' ').replace(/ +/g,' ').trim()
     if(!asked)return null
-    if(asked.split(' ').some(w=>claims.has(w)))return {text:asked,heard:asked,parts:[],claim:true}
+    if(asked.split(' ').some(w=>claims.has(w)))return {text:asked,heard:said,parts:[],claim:true}
     const whole=one(asked,!asked.includes(' '))
     if(whole)return {text:whole.word,heard:title(whole),parts:[whole]}
     const tokens=asked.split(' '),parts=[],heard=[]
@@ -58,7 +61,8 @@ export function lexicon(buffer){
       if(pair)i++
       if(hit){parts.push(hit);heard.push(title(hit))}else lost=true
     }
-    if(!parts.length)return {text:asked,heard:asked,parts}
+    // Quoted as it was typed.
+    if(!parts.length)return {text:asked,heard:said,parts}
     // Show the visitor what was understood, and nothing that was not.
     return {text:parts.map(p=>p.word).join(' '),heard:lost?parts.map(title).join(', '):heard.join(' '),parts}
   }

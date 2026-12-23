@@ -6,6 +6,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {finish} from './finish.js'
 import {projector} from './projector.js'
 import {furnish} from './objects.js'
+import {glow,shining} from './shadow-lamps.js'
+import {bevelled,joined} from './shadow-ware.js'
 import {worktops,light as readingLight} from './reading.js'
 
 // Fit the visible metalwork around the fixed emitters and exhibit mounts.
@@ -59,23 +61,6 @@ export function fitShadow(parts){
   return fitted
 }
 
-function merge(items){
-  const count=items.reduce((n,g)=>n+g.attributes.position.count,0)
-  const result=new T.BufferGeometry()
-  for(const name of ['position','normal','uv']){
-    const stride=name==='uv'?2:3
-    const buffer=new Float32Array(count*stride)
-    let offset=0
-    for(const geo of items){
-      const a=geo.attributes[name].array
-      buffer.set(a,offset);offset+=a.length
-    }
-    result.setAttribute(name,new T.BufferAttribute(buffer,stride))
-  }
-  for(const g of items)g.dispose()
-  return result
-}
-
 function envelope(scene,layout,media){
   const walls=new Map(),blockers=[]
   const metal=media.surfaces.metal,wood=media.surfaces.wood
@@ -84,34 +69,42 @@ function envelope(scene,layout,media){
     steel:{color:0x555556,metalness:.49,roughness:.65,map:metal.diff,normalMap:metal.nor_gl},
     bronze:{color:0xc49e72,metalness:.58,roughness:.35,normalMap:metal.nor_gl},
     wood:{color:0xb49f8a,metalness:.04,roughness:.5,map:wood.diff,normalMap:wood.nor_gl},
-    soot:{color:0x161518,roughness:.8,normalMap:metal.nor_gl},
-    emitter:{color:0xffecd7}
+    soot:{color:0x161518,roughness:.8,normalMap:metal.nor_gl}
   }
   for(const b of layout.parts){
-    if(b.name==='Raking filament')continue
-    if(b.mat==='proxy'||b.mat==='portrait')continue
-    const set=walls.get(b.mat)??[]
-    const shade=b.name==='Wall shade'
-    const g=new RoundedBoxGeometry(...(shade?[.26,1.26,.081]:b.d),1,b.edge)
-    if(shade)g.translate(0,0,.0145)
-    // Keep the original scan scale across seams and narrow strips. Pick
-    // the dominant face once for each vertex of the bevelled section.
-    const {position,normal,uv}=g.attributes
-    for(let i=0;i<position.count;i++){
-      const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i)),nz=Math.abs(normal.getZ(i))
-      const u=nx>ny&&nx>nz?position.getZ(i):position.getX(i)
-      const v=ny>nx&&ny>nz?position.getZ(i):position.getY(i)
-      uv.setXY(i,u/2+b.p[0]*.14,v/2+b.p[2]*.11)
-    }
-    set.push(g.translate(...b.p))
+    if(b.mat==='proxy'||b.mat==='portrait'||b.mat==='emitter')continue
+    const set=walls.get(b.mat)??[],shade=b.name==='Wall shade'
+    set.push({p:b.p,lift:shade?.0145:0,...bevelled(...(shade?[.26,1.26,.081]:b.d),b.edge)})
     walls.set(b.mat,set)
   }
   for(const [key,list] of walls){
-    const mat=key==='emitter'?new T.MeshBasicMaterial(palette[key]):new T.MeshStandardMaterial(palette[key])
-    if(mat.normalMap)mat.normalScale.set(.51,.51)
-    const mesh=new T.Mesh(merge(list),mat)
+    const rows=list.reduce((n,{at})=>n+at.length/3,0),sides=list.reduce((n,{index})=>n+index.length,0)
+    const position=new Float32Array(3*rows),normal=new Float32Array(3*rows),uv=new Float32Array(2*rows)
+    const g=new T.BufferGeometry(),corners=new Uint32Array(sides)
+    let row=0,side=0
+    for(const {p:[x,y,z],lift,at,face,index} of list){
+      for(const k of index)corners[side++]=row+k
+      for(let i=0;i<at.length;i+=3){
+        // Keep the original scan scale across seams and narrow strips. Pick
+        // the dominant face once for each vertex of the bevelled section.
+        const X=at[i],Y=at[i+1],Z=at[i+2]+lift
+        const nx=Math.abs(face[i]),ny=Math.abs(face[i+1]),nz=Math.abs(face[i+2])
+        position[3*row]=X+x;position[3*row+1]=Y+y;position[3*row+2]=Z+z
+        normal[3*row]=face[i];normal[3*row+1]=face[i+1];normal[3*row+2]=face[i+2]
+        uv[2*row]=(nx>ny&&nx>nz?Z:X)/2+x*.14;uv[2*row+1]=(ny>nx&&ny>nz?Z:Y)/2+z*.11
+        row++
+      }
+    }
+    g.setIndex(new T.BufferAttribute(corners,1))
+    for(const [name,data,size] of [['position',position,3],['normal',normal,3],['uv',uv,2]])
+      g.setAttribute(name,new T.BufferAttribute(data,size))
+    const mat=new T.MeshStandardMaterial(palette[key])
+    mat.normalScale.set(.51,.51)
+    const mesh=new T.Mesh(g,mat)
     mesh.name=key;scene.add(mesh)
   }
+  const lamps=new T.Mesh(glow(layout.emitters),shining())
+  lamps.name='emitter';scene.add(lamps)
   const floor=[]
   for(const b of layout.parts.filter(r=>r.solid)){
     const [x,y,z]=b.p,[w,h,d]=b.d
@@ -143,7 +136,7 @@ export function wallStops(boxes,open){
 
 export function darkroom(scene,layout,media,actions){
   const meter=roomMeter(layout,media)
-  const control={adaptation:meter.scale,gi:{value:1},projection:{value:1}}
+  const control={adaptation:meter.scale,gi:{value:1},projection:{value:1},print:{value:1}}
   finish(scene,layout,media,control)
   layout=worktops(layout)
   layout.parts=fitShadow(layout.parts)
@@ -165,13 +158,13 @@ export function darkroom(scene,layout,media,actions){
     light.position.set(x,y,z);scene.add(light)
     if(x===-4.37)pageLight=light
   }
-  const rig=projector(T,media.video,{gate:media.gate,distance:6.5,width:5.4,aspect:640/298,centreY:2.24,spill:false})
+  const rig=projector(T,media.video,{gate:media.gate,distance:6.5,width:5.4,aspect:640/298,centreY:2.24,spill:false,haze:.8})
   rig.group.position.set(-4.35,0,.15)
   const changer=installChanger(T,rig)
   scene.add(rig.group)
   const objects=furnish(scene,media,actions)
-  practical(T,scene,layout,merge,rig,control.projection,media.surfaces.metal)
-  const hood=readingLight(T,RoundedBoxGeometry,merge,scene,pageLight)
+  practical(T,scene,layout,joined,rig,control.projection,media.surfaces.metal)
+  const hood=readingLight(T,RoundedBoxGeometry,joined,scene,pageLight)
   const lens=new T.Mesh(new T.BoxGeometry(.686,1.99,1.015))
   lens.position.set(-4.35,.995,.15)
   lens.updateMatrixWorld()
@@ -188,6 +181,7 @@ export function darkroom(scene,layout,media,actions){
     meter.update(dt,camera,actions.state().reduced)
     rig.update(dt,actions.state().reduced)
     hood(objects.update(dt,now,camera))
+    control.print.value=objects.portrait.mesh.material.color.r
   }
   return {rig,changer,objects,pick,clear,listening:actions.listening,constrain:visitor,control,update}
 }
