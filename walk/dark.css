@@ -342,7 +342,9 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 .outside #guide-open{top:calc(max(19px,env(safe-area-inset-top)) + 60px);background:#0000008f;border-color:transparent;box-shadow:0 0 16px 8px #0000008f}
 .outside.escorted{--over:calc(max(18px,env(safe-area-inset-bottom)) + var(--call,178px) + 18px)}
 .outside.escorted :is(#act,#aside,#wish){top:auto;bottom:var(--over)}
-.outside.escorted:has(#wish:not([hidden])) :is(#act,#aside){visibility:hidden}
+/* The line for a word has its place to itself while it is open. On glass that is where the spoken words and the guide's button stand. */
+.outside:has(#wish:not([hidden])) :is(#act,#aside,#mission){visibility:hidden}
+@media(any-pointer:coarse){.outside:not(.escorted):has(#wish:not([hidden])) :is(#dispatch,#guide-open){visibility:hidden}}
 .outside.escorted:has(#consent:not([hidden])) :is(#act,#aside){display:none}
 /* While the list on the cuff is up, the words that lower the arm stand below the glove or
    beside it, and never on the list. A narrow window has the button above it for that. */

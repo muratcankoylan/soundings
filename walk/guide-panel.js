@@ -277,7 +277,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
       }
       const action=moon.ask(text)
       if(action==='end_visit')end()
-      else live?.did(action)
+      else{
+        live?.did(action)
+        // Nobody walks ahead out there. Whoever is told the way goes it alone.
+        if(/^lead_/.test(action))focus()
+      }
       return
     }
     caption('')
@@ -287,10 +291,11 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     // Two people talking come first, then the commands of the museum.
     const said=friend?.hear(text)
     // A line the companion already shows is not printed twice.
-    if(said!=null){say(friend.saying===said?'':said);live?.observe();return}
+    // When the room begins something without a word, such as bringing prints for a single word, the
+    // visitor needs the keys to go and see. So does whoever is led, shown the way or shown prints.
+    if(said!=null){say(friend.saying===said?'':said);if(said==='')focus();live?.observe();return}
     const seen=tour.view(),action=typed(text,seen)
-    // Where the friend walks ahead or points, the visitor needs the keys.
-    const go=()=>{live?.did(action);execute(action);if(['moving','pointing'].includes(route.snapshot?.()?.state))focus()}
+    const go=()=>{live?.did(action);execute(action);if(/^show_/.test(action)||['moving','pointing'].includes(route.snapshot?.()?.state))focus()}
     // The museum knows its exhibits. What is asked about the Moon itself has an
     // answer in the radio's list, and its files come when somebody asks for that.
     // “What was the 1202 alarm?” asks for its reason, not for the story of that minute.

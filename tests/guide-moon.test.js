@@ -36,7 +36,7 @@ function moon(clock){
     turn(id){done.push(['turn',id,clock.now]);this.met=hours[id].t;return true},step(n){done.push(['step',n])},list:()=>'To do outside: jump, throw a stone.'}
 }
 
-async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain,told={},reduced=()=>false,land}={}){
+async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>false,plain,told={},reduced=()=>false,land,where='shadow'}={}){
   const clock={now:100},real=performance.now
   performance.now=()=>clock.now*1000
   t.after(()=>{performance.now=real})
@@ -54,7 +54,7 @@ async function guideFor(t,{voice=false,files,home=true,state='ready',dry=()=>fal
     Object.defineProperty(globalThis,key,{value,configurable:true,writable:true})
     t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key]})
   }
-  const ctx=sounds(clock),room=()=>rooms.shadow,route={state:'idle',leads:[],lead(dest,mode){this.leads.push(dest);this.state='moving';return true},cancel(){if(this.state==='moving')this.state='cancelled'},
+  const ctx=sounds(clock),room=()=>rooms[where],route={state:'idle',leads:[],lead(dest,mode){this.leads.push(dest);this.state='moving';return true},cancel(){if(this.state==='moving')this.state='cancelled'},
     update(){},waypoint:null,snapshot(){return {state:this.state,distance:3,waypoint:this.waypoint}}}
   const catalog={stops:0,update(){},steer(){},stop(){this.stops++},snapshot:()=>({kind:null,frames:[],failed:[]})}
   const floor=createFloor({ctx,audio:null,read:async()=>{},bench:{releaseGuide(){},rendered(){}},interrupt(){},describe(){},record(){},memory:null,radio:null,sounding:()=>false})
@@ -163,6 +163,24 @@ test('whoever typed a question can type the next one at once, and reads the firs
   // On glass the letters of the screen would cover the room.
   window.matchMedia=()=>({matches:true});g.type('What does CAPCOM mean?');assert.equal(at,'room');g.el('companion').contains=()=>false
   g.press('KeyX');assert.equal(asked(),'','a question without its answer says nothing')
+})
+test('whoever calls prints off the wall with a word has the keys to walk to them',async t=>{
+  const g=await guideFor(t,{where:'photographs'});let at=null
+  for(const id of ['room','guide-query'])g.el(id).focus=()=>{at=id}
+  // They stand at the wall already, so there is no way to go.
+  g.route.lead=()=>{g.route.state='arrived';return true}
+  g.el('guide-open').onclick();g.el('companion').contains=()=>true;g.type('What does CAPCOM mean?');await settle();assert.equal(at,'guide-query')
+  for(const word of ['Houston','Show me the flag']){at=null;g.type(word);assert.equal(at,'room',word)}
+  // In that room the companion takes a single word first, and answers with nothing but the prints.
+  g.friend.hear=()=>'';at=null;g.type('Houston');assert.equal(at,'room');assert.equal(g.answer(),'')
+  g.friend.hear=()=>'I walk with you.';g.type('who are you');assert.equal(at,'guide-query')
+})
+test('whoever is told the way on the Moon has the keys for it, and whoever only asks goes on typing',async t=>{
+  const g=await guideFor(t);let at=null
+  for(const id of ['room','guide-query'])g.el(id).focus=()=>{at=id}
+  g.go(g.place);await settle();g.pass(.2);g.press('KeyG');await settle();g.pass(3)
+  g.type('How cold is it?');assert.equal(at,'guide-query');g.type('Where is the flag?');assert.equal(at,'guide-query')
+  g.type('Take me to the flag');assert.equal(at,'room')
 })
 test('going out stops the walk and the prints, and G calls home from out there',async t=>{
   const g=await guideFor(t)

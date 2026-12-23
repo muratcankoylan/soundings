@@ -89,7 +89,7 @@
 ### Your companion
 
 - Someone walks with you now. A small green light with its own footsteps looks at what you look at, says one thing and waits for you. It trembles when it isn’t sure. It works offline and without a microphone. **Walk alone** turns it off. [How the companion works](docs/companion.md)
-- **A question that you type stands above its answer**, and you can type the next one at once. When the guide has no answer it says so. Before, it read you the label of the nearest thing.
+- **A question that you type stands above its answer**, and you can type the next one at once. Ask for photographs, or to be led somewhere, and your keys walk again. When the guide has no answer it says so. Before, it read you the label of the nearest thing.
 - **Ask what a school class would ask.** How the craters got there, how big a footprint is, how the pictures came home, who made this museum, how to turn the sound off, how to get back: the guide has answers of its own for these now. At Eagle’s window it answers for the window: what 1202 means, how high you are, who is flying.
 - Every room has one thing for the two of you to do. Stand in the projector beam in *Shadow*. Walk a sentence along 34 tapes in *The Descent*. Cross the seconds that the page left out in *The First Step*. Decide what *loneliness* looks like in *The Photographs*. Answer Houston in *Investigations* before you hear the reply.
 - Ask **Who is missing?** in *The Photographs*. No title in the gallery names Michael Collins, so the room brings an empty frame. The roll of film from his spacecraft turns as you walk.
