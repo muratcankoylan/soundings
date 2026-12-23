@@ -17,7 +17,7 @@ import argparse
 from collections import Counter
 from datetime import datetime, timedelta
 import json
-from math import cos, degrees, hypot, radians, sin, tan
+from math import cos, degrees, hypot, radians, sin
 from pathlib import Path
 import re
 
@@ -29,7 +29,6 @@ MODULES = ROOT / 'walk/moon'
 # of a metre. The sphere is the one that the coordinates belong to. walk/moon/frame.js
 # has the same numbers.
 LATITUDE, LONGITUDE, RADIUS = .67416, 23.47314, 1737400
-WIDE, HIGH = 1224, 1280  # pixels of the museum's copy of a photograph
 
 
 # --- numbers and words as the museum's modules write them ---
@@ -88,11 +87,6 @@ def quaternion(heading, tilt, roll):
     return q if q[3] >= 0 else tuple(-v for v in q)
 
 
-def focal(camera):
-    """The focal length in pixels of the copy."""
-    return camera.get('scan', (WIDE, HIGH))[0] / 2 / tan(radians(camera['across'] / 2))
-
-
 POSES = '''// The second of the mission in which it was taken, and by whom: A is Neil
 // Armstrong, B is Buzz Aldrin. Photographs of one panorama share a number after that.
 // Before the walk began the camera stood at Eagle's window. The table is made by
@@ -112,7 +106,7 @@ def poses(data, text):
     for c in data['cameras']:
         if 'scan' in c:
             print(f'{c["id"]} is not in poses.js: the museum has no place yet for a copy of {" by ".join(map(str, c["scan"]))} pixels')
-    lens = {c['id']: short(focal(c), 1) for c in cameras}
+    lens = {c['id']: short(c['focal'], 1) for c in cameras}
     usual = Counter(lens.values()).most_common(1)[0][0]
     rows = []
     for c in cameras:
@@ -187,7 +181,7 @@ def geojson(data):
             add('moment', 'Point' if len(spots) == 1 else 'MultiPoint', spots[0] if len(spots) == 1 else spots, e, ('pages',))
     spot = lambda row: on_moon(*row['true']) if 'true' in row else place(row['east'], row['south'])
     for c in data['cameras']:
-        add('photograph', 'Point', spot(c), c, ('centre', 'scan', 'level', 'roll', 'true'))
+        add('photograph', 'Point', spot(c), c, ('focal', 'centre', 'scan', 'level', 'roll', 'true'))
     for row in data['things']:
         line = row.get('via')
         add('thing', 'LineString' if line else 'Point', [place(*p) for p in line] if line else place(row['east'], row['south']), row, ('main',))
@@ -204,7 +198,7 @@ def geojson(data):
                 reference='Degrees of longitude east and latitude north on the Moon, a sphere with a radius of 1,737,400 metres (IAU_2015:30100). '
                           'If your program shows the Earth, tell it that this is the Moon.',
                 origin=dict(name='Eagle', coordinates=[LONGITUDE, LATITUDE], source='https://doi.org/10.1016/j.icarus.2016.05.011'),
-                licence=data['licence'], fields=fields, features=out)
+                licence=data['licence'], made=data['made'], fields=fields, features=out)
 
 
 def main():

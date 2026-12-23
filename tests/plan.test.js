@@ -1,0 +1,200 @@
+// The plan of Tranquility Base: where somebody is at a second, what was photographed by
+// then, and whether every way into the museum leads to the place it promises.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {existsSync,readFileSync} from 'node:fs'
+import {dirname,join,resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {gzipSync} from 'node:zlib'
+import {EYE,VIEW,NAMES,address,ahead,away,bearing,beside,cast,clear,clock,compass,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {unpack,turned} from '../walk/moon/postcard.js'
+import {ANGLE} from '../walk/moon/magazine.js'
+import {carried} from '../walk/outside.js'
+import {stretches} from '../walk/moon/voices.js'
+import * as radio from '../walk/moon/radio.js'
+import {poses} from '../walk/moon/poses.js'
+import {spots} from '../walk/moon/views.js'
+
+const root=fileURLToPath(new URL('..',import.meta.url)),read=name=>readFileSync(join(root,name),'utf8')
+const data=JSON.parse(read('site/tranquility.json')),{paths,cameras,events,things}=data
+const apart=(a,b)=>Math.abs(((a-b)%360+540)%360-180)
+const python=code=>{
+  const r=spawnSync('python3',['-B','-c',`import json,sys\nsys.path.insert(0,'site')\nimport plan\nraw=open('site/tranquility.json','rb').read()\nvoices,poses=(open(f'walk/moon/{n}.js',encoding='utf-8').read() for n in ('voices','poses'))\ndata,words,doors=plan.read(raw,voices,poses)\n${code}`],{cwd:root,encoding:'utf8',maxBuffer:1e8,env:{...process.env,PYTHONIOENCODING:'utf-8'}})
+  assert.equal(r.status,0,r.stderr);return r.stdout
+}
+const page=python('print(plan.render(data,words,doors,len(raw)))')
+const same=JSON.parse(python(`print(json.dumps(dict(solids=plan.solids(data),
+  shape=json.loads(json.dumps(dict(parts=plan.PARTS,bars=plan.BARS))),cloth=[*plan.flag_shape(plan.thing(data,'flag')),plan.CLOTH],
+  at=[[t,[plan.whereabouts(data['paths'][who],t) for who in plan.MEN],plan.sun(data,t),plan.shadow(data,t),plan.flag_shadow(data,t)] for t in range(int(data['from'])-30,int(data['to'])+30,97)],
+  beside=[[e['t'],plan.meeting(data,e['t'],e['who']),plan.beside(data,e['t'],plan.meeting(data,e['t'],e['who']))] for e in data['events']],
+  says=[[t,[plan.doing(data['paths'][who],t) for who in plan.MEN]] for t in range(int(data['from']),int(data['to']),61)],
+  origin=[[doors[c['id']],plan.origin(c,doors[c['id']])] for c in data['cameras']],
+  after=[[w,plan.follows(w)] for w in ['On his way. Next: takes a stone.','Still inside Eagle.','Inside Eagle again.','Takes a stone.','Is inside.','On the porch.',*(s['what'] for who in plan.MEN for s in data['paths'][who])]],
+  text=[[v,plan.metres(v),plan.away(v*7-9,3-v*5)] for v in (.02,.3,.994,.996,1,1.3,2.55,9.96,12,40.4)])))`))
+const digits=path=>path.match(/-?\d+(?:\.\d+)?/g).map(Number)
+// Two sets of letters for the same camera. The last bit of a number may fall to either side of a half.
+const near=(a,b)=>{const [p,q]=[a,b].map(l=>unpack(l,()=>0));return Math.abs(p.t-q.t)<.11&&p.position.every((v,i)=>Math.abs(v-q.position[i])<.0101)&&Math.abs(p.quaternion.reduce((s,v,i)=>s+v*q.quaternion[i],0))>1-1e-7}
+
+test('a man stands at his stop, passes the corners on the way, and is nowhere outside before his time',()=>{
+  const stops=[{t:100,until:110,east:0,south:0,sure:.2,what:'Here.'},{t:130,until:140,east:10,south:10,sure:1,what:'There.',via:[[10,0]]}]
+  assert.equal(whereabouts(stops,99),null)
+  for(const t of [100,105,110])assert.deepEqual([whereabouts(stops,t).x,whereabouts(stops,t).z,whereabouts(stops,t).moving],[0,0,false])
+  const half=whereabouts(stops,120);assert.deepEqual([half.x,half.z,half.moving,half.stop],[10,0,true,stops[1]])
+  assert.deepEqual([whereabouts(stops,115).x,whereabouts(stops,125).z],[5,5]);assert.equal(whereabouts(stops,140).z,10);assert.equal(whereabouts(stops,141),null)
+  // The way behind him, cut out of the whole one at any two seconds.
+  const way=trail(stops);assert.deepEqual(way,[[100,0,0],[110,0,0],[120,10,0],[130,10,10],[140,10,10]])
+  assert.deepEqual(stretch(way,-Infinity,115),[[0,0],[5,0]]);assert.deepEqual(stretch(way,115,125),[[5,0],[10,0],[10,5]]);assert.deepEqual(stretch(way,0,99),[])
+})
+test('both men are where the file has them, and nobody jumps',()=>{
+  for(const stops of Object.values(paths)){
+    for(const s of stops)for(const t of [s.t,(s.t+s.until)/2,s.until]){const p=whereabouts(stops,t);assert.deepEqual([p.x,p.z,p.stop],[s.east,s.south,s])}
+    let last=null
+    for(let t=data.from;t<=data.to;t+=.5){
+      const p=whereabouts(stops,t);assert.equal(!p,t<stops[0].t||t>stops.at(-1).until,clock(t))
+      if(p&&last)assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<2.2,'four metres a second at '+clock(t));last=p
+    }
+    const way=trail(stops);assert.ok(way.every((p,i)=>!i||p[0]>=way[i-1][0]))
+    for(const t of [data.from+3000,data.from+6000]){const p=whereabouts(stops,t),end=stretch(way,-Infinity,t).at(-1);assert.ok(Math.hypot(end[0]-p.x,end[1]-p.z)<.02)}
+  }
+})
+test('there is a sentence for each of them at every second, with a place and its doubt',()=>{
+  for(const stops of Object.values(paths))for(let t=data.from;t<=data.to;t+=7){
+    const {what,note}=doing(stops,t);assert.match(what,/^[A-Z0-9“].*\S$/,clock(t));assert.doesNotMatch(what+note,/undefined|NaN|null|zero|\b0 minutes/)
+    if(whereabouts(stops,t))assert.match(note,/ of Eagle, good to \d+(\.\d)? c?m$/)
+  }
+  // Without its script the page says it in the same words.
+  assert.deepEqual(same.after.slice(0,6).map(([,after])=>after),[' is on his way. Next: takes a stone.',' is still inside Eagle.',' is inside Eagle again.',' takes a stone.',' is inside.',': On the porch.'])
+  for(const [text,after] of same.after)assert.equal(follows(text),after)
+  for(const [t,said] of same.says)assert.deepEqual(said,Object.keys(NAMES).map(who=>{const {what,note}=doing(paths[who],t);return [what,note]}),clock(t))
+})
+test('a photograph is on the chart from its second on',()=>{
+  const c=cameras.find(c=>c.id==='as11-40-5903');assert.ok(taken(cameras,c.t).includes(c)&&!taken(cameras,c.t-.1).includes(c))
+  assert.equal(taken(cameras,data.to).length,cameras.length);assert.ok(taken(cameras,data.from).every(c=>c.on==='window'))
+})
+test('the way in from each photograph leads back to its place, its direction and its second',()=>{
+  for(const c of cameras){
+    const link=address(c.t,c),{photo,from}=carried(new URL(link,'https://example.org/soundings/tranquility/').hash);assert.equal(from,'plan',c.id)
+    const p=unpack(photo,(x,z)=>.03*x-.01*z),q=turned(-c.heading*Math.PI/180,c.tilt*Math.PI/180,c.roll*Math.PI/180)
+    // The letters hold no height over five metres. Eagle's windows are near that.
+    assert.ok(Math.hypot(p.position[0]-c.east,p.position[2]-c.south)<.0075,c.id);assert.ok(Math.abs(p.position[1]-(.03*p.position[0]-.01*p.position[2])-Math.min(c.up,5))<.0006,c.id)
+    assert.ok(Math.abs(p.t-c.t)<.051,c.id);assert.ok(2*Math.acos(Math.min(1,Math.abs(p.quaternion.reduce((a,v,i)=>a+v*q[i],0))))*180/Math.PI<.012,c.id)
+  }
+})
+test('a slice on the chart is as wide as the picture behind its door',()=>{
+  assert.equal(VIEW,ANGLE);for(const c of cameras)assert.ok(Math.abs(c.across-ANGLE)<3,c.id+' '+c.across)
+})
+test('a place that somebody chooses is free, near, and at the height of an eye',()=>{
+  const {solids}=same
+  for(let x=-30;x<=30;x+=1.7)for(let z=-30;z<=36;z+=1.7){
+    const [a,b]=clear(solids,x,z);assert.ok(solids.every(([p,q,r])=>Math.hypot(a-p,b-q)>=r-.011),x+' '+z)
+    const inside=solids.filter(([p,q,r])=>Math.hypot(x-p,z-q)<r);assert.ok(Math.hypot(a-x,b-z)<=(inside.length?3.4:0),x+' '+z)
+  }
+  const p=unpack(letters(398553,{east:-9,south:4,up:EYE,heading:65,tilt:-5}),()=>0)
+  assert.deepEqual(p.position.map(v=>+v.toFixed(3)),[-9,EYE,4]);assert.equal(p.t,398553)
+  // Beside somebody: a few steps away, clear of everything, and he is in the middle of the view.
+  for(let t=data.from;t<data.to;t+=211)for(const stops of Object.values(paths)){
+    const at=whereabouts(stops,t);if(!at)continue
+    const v=beside(data,solids,t,[at.x,at.z]),far=Math.hypot(v.east-at.x,v.south-at.z)
+    assert.ok(far>3.5&&far<6.9&&apart(v.heading,bearing(at.x-v.east,at.z-v.south))<.01&&v.across===VIEW,clock(t));assert.ok(solids.every(([p,q,r])=>Math.hypot(v.east-p,v.south-q)>=r),clock(t))
+  }
+  // Whoever goes along with him while the clock runs is not thrown from one side to the other.
+  const leaps=keep=>{
+    let n=0,last
+    for(let t=data.from;t<data.to;t+=2){
+      const at=whereabouts(paths.aldrin,t);if(!at){last=undefined;continue}
+      const v=beside(data,solids,t,[at.x,at.z],keep?last:undefined);if(last&&Math.hypot(v.side[0]-last.side[0],v.side[1]-last.side[1])>2)n++
+      last=v
+    }
+    return n
+  }
+  assert.ok(leaps(true)*2<leaps(false))
+})
+test('what lies ahead is in front, the nearest first',()=>{
+  const flag=things.find(r=>r.id==='flag'),view={east:flag.east,south:flag.south+6,heading:0}
+  assert.equal(ahead(data,flag.from+600,view)[0],flag.name);assert.ok(!ahead(data,flag.from-600,view).includes(flag.name));assert.ok(!ahead(data,flag.from+600,{...view,heading:180}).includes(flag.name))
+  const {x,z}=whereabouts(paths.aldrin,398553);assert.ok(ahead(data,398553,{east:x+3,south:z,heading:270}).includes(NAMES.aldrin))
+})
+test('the script and the printed page say the same',()=>{
+  for(const [t,men,light,eagle,flag] of same.at){
+    Object.values(paths).forEach((stops,i)=>{const p=whereabouts(stops,t);assert.equal(!!p,!!men[i],clock(t));if(p)assert.ok(Math.hypot(p.x-men[i][0],p.z-men[i][1])<1e-6,clock(t))})
+    const now=sun(data,t);assert.ok(Math.abs(now.azimuth-light[0])<1e-9&&Math.abs(now.elevation-light[1])<1e-9)
+    const fall=cast(data,t),heading=things.find(r=>r.id==='eagle').heading
+    for(const [a,b] of [[shadow(same.shape,heading,fall),eagle],[flagShadow(same.cloth,fall),flag]]){
+      const [p,q]=[digits(a),digits(b)];assert.equal(p.length,q.length);assert.ok(p.every((v,i)=>Math.abs(v-q[i])<.0101),clock(t))
+    }
+  }
+  for(const [t,spot,link] of same.beside)assert.ok(near(carried(link.slice(link.indexOf('#'))).photo,letters(t,beside(data,same.solids,t,spot))),clock(t))
+  for(const [v,length,place] of same.text){assert.equal(metres(v),length);assert.equal(away(v*7-9,3-v*5),place)}
+})
+test('shadows fall to the west and get shorter',()=>{
+  const [early,late]=[data.from,data.to].map(t=>cast(data,t));assert.ok(early[0]<-2&&Math.abs(early[1])<.2&&late[0]>early[0]&&late[0]<-2)
+  // The highest point of Eagle stands seven metres over the ground.
+  const west=t=>Math.min(...digits(shadow(same.shape,things.find(r=>r.id==='eagle').heading,cast(data,t))).filter((_,i)=>i%2===0))
+  assert.ok(west(data.from)<-18&&west(data.from)<west(data.to)&&west(data.to)>-30)
+  // On a slope that rises toward the shadow it is shorter than on level ground.
+  assert.ok(cast({...data,slope:null},data.from)[0]<early[0]);assert.ok(Math.abs(cast({...data,slope:null},data.from)[0]+1/Math.tan(sun(data,data.from).elevation*Math.PI/180))<.01)
+})
+test('only tape that was kept is played, and it starts at a cut',()=>{
+  const mine=unfold(stretches),theirs=radio.unfold(stretches)
+  assert.deepEqual(mine.map(({at,code,seconds,cuts})=>({at,code,seconds,cuts})),theirs.map(({at,code,seconds,cuts})=>({at,code,seconds,cuts:cuts.map(({id,at})=>({id,at}))})))
+  const table=mine.sort((a,b)=>a.at-b.at),first=table[3]
+  assert.deepEqual(due(table,first.at-5),{s:first,from:0});assert.equal(due(table,first.at-5,3),null)
+  const long=table.find(s=>s.cuts.length>6),join=due(table,long.at+long.cuts[4].at)
+  if(join.s===long)assert.equal(join.from,4)
+  const silent=data.radio[0].until+300;assert.equal(due(table,silent),null)
+})
+test('the page tells the whole walk without its script',()=>{
+  const ids=[...page.matchAll(/ id="([^"]*)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);assert.doesNotMatch(page,/undefined|None|\bnan\b|NaN/)
+  for(const e of events){assert.ok(ids.includes('t-'+e.t),e.id);assert.ok(page.includes(`>${clock(e.t)}</a>`),e.id)}
+  // A moment is a whole sentence that says itself whom it is about. The page puts no name in front of it.
+  for(const e of events){
+    assert.match(e.what,/^(Armstrong|Aldrin|Houston|President Nixon|The|At)(’s)? .+[.”]$/,e.id)
+    assert.equal(page.match(new RegExp(`id="t-${e.t}">[^]*?<p>(.*?)</p>`))[1].replace(/<[^>]+>/g,''),e.what,e.id)
+  }
+  // A frame is a way in only where the museum lets somebody step into it.
+  const ways=new Set(spots(poses).flatMap(s=>s.poses.map(p=>p.id)))
+  for(const c of cameras){
+    const [,link]=page.match(new RegExp(`<li id="${c.id}"><a href="([^"]+)">`)),found=carried(new URL(link.replaceAll('&amp;','&'),'https://example.org/a/b/').hash)
+    assert.ok(found.from==='plan'&&(ways.has(c.id)?found.frame===c.id:near(found.photo,letters(c.t,c))),c.id)
+  }
+  for(const s of data.sources)assert.ok(page.includes(`href="${s.url.replaceAll('&','&amp;')}"`)&&ids.includes('source-'+s.id),s.id)
+  // Every label, list and button that the script looks up is there.
+  const script=read('site/plan.js'),wanted=[...script.matchAll(/\$\('([\w-]+)'\)/g)].map(m=>m[1])
+  for(const id of new Set(wanted))assert.ok(ids.includes(id)||script.includes(`id:'${id}'`)||script.includes(`id="${id}"`),'no '+id)
+  assert.equal(page.match(/<g id="photographs">.*?<\/g><\/g>|<g id="photographs">[^]*?\n/)[0].match(/<path/g).length,cameras.length)
+})
+test('a way in from the table leads to the thing while it is there',()=>{
+  for(const row of things){
+    const [,link]=page.match(new RegExp(`id="thing-${row.id}">[^]*?<a class="in" href="([^"]+)"`)),p=unpack(carried(new URL(link.replaceAll('&amp;','&'),'https://example.org/a/b/').hash).photo,()=>0)
+    assert.ok((row.from??0)<=p.t&&p.t<(row.until??Infinity),`${row.id} is not there at ${clock(p.t)}`);if(row.id==='eagle')continue
+    const [x,,z]=p.position,[a,b,c,d]=p.quaternion;assert.ok(Math.hypot(x-row.east,z-row.south)<6.9&&apart(bearing(row.east-x,row.south-z),bearing(-2*(a*c+b*d),2*(a*a+b*b)-1))<.3,row.id)
+  }
+})
+test('the page says when the picture behind a door is the museum’s own',()=>{
+  cameras.forEach((c,i)=>{
+    const [way,says]=same.origin[i],{frame,photo}=carried(new URL(way,'https://example.org/a/b/').hash);assert.equal(origin(c,way),says);assert.ok(says.startsWith(clock(c.t)+'. ')&&says.includes(NAMES[c.by]),c.id)
+    // A frame hangs the crew's photograph on the easel. Letters let the museum draw the view, and it draws nobody.
+    assert.ok(!frame===!!photo&&says.endsWith(' Inside hangs the museum’s own picture of this view, with nobody in it.')===!!photo,c.id);assert.equal(origin(c),says.split(' Inside hangs')[0])
+  })
+  const [,says,way]=page.match(/<p id="facts">(.*?)<\/p>[^]*?id="door" href="([^"]+)"/);assert.ok(same.origin.some(([a,b])=>a===way.replaceAll('&amp;','&')&&b===says))
+})
+test('the first view is light, and nothing of it draws in three dimensions',()=>{
+  const seen=new Map(),add=file=>{
+    if(seen.has(file))return
+    const text=readFileSync(file,'utf8');seen.set(file,text)
+    for(const [,to] of text.matchAll(/^\s*(?:import|export)\s[^\n]*?from\s*['"]([^'"]+)['"]/gm)){assert.match(to,/^\.\.?\//,'a package in '+file);add(resolve(dirname(file),to))}
+  }
+  add(join(root,'site/plan.js'));for(const file of seen.keys())assert.doesNotMatch(file,/three|vendor/)
+  // The page names the same modules ahead of time.
+  const early=[...page.matchAll(/rel="modulepreload" href="\.\.\/museum\/([^"]+)"/g)].map(m=>join(root,'walk',m[1]));assert.deepEqual(new Set(early),new Set([...seen.keys()].slice(1)))
+  const bytes=[page,read('site/plan.css'),read('site/tranquility.json'),...seen.values()].reduce((n,t)=>n+gzipSync(t).length,0);assert.ok(bytes<200000,bytes+' bytes')
+  // What it loads later exists as well.
+  for(const [,to] of read('site/plan.js').matchAll(/import\('([^']+)'\)/g))assert.ok(existsSync(join(root,'site',to)),to)
+})
+test('directions and times read as people say them',()=>{
+  assert.deepEqual([0,44,46,90,181,270,359].map(compass),['north','north-east','north-east','east','south','west','north'])
+  assert.equal(clock(393855),'109:24:15');assert.equal(parse('109:24:15'),393855);assert.equal(clock(393855.9),'109:24:15')
+  assert.deepEqual([away(0,.2),away(0,-5),away(60,0),away(-3,-3)],['at the middle of Eagle','5 m north of Eagle','60 m east of Eagle','4.2 m north-west of Eagle'])
+  const [x,z]=onSite(270)(0,5);assert.ok(Math.abs(x+5)<1e-9&&Math.abs(z)<1e-9,'the ladder of a lander that looks west is in the west')
+})

@@ -9,6 +9,7 @@ import re
 
 from paper import render
 from installation import gallery_plan, install, local_packs
+from plan import publish
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -122,6 +123,7 @@ def files():
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
     add_voice(result, origin)
+    result.update(publish(result))
     rows = json.loads(result['museum/plates.json'])['rows']
     points = json.loads((SITE/'projection.json').read_bytes())
     if len(points) != 1361 or [p[0] for p in points] != [row['frame'] for row in rows]:
@@ -218,6 +220,9 @@ def validate(assets):
             if not target.startswith(base) or path not in assets:
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
+            # The museum reads these from its own address: walk/outside.js.
+            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?)&from=plan', fragment):
+                continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')
 

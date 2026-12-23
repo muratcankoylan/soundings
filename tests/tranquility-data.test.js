@@ -25,11 +25,10 @@ const known=l=>l.map(s=>({...s,x:s.east,z:s.south,off:s.on==='ladder'?1:0,via:s.
 const at=(who,t)=>whereabouts(known(paths[who]),t)
 
 test('the file is whole, a row to a line, and says in which frame and on which terms',()=>{
-  assert.deepEqual(Object.keys(data),['title','frame','turned','clock','from','to','licence','slope','paths','events','cameras','things','ground','radio','sun','sources','fields'])
+  assert.deepEqual(Object.keys(data),['title','frame','turned','clock','from','to','licence','made','slope','paths','events','cameras','things','ground','radio','sun','sources','fields'])
   assert.equal(data.from,HATCH);assert.equal(data.to,INSIDE)
   assert.equal(Date.parse(data.clock.start),Date.UTC(1969,6,16,13,32))
-  for(const s of [data.title,data.frame,data.clock.text,data.licence,data.slope.text])assert.match(s,/^\S.+$/s)
-  assert.deepEqual([paths.armstrong.length,paths.aldrin.length,events.length,cameras.length],[95,89,56,118])
+  for(const s of [data.title,data.frame,data.clock.text,data.licence,data.made,data.slope.text])assert.match(s,/^\S.+$/s)
   const rows=text.split('\n').filter(l=>/^ {2,3}\{/.test(l))
   assert.equal(rows.length,stops.length+[events,cameras,things,ground,radio,sun,sources].reduce((n,l)=>n+l.length,0))
   for(const r of rows)assert.doesNotThrow(()=>JSON.parse(r.replace(/,$/,'')),r)
@@ -37,6 +36,15 @@ test('the file is whole, a row to a line, and says in which frame and on which t
   // Every field that needs a word has one.
   for(const l of [stops,events,cameras,things,ground,sun])for(const r of l)for(const f of Object.keys(r))
     assert.ok(data.fields[f]||/^(who|what|source|url|id|name|title|line|by|kind|east|south|from|radius|scan)$/.test(f),'nobody explains '+f)
+})
+test('DATA.md tells the numbers that stand in the file',()=>{
+  const said=Object.fromEntries([...read('DATA.md').matchAll(/^\| `(\w+)` \| (.+?) \| (.+?) \|$/gm)].map(([,part,what,sure])=>[part,{what,sure}]))
+  const counts={paths:[paths.armstrong,paths.aldrin],events:[events],cameras:[cameras],things:[things],ground:[ground]}
+  for(const [part,lists] of Object.entries(counts)){
+    const {what,sure}=said[part],all=lists.flat().map(r=>r.sure).sort((a,b)=>a-b),[half,...rest]=sure.match(/[\d.]+(?= (?:m|seconds)\b)|(?<=weakest to )\d+/g).map(Number)
+    assert.deepEqual(what.match(/\b\d+\b/g).slice(0,lists.length).map(Number),lists.map(l=>l.length),part)
+    assert.ok(Math.abs(half-all[all.length>>1])<=.05,`${part}: half are good to ${all[all.length>>1]}`);assert.equal(rest.at(-1),all.at(-1),part)
+  }
 })
 test('every row knows its time, its place and how sure it is, and none is out of order',()=>{
   for(const [who,l] of people)l.forEach((s,i)=>{
@@ -106,7 +114,8 @@ test('a man who is in a photograph stands in front of its lens at that second',(
   const found=[]
   for(const [who,l] of people)for(const s of l)for(const m of s.source.matchAll(/\bHe is (?:seen from behind )?in photographs? (5\d{3}(?:(?:, | and )5\d{3})*)/g))for(const n of m[1].match(/\d+/g)){
     const c=cameras.find(c=>c.id==='as11-40-'+n),p=at(who,c.t),side=((Math.atan2(p.x-c.east,c.south-p.z)*180/Math.PI-c.heading)%360+540)%360-180
-    assert.ok(c.by!==who&&c.t>=s.t-1&&c.t<=s.until+1,`${who} ${print(s.t)}: ${n} was taken at ${print(c.t)}`)
+    // He may have taken one step more when the shutter fell.
+    assert.ok(c.by!==who&&far(p.x,p.z,s.east,s.south)<1,`${who} ${print(s.t)}: ${n} was taken at ${print(c.t)}, when he was somewhere else`)
     assert.ok(Math.abs(side)<c.across/2,`${n} has ${who} ${side.toFixed(1)} degrees beside its middle`);found.push(n)
   }
   assert.ok(found.includes('5886')&&found.length>=20,'only '+found)
@@ -170,7 +179,9 @@ test('the museum’s path is the one in the file, and its cameras can be made fr
     lens.poses.forEach((p,i)=>{
       const c=list[i],[x,,z]=p.position,turn=((lens.azimuth(p)-c.heading)%360+540)%360-180
       assert.ok(far(x,z,c.east,c.south)<.002&&Math.abs(turn)<.02&&p.t===c.t&&p.by===(c.by==='armstrong'?'A':'B'),p.id)
-      assert.ok(Math.abs(2*Math.atan(p.width/2/p.focal)*180/Math.PI-c.across)<.01&&Math.abs(Math.hypot(...p.quaternion)-1)<1e-5,p.id)
+      assert.ok(Math.abs(p.focal-c.focal)<.051&&Math.abs(Math.hypot(...p.quaternion)-1)<1e-5,p.id)
+      // The copies show bare film on both sides. What the lens drew is 1126 of their 1224 pixels wide.
+      assert.ok(Math.abs(2*Math.atan(1126/2/p.focal)*180/Math.PI-c.across)<.051,p.id)
     })
     assert.equal(lens.portrait,lens.poses.find(p=>p.id==='as11-40-5903'))
   }finally{rmSync(folder,{recursive:true})}
