@@ -13,7 +13,7 @@ const press=(key,code)=>{const e={key,code,target:null,preventDefault(){}};for(c
 const path=pathRecord('');path.begin()
 for(let i=0;i<300;i++)path.record(.1,{position:{x:i*.01,z:4},rotation:{x:0,y:0},zoom:1},i*.05)
 globalThis.location={hash:'#'+path.finish(),search:'',host:'localhost',pathname:'/',href:'http://localhost/'}
-const {annex,camera}=await museum(process.argv[2]||'_site',{rest:()=>asked.push('pause'),speak:()=>{asked.push('photographs');return true}})
+const {annex,view:camera}=await museum(process.argv[2]||'_site',{rest:()=>asked.push('pause'),speak:()=>{asked.push('photographs');return true}})
 
 // A clock, and tapes that end when their time has come. A cut may be of any length here.
 const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){}}),node=()=>({connect(){},disconnect(){},gain:param(),pan:param()})

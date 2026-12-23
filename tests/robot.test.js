@@ -60,6 +60,13 @@ test('the robot finds a post that nobody sees and a pocket that lets nobody out,
   }
 })
 
+test('whoever looks for a way out for the walker leaves the walker’s head alone',()=>{
+  // A place may lend its camera, as the museum does with its own.
+  const c=tray({...shadow(),camera:new T.PerspectiveCamera(60,1.6,.035,105)},{within:(x,z)=>x>-1&&x<5&&z>-4})
+  wander({...c,walkers:3,minutes:1})
+  assert.deepEqual(words(c.found.filter(f=>f.kind==='thrown')),[])
+})
+
 const place=await coming
 const outside=ready?place.beyond:place
 

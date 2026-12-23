@@ -67,7 +67,8 @@ export async function museum(site='_site',hooks={}){
   wings.update(1/60,0)
   for(const [o,visible] of shown)o.visible=visible
   const rooms=['Shadow','The Photographs','The First Step','The Descent','passage','Investigations']
-  return {name:'museum',T,body,scene,camera,annex,gates,landmarks,createRoute,entrances,rooms,
+  // A place lends its 'camera' to whoever walks in it. Here they bring their own, so this one is the 'view'.
+  return {name:'museum',T,body,scene,view:camera,annex,gates,landmarks,createRoute,entrances,rooms,
     step:hall.boundary(wings.constrain),
     room:(x,z)=>roomAt({x,z}),
     // Around exhibits there is more to go wrong than in the open.

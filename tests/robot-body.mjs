@@ -114,7 +114,8 @@ export function watch(v,place,{flood,pace,things,tell,seen=new Map(),ways}){
         if(place.stride)[x,z]=place.stride(x,z,k*Math.PI/4)
         else if(place.alone)[x,z]=walk.push(x,z,-Math.sin(k*Math.PI/4)*pace.walk,-Math.cos(k*Math.PI/4)*pace.walk)
         else{
-          const probe=visitor(place,{x,z,yaw:k*Math.PI/4})
+          // A scout brings its own head, whatever camera the place lends the walker.
+          const probe=visitor({...place,camera:undefined},{x,z,yaw:k*Math.PI/4})
           probe.hold(['KeyW'])
           for(let i=0;i<60;i++)probe.step()
           ;({x,z}=probe.body.pose())

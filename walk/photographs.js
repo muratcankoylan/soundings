@@ -790,9 +790,10 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     const f=clamp((-p.z-LEAD)/LENGTH,0,BAYS-.0001),j=Math.floor(f)
     const edge=s=>{
       const width=bank(s,j)+(bank(s,j+1)-bank(s,j))*(f-j)
-      // Behind the last case there is no sill to stay clear of, only the panel.
+      // Behind the last case there is no sill to stay clear of, only the panel. The way widens
+      // slowly, or its edge would push whoever runs back along it.
       const past=clamp((-p.z+depth(BAYS))/2.12,0,1)
-      return width+(4.12*s-width)*past-s*(.83+clamp(-p.z-.76,0,.48)*.5-.5*Math.min(1,past*3))
+      return width+(4.12*s-width)*past-s*(.83+clamp(-p.z-.76,0,.48)*.5-.5*Math.min(1,past*2))
     }
     if(p.z>-.72){
       if(Math.abs(last.x)>1.304&&last.z<=-.72)p.z=-.72
