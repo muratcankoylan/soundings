@@ -26,6 +26,8 @@ const works=()=>Promise.resolve({openMoon:async()=>here})
 test('one lost request does not keep the photograph closed, and whoever stands there reads that it is on its way',async()=>{
   const d=door();await d.run(5);assert.equal(d.asked.length,1);assert.equal(d.out.ready,false);assert.deepEqual(d.told,['This photograph has not opened yet. The museum is loading it once more.'])
   d.net=works;await d.run(5);assert.equal(d.asked.length,2);assert.ok(d.out.ready);assert.equal(d.told.length,1,'and is not told so again and again')
+  // The line on the screen is taken while somebody speaks. This waits for its turn.
+  let voice='The companion speaks.';const busy=door({spoken:()=>voice});await busy.run(3);assert.deepEqual(busy.told,[]);voice='';await busy.run(1);assert.deepEqual(busy.told,d.told)
 })
 test('a line that stays down is given up after four tries, and the visitor reads what helps',async()=>{
   const d=door();await d.run(90);assert.equal(d.asked.length,4);assert.match(d.told.at(-1),/could not be opened. Reload the museum/);assert.equal(d.told.length,2)
@@ -58,8 +60,17 @@ test('every place that the words are written into stands on the page, and a scre
   // The answer to a button of the pause page stands right below the buttons.
   assert.deepEqual(ids.slice(ids.indexOf('fresh'),ids.indexOf('fresh')+2),['fresh','reason'])
 })
-// The next two carry out the very lines of walk.js.
+// The next three carry out the very lines of walk.js and of the page.
 const code=read('walk.js')
+test('a link that is opened in the window of a running museum is followed, and Retry does not lose it',()=>{
+  const from=code.indexOf("  addEventListener('hashchange'"),to=code.indexOf('\n  })',from)+5;assert.ok(from>0)
+  const did=[],link={hash:'',reload(){did.push('reload')}};let turned
+  new Function('addEventListener','window','carried','outside',code.slice(from,to))((_,f)=>{turned=f},{location:link},carried,{rest(){did.push('keep')}})
+  turned();link.hash='#tour';turned();assert.deepEqual(did,[]);link.hash='#photo='+'A'.repeat(20);turned();assert.deepEqual(did,['keep','reload'])
+  const retry=new Function('event','location',/id="recovery"[^>]*onclick="([^"]+)"/.exec(read('index.html'))?.[1]??'')
+  const press=(href,hash)=>{const did=[];retry({target:{getAttribute:()=>href},preventDefault(){did.push('stay')}},{hash,reload(){did.push('reload')}});return did.join()}
+  assert.equal(press('./','#photo=x'),'stay,reload');assert.equal(press('./',''),'');assert.equal(press('../#tour','#photo=x'),'')
+})
 test('one click on the pause page throws nothing away, and the button says first what would go',()=>{
   const from=code.indexOf("  el('fresh').onclick="),to=code.indexOf('  pause.onchange',from);assert.ok(from>0&&to>from)
   const page=new Map(),el=id=>page.get(id)??page.set(id,{value:'',textContent:'',focus(){}}).get(id),gone=[]

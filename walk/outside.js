@@ -65,11 +65,12 @@ export function wayOut(kit){
         console.warn('Soundings: the photograph stays closed.',error)
       })
   }
-  // Whoever walks up to the closed photograph reads why it stays closed.
+  // Whoever walks up to the closed photograph reads why it stays closed, as soon as
+  // nobody speaks.
   function explain({x,z}){
     const line=moon||!failure||!kit.inside()||Math.abs(x-X)>2.2||z>Z+1.1?'':lost()?'This photograph could not be opened. Reload the museum to try again.':
       'This photograph has not opened yet. The museum is loading it once more.'
-    if(line!==told){told=line;if(line)kit.tell?.(line)}
+    if(line!==told&&!(line&&kit.spoken?.())){told=line;if(line)kit.tell?.(line)}
   }
   return {
     step(dt){

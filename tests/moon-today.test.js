@@ -200,6 +200,10 @@ test('from the last sunlight to the first there is no jump and no broken number'
       if(before&&before.d.distanceTo(d)>.1)assert.ok(light.g<.04&&before.light<.04,`${before.light} and ${light.g}`)
       before={lit,light:light.g,dusk:s.dusk,d:d.clone()}
     }
+    // What glows round the Sun below the horizon comes and goes with the stars, not in one second.
+    const glow=t=>{s.set(t);return s.uniforms.corona.value}
+    for(let t=middle-300;t<middle+300;t++)assert.ok(Math.abs(glow(t+1)-glow(t))<.05,`the corona jumps at ${t-middle}`)
+    assert.equal(glow(middle+(middle===dawn?600:-600)),0);assert.ok(glow(middle)>1)
   }
   // At noon the light still has a side from which it comes.
   for(let t=clockOf(Date.UTC(2026,11,21));t<clockOf(Date.UTC(2026,11,24));t+=3600){s.set(t);assert.ok(Math.hypot(sun.direction.x,sun.direction.z)>1e-3)}

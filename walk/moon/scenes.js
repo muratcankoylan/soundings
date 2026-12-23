@@ -215,9 +215,9 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   async function find(text){
     const mine=++word,sorry=line=>{quiet();words.say(at(line,'The photographs',''),3)}
     if(!text)return quiet()
-    // Accents come off. A word in other letters, or in none, would lose more than that.
+    // Accents come off: see words.js. A word in other letters, or in none, would lose more than that.
     const plain=text.normalize('NFD').replace(/\p{M}/gu,''),foreign=/[^\P{L}a-zA-Z]/u.test(plain)||!/[a-zA-Z]/.test(plain)
-    const r=foreign?null:await kit.seek(plain).catch(()=>null)
+    const r=foreign?null:await kit.seek(text).catch(()=>null)
     if(mine!==word||!out||ride()?.on)return
     if(!r)return sorry(foreign?'The photographs know English words only.':'The photographs cannot be asked just now. Check the connection, and try once more.')
     if(r.sorry)return sorry(r.sorry)

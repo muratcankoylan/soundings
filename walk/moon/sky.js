@@ -93,7 +93,7 @@ export function createSky({T,sun,map=paintEarth()}){
       // The Earth shines like a ball of chalk in its phase. The less there is of it, the
       // more the eye opens. Eclipsed, nothing is left but the red light that the air bends.
       const a=Math.acos(share(e.lit)*2-1),open=Math.sqrt((Math.sin(a)+(Math.PI-a)*Math.cos(a))/Math.PI),hidden=risen>0
-      uniforms.halo.value=0;uniforms.corona.value=dusk*(hidden?.1:1/Math.max(open,.2))
+      uniforms.halo.value=0;uniforms.corona.value=dusk*(past<risen?.1:1/Math.max(open,.2))
       if(seen>0){sun.set(s.azimuth,s.elevation,s.width);sun.light.setScalar(soft(share(seen)))}
       else{
         // After the last of the Sun it takes some minutes until one sees by the other light.

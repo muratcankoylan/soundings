@@ -18,7 +18,7 @@ export function unfold(table=moonwalk){
 // moonwalk the stretches are known one by one. In every other hour the 'desks'
 // are asked in turn, and the first with a voice is heard.
 export function createRadio({head,player,reel=null,desks,kept,table=[],record=()=>{},issue=()=>{}}){
-  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null,late=0,lost=false,silent=0
+  let on=false,job=0,next=null,busy=false,rest=0,heard=null,free=0,ready=null,late=0,lost=false,silent=0,asked=0
   // A tape did not come. Minutes that nobody recorded are something else.
   function miss(error){
     if(lost||error.name==='AbortError'||error instanceof RangeError)return
@@ -63,7 +63,7 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
       const ok=await player.play()
       if(mine!==job)return
       if(!ok){rest=3;lost||=!!player.stats.error;return}
-      lost=false
+      lost=false;silent=0
       heard={id:r.id,desk:r.desk,code:r.code,at:r.start,seconds:r.clipSeconds,caption:r.caption,playing:true}
       record('outside/radio',r.id)
     }catch(error){if(mine===job){rest=6;miss(error)}}
@@ -122,13 +122,15 @@ export function createRadio({head,player,reel=null,desks,kept,table=[],record=()
       return false
     },
     update(dt,clock){
-      // A cut that is still on its way when its second is long over stays unheard.
-      if(player.stats.pending&&!player.stats.playing&&clock>late){stop();rest=1}
+      // A cut that is still on its way when its second is long over stays unheard. After
+      // two of them in a row the visitor is told.
+      if(player.stats.pending&&!player.stats.playing&&clock>late){stop();rest=1;if((silent+=PATIENCE/2)>=PATIENCE)lost=true}
       const now=sounding()
       if(heard?.playing&&!now&&!busy){heard={...heard,playing:false};free=6}
       if(heard&&!heard.playing&&(free-=dt)<=0)heard=null
-      if(!on||busy||now)return
-      if((rest-=dt)>0)return
+      if(!on||now)return
+      if(busy){if((asked+=dt)>PATIENCE)lost=true;return}
+      asked=0;if((rest-=dt)>0)return
       if(planned(clock)){
         const d=due(clock);if(!d?.s)return
         // Everything lies ready before its second comes. What is late is joined

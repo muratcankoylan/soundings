@@ -146,7 +146,7 @@ test('a line that hangs keeps nobody in the dark',async()=>{
 })
 test('a word finds its photographs whatever letters it is written with, and what answers goes home with nobody',async()=>{
   const asked=[],answer=async text=>{asked.push(text);return {heard:text,all:9,draw(){},chance:id=>id==='as11-40-5872'?1:0}},pins=()=>views.stands.filter(s=>s.asked).length
-  weigh=answer;await out();await turn('step');await scenes.place.find('ombré');assert.deepEqual(asked,['ombre']);assert.deepEqual(scenes.seek.shown,['as11-40-5872']);assert.equal(pins(),1)
+  weigh=answer;await out();await turn('step');await scenes.place.find('ombré');assert.deepEqual(asked,['ombré']);assert.deepEqual(scenes.seek.shown,['as11-40-5872']);assert.equal(pins(),1)
   // It was taken later. When its print has gone, the way to it has gone as well.
   for(let i=0;i<130;i++)scenes.update(1,{here:gait.state,open:1,active:true});assert.deepEqual(scenes.seek.shown,[]);assert.equal(pins(),0)
   await scenes.place.find('тень');assert.equal(asked.length,1);assert.match(line(),/know English words only/)

@@ -127,7 +127,7 @@ test('a cut that comes too late stays unheard, and does not count as heard',asyn
     for(let t=0;t<70;t+=.1){
       await run(radio,s,.1);if(s.player.stats.pending)assert.equal(radio.heard,null,'nothing is heard yet');s.arrive()
     }
-    assert.equal(s.at.length>2,some,seconds+' s');assert.equal(told.length>2,some)
+    assert.equal(s.at.length>2,some,seconds+' s');assert.equal(told.length>2,some);assert.equal(radio.lost,!some,'whoever hears none of them is told why')
     for(const [now,id,start] of s.at)assert.ok(now-start<2.6,`${id} sounded ${(now-start).toFixed(1)} s late`)
   }
 })
@@ -135,6 +135,9 @@ test('a tape that does not come is something else than a minute that nobody reco
   const s=tape(),told=[],radio=createRadio({...s,head:{...s.head,seek:async()=>{throw Error('offline')}},desks:['A','B'],kept:[[100,200]],issue:t=>told.push(t)})
   s.clock.now=100;radio.enable(true);await run(radio,s,30);assert.equal(radio.lost,true);assert.equal(told.length,1,'told once')
   radio.moved();assert.equal(radio.lost,false);s.clock.now=250;await run(radio,s,20);assert.equal(radio.lost,false)
+  // A line that hangs says nothing at all, not even that something went wrong.
+  const h=tape(),hangs=createRadio({...h,head:{...h.head,seek:()=>new Promise(()=>{})},desks:['A'],kept:[[100,200]]});h.clock.now=100;hangs.enable(true)
+  await run(hangs,h,6);assert.equal(hangs.lost,false);await run(hangs,h,4);assert.equal(hangs.lost,true)
   const d=deck();d.deck.load=()=>new Promise(()=>{});const walk=createRadio({head:d.head,player:d.idle,reel:d.deck,desks:[],kept,table})
   d.clock.now=393811;walk.enable(true);await drive(walk,d,8);assert.equal(walk.lost,false);await drive(walk,d,20);assert.equal(walk.lost,true);assert.equal(walk.heard,null)
 })

@@ -370,7 +370,7 @@ async function main(){
     // Nobody is listening to anything, and every picture has arrived.
     calm:()=>arrived&&beyond.inside()&&!sounding(),
     allowed:()=>running&&beyond.inside()&&!friend?.asking&&!escort?.moving&&!annex.replay&&!el('dry').checked,
-    issue:message=>record('unavailable',message),tell,
+    issue:message=>record('unavailable',message),tell,spoken:()=>spoken,
     // One frame of the Moon took this many milliseconds.
     heavy(ms){afar.begin(Math.max(grain,Math.min(1,Math.sqrt(13/ms))));record('outside/frame',Math.round(ms))},
     // The archive's own pictures and tapes, for whoever is outside.
