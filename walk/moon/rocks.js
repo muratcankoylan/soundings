@@ -185,7 +185,7 @@ export function createRocks({T,ground,stones,regolith,sun,quality='high'}){
         #else
         // Pits and grains, taken from the soil and laid on from the side that a face looks to.
         vec3 a=abs(n);float top=step(max(a.x,a.z),a.y),side=step(a.z,a.x);
-        vec2 s=texture2D(shapeB,mix(mix(world.xy,world.zy,side),world.xz,top)*.3).yz*.8;
+        vec2 s=texture2D(shapeB,mix(mix(world.xy,world.zy,side),world.xz,top)*.3).yz*.58;
         if(cut>0.){vec3 flatly=normalize(cross(dFdx(world),dFdy(world)));flatly*=dot(flatly,toEye)<0.?-1.:1.;n=normalize(mix(n,flatly,.7*cut));}
         n=normalize(n-mix(mix(vec3(s,0.),vec3(0.,s.yx),side),vec3(s.x,0.,s.y),top)*(1.+.6*cut));
         #endif

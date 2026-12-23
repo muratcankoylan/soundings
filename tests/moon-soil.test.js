@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import * as T from 'three'
+import {createSun} from '../walk/moon/sun.js'
+import {createRegolith} from '../walk/moon/regolith.js'
+import {CELLS,WIDECELLS,FARCELLS} from '../walk/moon/ground.js'
 import {coarse,fine,settings} from '../walk/moon/tiles.js'
+import {REACH,roughMap} from '../walk/moon/rough.js'
+import {treadCode} from '../walk/moon/prints.js'
 
 // What was measured in the photographs of the walk and is promised here. The pictures themselves
 // were compared with 33 patches of 21 photographs.
@@ -31,18 +37,42 @@ test('no direction is preferred, or the soil would look brushed',()=>{
   for(const [name,t] of tiles){const share=usual(channel(t,1))/usual(channel(t,2));assert.ok(Math.abs(share-1)<.05,`${name}: ${share}`)}
 })
 test('under the Sun of the walk as much of the soil lies in the shade as in the photographs',()=>{
-  // One tenth to one seventh near the camera. The two tiles share it.
+  // One tenth to one seventh near the camera. The lumps of the larger tile are black there, and the crumbs of the
+  // smaller one half as dark (regolith.js): a point of the picture is wider than the shadow of a crumb.
   const sun=Math.tan(14.7*Math.PI/180),dark=tiles.map(([,t])=>{let n=0;for(let i=0;i<t.shade.length;i+=2)n+=t.shade[i]>sun;return n/t.shade.length*2})
-  assert.ok(dark[0]>.03&&dark[0]<.12&&dark[1]>.03&&dark[1]<.18,dark.join())
+  assert.ok(dark[0]>.02&&dark[0]<.12&&dark[1]>.06&&dark[1]<.22,dark.join());assert.ok(dark[0]+dark[1]/2>.09&&dark[0]+dark[1]/2<.16,dark.join())
 })
-test('the soil is paler here and darker there, and new craters are pale',()=>{
-  // With the Sun behind the camera nothing else is left of it: a noon would be a blank sheet.
-  for(const [name,t] of tiles){const pale=usual(channel(t,3));assert.ok(pale>.02&&pale<.06,`${name}: ${pale}`)}
+test('the soil is hardly paler in one place than in another',()=>{
+  // With the Sun behind the camera nothing else is left of it. There the photographs (5930, 5941) are almost
+  // even: with three hundredths ours was blotchy, half as uneven again as they are.
+  for(const [name,t] of tiles){const pale=usual(channel(t,3));assert.ok(pale>.008&&pale<.025,`${name}: ${pale}`)}
+})
+test('the measured roughness knows no edges, and is the usual one where no photograph looks',()=>{
+  const map=roughMap(),gain=v=>2**(2*v/255-1),n=REACH;assert.equal(map.length,n*n)
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const v=gain(map[j*n+i]);assert.ok(v>=.5&&v<=2.001)
+    for(const [a,b] of [[i+1,j],[i,j+1]])if(a<n&&b<n){const step=gain(map[b*n+a])/v;assert.ok(step>.62&&step<1.6,`${i-n/2} ${j-n/2}: ${step}`)}
+    if(!i||!j||i===n-1||j===n-1)assert.ok(Math.abs(v-1)<.02,`edge at ${i} ${j}`)
+  }
+})
+test('the bars under a boot are three centimetres apart, wherever the window is read',()=>{
+  // The window keeps the place along the sole in eight bits, and the picture counts the bars from that.
+  const body=name=>new Function('x','return '+treadCode.match(new RegExp(`float ${name}\\(float \\w+\\)\\{return (.*?);\\}`))[1].replace(/\b(y|kept)\b/g,'x'))
+  const keep=body('treadKept'),bars=body('treadBars')
+  for(let y=-.17;y<.17;y+=.003){const kept=Math.round(keep(y)*255)/255;assert.ok(kept>.1&&kept<=1);assert.ok(Math.abs(bars(kept)*.0315-(y+.17))<.0012,String(y))}
 })
 test('both square pieces are made within the time that the old ones took',()=>{
   // The processor's own time, or a busy machine would fail this.
   const from=process.cpuUsage();coarse();const {user,system}=process.cpuUsage(from),time=(user+system)/1000
   assert.ok(time<4000,`${time|0} ms`);assert.equal(settings.coarse.size,1024);assert.equal(settings.fine.size,1024)
+})
+test('no uniform of the soil has a name that three gives to its own materials',()=>{
+  // What stands on the soil is given all of them (floor in flag.js). Three writes its number into a uniform of the
+  // same name: a map called "roughness" became .55 there, and the whole picture stayed away.
+  const flat=(n,k)=>new Uint16Array(n*n*k),tiles=[0,1].map(()=>({size:16,span:1.6,shape:flat(16,4),shade:flat(16,2)}))
+  const {uniforms}=createRegolith({T,maps:{near:flat(CELLS,4),wide:flat(WIDECELLS,4),far:flat(FARCELLS,4),tiles},sun:createSun({T,quality:'low'}),quality:'low'})
+  assert.ok(uniforms.moonRough.value.isTexture)
+  for(const name in uniforms)assert.ok(!(name in T.ShaderLib.physical.uniforms),name)
 })
 test('the ground takes no more samplers',()=>{
   const code=readFileSync(new URL('../walk/moon/regolith.js',import.meta.url),'utf8'),shader=code.slice(code.indexOf('fragmentShader:'))

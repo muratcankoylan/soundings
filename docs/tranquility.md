@@ -72,6 +72,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `stars.js` | 962 stars and five planets, drawn only when the Sun is down | drawing them |
 | `sun.js` | Soft shadows of what stands and what moves | yes |
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
+| `rough.js` | How rough the soil is, metre by metre, as the photographs show it | no |
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, small ones and far ones made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 89 places with their seconds and what was done there | no |
@@ -374,13 +375,14 @@ except West crater.
 | Stones | 492. The survey crossed 163 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 329 between 3 and 26 centimetres were read from single photographs: their places are good to about 15 centimetres, their sizes to a third |
 | Made up | Stones that no photograph could show: under 5 centimetres close to a camera, under a hundredth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The small forms of the soil |
 
-The small forms of the soil are invented, but not at will. In 33 patches of 21 photographs we
+The small forms of the soil are invented, but not at will. In 46 patches of 24 photographs we
 measured how much light and shade there is in marks of each size, and how much of the ground lies
 in shadow. The soil near the visitor was changed until it had the same: from two pixels up, the
-middle one of the 33 patches is within 7 percent of its photograph in the middle tones, at medium
-quality, and shadows cover 6.6 percent instead of 6.1. Single patches miss by more. Four places are
-calmer than the rest, because 5877, 5881, 5882, 5892 and 5925 show them so. Nobody will find a dent
-of ours in a photograph.
+middle one of the 46 patches is within 4 percent of its photograph in the middle tones, at medium
+quality, and shadows cover 5.5 percent instead of 4.9. Single patches miss by more. How rough the
+soil is from place to place is measured as well: `rough.js` has one letter for each square metre
+that a photograph shows well. All this is a fit. It makes our soil alike, not true, and nobody will
+find a dent of ours in a photograph.
 
 Far out it's a step, not a match. North and south-east of Eagle, between 36 and 130 metres, our
 ground has 57 to 81 percent of the contrast that the photographs have. In the south it has about

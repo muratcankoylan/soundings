@@ -64,11 +64,11 @@ const LONG=1024,bowls=[1,0].map(fresh=>Float32Array.from({length:LONG+2},(_,i)=>
 
 export const settings={
   coarse:{size:1024,span:12.8,seed:11,craters:[.08,.4],worn:[.025,.10,1.9,.5],
-    soil:[1.2,.03,.75,.066],crust:[.10,.025,.7,.052],ledge:[.9,.05,.75,.6,.0040],patches:[4,.25,.6,.28],
-    clods:[.10,.025,.6,2.1,.011],pale:[.7,.03,-.4,.032],stones:[.014,.062],rate:2500},
-  fine:{size:1024,span:2.1,seed:40,craters:[.02,.10],worn:[.02,.10,3,.8],
-    soil:[.12,.0045,.45,.064],crust:[.030,.0045,.5,.070],ledge:[.16,.010,.7,.6,.0006],patches:[1,.05,.5,.2],
-    clods:[.022,.0045,.2,.5,.0019],pale:[.08,.0045,-.15,.020],stones:[.005,.022],rate:3000}
+    soil:[1.2,.03,.75,.075],crust:[.10,.025,.7,.052],ledge:[.9,.05,.75,.6,.0040],patches:[4,.25,.6,.28],
+    drift:[.5,.05,.4,.45],crumbs:null,pale:[.7,.03,-.4,.0145],stones:[.014,.062],rate:2500},
+  fine:{size:1024,span:2.1,seed:40,craters:[.02,.10],worn:[.02,.05,3,.6],
+    soil:[.04,.006,.3,.17],crust:[.022,.005,.3,.001],ledge:[.16,.010,.7,.6,.0006],patches:[1,.05,.5,.12],
+    drift:[.35,.02,.4,.15],crumbs:[.020,.004,.15,.10],pale:[.08,.0045,-.15,.009],stones:[.005,.022],rate:3000}
 }
 // Counts and depths come from surveys, the rest was fitted to photographs.
 //   craters  smallest and largest width in metres; N(>d) = .079 / d² for each m²
@@ -77,13 +77,14 @@ export const settings={
 //   crust    the same for lumps that touch in sharp creases
 //   ledge    plates of crust: from, to, the same fall, plates for each bump, height of a step
 //   patches  rougher and calmer ground: from, to, the same fall, how much
-//   clods    lumps that stand alone: from, to, the same fall, how rare, height
+//   drift    where the crumbs lie closer and higher: from, to, the same fall, how much
+//   crumbs   what lies loose on top: widest, narrowest, share of the ground that each size covers, height over width
 //   pale     paler and darker soil: from, to, the same fall, how much
 //   stones   smallest and largest width
-export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,clods,pale,stones,rate}){
+export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,drift,crumbs,pale,stones,rate}){
   const cell=span/size,area=span*span,all=size*size,roll=dice(seed)
   const height=new Float32Array(all)
-  const [rough,plate]=waves(size,span,[...patches,1],[...ledge.slice(0,4),1],roll),[bumps,lumps]=waves(size,span,soil,crust,roll),[heaps,tone]=waves(size,span,[...clods.slice(0,3),1,1],[...pale,1],roll)
+  const [rough,plate]=waves(size,span,[...patches,1],[...ledge.slice(0,4),1],roll),[bumps,lumps]=waves(size,span,soil,crust,roll),[thick,tone]=waves(size,span,[...drift,1],[...pale,1],roll)
   // What frays an edge is as wide as a lump.
   let sum=0;for(const v of lumps)sum+=v*v
   const usual=Math.sqrt(sum/all)||1
@@ -105,13 +106,22 @@ export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,c
         height[k]+=depth*(young*sharp+(1-young)*soft)
         // A new crater has thrown out clods, and soil that the Sun has not yet darkened.
         const near=(q/LONG*4/1.18)**4
-        if(near<6){const there=young*Math.exp(-near);rough[k]+=.5*there;tone[k]+=.14*there}
+        if(near<6){const there=young*Math.exp(-near);rough[k]+=.5*there;tone[k]+=.063*there}
       }
     }
   }
   for(let i=0;i<all;i++){
-    const r=rough[i],q=plate[i]+.12*lumps[i]+100,f=q-Math.floor(q),s=f<.16?f/.16:1,heap=Math.max(0,heaps[i]-clods[3]+1.2*(r-1))
-    height[i]+=r*(bumps[i]+Math.abs(lumps[i])*usual+ledge[4]*(s*s*(3-2*s)-f))+clods[4]*heap/(heap+.6)
+    const r=rough[i],q=plate[i]+.12*lumps[i]+100,f=q-Math.floor(q),s=f<.16?f/.16:1
+    height[i]+=r*(bumps[i]+Math.abs(lumps[i])*usual+ledge[4]*(s*s*(3-2*s)-f))
+  }
+  // Crumbs lie where they fell: of every size, some on top of others, and in no order.
+  if(crumbs)for(let d=crumbs[0];d>crumbs[1];d/=2)for(let n=Math.round(crumbs[2]*area/(.7854*(d*.75)**2));n>0;n--){
+    const wide=d*(.5+.5*roll()),x=roll()*size,z=roll()*size,k=(z|0)*size+(x|0),r=Math.max(wide/2/cell,.75)
+    const high=wide*crumbs[3]*(.35+1.3*roll())*Math.min(2.2,rough[k]*Math.exp(thick[k]))
+    for(let j=Math.ceil(z-r);j<=z+r;j++)for(let i=Math.ceil(x-r);i<=x+r;i++){
+      const e=((i-x)**2+(j-z)**2)/(r*r)
+      if(e<1)height[(j&size-1)*size+(i&size-1)]+=high*Math.sqrt(1-e)
+    }
   }
   // Fragments per square metre above a size in millimetres.
   const count=([least,most])=>(((least*1e3)**-2.11)-((most*1e3)**-2.11))*rate*area
@@ -128,7 +138,7 @@ export function makeTile({size,span,seed,craters,worn,soil,crust,ledge,patches,c
       if(h>0){height[k]+=h;tone[k]=light}
     })
   }
-  for(let n=Math.round(count(stones));n>0;n--)lump(pick(stones,2.11),roll()*span,roll()*span,{high:1,bury:.07,light:.12+.33*roll()})
+  for(let n=Math.round(count(stones));n>0;n--)lump(pick(stones,2.11),roll()*span,roll()*span,{high:1,bury:.07,light:.055+.15*roll()})
   let mean=0;for(const h of height)mean+=h/all
   for(let i=0;i<all;i++)height[i]-=mean
   return finishTile({size,span,height,tone})

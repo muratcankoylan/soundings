@@ -22,6 +22,8 @@ float eagleShade(vec3 world){
 import {layCode,calmCode} from './field.js'
 import {sweptCode,grainCode,haloCode} from './scour.js'
 import {witnessCode} from './witness.js'
+import {treadCode} from './prints.js'
+import {REACH,roughMap} from './rough.js'
 
 export const heightCode=`
 uniform sampler2D moonNear,moonWide,moonFar;
@@ -65,6 +67,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
   const near=texture(close,CELLS,CELLS,T.RGBAFormat,false),wide=texture(land,WIDECELLS,WIDECELLS,T.RGBAFormat,false),far=texture(distant,FARCELLS,FARCELLS,T.RGBAFormat,false)
   // From high up the plain is seen past the last grid. It goes on as in a mirror.
   far.wrapS=far.wrapT=T.MirroredRepeatWrapping
+  const rough=new T.DataTexture(roughMap(),REACH,REACH,T.RedFormat,T.UnsignedByteType)
+  rough.magFilter=rough.minFilter=T.LinearFilter;rough.needsUpdate=true
   const maps=tiles.map(tile=>({
     span:tile.span,
     shape:texture(tile.shape,tile.size,tile.size,T.RGBAFormat,true,twice),
@@ -92,6 +96,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     earth:{value:new T.Vector3(-.5,.86,0)},earthLight:{value:new T.Color(0,0,0)},
     soil:{value:new T.Color(...SOIL)},sunLight:{value:new T.Color(1,.985,.955)},
     trails:{value:null},trailsAt:{value:new T.Vector4(0,0,0,0)},
+    moonRough:{value:rough},
     seenGround:{value:null},seenHow:{value:0}
   }
   // How steep the tiles are from east to west, once they are too far away to be seen.
@@ -106,8 +111,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       #ifdef FIELD
       uniform sampler2D nearHeight,midHeight;uniform vec4 nearAt,midAt;uniform float nearDatum,midDatum;
       #endif
-      varying vec3 world;varying float away;
-      ${heightCode}
+      varying vec3 world;varying float away,worn;
+      ${heightCode}${layCode}${calmCode}
       void main(){
         float step=place.z/BLOCK;
         vec2 p=place.xy+position.xz*place.z;
@@ -128,7 +133,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           h=mix(h,.25*(textureLod(nearHeight,n+o.xx,0.).r+textureLod(nearHeight,n+o.xy,0.).r+textureLod(nearHeight,n+o.yx,0.).r+textureLod(nearHeight,n+o.yy,0.).r)+nearDatum,nk);
         }
         #endif
-        away=distance(p,eye.xz);
+        away=distance(p,eye.xz);worn=calm(p);
         h-=dot(p,p)/${(RADIUS*2).toFixed(1)};
         world=vec3(p.x,h,p.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -139,11 +144,11 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
       #ifdef FIELD
       uniform sampler2D nearLight,nearMore,midLight,midMore;uniform vec4 nearAt,midAt;
       #endif
-      varying vec3 world;varying float away;
+      varying vec3 world;varying float away,worn;
       ${heightCode}
       ${shadowCode}
       ${soilCode}
-      ${layCode}${calmCode}
+      ${layCode}${treadCode}
       ${witnessCode}
       #ifndef FLIGHT
       ${sweptCode}${grainCode}${haloCode}
@@ -203,28 +208,19 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         // Slope both ways, light, brightness of the stuff; then how high the
         // obstacle in the way of the Sun stands, disturbed soil, and swept soil.
         vec4 here=vec4(0.);vec3 more=vec3(0.);
-        float mk=0.,nk=0.;
+        float mk=0.,nk=0.,sole=0.;vec2 under=vec2(0.);
         #ifdef FIELD
         vec2 m=(p-midAt.xy)/midAt.z,n=(p-nearAt.xy)/nearAt.z;
         mk=1.-smoothstep(.38,.46,max(abs(m.x),abs(m.y)));nk=1.-smoothstep(.36,.43,max(abs(n.x),abs(n.y)));
         #endif
         vec2 dx=dFdx(p),dy=dFdy(p),line=(eye.xz-p)/max(away,.01);
-        // Lumps stand up. Laid flat into the ground they are squeezed for a low eye, and the soil
-        // looks brushed. In the photographs they stay nearly round. So they are drawn out toward the eye.
-        float tall=min(.25*away/max(eye.y-world.y,.3),1.5)*(1.-smoothstep(12.,24.,away)),worn=calm(p),soft=1.;
-        vec2 ax=dx+line*dot(dx,line)*tall,ay=dy+line*dot(dy,line)*tall;
+        float soft=1.,cot=away/max(eye.y-world.y,.2);
         #ifndef FLIGHT
         // Neither a lens nor an eye sees far lumps as sharply as a texture shows them.
-        soft+=.7*smoothstep(3.,8.,away);dx*=soft;dy*=soft;
+        soft+=.12*smoothstep(3.,8.,away);dx*=soft;dy*=soft;
         #endif
-        // The grain lies on all of it. No window round the visitor is fine enough to hold it. Farther
-        // off nobody sees it, and what it adds is the same everywhere: its mean is GRAIN.
-        vec4 b=vec4(0.,0.,0.,GRAIN.z);vec2 hb=GRAIN.xy;
-        float reach=1.-smoothstep(${{high:'14.,22.',medium:'8.,13.',low:'4.,5.5'}[quality]},away);
-        if(reach>0.){
-          lay(shapeB,shadeB,p/spans.y,ax/spans.y,ay/spans.y,moonWash(p/3.3+9.1),b,hb);
-          b=mix(vec4(0.,0.,0.,GRAIN.z),b,reach);hb=mix(GRAIN.xy,hb,reach);
-        }
+        // Where the line of sight meets the ground. What stands up hides what lies behind it.
+        vec2 met=p;
         if(nk<1.){
           // From the large to the small. Each layer lies on the slope of the one
           // before, and must see the Sun over that slope as well.
@@ -234,7 +230,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           #ifdef FIELD
           if(mk>0.){
             here=mix(here,textureGrad(midLight,m+.5,dx/midAt.z,dy/midAt.z),mk);
-            more.yz=mix(more.yz,textureGrad(midMore,m+.5,dx/midAt.z,dy/midAt.z).gb,mk);
+            vec4 c=textureGrad(midMore,m+.5,dx/midAt.z,dy/midAt.z);sole=c.a;
+            more.yz=mix(more.yz,max(vec2(2.*c.g-1.,1.-2.*c.g),0.),mk);
           }
           #endif
           #ifndef FLIGHT
@@ -252,28 +249,100 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
           sized(p,dx,dy,k0,a,ha);
           if(f0>0.){vec4 a1;vec2 h1;sized(p,dx,dy,k0+1.,a1,h1);a=mix(a,a1,f0);ha=mix(ha,h1,f0);}
           #else
-          lay(shapeA,shadeA,p/spans.x,ax/spans.x,ay/spans.x,moonWash(p/21.+3.7),a,ha);
+          vec2 q0=p;float pick=moonWash(p/21.+3.7);
+          #ifdef BREAK
+          // Followed down from above to the first lump in its way, as far off as a lump is higher than a line of the picture.
+          float stands=1.-smoothstep(9.,14.,away);
+          if(stands>0.){
+            float k=pick*8.,i=floor(k);vec2 at=p/spans.x+moonHash(smoothstep(.38,.62,fract(k))<.5?i:i+1.),rise=line*min(cot,8.)/spans.x;
+            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.x)),level=textureLod(shapeA,at,5.5).x,t=.017,was=1.;
+            for(int j=0;j<7;j++){
+              float over=left*(textureLod(shapeA,at+rise*t,blur).x-level)-t;
+              if(over>0.){t+=.005*over/(over+was);break;}
+              was=-over;t-=.005;
+            }
+            q0+=rise*t*stands*spans.x;met=q0;
+          }
+          #endif
+          lay(shapeA,shadeA,q0/spans.x,dx/spans.x,dy/spans.x,pick,a,ha);
           #endif
           float rise=dot(here.xy,sunWay);
+          // Boots have turned the soil over between their prints, and pressed it flat in them.
+          left*=1.+.35*smoothstep(.15,.45,more.y)-.85*smoothstep(.55,1.,more.y);
           ha*=vec2(left,left*left);
-          here+=vec4(a.yz*(1.-.5*more.y)*left*.88,0.,a.w*(1.-.4*more.z));here.z*=clears(ha,rise,0.);more.x=ha.x+rise;
+          here+=vec4(a.yz*left*.88,0.,a.w*(1.-.4*more.z));here.z*=clears(ha,rise,0.);more.x=ha.x+rise;
         }
         #ifdef FIELD
         if(nk>0.){
-          vec2 bx=mix(dx,ax,.6)/nearAt.z,by=mix(dy,ay,.6)/nearAt.z;
-          // A grain that stands up reaches the light farther inside a shadow. So no shadow has a smooth edge.
-          n+=.5-sunWay*clamp(b.x/max(moonSunTangent,.1),-.015,.015)/nearAt.z;
-          vec4 a=textureGrad(nearLight,n,bx,by);vec3 c=textureGrad(nearMore,n,bx,by).rgb;c.x*=2.;
-          here=mix(here,a,nk);more=mix(more,c,nk);
+          vec2 bx=dx/nearAt.z,by=dy/nearAt.z;
+          n+=.5;under=n;
+          #ifdef BREAK
+          vec2 rise=line*min(cot,4.)/nearAt.z;float t=.020,was=1.,blur=max(0.,log2(length(by)*float(textureSize(nearMore,0).x)));
+          for(int i=0;i<6;i++){
+            float over=(textureLod(nearMore,n+rise*t,blur).b-.5)*.08-t;
+            if(over>0.){t+=.008*over/(over+was);break;}
+            was=-over;t-=.008;
+          }
+          n+=rise*t;met=mix(met,p+rise*t*nearAt.z,nk);
+          #endif
+          vec4 c=textureGrad(nearMore,n,bx,by);more=mix(more,vec3(2.*c.r,max(vec2(2.*c.g-1.,1.-2.*c.g),0.)),nk);sole=mix(sole,c.a,nk);
+        }
+        #endif
+        // The grain lies on all of it. No window round the visitor is fine enough to hold it. Farther
+        // off nobody sees it, and what it adds is the same everywhere: its mean is GRAIN.
+        float still=(1.-.8*smoothstep(.62,1.,more.y))*(1.-.55*more.z)*worn;
+        vec4 b=vec4(0.,0.,0.,GRAIN.z);vec2 hb=GRAIN.xy;
+        float reach=1.-smoothstep(${{high:'14.,22.',medium:'8.,13.',low:'4.,5.5'}[quality]},away);
+        if(reach>0.){
+          float pick=moonWash(p/3.3+9.1);
+          #ifdef BREAK
+          // Crumbs are seen from the side, like the lumps they lie on.
+          float stands=1.-smoothstep(5.,8.,away);
+          if(stands>0.){
+            float k=pick*8.,i=floor(k);vec2 at=met/spans.y+moonHash(smoothstep(.38,.62,fract(k))<.5?i:i+1.),rise=line*min(cot,6.)/spans.y;
+            float blur=max(0.,.5*log2(length(dx)*length(dy)/soft/soft)+log2(1024./spans.y)),t=.006,was=1.;
+            for(int j=0;j<5;j++){
+              float over=still*textureLod(shapeB,at+rise*t,blur).x-t;
+              if(over>0.){t+=.002*over/(over+was);break;}
+              was=-over;t-=.002;
+            }
+            met+=rise*t*stands*spans.y;
+          }
+          #endif
+          lay(shapeB,shadeB,met/spans.y,dx/spans.y,dy/spans.y,pick,b,hb);
+          b=mix(vec4(0.,0.,0.,GRAIN.z),b,reach);hb=mix(GRAIN.xy,hb,reach);
+        }
+        #ifdef FIELD
+        // A grain that stands up reaches the light farther inside a shadow. So no shadow has a smooth edge, but for those of a sole.
+        if(nk>0.)here=mix(here,textureGrad(nearLight,n-sunWay*clamp(b.x*still/max(moonSunTangent,.1),-.015,.015)*(1.-smoothstep(.62,.9,more.y))/nearAt.z,dx/nearAt.z,dy/nearAt.z),nk);
+        // The bars of a sole: a flat top, a dark gap behind it and a thin bright edge that looks at the Sun.
+        float tread=smoothstep(.68,.88,more.y)*smoothstep(.05,.10,sole);
+        if(tread>0.){
+          // How far the sole runs toward the Sun and across it is read from the map on the side where there is more of the print.
+          bool close=nk>.5;float o=close?.02:.04;vec2 a=vec2(-sunWay.y,sunWay.x),s=close?under:m+.5,u=vec2(o/(close?nearAt.z:midAt.z));
+          #define kept(v) (close?textureLod(nearMore,s+(v)*u,0.).a:textureLod(midMore,s+(v)*u,0.).a)
+          sole=max(kept(vec2(0.)),.05);
+          vec4 q=vec4(kept(sunWay),kept(-sunWay),kept(a),kept(-a));
+          vec2 way=vec2(q.x>.05&&q.y>.05?.5*(q.x-q.y):q.x>.05?q.x-sole:sole-q.y,q.z>.05&&q.w>.05?.5*(q.z-q.w):q.z>.05?q.z-sole:sole-q.w)*.4886/o;
+          way/=max(length(way),.3);
+          vec2 along=sunWay*way.x+a*way.y;float wide=clamp((abs(dot(dx,along))+abs(dot(dy,along)))/.0315,.03,4.),x=-(way.x<0.?-1.:1.)*treadBars(sole)-.32;
+          float gloom=min(.36,.0062*abs(way.x)/(max(moonSunTangent,.02)*.0315)),dark=strip(x,gloom,wide);
+          here.z*=1.-tread*dark;here.xy-=sunWay*abs(way.x)*tread*strip(x-.36,.10,wide);here.w-=.022*tread*strip(x,.36,wide);
+          more.x=max(more.x,.5*tread*dark);
         }
         #endif
         #ifndef FLIGHT
         // Where the jet has swept, the grain is a pattern of fine grooves.
-        if(reach>0.&&more.z>0.)here.xy+=reach*more.z*groove(p,ax,ay);
+        if(reach>0.&&more.z>0.)here.xy+=reach*more.z*groove(p,dx,dy);
         #endif
-        float still=(1.-.8*smoothstep(.62,1.,more.y))*(1.-.55*more.z)*worn*(1.+.15*tall),steep=dot(here.xy,sunWay);
+        float steep=dot(here.xy,sunWay);
         hb*=vec2(still,still*still);
-        here+=vec4(b.yz*still,0.,b.w*.6);here.z*=clears(hb,steep,0.);more.x=max(more.x,hb.x+steep);
+        // A point of the picture is as large as several crumbs. Each has a side in the light, and so
+        // the steepest of them give a dark grey and never black. Under a high Sun it is the other way about: a tile
+        // of two millimetres has not the steep sides of a crumb, and nothing else is left to see at noon.
+        float high=smoothstep(.35,.9,moonSun.y);
+        b.yz*=still;b.yz*=mix(1.2/(1.+4.*length(b.yz)),2.,high);
+        here+=vec4(b.yz,0.,b.w*.6);here.z*=1.-.5*(1.-clears(hb,steep,.02));more.x=max(more.x,hb.x+steep);
         vec3 face=normalize(vec3(-here.x,1.,-here.y)),level=normalize(vec3(-big.z,1.,-big.w));
         vec3 toEye=normalize(eye-world);
         float wide=clears(vec2(big.y,ridge),0.,.004);
@@ -287,7 +356,7 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         // away. Toward the Sun these are the dark ones. Low against the slope of the ground,
         // which may stand higher than the eye.
         float low=max(toEye.y/flatEye-dot(big.zw,way),.01),foot=max(length(dx),length(dy))/soft;
-        float lost=.75*(TILTS.x*smoothstep(.04,.3,foot)+TILTS.y*smoothstep(.008,.06,foot)),lean=sqrt(lost);
+        float lost=.75*(TILTS.x*smoothstep(.04,.3,foot)+.6*TILTS.y*smoothstep(.008,.06,foot)),lean=sqrt(lost);
         face=normalize(vec3(-here.x,1.,-here.y)+vec3(way.x,0.,way.y)*lean*min(lean/low,.6));
         lit=pow(lit,1.+.8*smoothstep(-.2,.8,-dot(way,sunWay))*(1.-smoothstep(.05,.5,low)));
         #ifdef FLIGHT
@@ -297,7 +366,8 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
         #endif
         // The curve holds for whole patches. Within them each clump follows its own
         // slope, and more steeply.
-        float a0=max(dot(level,moonSun),.02),a1=max(dot(level,toEye),.03),b0=max(dot(face,moonSun),0.),b1=max(dot(face,toEye),a1*.35);
+        // A slope that turns away from the eye gets no thin bright line along its edge.
+        float a0=max(dot(level,moonSun),.02),a1=max(dot(level,toEye),max(.5*toEye.y,.03)),b0=max(dot(face,moonSun),0.),b1=max(dot(face,toEye),a1*.35);
         // Nor does a slope that looks at the Sun shine as brightly as a smooth one would: it is
         // full of small shade itself. In no photograph has a small crater a white rim.
         float glow=moonSoil(a0,a1,g)*dull(pow(b0/(b0+b1)*(a0+a1)/a0,.9));
@@ -382,5 +452,5 @@ export function createRegolith({T,maps:{near:close,wide:land,far:distant,tiles},
     // The windows close to the visitor are ready to be read.
     attach(){material.defines.FIELD=1;material.needsUpdate=true},
     textures:{near,wide,far,maps},
-    dispose(){grid.dispose();material.dispose();high?.dispose();near.dispose();wide.dispose();far.dispose();for(const m of maps){m.shape.dispose();m.shade.dispose()}}}
+    dispose(){grid.dispose();rough.dispose();material.dispose();high?.dispose();near.dispose();wide.dispose();far.dispose();for(const m of maps){m.shape.dispose();m.shade.dispose()}}}
 }

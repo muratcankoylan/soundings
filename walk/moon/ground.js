@@ -47,12 +47,12 @@ vec3 dish(vec2 at,float told,float wide,float seed,float texel){
   float near=smoothstep(.02,.01,texel),low=min(1.,9.*depth);
   float lump=crumbs(at*11.+seed*31.)-.5,clod=near*(crumbs(mat2(.8,.6,-.6,.8)*at*46.+seed*7.)-.5);
   // Its edge goes in and out, clods break it, and one side has slid down.
-  float r=length(at)/wide*(1.+.3*(crumbs(at/wide*1.6+seed*19.)-.5)+.34*(crumbs(at/wide*3.3+seed*23.)-.5)+.26*(crumbs(at/wide*7.1+seed*29.)-.5))+.08*lump+.06*clod;
+  float r=length(at)/wide*(1.+.24*(crumbs(at/wide*1.6+seed*19.)-.5)+.16*(crumbs(at/wide*3.3+seed*23.)-.5)+.08*(crumbs(at/wide*7.1+seed*29.)-.5))+.04*lump+.04*clod;
   float lean=max(0.,dot(at,vec2(cos(seed*40.),sin(seed*40.)))/max(length(at),.001))*smoothstep(.3,.7,r);fresh*=1.-.75*lean*lean;
   float sharp=mix(depth*(min(r*r,1.)-1.)+rim,rim*pow(max(r,1.),-3.2),smoothstep(1.-soft,1.+soft,r));
   float old=.10*depth*exp(-pow((r-1.15)/.38,2.))-depth*exp(-pow(r/.72,2.2));
   // It ends soon, so that the soil around keeps its own small relief.
-  return vec3(mix(old,sharp,fresh)+low*(.018*lump+.012*clod)*mix(1.,.3,smoothstep(.7,1.2,r)),0.,1.-smoothstep(1.2,1.9,r));
+  return vec3(mix(old,sharp,fresh)+low*(.007*lump+.006*clod)*mix(1.,.3,smoothstep(.7,1.2,r)),0.,1.-smoothstep(1.2,1.9,r));
 }
 vec3 pit(vec2 at,float deep,float wide,float seed,float texel){
   return deep<0.?dish(at,-deep,wide,seed,texel):hole(at,deep,wide,seed,texel);

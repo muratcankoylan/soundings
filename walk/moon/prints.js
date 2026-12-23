@@ -77,8 +77,19 @@ export function unpackTrail(text){
   return out
 }
 
+// The bars under a boot are three centimetres apart, too fine for the windows round the visitor (field.js).
+// These only keep how far along the sole a point lies, and regolith.js draws the bars from that, as sharply
+// as the picture can show them. Nought means that there is no print.
+export const treadCode=`
+float treadKept(float y){return .12+.88*(y+.21)/.43;}
+// The same as a number of bars, counted from the heel.
+float treadBars(float kept){return ((kept-.12)/.88*.43-.04)/.0315;}
+// How much of a point that is 'wide' covers a strip that begins at every whole number.
+float strip(float x,float across,float wide){float a=x-.5*wide,b=x+.5*wide;return ((floor(b)-floor(a))*across+min(fract(b),across)-min(fract(a),across))/wide;}
+`
 // The shape a sole leaves: height in metres, how stirred the soil is, and how
 // far the print reaches. x runs across the sole, y from the heel to the toe.
+// 'torn' moves its edge and the soil round it, and leaves the sole alone.
 const code=`
 float crumb(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float crumbs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(crumb(i),crumb(i+vec2(1.,0.)),f.x),mix(crumb(i+vec2(0.,1.)),crumb(i+1.),f.x),f.y);}
@@ -90,17 +101,17 @@ float outline(vec2 p){
   if(k>a*h)return length(p-vec2(0.,h))-r2;
   return dot(p,vec2(a,b))-r1;
 }
-vec3 sole(vec2 at,float deep,float side,float seed,float texel){
-  vec2 p=at;p.x-=side*.010*smoothstep(-.05,.12,p.y);
+vec2 bent(vec2 at,float side){at.x-=side*.010*smoothstep(-.05,.12,at.y);return at;}
+vec3 sole(vec2 at,vec2 torn,float deep,float side,float seed,float texel){
+  vec2 p=bent(at,side)+torn;at+=torn;
   float fine=crumbs(at*210.+seed*31.)-.5,lump=crumbs(at*62.+seed*17.)-.5;
-  float d=outline(p)+fine*.0030,depth=.011+.019*deep,soft=max(.0012,texel*.6);
-  // Ten bars across the sole left ten ridges in the floor of the print.
-  float bar=abs(fract((p.y+.170)/.0315)-.5)*2.,edge=.06+soft/.016;
-  float ridge=smoothstep(.36-edge,.36+edge,bar)*(1.-smoothstep(-.012,-.006,d));
-  float floorAt=-depth+ridge*.0062+fine*.0012;
+  float d=outline(p)+fine*.0024,soft=max(.0012,texel*.6);
+  // In 5877 the ball of the foot stands less than a centimetre deep, and the heel twice that.
+  float depth=(.004+.012*deep)*(1.+(.4+1.1*fract(seed*5.1))*smoothstep(.04,-.12,p.y));
+  float floorAt=-depth+fine*.0008;
   float wall=smoothstep(-.0030-soft,.0012+soft*.5,d);
-  // Soil pushed aside stands up round the edge and breaks into crumbs.
-  float rim=exp(-pow((d-.012)/.0105,2.))*(.0045+.006*deep)*(1.+1.5*lump+.8*fine);
+  // Soil pushed aside stands up in places round the edge and breaks into crumbs.
+  float rim=exp(-pow((d-.013)/.011,2.))*(.0035+.005*deep)*max(0.,.55+2.4*lump+1.2*(crumbs(at*24.+seed*11.)-.5)+.7*fine);
   float spread=1.-smoothstep(.012,.075+.05*lump,d);
   return vec3(mix(floorAt,rim,wall),mix(.62*spread,1.,1.-wall),max(1.-smoothstep(.026,.050,d),0.));
 }
