@@ -38,8 +38,8 @@ export const PLACES={
     // Set down on a stone that is half buried. He looks at the stone in the television
     // picture, and takes the camera up again at 111:10:50.
     {from:parse('111:00:00'),until:parse('111:10:50'),x:.79,z:19.63,error:.22,bearing:94,within:8,seen:'5946 to 5952'},
-    // At the edge of Little West. Three frames, one step apart, meet its foot 7 cm apart.
-    {from:parse('111:11:55'),until:parse('111:13:12'),x:58.31,z:8.41,error:.5,bearing:267,within:8,lean:[11,336],seen:'5954, 5957, 5958 and 5959'},
+    // At the edge of Little West. Four frames, a few steps apart, meet its foot within 5 cm.
+    {from:parse('111:11:55'),until:parse('111:13:12'),x:58.28,z:8.27,error:.5,bearing:267,within:8,lean:[4,302],seen:'5954, 5957, 5958 and 5959'},
     // At the left end of the shelf in the television picture, "underneath the MESA" on
     // the radio. How it lay is not known, nor where it went when its film was out.
     {from:parse('111:14:58'),until:parse('111:23:28'),x:-1.91,z:-2,error:.6,bearing:198.4,within:90,lying:true}

@@ -93,6 +93,13 @@ def outing(page, url):
     wait('m.clock>'+str(first['clock']+60), 60000)
     show('Later')
 
+    # The crew's photographs under the boots, and then the museum's own ground again.
+    page.keyboard.press('p')
+    wait("document.getElementById('line').textContent.includes('photographs lie on the ground')", 60000)
+    show('Photographs underfoot')
+    page.keyboard.press('p')
+    wait("document.getElementById('line').textContent.includes('own ground again')")
+
     # Backwards through the frame, home into the warm room.
     page.keyboard.down('s')
     wait("!m.active && s.location==='Shadow'", 90000)

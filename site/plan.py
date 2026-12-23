@@ -955,7 +955,7 @@ def proof(data, words):
         ('What to doubt in the real ground', None,
          '''What stands up is stretched: a stone lies on its back, away from the camera, and it can lie half a metre beside its sign on the chart. Far from the
          camera, the shade in a small crater becomes a long black stroke. The same soil can look smooth or rough: smooth with the Sun behind the camera, rough
-         with the Sun in front of it. Little West Crater was photographed from one spot on its rim, so distances in it are only good to ten percent.'''),
+         with the Sun in front of it. Little West Crater was photographed from one spot on its rim. Near by its ground is right to a few centimetres. Its far wall may be a metre or two off, and nobody can see its dark floor.'''),
         ('Craters and stones', half([g['sure'] for g in ground]),
          f'''Read in the same photographs. The chart has {len(ground) - len(rocks)} craters and {len(rocks)} stones. The real ground has many more.
          The farther from Eagle, the greater the doubt. The width of a stone is true, its outline is only drawn.'''),

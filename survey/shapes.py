@@ -3,7 +3,7 @@
 
   python3 survey/make_land.py [folder] --stones
 
-calls this and then uses the result, land/shapes.json. The survey gives each boulder a place, a width and a height. Its
+calls this and then uses the result, shapes.json. The survey gives each boulder a place, a width and a height. Its
 heights were read from the picture as they stand there, so a stone seen from above came out too high, and nothing says
 which way a stone lies. Here every boulder is drawn into the photographs that show it, with its shadow, as the lump that
 the museum will draw, and turned, stretched and exchanged until the drawing comes closest. The places stay the survey's.
@@ -124,7 +124,7 @@ def broken(b,one,H,faces,tell=print,most=4): # a stone in two pieces, if that co
     tell('%-13s in two pieces: rest %.4f > %.4f  '%(b['id'],one['after'],c),' and '.join('long %.2f across %.2f high %.2f at %+.2f %+.2f'%(q['long'],q['long']*q['wide'],q['high'],q['dx'],q['dz']) for q in out),flush=True);return dict(one,parts=out,after=round(c,4)) if c<one['after']*.95 else one
 
 # In the heap on the floor of Little West every block has others in front of it and behind it. Their heights above it
-# were read by hand from 5954 and 5956, with the survey's blocks drawn over them (land/work/heapview.py): good to .15 m.
+# were read by hand from 5954 and 5956, with the survey's blocks drawn over them: good to .15 m.
 # The pale tooth stands in the edge of the lander's shadow, which nothing here knows of: its height is the survey's.
 READ=dict(x1=.15,x2=.12,x3=.13,x4=.14,n11=.09,pale=.24,lw_k2=.50,lw_k3=.80,lw_k4=.42,lw_k5=.45,lw_k6=.48,lw_k7=.66,lw_k8=.70)
 def everything(near,tree,known=None,tell=print): # one entry for each stone of the survey. 'known' was found before, and stays where the survey says the same as then

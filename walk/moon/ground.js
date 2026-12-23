@@ -6,7 +6,7 @@
 // crater, and the plain as far as the horizon. Everything smaller than a stride
 // is in the tiles.
 import {clamp,dice,smooth,RADIUS} from './frame.js'
-import {fine,middle,coarse,agreed,ring,pits,hollows,spots} from './land.js'
+import {fine,middle,coarse,there,agreed,ring,pits,hollows,spots} from './land.js'
 
 export const SPAN=256,CELLS=1024 // metres and samples of the near field
 export const WIDE=2048,WIDECELLS=1024
@@ -89,15 +89,15 @@ export function words(text,n){
 export const whole=(...d)=>d.reduce((a,v)=>a*64+v,0)-64**d.length/2
 // A square of heights. A letter says how far a height lies from the one that its
 // three neighbours lead to expect. The last letter stands before a larger step.
-function square({from,step,size,unit,text}){
-  const h=new Float32Array(size*size)
+function square({unit,text,...how}){
+  const {size}=how,h=new Float32Array(size*size)
   let q=0
   const next=()=>letters.indexOf(text[q++])
   for(let k=0;k<h.length;k++){
     const i=k%size,j=k>=size,v=next()
     h[k]=(v<63?v-31:whole(next(),next()))+(i?h[k-1]:0)+(j?h[k-size]:0)-(i&&j?h[k-size-1]:0)
   }
-  return {from,step,size,h:h.map(v=>v*unit)}
+  return {...how,h:h.map(v=>v*unit)}
 }
 // Between the numbers of a table: a cubic B-spline, which has no corners that a
 // low Sun could find.
@@ -176,9 +176,7 @@ const measured=words(pits,12).map((d,i)=>{
 // how fresh.
 export const breadth=v=>.1*30**(v/63)
 const distant=words(hollows,6).map(v=>{const d=3*breadth(v[4]);return {x:whole(v[0],v[1])/13,z:whole(v[2],v[3])/13,d,depth:d*(.02+.02*(v[5]&7)),fresh:(v[5]>>3)/7,distant:true}})
-export const mapped=[...measured.filter(c=>c.depth>0),...distant]
-// One with a negative depth is a heap: ground that stands higher than the bowls say.
-const heaps=measured.filter(c=>c.depth<0)
+export const mapped=[...measured,...distant]
 // On the floor of Little West lies a mound of broken rock. The photographs from the rim
 // show its outline, and its top is just high enough for the Sun to reach it. Its humps
 // and the low ridge before it are made up. u runs along its front, v away from that.
@@ -271,17 +269,21 @@ function dig(grid,n,span,{x,z,d,depth,rim,fresh,wild=1,soft=.03,oval=1,turn=0,sw
 // The near grid is seen through a soft lens (moonBase in field.js). A small crater
 // is dug narrower and deeper by what the lens takes away again.
 const keen=c=>{const a=c.d*c.d/4,b=a-.08;return c.d>2?c:{...c,d:2*Math.sqrt(b),depth:c.depth*a/b}}
-// Adds a smooth surface through a coarser square of heights.
-function spread({from,step,size,h},n,span,out=new Float32Array(n*n)){
-  const cell=span/n,at=new Int32Array(n),w=new Float32Array(n*4),row=new Float32Array(size)
-  for(let i=0;i<n;i++){const u=((i+.5)*cell-span/2-from)/step,k=Math.floor(u);at[i]=k-1;w.set(four(u-k),i*4)}
-  let a=0,b=n
-  while(a<b&&at[a]<0)a++
-  while(b>a&&at[b-1]+3>=size)b--
-  for(let j=a;j<b;j++){
-    const p=at[j]*size,q=j*4
+// Adds a smooth surface through a coarser square of heights, which begins at 'from' in the west and at 'north'.
+function spread({from,north=from,step,size,h},n,span,out=new Float32Array(n*n)){
+  const cell=span/n,row=new Float32Array(size)
+  const [x,z]=[from,north].map(from=>{
+    const at=new Int32Array(n),w=new Float32Array(n*4)
+    for(let i=0;i<n;i++){const u=((i+.5)*cell-span/2-from)/step,k=Math.floor(u);at[i]=k-1;w.set(four(u-k),i*4)}
+    let a=0,b=n
+    while(a<b&&at[a]<0)a++
+    while(b>a&&at[b-1]+3>=size)b--
+    return {at,w,a,b}
+  })
+  for(let j=z.a;j<z.b;j++){
+    const p=z.at[j]*size,q=j*4,w=z.w
     for(let i=0;i<size;i++)row[i]=h[p+i]*w[q]+h[p+size+i]*w[q+1]+h[p+size*2+i]*w[q+2]+h[p+size*3+i]*w[q+3]
-    for(let i=a;i<b;i++){const s=at[i],t=i*4;out[j*n+i]+=row[s]*w[t]+row[s+1]*w[t+1]+row[s+2]*w[t+2]+row[s+3]*w[t+3]}
+    for(let i=x.a,w=x.w;i<x.b;i++){const s=x.at[i],t=i*4;out[j*n+i]+=row[s]*w[t]+row[s+1]*w[t+1]+row[s+2]*w[t+2]+row[s+3]*w[t+3]}
   }
   return out
 }
@@ -291,7 +293,7 @@ const HUMPS=.45
 export function makeGround(options={}){
   const craters=scatter(options),ground=land(),step=SPAN/CELLS,coarser=FAR/FARCELLS
   const near=spread(ground,CELLS,SPAN),wide=spread(ground,WIDECELLS,WIDE),far=new Float32Array(FARCELLS*FARCELLS)
-  spread(square(middle),CELLS,SPAN,near);spread(square(fine),CELLS,SPAN,near)
+  for(const part of [middle,fine,there])spread(square(part),CELLS,SPAN,near)
   // Round the measured part the ground goes on as rough as that was, but no higher
   // than the line of the horizon allows.
   const [great]=mapped,swell=spread({...ground,h:ground.h.map((y,k)=>{
@@ -312,11 +314,11 @@ export function makeGround(options={}){
   }
   for(let j=0,k=0;j<FARCELLS;j++)for(let i=0;i<FARCELLS;i++,k++)far[k]=beyond((i+.5)*coarser-FAR/2,(j+.5)*coarser-FAR/2)
   const more=[...strewn({seed:1971,span:WIDE,keep:SPAN*.9,least:7,most:60}),...strewn({seed:1973,span:WIDE*.75,keep:SPAN*.8,least:8,most:26,density:.06,young:true})],large=[west,...strewn({seed:1970,span:FAR,keep:460,least:60,most:420})]
-  for(const c of [...heaps,...craters])if(c.d>=SMALLEST)dig(near,CELLS,SPAN,keen(c))
+  for(const c of craters)if(c.d>=SMALLEST)dig(near,CELLS,SPAN,keen(c))
   for(const c of more)dig(near,CELLS,SPAN,c)
   const [a,b]=mound.at(0,0).map(v=>Math.round((v+SPAN/2)/step)),n=mound.reach/step
   for(let j=b-n;j<b+n;j++)for(let i=a-n;i<a+n;i++)near[j*CELLS+i]+=mound.high((i+.5)*step-SPAN/2,(j+.5)*step-SPAN/2)
-  for(const c of [...heaps,...craters,...more,...large])if(c.d>=6)dig(wide,WIDECELLS,WIDE,c)
+  for(const c of [...craters,...more,...large])if(c.d>=6)dig(wide,WIDECELLS,WIDE,c)
   for(const c of large)dig(far,FARCELLS,FAR,c)
   return {near,wide,far,craters}
 }

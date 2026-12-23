@@ -52,7 +52,7 @@ def square(h,unit):
     e=b[1:,1:]-b[1:,:-1]-b[:-1,1:]+b[:-1,:-1];return ''.join(many(v+31,1) if -31<=v<=31 else '/'+signed(v,2) for v in e.ravel()),a*unit
 
 # --- craters. The same two shapes as in ground.js. The softer one fits the survey's own points as well as its bowls
-# do or better, because old craters have no edge (land/work/soft1.py: 0.044 against 0.054 m left over at the north one).
+# do or better, because old craters have no edge (0.044 against 0.054 m left over at the north one).
 def bowl(r,depth,rim):
     r=np.asarray(r,float);u=r*r
     return np.where(r<1,-depth*(1-u)*(1-.18*u)+rim*smooth(.55,1,r),np.where(r<2.6,rim*smooth(2.6,1,r)/np.maximum(r,1)**3,0))
@@ -62,7 +62,7 @@ def relief(r,depth,fresh,high=.22):
     return smooth(2.6,1.7,r)*(fresh*sharp+(1-fresh)*(-depth*np.exp(-((r/.72)**2.2))+.10*depth*np.exp(-(((r-1.15)/.38)**2))))
 craters=[c for c in land['craters'] if c['id']!='west']
 # Not in the survey, but 5956, 5957 and 5958 show it: a soft hollow on the north-west inner wall of Little West. Its place
-# and size are read from its light and shade (land/work/hol3.py): good to 1 m, the depth to about 40 percent.
+# and size are read from its light and shade: good to 1 m, the depth to about 40 percent.
 if all(np.hypot(c['x']-61.3,c['z']+13.7)>2.5 for c in craters): craters.append(dict(id='lw_wall',x=61.3,z=-13.7,d=5.,depth=.6,rim=0,fresh=0,how='seen in 5956, 5957 and 5958 from one place'))
 # And a small one on its near wall, whose black spot stands in 5954 and 5956: good to 1 m along the line of sight.
 if all(np.hypot(c['x']-67.8,c['z']+.9)>1.5 for c in craters): craters.append(dict(id='lw_near',x=67.8,z=-.9,d=1.,depth=.24,rim=0,fresh=1,source='AS11-40-5954, 5956'))
@@ -71,13 +71,17 @@ if all(np.hypot(c['x']+.99,c['z']-2.08)>.7 for c in craters): craters.append(dic
 first=['little_west','double_west','double_east'];craters.sort(key=lambda c:(first.index(c['id']) if c['id'] in first else 9,-c['d']))
 great=craters[0];assert great['id']=='little_west'
 of_survey={c['id']:[c['x'],c['z'],c['d'],c['depth'],c.get('rim') or 0] for c in craters}
+# Little West was measured once more, more closely: little_west.py tells how.
+NEARER=S+'little_west.json';nearer=json.load(open(NEARER)) if os.path.exists(NEARER) else None
+if nearer:
+    v=nearer['crater'];next(c for c in craters if c['id']==v['id']).update(x=v['x'],z=v['z'],d=v['d'],dug=(v['depth'],v['fresh']),oval=dict(east_west=v['oval'],north_south=1/v['oval']),drop=v['drop'])
 for id,v in told.get('craters',{}).items(): # width, place and depth that throw the shadow of the photographs
     c=next((c for c in craters if c['id']==id),None)
     if c is None or max(abs(a-b) for a,b in zip(v['survey'],of_survey[id]))>.02: print('NOTE: the survey of',id,'has changed since shadows.json was made: run once with --shadows')
     # A shallow one has no sharp edge. With one it would look like a plate.
     if c: c.update(x=v['x'],z=v['z'],d=v['d'],dug=(v['depth'],min(v['fresh'],max(0,v['depth']/v['d']/.1-.6))))
 # The survey lists one dish at e_c8. 5934 looks down into it from 2.7 m and shows two hollows side by side, both full of
-# shadow, so at least a quarter as deep as wide (land/work/spot.py: places good to 2 cm in this photograph).
+# shadow, so at least a quarter as deep as wide (places are good to 2 cm in this photograph).
 for c in [c for c in craters if c['id']=='e_c8']:
     c.update(x=19.09,z=8.04,d=.17,dug=(.05,1.));craters.append(dict(c,id='e_c8b',x=19.23,z=8.1,d=.15,dug=(.045,1.)))
 if told.get('great'): # as deep as its wide shadow says
@@ -110,8 +114,8 @@ def dish(c,x,z):
     depth,f=shape(c);return relief(r,depth,f,crest(c['d'],depth) if depth>0 else .22)
 
 # --- the measured square of one metre. Large craters are taken out of it, and ground.js puts them back as clean
-# bowls; the rest is smoothed by .7 m. That order agrees best with the light and shade in 56 photographs: see
-# land/work/shade3.py (correlation .321, against .312 for the heights as they are and .28 for a rest smoothed by 3 m).
+# bowls; the rest is smoothed by .7 m. That order agrees best with the light and shade in 56 photographs
+# (correlation .321, against .312 for the heights as they are and .28 for a rest smoothed by 3 m).
 T=grids['true'];Y=np.array(T['y'],float);SIZE=len(Y);FROM=T['x0'];assert T['z0']==FROM and T['step']==1
 flag=lambda g:np.array([[int(v) for v in r] for r in g['measured']],float)
 seen=flag(T);x=FROM+np.arange(SIZE);X,Z=np.meshgrid(x,x)
@@ -216,20 +220,13 @@ R=great['d']/2;rim=great['y_rim'] if isinstance(great.get('y_rim'),dict) else {k
 for a in range(0,360,15):
     s,c=np.sin(np.radians(a)),-np.cos(np.radians(a));y=(rim['east' if s>0 else 'west']*s*s+rim['south' if c>0 else 'north']*c*c)-lip();fact([great['x']+s*R],[great['z']+c*R],[y],.10)
 fact([great['x']],[great['z']],[np.mean(list(rim.values()))-lip()],.10)
-# The lens hung 1.31 m over the ground (research/poses.md). East of x 40 that is the best height there is.
+# The lens hung 1.31 m over the ground. East of x 40 that is the best height there is.
 for name in [c for c,p in cameras.items() if p[0]>30]:
     p=cameras[name];y=p[1]-1.31-sum(float(dish(c,p[0],p[2])) for c in craters if c['d']>=1.4);fact([p[0]],[p[2]],[y],.12)
 # Farther out the feet of boulders and the edges of craters are the only heights that were crossed from two places.
 for b in [*land['boulders'],*craters]:
     if b.get('y') is None or b is great or max(abs(b['x']-X.mean()),abs(b['z']-Z.mean()))<SIZE/2-3 or max(abs(b['x']),abs(b['z']))>EDGE-6 or 'cross' not in (b.get('how') or ''): continue
     fact([b['x']],[b['z']],[b['y']-sum(float(dish(c,b['x'],b['z'])) for c in craters if c is not b and c['d']>=1.4)],.15)
-# The small fresh crater on its rim: the survey tells the height of its own edge in words, south-west and north-east.
-edge_of=re.search(r'rim lies at y (-?[\d.]+) in the south-west and (-?[\d.]+) in the north-east',next((c.get('how') or '' for c in craters if c['id']=='little_west_small'),''))
-if edge_of:
-    c=next(c for c in craters if c['id']=='little_west_small');corner=(c['x']+c['d']*.36,c['z']-c['d']*.36,float(edge_of[2]))
-    for way,y in((-1,float(edge_of[1])),(1,float(edge_of[2]))):
-        for turn in(-.5,0,.5):
-            a=np.pi/4+turn;x_,z_=c['x']+way*c['d']/2*np.sin(a),c['z']-way*c['d']/2*np.cos(a);fact([x_],[z_],[y-sum(float(dish(o,x_,z_)) for o in craters if o['d']>=1.4)],.12)
 holes=[dict(id='far_%d'%i,x=x,z=z,d=d,dug=(depth,fresh)) for i,(x,z,d,depth,fresh) in enumerate(farland['hollows'])]
 if len(seen_far):fact(seen_far[:,0],seen_far[:,1],seen_far[:,2]-sum(dish(c,seen_far[:,0],seen_far[:,1]) for c in craters+holes if c['d']>=1.4),np.hypot(seen_far[:,3],.06))
 bend=[] # how little the land turns between the points
@@ -304,17 +301,11 @@ def apart(): # Those that lie close together may touch but not cut into each oth
             if over>.002:
                 shifted.append('%s and %s %.2f m'%(a['id'],b['id'],over));a['x']-=ux*over/2;a['z']-=uz*over/2;b['x']+=ux*over/2;b['z']+=uz*over/2
 apart()
-# Small ones, read from the photographs by machine and looked at one by one: again/doubt/find.py, lay.py.
-SMALL=S+'small.json';small_ones=[]
-for i,o in enumerate(json.load(open(SMALL))['stones'] if os.path.exists(SMALL) else []):
-    r=dict(o,id='small_%d'%i,of='small_%d'%i,small=1)
-    if all(np.hypot(r['x']-q['x'],r['z']-q['z'])>(r['d']+q['d'])/2+.01 for q in rocks+small_ones): small_ones.append(r)
-rocks+=small_ones
 def letters_of(r): return signed(r['x']*100,3)+signed(r['z']*100,3)+many(r['d']*100,2)+many(r['high']*100,2)+many(int(round((r['yaw']%(2*np.pi))/(2*np.pi)*64))%64,1)+many(int(np.clip(round((r['wide']-.4)/.08),0,7))+8*r['pale']+16*r['lump'],1)
 
 def write(fine,coarse):
     texts={}
-    texts['fine'],a=square(fine,.004);texts['coarse'],b=square(coarse,.02);texts['middle'],_=square(mid,.01)
+    texts['fine'],a=square(fine,.004);texts['coarse'],b=square(coarse,.02);texts['middle'],_=square(mid,.01);texts['there'],_=square(there,.01)
     bits=np.r_[np.array(farland['agreed'] or np.zeros(n*n),int).ravel(),np.zeros(5,int)];texts['agreed']=''.join(many(int(''.join(map(str,bits[i:i+6])),2),1) for i in range(0,n*n,6))
     size=lambda d:many(np.clip(np.log(d/.1)/np.log(30)*63,0,63),1)
     texts['distant']=''.join(signed(x*13,2)+signed(z*13,2)+size(d)+many(int(np.clip(round((high/d-.12)/.08),0,7))+8*int(np.clip(round((tone-.8)/.16),0,3))+32*bool(blocky),1) for x,z,d,high,tone,blocky in farland['stones'])
@@ -328,6 +319,8 @@ export const fine={{from:{FROM},step:1,size:{SIZE},unit:.004,text:'{texts['fine'
 // How much higher the land lies than the third square says, where photographs from places
 // that lie apart tell it.
 export const middle={{from:{-MID},step:{FOUR},size:{mn},unit:.01,text:'{texts['middle']}'}}
+// Round Little West: what the photographs from its rim tell more closely, on knots one metre apart.
+export const there={{from:{closer.FROM if nearer else 46},north:{closer.NORTH if nearer else -30},step:1,size:{len(there)},unit:.01,text:'{texts['there']}'}}
 // The land to 120 m, without its craters. Where 'agreed' has a one, a letter for six points,
 // it is measured, and elsewhere carried on.
 export const coarse={{from:{-EDGE},step:{STEP},size:{n},unit:.02,text:'{texts['coarse']}'}}
@@ -393,6 +386,10 @@ def report(got,full=False):
     for e,(x,z,angle) in zip(eyes,got):
         d=angle.max(0)-e[3];a=np.radians(e[2]);A=np.c_[np.ones(len(a)),np.cos(a),np.sin(a)];p=np.linalg.lstsq(A,d,rcond=None)[0];q=d-A@p;print('  %-11s off by %.3f in the mean, worst %.2f at %3.0f%s   without its own tilt %.3f, %.2f'%(e[0],abs(d).mean(),d[abs(d).argmax()],e[2][abs(d).argmax()],'',abs(q).mean(),abs(q).max()))
         if full:print('     ',' '.join('%.0f:%.2f'%(a,v) for a,v in zip(e[2],d) if abs(v)>.3))
+if nearer:
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('little_west',S+'little_west.py');closer=importlib.util.module_from_spec(spec);spec.loader.exec_module(closer);there=np.zeros((closer.SIZE,closer.SIZE))
+else:there=np.zeros((4,4))
 extra=[];h=None;lower_by=np.zeros((SIZE,SIZE));tops=np.zeros((0,4))
 for turn in range(9):
     # The outer ring asks for the made-up land that belongs to the present line.
@@ -400,10 +397,8 @@ for turn in range(9):
     outer=ask('beyond',PX,PZ);h=settle(outer,extra);size,texts=write(patch_of(h),h[PAD:-PAD,PAD:-PAD])
     if len(seen_far): # The line of the sky is a height as well, where it stands on this square.
         goal=np.r_[seen_far,tops];goal=np.c_[goal[:,:2],goal[:,2]-ask('height',goal[:,0],goal[:,1]),goal[:,3]];goal[:,2]=np.clip(goal[:,2],-.6,.6);follow(goal);size,texts=write(patch_of(h),h[PAD:-PAD,PAD:-PAD])
-    if edge_of and turn>1: # What the smooth surface cannot follow there is made up for by a heap, 7.5 m wide.
-        miss=corner[2]-float(ask('height',[corner[0]],[corner[1]])[0]);heap=next((c for c in craters if c['id']=='heap'),None)
-        if heap is None and miss>.1: heap=dict(id='heap',x=corner[0]+.9,z=corner[1]-.9,d=7.5,depth=-.01,rim=0,fresh=0);craters.append(heap)
-        if heap is not None: heap['depth']=min(-.01,heap['depth']-miss)
+    if nearer and turn in(2,5,8): # what the points round Little West add to all of this
+        x_,z_,y_,s_=np.array(nearer['heights']+[[*v,.12] for v in nearer['dark']]).T;there=there+closer.lay(x_,z_,y_-ask('height',x_,z_),s_,pit=[nearer['crater'][k] for k in 'xzd']).reshape(there.shape);size,texts=write(patch_of(h),h[PAD:-PAD,PAD:-PAD])
     got=lines() # The middle keeps the height that the survey gives it: the foot pads and the soil round them prove it.
     if turn in(2,5):west=pegs(WEST,1.3);lower_by=lower_by+west;bent=bent+pegs(PEGS,2.4)+pegs(NORTH,1.1)+west
     if '-v' in sys.argv:print('turn',turn);report(got)
@@ -435,16 +430,23 @@ for r in rocks:
     if r['of'] in down:
         t,ex,_,ez=down[r['of']];b=next(b for b in land['boulders'] if b['id']==r['of']);r['x']+=(t-1)*(b['x']-ex);r['z']+=(t-1)*(b['z']-ez);r['d']*=t;r['high']*=t
 print('stones inside the great crater, moved along the line of sight:',', '.join('%s %.2f m'%(k,(v[0]-1)*np.hypot(*[b[q]-e for q,e in(('x',v[1]),('z',v[3]))])) for k,v in down.items() for b in land['boulders'] if b['id']==k))
-# The small stones in the west were read from one photograph each, on the soil as it was before WEST lowered it. They stay on
-# their line of sight and go to where that meets the soil now. 5905 shows two of them from the other side: those stand right.
-CROSSED=[(-14.25,-2.28),(-13.42,-2.34)];slid=[]
+# w14 was read from one photograph, on the soil as it was before WEST lowered it. It stays on its line of sight.
 for r in rocks:
-    low_=float(map_coordinates(lower_by,[[r['z']-FROM],[r['x']-FROM]],order=1)[0]) if FROM<r['x']<-FROM and FROM<r['z']<-FROM else 0
-    source=r['f'] if r.get('small') else '5883' if r['of']=='w14' else None
-    if source is None or low_>-.045 or any(np.hypot(r['x']-a,r['z']-b)<.05 for a,b in CROSSED): continue
-    e=np.array(cameras[source]);t=np.linspace(1,1.3,1201);way=np.array([r['x'],float(ask('height',[r['x']],[r['z']])[0])-low_,r['z']])-e;low=e[1]+t*way[1]<ask('height',e[0]+t*way[0],e[2]+t*way[2])
-    if low.any(): q=t[low.argmax()];r['x']+=(q-1)*way[0];r['z']+=(q-1)*way[2];r['d']*=q;r['high']*=q;slid.append('%s from %s %.2f m'%(r['id'],source,(q-1)*np.hypot(way[0],way[2])))
-print('small stones on the lowered soil in the west, moved along the line of sight:',', '.join(slid))
+    if r['of']!='w14': continue
+    lay=float(map_coordinates(lower_by,[[r['z']-FROM],[r['x']-FROM]],order=1)[0]);e=np.array(cameras['5883']);t=np.linspace(1,1.3,1201);way=np.array([r['x'],float(ask('height',[r['x']],[r['z']])[0])-lay,r['z']])-e;low=e[1]+t*way[1]<ask('height',e[0]+t*way[0],e[2]+t*way[2])
+    if low.any(): q=t[low.argmax()];r['x']+=(q-1)*way[0];r['z']+=(q-1)*way[2];r['d']*=q;r['high']*=q
+# The small stones were read from one photograph each, by machine, and looked at one by one. Each lies where its line of sight meets the soil.
+def lay_small():
+    many_=json.load(open(S+'small.json'))['stones'];views={c['id'][-4:]:c for c in json.load(open(S+'poses.json'))['cameras']};E=np.array([views[o['f']]['position'] for o in many_]);laid=[];lost=[]
+    def sight(o):
+        c=views[o['f']];q=np.array(c['quaternion'],float)/np.linalg.norm(c['quaternion']);v=np.array([(o['u']-c['centre'][0])/c['focal'],(c['centre'][1]-o['v'])/c['focal'],-1.]);v=v+2*np.cross(q[:3],np.cross(q[:3],v)+q[3]*v);return v/np.linalg.norm(v)
+    way=np.array([sight(o) for o in many_]);t=np.geomspace(.8,45,2601);low=E[:,1:2]+t*way[:,1:2]<ask('height',E[:,:1]+t*way[:,:1],E[:,2:]+t*way[:,2:])
+    for i,o in enumerate(many_):
+        away=t[low[i].argmax()];d=o['px']*away/views[o['f']]['focal'];r=dict(id='small_%d'%i,of='small_%d'%i,small=1,x=E[i,0]+away*way[i,0],z=E[i,2]+away*way[i,2],d=d,high=max(.03,d*o['high']),**{k:o[k] for k in('yaw','wide','lump','pale')})
+        if low[i].any() and all(np.hypot(r['x']-q['x'],r['z']-q['z'])>(d+q['d'])/2+.01 for q in rocks+laid): laid.append(r)
+        else: lost.append('%d in %s'%(i,o['f']))
+    print('small stones: %d laid, left out because another lies there already: %s'%(len(laid),', '.join(lost)));return laid
+small_ones=lay_small();rocks+=small_ones
 apart();size,texts=write(patch_of(h),h[PAD:-PAD,PAD:-PAD])
 # --- what the test compares the ground with
 def doubtful(e): # a bearing that stands out from its neighbours by more than a third of a degree is a stone or a slip
@@ -460,7 +462,7 @@ def drops(at,many): # from the crest, wherever it is highest, down to the middle
 metres=lambda x,z:map_coordinates(Y,[np.asarray(z)-FROM,np.asarray(x)-FROM],order=1)
 dense=np.where(abs(bent)>.06,0,blur(seen,1.));sure_points=[[int(FROM+i),int(FROM+j),round(float(Y[j,i]),3)] for j in range(0,SIZE,2) for i in range(j//2%2,SIZE,2) if dense[j,i]>.85]
 large=[c for c in craters if c['d']>=(4 if 'more' in c else 3) and c['depth']>=.4 and c['id'] not in('heap','hollow_se','lw_wall')]
-wide_craters=[[c.get('name') or c['id'],c['x'],c['z'],c['d'],round(d if 'more' in c else of_survey[c['id']][3]+(c.get('rim') or 0),2)] for c,d in zip(large,drops(metres,large))]
+wide_craters=[[c.get('name') or c['id'],c['x'],c['z'],c['d'],round(d if 'more' in c else c['drop'] if 'drop' in c else of_survey[c['id']][3]+(c.get('rim') or 0),2)] for c,d in zip(large,drops(metres,large))]
 if '--stones' in sys.argv and not afresh: # look at the stones, keep what comes closest, and begin again
     import importlib.util
     before={} if '--all' in sys.argv or not os.path.exists(SHAPES) else json.load(open(SHAPES)).get('stones')
@@ -471,11 +473,11 @@ if afresh: # look at the shadows, keep what they say, and begin again
     import importlib.util
     m=importlib.util.spec_from_file_location('shadows',S+'shadows.py');light=importlib.util.module_from_spec(m);m.loader.exec_module(light)
     ground=ask('height',light.GX,light.GZ);certain=lambda x,z:np.where(map_coordinates(blur(seen,.8),[z-FROM,x-FROM],order=1,mode='nearest')>.6,.2,.7);out={'about':'Made by make_land.py --shadows from the photographs: see shadows.py. Metres, and hundredths of a metre for the ground.','craters':{},'ground':[]}
-    for id,views,may in (('south_east',('5943','5944','5850','5942'),(.3,.3,.15,.3)),('little_west_small',('5957','5958','5959'),(.5,.5,.12,.3))):
+    for id,views,may in (('south_east',('5943','5944','5850','5942'),(.3,.3,.15,.3)),):
         c=next(c for c in craters if c['id']==id);deep,f=shape(c);o=oval(c);print(id)
         p=light.fit(ground,lambda p,x,z:relief(np.hypot((x-p[0])/o,(z-p[1])*o)/(p[2]/2),p[3],f,crest(p[2],p[3])),[c['x'],c['z'],c['d'],deep],views,may,block=8 if c['d']<4 else 12)
         out['craters'][id]=dict(x=round(p[0],2),z=round(p[1],2),d=round(p[2],2),depth=round(p[3],3),fresh=round(f,2),survey=of_survey[id])
-    v=out['craters']['little_west_small'];out['great']=dict(depth=round(light.great(ground,great,lambda r,d:bowl(r,d,0),spare=[(v['x'],v['z'],4.)]),2),survey=of_survey['little_west'])
+    v=next(c for c in craters if c['id']=='little_west_small');out['great']=dict(depth=round(light.great(ground,great,lambda r,d:bowl(r,d,0),spare=[(v['x'],v['z'],4.)]),2),survey=of_survey['little_west'])
     # The small ones: a black spot in one or two photographs each. Taken over where the spot comes out clearly better.
     base=light.field(ground);small=[c for c in craters if c['d']<1.8 and c['depth']>0 and c['id'] not in out['craters']]
     def speck(i):

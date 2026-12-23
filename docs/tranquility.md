@@ -64,7 +64,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | File | Does | Needs a browser |
 | --- | --- | --- |
 | `frame.js` | Units, times, bearings, a seeded die | no |
-| `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 152 craters and 491 stones round Eagle, 272 stones and 55 hollows farther out. Written by a program, see [the ground](#the-ground) | no |
+| `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 152 craters and 397 stones round Eagle, 272 stones and 55 hollows farther out. Written by a program, see [the ground](#the-ground) | no |
 | `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater, eight kilometres in steps of 16. Measured where a photograph looked, carried on calmly beyond. `height(x,z)` for everybody | no |
 | `tiles.js` | Two tiles of soil | no |
 | `make.js`, `worker.js` | The sums that take a second | no |
@@ -74,7 +74,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `sun.js` | Soft shadows of what stands and what moves | yes |
 | `regolith.js`, `field.js` | The ground as drawn, put together afresh round the visitor | yes |
 | `rough.js` | How rough the soil is, metre by metre, as the photographs show it | no |
-| `pebbles.js` | 1,329 small stones round Eagle and at Little West, four letters each. Written by a program from the list of what each photograph shows | no |
+| `pebbles.js` | 1,327 small stones round Eagle and at Little West, four letters each. Written by a program from the list of what each photograph shows | no |
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their looks | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
@@ -249,7 +249,8 @@ Each place there has its number, its second, a small picture and a field for a s
 earlier, later or away. On the chart the places carry the same numbers, joined by a thin dashed line.
 Eight are the most, and then the button says why no ninth goes in. “Copy the link” gives the walk
 for somebody else, and “Try it” opens it in the museum. The list stays in this browser until the
-visitor starts again, in Safari for a week at most. On paper the numbers are on the chart, and the sentences on a second sheet.
+visitor starts again. Safari, and every browser on an iPhone, forgets it after a week without a
+visit. On paper the numbers are on the chart, and the sentences on a second sheet.
 
 `/tranquility/#tour=<letters>` shows a walk that somebody else made, and says who wrote it.
 “Change it” makes a list of the visitor's own out of it. If they have one already, the page asks
@@ -448,10 +449,10 @@ except West crater.
 | Heights from 25 to 130 metres | Where photographs from places far apart agree, which is so at 378 of the 961 points of a net of 8 metres. Against the eight photographs that were not used, half of the points lie within 6 centimetres of ours up to 90 metres, and within 17 beyond. Elsewhere the land is carried on calmly |
 | The slope | It falls to the east by 4.3 degrees, with an error of 0.6. That is why Eagle leans |
 | The line between land and sky | From where the crew stood it runs within a tenth of a degree of the photographs on average, and up to four tenths off at a few places where the photographs contradict each other |
-| Craters | 152, from Little West with 36 metres to dishes of 12 centimetres. The scale of Little West is known to a tenth |
-| Stones | 491. The survey crossed 162 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 329 between 3 and 26 centimetres were read from single photographs: their places are good to about 15 centimetres, their sizes to a third |
+| Craters | 152, from Little West with 36 metres to dishes of 12 centimetres. Little West was measured by itself, from 12,394 points of seven photographs that were taken up to 1.4 metres apart: its near rim is right to 1 or 2 centimetres, its floor lies in a shadow and is a guess. Its scale is known to about 2 percent |
+| Stones | 397. The survey crossed 162 of them from its cameras, counting both halves of a split one. Where a photograph shows such a stone well enough, its size and its shape are the ones whose drawing with its shadow comes closest to the picture. Another 235 between 3 and 26 centimetres were read from single photographs: their direction is good to a few pixels, their distance to about 15 centimetres, their sizes to a third |
 | Stones and hollows from 25 metres on | 272 stones, from 9 centimetres to 2 metres wide, and 55 hollows of 1 to 8 metres. The sights of two or more places cross at 218 of the stones. The other 54 were seen from one place only: their direction is right, their distance may be wrong by a tenth. The nearest lies 25 metres from Eagle, the farthest 173 |
-| Small stones | 1,329 more, from 1 to 28 centimetres, within 26 metres of Eagle and 13 of the place where Armstrong stood at Little West. A program looked for their light and shade in the photographs, and each of 3 centimetres and more was then looked at by eye. 562 were seen in two or more photographs. The others have the right direction, but at ten metres they may lie 2 to 3 decimetres nearer or farther. A few will be clods. [How they were checked](site-survey.md#the-small-stones) |
+| Small stones | 1,327 more, from 1 to 28 centimetres, within 26 metres of Eagle and 13 of the place where Armstrong stood at Little West. A program looked for their light and shade in the photographs, and each of 3 centimetres and more was then looked at by eye. 560 were seen in two or more photographs. The others have the right direction, but at ten metres they may lie 2 to 3 decimetres nearer or farther. A few will be clods. [How they were checked](site-survey.md#the-small-stones) |
 | Made up | Stones that no photograph could show. Round Eagle that means narrower than five pixels in the best photograph of the place, which is 2 to 9 centimetres. Elsewhere it means under 5 centimetres close to a camera, and under a hundredth of the distance farther out. The blocks between the large ones in Little West. Craters beyond the reach of the photographs, never within 30 metres of Eagle and never above the measured skyline. The small forms of the soil |
 
 The small forms of the soil are invented, but not at will. In 46 patches of 24 photographs we

@@ -12,7 +12,9 @@ all of it in December 2026, and no person has checked it.
 | `relief.json` | Heights as a grid |
 | `far.json` | Heights, stones and hollows from 25 metres on, with the photographs that show them |
 | `pebbles.json` | The small stones, with the photographs that show them |
-| `shadows.json`, `shapes.json`, `small.json` | What the shadows, the outlines of the stones and single photographs added later. The first two are made by the programs |
+| `little_west.json` | 1,400 heights at the crater Armstrong ran to, crossed from seven photographs that he took on its rim. `little_west.py` makes it |
+| `shadows.json`, `shapes.json` | What the shadows and the outlines of the stones added later. Both are made by the programs |
+| `small.json` | 235 stones that one photograph shows, each as a point in that photograph. `make_land.py` lays it where the line of sight meets the ground, so a better ground does not carry it off |
 | `men.json` | Where a man, his shadow or something he carried hides the ground in a photograph |
 | `readings.json`, `proof.json` | How well the picture from above agrees with the survey: what was read off by eye, and the result |
 
@@ -45,6 +47,9 @@ scans again. If stones change, run it once with `--stones`: it looks at each sto
 and with `--stones --all` at every one. Both need the built museum with its scans in `_site`, and all
 of it together takes a quarter of an hour.
 
+`little_west.py` measures the ground at the crater in the east once more. It takes about four
+minutes and needs the scans as well. Run `make_land.py` afterwards.
+
 ## The picture from above
 
 ```sh
@@ -58,5 +63,11 @@ It needs the built museum with its scans in `_site`, 2 GB of memory and a quarte
 leaves `above.webp`, `above-near.webp`, `above-which.png` and `above.json` beside itself. The map
 page takes them from `site/`. `proof.py` measures how far things in the picture lie from their places
 in the survey.
+
+A new run comes out a little different from the picture in `site/`, so look at it before it replaces
+the old one. The program takes Eagle and the instruments from `walk/moon`, and since the picture was
+made the ground under them has been measured again. It does not know the heights in `far.json` yet:
+from 26 metres on, the photographs lie 26 centimetres apart on its ground, and 20 on that of the
+museum.
 
 The terms of [DATA.md](../DATA.md) hold here too.

@@ -3,12 +3,12 @@
 
   python3 survey/make_land.py [folder] --shadows
 
-calls this with the ground as the survey alone gives it and then uses the result, land/shadows.json. Nothing can be
+calls this with the ground as the survey alone gives it and then uses the result, shadows.json. Nothing can be
 measured inside a black shadow, so there the survey's heights are only carried on from the edges and its walls come out
 too gentle. But the shadow itself is a measure: ground is black where the Sun does not clear the crest to its east. For
 the wide craters inside the metre square this finds the smallest smooth change of the ground that puts the black where
 the photographs have it. For the others it finds the width, depth and place that do. How black rough soil is when the
-Sun clears its slope only just comes from the museum's own soil (CURVE, from tiles.js by land/work/rough.mjs), and the
+Sun clears its slope only just comes from the museum's own soil (CURVE, from tiles.js), and the
 photographs agree with that curve within a few hundredths.
 """
 from functools import lru_cache
@@ -63,7 +63,7 @@ AX=(np.arange(1024)+.5)*.25-128;GX,GZ=np.meshgrid(AX,AX)
 def spline(f):o=1-f;return np.stack([o**3/6,(4-6*f*f+3*f**3)/6,(4-6*o*o+3*o**3)/6,f**3/6],-1)
 
 # --- inside the metre square: a smooth change of the ground, on knots one metre apart
-def bend(near,places,frames,certain,bendy=.12,tell=print):
+def bend(near,places,frames,certain,bendy=.12,tell=print,far=30.):
     """places: (x, z, reach) of craters; certain(x,z): how well the survey knows the height there, in metres"""
     x0,x1=min(p[0]-p[2] for p in places)-3,max(p[0]+p[2] for p in places)+3;z0,z1=min(p[1]-p[2] for p in places)-3,max(p[1]+p[2] for p in places)+3
     x0,z0=np.floor(x0),np.floor(z0);nx,nz=int(x1-x0)+2,int(z1-z0)+2;free=np.zeros((nz,nx),bool);KX,KZ=np.meshgrid(x0+np.arange(nx),z0+np.arange(nz))
@@ -79,7 +79,7 @@ def bend(near,places,frames,certain,bendy=.12,tell=print):
     for it in range(14):
         g=near.copy();g[k]+=G@c;H=field(g);R=[];B=[];say=[];found={}
         for f in frames:
-            o,d,ok=pix[f];d=d[ok];s=shares[f][ok];t=meet(H,o,d,30.);m=np.isfinite(t);x=o[0]+d[m,0]*t[m];z=o[2]+d[m,2]*t[m];s=s[m];m=inside(x,z);x,z,s=x[m],z[m],s[m]
+            o,d,ok=pix[f];d=d[ok];s=shares[f][ok];t=meet(H,o,d,far);m=np.isfinite(t);x=o[0]+d[m,0]*t[m];z=o[2]+d[m,2]*t[m];s=s[m];m=inside(x,z);x,z,s=x[m],z[m],s[m]
             if len(x)<20:continue
             # squares of half a metre
             u=np.floor(x*2).astype(int);v=np.floor(z*2).astype(int);_,at,n=np.unique(u*10000+v,return_inverse=True,return_counts=True);mean=lambda a:np.bincount(at,a)/n

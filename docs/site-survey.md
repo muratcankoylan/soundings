@@ -23,8 +23,9 @@ the data into the ground are all here.
 | How well the places are known | 112 to half a metre, 95 to a quarter, 47 to a tenth. The middle one to 15 centimetres |
 | Points that two or more pictures share | 30,490, seen 78,798 times. Middle miss 0.13 pixels |
 | Craters and hollows | 152, from the size of a hand to Little West |
-| Stones | 64 boulders and 90 smaller ones, each seen from two or more places. Another 329 small ones were read from single photographs |
-| Small stones round Eagle | 1,329 more, 562 of them seen in two or more photographs |
+| Stones | 64 boulders and 90 smaller ones, each seen from two or more places. Another 235 small ones were read from single photographs |
+| Little West | 12,394 points crossed from seven photographs. Up to 15 metres away two photographs give the same height within 1 centimetre, at 20 within 6 |
+| Small stones round Eagle | 1,327 more, 560 of them seen in two or more photographs |
 | Farther than 25 metres from Eagle | 272 stones and 55 hollows more, 218 of the stones seen from two or more places |
 | The walk | 187 stops, 56 moments and about 940 metres for the two men together |
 
@@ -93,6 +94,14 @@ nothing with any other picture. 5904 went off by accident and is blurred.
   Whatever fitted in photographs from two or more places stands where the sights cross. For things
   that one place shows, the distance follows from how low they lie in the picture. The same program
   laid strips of soil from photographs of different places over each other, for the heights.
+- **Little West.** Armstrong turned round on its rim as he took 5954 to 5961, and his feet moved: the
+  lenses stood up to 1.4 metres apart. So a program looked for small patches of soil of one photograph
+  in its neighbours and crossed the lines of sight. Of 23,000 patches 12,394 could be placed. Up to 15
+  metres away two photographs give the same height within 1 centimetre, at 20 metres within 6, at 35
+  within 11. Our first ground had walls that were up to 60 centimetres off. The small fresh crater on
+  the rim has the width and depth that its black shadow asks for in 5957, 5958 and 5959. Nothing can be
+  seen in the great shadow. The ground there is the smoothest one whose shadow ends where the
+  photographs have it.
 - **Skyline.** Its height every three degrees. It is not level: 2 degrees up in the
   west, 0.7 down in the east. In the north-west it is a low ridge only 60 to 125 metres
   away, so it moves as you walk.
@@ -114,19 +123,22 @@ The map can lay the photographs themselves flat on the ground. From the place of
 one knows which spot of soil every point of its picture shows, so 97 photographs become one, seen
 from straight above. For every 16 centimetres a program takes the one that looks down most steeply
 and closely, and it leads the seams to where two agree. Eagle and what the crew set up are left
-out by their shape, men and most of their shadows by rough outlines. One law for all evens out the
-light. Nothing is painted in: where no photograph shows the ground well, the picture is clear. It
-shows 3,642 square metres, all of the ground within 10 metres of Eagle and 83 percent within 30.
+out by their shape, men and most of their shadows by rough outlines. Only what lies low stays in:
+Eagle's foot pads, a bag of rubbish, the reflector, the seismometer and the red strip. One law for
+all evens out the light. Nothing is painted in: where no photograph shows the ground well, the
+picture is clear. It shows 3,642 square metres, all of the ground within 10 metres of Eagle and 83
+percent within 30.
 
-Its small craters lie 5 centimetres from the places of the survey, the pads and the crew's things
-8, the stones 17, each time the middle one. A second run read 31 places off turned pieces of the
+Its small craters lie 5 centimetres from the places of the survey, the pads and the crew's things 8,
+the stones 17, each time the middle one. A second run read 31 places off turned pieces of the
 picture before it looked at the numbers, and came to 11, 10 and 31. Where two photographs show the
-same ground, they lie 11 centimetres apart. All this says how well the picture fits the survey, not
-how good the survey is. The second run also found three things that were no ground, a crater that
-was there twice, a pale patch in the shade of another, and streaks in the north-west. They are gone.
-What to doubt: a stone lies on its back, away from the camera, and its foot up to 60 centimetres
-from its place. The tip of Eagle's shadow is 1.4 metres short, because it was photographed at a very
-flat angle.
+same ground, they lie 11 centimetres apart. From 26 metres on it is 26, and one time in ten more
+than 76, because the height of the land is known less exactly out there. All this says how well the
+picture fits the survey, not how good the survey is. The second run also found three things that
+were no ground, a crater that was there twice, a pale patch in the shade of another, and streaks in
+the north-west. They are gone. What to doubt: a stone lies on its back, away from the camera, and
+its foot up to 60 centimetres from its place. The tip of Eagle's shadow is 1.4 metres short, because
+it was photographed at a very flat angle.
 
 ## Against what was published
 
@@ -169,8 +181,8 @@ skyline and the large stones held: beyond 12 metres the stones lie within 4 pixe
 photographs have them. This did not, and is repaired:
 
 - 625 stones that nobody had measured were so large that a photograph would have shown them. A
-  made-up stone may now be no larger than what a photograph could miss, and 329 real ones took
-  their place.
+  made-up stone may now be no larger than what a photograph could miss, and 329 that a program
+  had read from single photographs took their place. 235 of these are left, as told below.
 - At eight things that the crew set up the soil lay up to 15 centimetres too high or too low.
   The photographs that show their feet put it right.
 - Shadows of far stones stood up like black fangs behind them.
@@ -248,12 +260,19 @@ not been given:
 - 17 went although they are there. Eagle's foot pads have pushed soil aside, and in our model it
   would cover them.
 
+- The 329 older ones had been set down before the cameras were corrected. Laid over their photographs
+  again, all stones of a photograph were off by one common step, of up to 18 pixels. With it 235 were
+  found again. The other 94 are gone: at their places the photographs show boot prints, hollows, clods or
+  plain soil, and at Little West 14 of 16 had been set on ground that was wrong. Each one that stayed now
+  stands on its photograph and lies where that line of sight meets the ground. Where other photographs
+  look at the new places, 20 in 100 have a stone there. At the old places it was 9, and chance gives 3.
+
 | Width | Stones | Seen in two or more photographs |
 | --- | --- | --- |
-| under 2 centimetres | 184 | 30 percent |
-| 2 to 3 | 315 | 38 |
-| 3 to 6 | 581 | 43 |
-| 6 to 12 | 205 | 53 |
+| under 2 centimetres | 171 | 30 percent |
+| 2 to 3 | 318 | 37 |
+| 3 to 6 | 586 | 44 |
+| 6 to 12 | 208 | 52 |
 | 12 to 28 | 44 | 57 |
 
 Where the photographs are best, there are half as many stones from 6 to 11 centimetres as we used to
@@ -267,7 +286,13 @@ make up after the counts from Surveyor's pictures. What we make up follows that 
   and to the reflector, are 1.5 percent shorter than the pictures from orbit have them.
 - **A common lean** of up to one degree cannot be ruled out. The land rises in the west
   just as Eagle leans, and the two are hard to tell apart.
-- **Little West** was photographed from one spot. Its scale is known to 10 percent only.
+- **Little West** was photographed from one spot, so its scale hangs on steps of a metre. The pole of
+  the close-up camera, which four of the photographs show, comes out 0.478 metres long, and it is 0.48
+  on the drawing. That speaks for an error of about 2 percent near by. The far wall, 50 metres away,
+  may be a metre or two off, and what lies in the great shadow is a guess. The small crater on the rim
+  is the least certain part of what can be seen: two runs that began on different ground put its middle
+  18 centimetres apart and its depth 14. Its eastern wall is a heap of broken blocks in the photographs.
+  Ours is smooth.
 - **Beyond 25 metres** the ground rests on points that photographs from several places share, and
   they lie in patches. Between these it is carried on calmly, and at 100 metres it may be 40
   centimetres off. At one place, 45 to 55 metres to the east-north-east, the photographs contradict
@@ -281,17 +306,15 @@ make up after the counts from Surveyor's pictures. What we make up follows that 
   pixels beside what it shares with its neighbours, though everything else fits better there. The
   pictures of that place would have to be solved together. 5952 gained. 5921 shares nothing with
   another photograph, so nobody can check it this way.
-- **The 329 small stones** were each read from one photograph, 1.5 to 9.5 metres away. How far out
-  they lie hangs on the height of the soil: at five metres, 5 centimetres of height are 15
-  centimetres of way. They were read before the cameras were corrected, so in 5851, 5888, 5911, 5913,
-  5934, 5937 and 5938 they stand 8 to 17 pixels beside the stones of the photograph. Twelve were moved
-  to where sharper photographs show them, the others were left.
+- **The 235 small stones that were read from one photograph each.** Their direction is good to a few
+  pixels. How far out they lie hangs on the height of the soil: at five metres, 5 centimetres of
+  height are 15 centimetres of way.
 - **Photographs that contradict each other.** Laid on the same soil, 5911 and 5912 put the same small
   stones 18 to 20 pixels apart, 5890 and 5891 9 to 16, 5881 and 5891 13, 5883 and 5884 8. The
   panorama from 17 metres east and 10 south, 5930 to 5941, seems to have been taken 30 to 40
   centimetres farther south than our list says. All of these cameras would have to be solved again
   together with the small stones.
-- **The 1,329 small stones.** 767 were seen in one photograph only. Their direction is good to a
+- **The 1,327 small stones.** 767 were seen in one photograph only. Their direction is good to a
   pixel or two. How far away they are hangs on the height of the soil, as above. How long they are
   along the line of sight and how deep they sit is made up. A few will be clods: under 5 centimetres
   the two look alike.
