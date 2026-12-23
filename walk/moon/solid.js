@@ -10,10 +10,33 @@ const SLIDE=.008,TOUCH=.01
 // them, can shut a pocket with no way out. There one steps over them.
 const KNEE=.45,CLOSE=.25
 
-// Where boots end up that are set down at (x,z): there, or beside what stands in the way.
+// Where boots end up that are set down at (x,z): there, or beside what stands in the way. Between Eagle's legs
+// the struts shut corners that nobody walks out of, and a link can name a place in one. Then it is the nearest
+// place with some room round it that somebody can leave.
+const HAND=.125,round=[0,1,2,3,4,5,6,7].map(i=>[Math.sin(i*Math.PI/4)*HAND,Math.cos(i*Math.PI/4)*HAND])
 export function setDown(block,x,z,y){
-  for(let i=0;i<600;i++){const [a,b]=block(x,z,[x,z,y]);if(a===x&&b===z)break;x=a;z=b}
-  return [x,z]
+  let a=x,b=z
+  for(let i=0;i<600;i++){const [p,q]=block(a,b,[a,b,y]);if(p===a&&q===b)break;a=p;b=q}
+  const shut=new Set(),cell=(p,q)=>Math.round(p/HAND)+' '+Math.round(q/HAND)
+  // They feel their way, a hand's breadth at a time and outwards first, until they are two metres away.
+  function open(x,z){
+    const seen=new Set([cell(x,z)]),way=[[x,z]],far=([p,q])=>Math.hypot(p-x,q-z)
+    while(way.length){
+      const [p,q]=way.pop(),next=[]
+      if(far([p,q])>2)return true
+      for(const [u,v] of round){const to=block(p+u,q+v,[p,q,y]),c=cell(...to);if(!seen.has(c)){seen.add(c);next.push(to)}}
+      way.push(...next.sort((a,b)=>far(a)-far(b)))
+    }
+    for(const c of seen)shut.add(c)
+    return false
+  }
+  const room=(p,q)=>[[0,0],...round].every(([u,v])=>{const [s,t]=block(p+u,q+v,[p,q,y]);return s===p+u&&t===q+v})
+  if(open(a,b))return [a,b]
+  for(let far=.25;far<6;far+=.25)for(let i=0;i<16;i++){
+    const p=x+Math.sin(i*Math.PI/8)*far,q=z+Math.cos(i*Math.PI/8)*far
+    if(!shut.has(cell(p,q))&&room(p,q)&&open(p,q))return [p,q]
+  }
+  return [a,b]
 }
 
 export function blocker(list,height){

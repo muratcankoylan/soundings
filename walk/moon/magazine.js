@@ -45,13 +45,13 @@ export function createMagazine({T,renderer,world,quality='high',storage=null,rec
   // its own exposure.
   function expose(from,settle){
     lens.position.copy(from.position);lens.quaternion.copy(from.quaternion);lens.updateMatrixWorld()
-    const crosses=world.film.uniforms.crosses,before=crosses.value
-    crosses.value=1
+    const crosses=world.film.uniforms.crosses,before=crosses.value,{glare,lens:ghosts}=world
+    crosses.value=world.glare=world.lens=1
     try{
       const hole=behind(lens,target)
       world.render(lens,target,{seconds:0,settle,hole})
       renderer.readRenderTargetPixels(target,0,0,side,side,pixels)
-    }finally{crosses.value=before;renderer.setRenderTarget(null)}
+    }finally{crosses.value=before;world.glare=glare;world.lens=ghosts;renderer.setRenderTarget(null)}
   }
   function sheet(){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=side

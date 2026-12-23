@@ -161,15 +161,25 @@ export function body(T, camera, canvas, options = {}) {
     }
   })
   listen(win,'keyup',e=>{
-    if (!held.delete(e.code)) return
-    if (e.code==='KeyV') address(padVoice)
-    if (world?.keys?.has(e.code)) world.up?.(e.code)
+    // A Mac keeps quiet about every key that is let go while Command is down.
+    for(const code of e.key==='Meta'?[...held]:[e.code]) {
+      if (!held.delete(code)) continue
+      if (code==='KeyV') address(padVoice)
+      if (world?.keys?.has(code)) world.up?.(code)
+    }
   })
   listen(win,'blur',clear)
   listen(doc,'visibilitychange',clear)
   listen(doc,'pointerlockchange',clear)
   listen(doc,'pointerlockerror',clear)
-  listen(doc,'mousemove',e=>{if(active()&&locked())turn(e.movementX,e.movementY)})
+  // Now and then a browser reports one jump of half a window that no hand has made.
+  let slide=0
+  listen(doc,'mousemove',e=>{
+    if(!active()||!locked())return
+    const far=Math.hypot(e.movementX,e.movementY),jump=far>win.innerWidth/4&&far>6*slide
+    slide=far
+    if(!jump)turn(e.movementX,e.movementY)
+  })
   listen(canvas,'contextmenu',e=>{if(active())e.preventDefault()})
   // Safari takes two fingers across a touchpad, and a finger that comes in from the edge of
   // an iPhone, as the way back to the page before, unless somebody else wants them. Two

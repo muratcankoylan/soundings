@@ -72,6 +72,17 @@ def outing(page, url):
     out = page.evaluate('house.snapshot().moon')
     walked = hypot(out['pose'][0]-x, out['pose'][2]-z)
     assert out['prints'] > first['prints'], (first, out)
+    # Whoever stands still has their head turned to Eagle, once. Then they turn it back.
+    wait(f"Math.abs(m.yaw-({first['yaw']}))>1", 150000)
+    aside = None
+    while aside != (aside := page.evaluate('house.snapshot().moon.yaw')):
+        page.wait_for_timeout(1500)
+    page.mouse.move(900, 350)
+    page.mouse.down()
+    page.mouse.move(900-round((first['yaw']-aside)/.0026), 350, steps=12)
+    page.mouse.up()
+    wait(f"Math.abs(m.yaw-({first['yaw']}))<.05")
+    print('Turned', round(aside-first['yaw'], 2), 'to Eagle, and back by hand', flush=True)
     assert {'lander', 'flag', 'television', 'left'} <= set(out['parts']), out['parts']
     # The picture is a sunlit ground under a black sky.
     sky, ground = page.evaluate("""() => new Promise(done => requestAnimationFrame(() => {

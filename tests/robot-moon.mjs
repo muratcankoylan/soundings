@@ -66,7 +66,7 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   // that does no harm.
   const kit={T,renderer:silent(T),camera,scene,quality:'low',device:{},issue,wings:{show(){}},room:{objects:{portrait:{mesh:print,withdraw(){}}}},
     picture:{target:null,info:{},lean:false,render(){},prime:async()=>{}},
-    walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
+    walker:{cross:way=>feet.cross(way),pose:()=>feet.pose(),assist:intent=>feet.assist(intent),setEnabled:on=>feet.setEnabled(on),get inspecting(){return feet.inspecting}},
     running:()=>true,inside:()=>true,calm:()=>true,allowed:()=>true,plain:()=>false,reduced:()=>feet?.pose().reduced??false,sound:()=>null,storage:null,guest:'',landed:'',card:'',
     el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),flat:null,tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){},...link}
   const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})

@@ -30,7 +30,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   standing.name='standing';moving.name='moving';bare.name='bare'
   const sun=createSun({T,renderer,quality})
   const sky=createSky({T,sun,map:site.earth});sky.set(at)
-  const film=createFilm({T,renderer,quality,shared})
+  const film=createFilm({T,renderer,quality,shared,sun})
   await next()
   const regolith=createRegolith({T,maps:site.maps,sun,quality})
   const matter=createMatter({T,renderer,sun,soil:regolith.uniforms.soil.value,near:regolith.uniforms.moonNear,earth:sky.earth,fill:sky.fill,quality})
@@ -75,6 +75,9 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
   let high=false
   const world={
     ...kit,parts,suit,settle:false,stats:film.stats,
+    // How much of the Sun's glare whoever looks is to have, and how much of it is a lens with
+    // its ghosts and not an eye. Both from 0 to 1.
+    glare:0,lens:0,
     get clock(){return clock},
     // Moves the mission clock. Light, Earth and everything that came and went follow.
     time(t){
@@ -123,6 +126,7 @@ export async function createOutside({T,renderer,shared,site,quality='high',parts
       else{prints.update(x,z);field?.update(x,z);rocks?.update(x,z)}
       regolith.update(camera)
       other.uniforms.dusk.value=sky.dusk;other.uniforms.dim.value=sky.dim
+      if(other===film)film.dazzle(camera,{way:sky.uniforms.trueSun.value,share:world.glare*sky.uniforms.burn.value,ghosts:world.lens})
       other.shoot(scene,camera,to,{settle,seconds,box,hole})
     },
     // Builds every shader for the target it will be used with, then draws once

@@ -30,6 +30,8 @@
 - **Lay it flat on the chart.** Choose a photograph on the map, and it unrolls from the photographer’s feet over the ground that it shows, true in size and place. Whatever stood up falls away from the camera: Eagle, the flag, Buzz Aldrin.
 - **[What is real here](https://muratcankoylan.github.io/soundings/credits/)** is a new page. It sorts everything in the museum into five kinds: kept since 1969, measured, worked out, guessed by a machine, and made for this museum. It tells you how to know them apart while you walk, and it names everybody whose work we use.
 - The first second out there is silent. Then you hear yourself breathe, and between two breaths there is almost nothing.
+- **You see Eagle at once.** The photograph shows an empty plain without the man in it, and she stands five metres to the right. Stand still after your first step, and the view turns slowly past the Sun to her. Take over whenever you like.
+- **The Sun dazzles.** Look its way, and light lies over the picture as on the crew’s film, measured on four of their photographs. Raise your camera, and the beam and the spots of its lens come too. In Eagle’s shade the view is clear.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
 
 ### The five rooms
@@ -50,6 +52,7 @@
 - Voices, tapes and steps play on an iPhone that is set to silent. Other music on it stops for them. After a call the sound comes back with your next touch.
 - On the Moon one finger is enough to take a picture, and so is the mouse alone. The pause page has a button to go on. A swipe from the edge is no longer the way out of the museum.
 - The keys named on the screen are the ones on your keyboard. On a French one that is Z Q S D.
+- After a shortcut with Command on a Mac you no longer walk on by yourself, and one wild jump of the mouse no longer turns your head.
 - A screen reader hears the museum’s messages, the list on your cuff and what E would do. Words beside a thing wait while you look at it. Captions stay on once you have switched them on.
 - One failed frame no longer stops the museum. Neither does a link that somebody has broken or made far too long.
 - The Moon gets ready without stopping the room. Turning the clock over your own footprints costs less than a tenth of the work.

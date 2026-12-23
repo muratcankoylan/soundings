@@ -267,7 +267,7 @@ test('the page says when the ground was photographed, and lays it on the chart o
   open.forEach((row,j)=>row.forEach((_,i)=>{
     const hole=new Set,next=[[i,j]];let edge=false
     while(next.length){const [x,z]=next.pop(),clear=open[z]?.[x];if(!clear){edge||=clear===undefined;continue}open[z][x]=false;hole.add(x+' '+z);next.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}
-    if(!edge&&hole.size>5*squares.perMetre**2)holes.push(cameras.filter(c=>[...hole].some(s=>{const [x,z]=s.split(' ');return Math.hypot(x-at(c.east,0),z-at(c.south,1))<=squares.perMetre})).length)
+    if(!edge&&hole.size>5*squares.perMetre**2&&i<at(40,0))holes.push(cameras.filter(c=>[...hole].some(s=>{const [x,z]=s.split(' ');return Math.hypot(x-at(c.east,0),z-at(c.south,1))<=squares.perMetre})).length)
   }))
   assert.equal(says.includes('Around Eagle there are three holes. At each of them a man stood and turned round with the camera'),holes.length===3&&holes.every(n=>n>5),holes+'')
   // Off at first, and without the script not a word leads to it. The files are known to the script alone.

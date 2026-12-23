@@ -4,12 +4,14 @@
 //
 // <folder>/order.json names the cameras. For each of them Eagle and the crew's things out of
 // walk/moon are drawn as they stood at the second of the photograph, into a small picture of
-// distances at half the size of the scan. Then the low things once more from straight above.
+// distances at half the size of the scan. Then the low things once more from straight above, and
+// the heights of the ground.
 // It takes half a minute.
 import fs from 'fs'
 import path from 'path'
 import zlib from 'zlib'
 import {moon} from '../tests/robot-moon.mjs'
+import {RADIUS} from '../walk/moon/frame.js'
 
 const folder = process.argv[2]
 const order = JSON.parse(fs.readFileSync(path.join(folder, 'order.json')))
@@ -129,5 +131,13 @@ for (const {id, t, position, turn, focal, centre, scale} of order.cameras) {
     })
   }
   fs.writeFileSync(path.join(folder, 'tops.z'), pack(Int16Array.from(top, (y, i) => who[i] ? Math.round(y * 1000) : 0), who))
+}
+
+// --- the ground, without the curve of the Moon, as the museum draws it
+{
+  const {west, north, step, columns, rows} = order.land
+  const height = (x, z) => site.world.ground.height(x, z) - (x * x + z * z) / (2 * RADIUS)
+  const at = Array.from({length: columns * rows}, (_, k) => [west + k % columns * step, north + Math.floor(k / columns) * step])
+  fs.writeFileSync(path.join(folder, 'land.z'), pack(Float32Array.from(at, p => height(...p))))
 }
 process.exit(0)

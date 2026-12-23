@@ -36,6 +36,29 @@ test('in the museum every key does what it did before there was a Moon',()=>{
   outing(visitor()).forEach((x,i)=>assert.ok(Math.abs(x-before[i])<1e-9,i+': '+x+' '+before[i]))
 })
 
+test('a Mac says nothing of a key that is let go while Command is down, and nobody walks on for that',()=>{
+  const v=visitor(),z=()=>v.camera.position.z
+  v.down('KeyW');v.run(1);assert.ok(z()<-.5)
+  // Command and Tab: the browser hears Command go up, and never W.
+  v.press(Object.assign(new Event('keyup'),{key:'Meta',code:'MetaLeft'}))
+  v.run(1);const at=z();v.run(1);assert.ok(Math.abs(z()-at)<1e-6)
+  // The key works as before afterwards.
+  v.down('KeyW');v.run(1);assert.ok(z()<at-.5);v.up('KeyW');v.run(1)
+  // Any other key that is let go stops only itself.
+  v.down('KeyW');v.down('ShiftLeft');v.run(.5);v.up('ShiftLeft');const on=z();v.run(1);assert.ok(z()<on-.5)
+})
+
+test('one jump of the mouse that no hand has made does not turn the visitor round',()=>{
+  const v=visitor();v.canvas.ownerDocument.pointerLockElement=v.canvas;v.canvas.ownerDocument.defaultView.innerWidth=1280
+  const slide=(x,y=0)=>v.canvas.ownerDocument.dispatchEvent(Object.assign(new Event('mousemove'),{movementX:x,movementY:y}))
+  const turned=run=>{v.run(1);const from=v.camera.rotation.y;run();v.run(1);return from-v.camera.rotation.y}
+  const steady=turned(()=>{for(let i=0;i<20;i++)slide(8)})
+  assert.ok(steady>.05)
+  assert.ok(Math.abs(turned(()=>{for(let i=0;i<20;i++){if(i===10)slide(-900,300);slide(8)}})-steady)<1e-3)
+  // A hand that throws the mouse gathers speed, and is followed all the way.
+  assert.ok(Math.abs(turned(()=>{for(const x of[20,90,260,420,420,200,40])slide(x)})-steady*1450/160)<.02)
+})
+
 function moon(v,options={}){
   const height=options.height??(()=>0),events=[]
   const gait=createGait({height,block:options.block,step:e=>events.push(['step',e]),land:e=>events.push(['land',e])})
@@ -169,4 +192,13 @@ test('whoever arrives where something stands is set down beside it, on the neare
   }
   assert.ok(setDown(block,.3,0,0)[0]>.6,'to the side on which they were')
   const [x]=setDown(block,1.9,.3,0);assert.ok(Math.abs(2-x-.1-GIRTH)<.02,'before the rail: '+x)
+})
+test('nobody is set down in a corner that has no way out',()=>{
+  // Like Eagle: a round body, and struts that meet at a leg. Between them somebody can stand, and no more.
+  const block=blocker(()=>[{x:0,z:0,r:2.1},{from:[1.2,-2],to:[0,-4],r:.07},{from:[-1.2,-2],to:[0,-4],r:.07}],()=>0)
+  const far=(a,b)=>Math.max(...Array.from({length:24},(_,i)=>{let [x,z]=[a,b];for(let k=0;k<30;k++)[x,z]=block(x+Math.sin(i*Math.PI/12)*.1,z+Math.cos(i*Math.PI/12)*.1,[x,z,0]);return Math.hypot(x-a,z-b)}))
+  assert.ok(far(0,-2.9)<1.5,'the corner is shut')
+  for(const [x,z] of [[0,-2.9],[0,-2.4],[.2,-3.2],[0,-1],[0,0]]){
+    const [a,b]=setDown(block,x,z,0);assert.ok(far(a,b)>2.9,`from ${x}, ${z} to ${a}, ${b}`);assert.ok(Math.hypot(a-x,b-z)<2.8&&Math.hypot(a,b)>2.09+GIRTH,`${a}, ${b} is beside it, and near`)
+  }
 })

@@ -18,7 +18,7 @@ const spot=(clock,x,z,yaw=0)=>pack({clock,position:[x,1.64,z],quaternion:turned(
 const NIGHT=LIFTOFF+9*day // the Sun has set four days before
 const WORDS=['Who took this picture?','Look into his visor. Who is that?','Now look the other way.','','Two hundred metres. Can you still see Eagle?','It is night. Where does the light come from?','You cannot stand under Eagle. Why not?','They have just gone. What did they leave?']
 const tour=read(write({title:'What is not in the picture?',by:'Anna',stops:['as11-40-5874','as11-40-5903',spot(398580,-16,12,1),spot(398580,-16,12,-1.8),
-  spot(400000,-200,30),spot(NIGHT,-30,-14),spot(398580,.4,.2),spot(LIFTOFF+40,12,5,1.2)].map((at,i)=>({at,words:WORDS[i]}))}))
+  spot(400000,-200,30),spot(NIGHT,-30,-14),spot(398580,0,0),spot(LIFTOFF+40,12,5,1.2)].map((at,i)=>({at,words:WORDS[i]}))}))
 // What the map page might send as well: a photograph from Eagle's window, and one that is not there.
 tour.stops.splice(1,0,{at:'as11-40-5847',words:'From the window'},{at:'as11-40-5999',words:'Nowhere'})
 

@@ -7,7 +7,7 @@
 We know where 118 cameras stood and how the ground lies. So each photograph can be laid flat on the
 ground from the place of its camera, and all of them together make one picture seen from above.
 
-    layers   Lays each photograph on the measured ground. Where Eagle, a thing of the crew, a man or
+    layers   Lays each photograph on the ground of the museum. Where Eagle, a thing of the crew, a man or
              a rise of the land stood in the way, that part is left out.
     tone     Finds one law for all: how the film darkens toward its corners, and how the soil looks
              brighter and smoother with the Sun behind the camera.
@@ -24,9 +24,11 @@ It needs Python 3.11 with NumPy, SciPy and Pillow, Node for from_above.mjs, the 
 scans in _site, 2 GB of memory and 1.2 GB of disk. It takes a quarter of an hour. README.md says how
 the files lie on the map. How the cameras and the ground were measured: docs/site-survey.md.
 """
-import json
 from functools import lru_cache
+import hashlib
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -72,23 +74,7 @@ REFITTED = {
 # Eagle, past blurred parts of her, and show no ground that is not in other photographs as well.
 LEFT_OUT = '5871', '5882a', '5897', '5898', '5899', '5900'
 
-# Heights measured after relief.json was written: east, south, height, how sure. None: as it is.
-# Round the north probe the photographs from 5850 to 5916 share points. In the west the shadow of
-# Eagle tells how high the soil lies.
-NORTH_PROBE = [
-    (-1.5, -5.3, .203, .015), (-1.5, -4.75, .19, .015), (-1.5, -6.1, .192, .02),
-    (-.8, -6.3, .135, .02), (-.8, -7.5, .146, .02), (-2.2, -6.8, .26, .02),
-    *((x, z, None, .012) for x, z in (
-        (-.1, -4.6), (-2.9, -5.9), (-2.2, -3.6), (-1.2, -3.6), (-3., -4.6), (.9, -5.2),
-        (1.3, -6.9), (-.4, -8.9), (-3.5, -7.6)))]
-FAR_WEST = [
-    (-17.5, -1.85, 1.39, .015), (-16.78, -.21, 1.63, .03), (-14.43, -1.19, 1.29, .03),
-    (-13.42, -1.28, 1.24, .03), (-14.94, 1.15, 1.4, .03), (-13.59, -6.21, 1.04, .03),
-    (-12.4, -6.23, .95, .03),
-    *((x, z, None, .02) for x, z in (
-        (-20.7, .7), (-19., .4), (-19.8, -3.4), (-16.4, -4.3), (-12.1, -1.9), (-10.7, -1.8),
-        (-14., 2.5), (-12., 2.5), (-15.4, -7.6), (-10.4, -7.)))]
-LAND = dict(west=-40, north=-40, step=.5, columns=273, rows=169)  # the grid of heights
+LAND = dict(west=-39.875, north=-39.875, step=.25, columns=545, rows=337)  # where the museum has its own samples
 
 # Things that lie low enough to be seen from above, and from which second on they lay there.
 TOPS = -8, -8, 8, 32  # all of them stand in this part
@@ -104,11 +90,18 @@ MEN = json.loads((HERE / 'men.json').read_text())
 VEIL = {'5864': 40, '5865': 40, '5872': 40, '5873': 40, '5887': 40, '5888': 40, '5935': 24, '5936': 24, '5955': 40}
 WEAK = {'5865': .4, '5872': .2, '5873': .2, '5887': .8, '5888': .3, '5935': 2., '5936': 1.6, '5955': .6, '5970': 3.}
 WINDOW = '5847', '5848'  # out of Eagle's window. They have no voice in the law of light, and count a little less
-# Before that second a place looked otherwise: east, south, how far around, second.
-EARLIER = (-.04, 28.3, 2.4, 400000), (-2.4, 21.1, 1.4, 399600)
+# Before that second a place looked otherwise: east, south, how far around, second. The seismometer, the reflector, and
+# the shadows of the solar wind sheet, of the flag, and of Buzz Aldrin with his camera in 5882.
+EARLIER = ((-.04, 28.3, 2.4, 400000), (-2.4, 21.1, 1.4, 399600), (-6.4, -7.4, 2.6, 396200), (-12.5, -6.4, 4.5, 396583),
+           (-18.9, 3.2, 2, 397900))
 # Two photographs from two sides put a deep shade up to a metre apart. With a seam in it, it would be cut or be there
 # twice. So these take each such place from one spot: east, south, how far around, photographs.
 ALONE = (15, 20.6, 2.4, ('5938', '5939')), (23.6, 1.4, 2.3, ('5934',)), (6.3, 15, .9, ('5943', '5944'))
+
+# Visitors of the museum step out through this photograph, at its second (walk/outside.js), and can walk on the picture.
+# Of two photographs that show a place near them about equally well, the one that had been taken by then is better.
+# So every later one costs so much more, up to so many metres from there. So many metres farther out nothing is left of it.
+DOOR, LATER = '5903', (2., 7, 6)
 
 SEAM, STEP = 4., .3  # a seam costs the difference of the two greys, and a little for being there
 SOFT, EDGE = 8, 5  # points over which one photograph goes over into the next, and fades toward its own edge
@@ -171,16 +164,18 @@ def see(c, x, y, z):
 
 
 def in_the_way():
-    """Let from_above.mjs draw what stood before each camera, unless that is done."""
-    WORK.mkdir(exist_ok=True)
+    """Let from_above.mjs draw what stood before each camera, and write down the ground, unless that is done.
+    When a camera or the ground is another one than in the last run, everything begins again."""
+    ground = hashlib.sha256(b''.join((HERE.parent / 'walk/moon' / n).read_bytes() for n in ('ground.js', 'land.js')))
     order = json.dumps(dict(
         cameras=[dict(id=n, t=c['t'], position=c['at'].tolist(), turn=c['turn'].tolist(), focal=c['focal'],
                       centre=list(c['middle']), scale=c['scale']) for n, c in CAMERAS.items()],
-        tops=dict(box=TOPS, perMetre=FINE, t=401274)))
+        tops=dict(box=TOPS, perMetre=FINE, t=401274), land=LAND, ground=ground.hexdigest()))
     asked, last = WORK / 'order.json', WORK / 'tops.z'
     if last.exists() and asked.exists() and asked.read_text() == order:
         return
-    last.unlink(missing_ok=True)
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir()
     asked.write_text(order)
     say('Node draws what stood in the way')
     subprocess.run(['node', HERE / 'from_above.mjs', WORK], check=True)
@@ -192,54 +187,21 @@ def grid(x, z):
     return [(np.asarray(z, 'f8') - LAND['north']) / LAND['step'], (np.asarray(x, 'f8') - LAND['west']) / LAND['step']]
 
 
-def bowl(r, depth, rim):
-    """Height across a crater, r = 1 at its rim: the shape that the survey fitted to Little West."""
-    def rise(v):
-        v = np.clip(v, 0, 1)
-        return v * v * (3 - 2 * v)
-
-    u = np.minimum(r, 1) ** 2
-    inside = -depth * (1 - u) * (1 - .18 * u) + rim * rise((r - .55) / .45)
-    return np.where(r < 1, inside, rim * rise((2.6 - r) / 1.6) / np.maximum(r, 1) ** 3)
-
-
 @lru_cache(None)
 def land():
-    """Heights every half metre: as a spline, without the smallest hollows, without all hollows,
-    and the metres from each place to the next that was measured."""
-    survey = json.loads((HERE / 'relief.json').read_text())
+    """The ground of the museum every quarter of a metre: as a spline, without the small hollows, without
+    all hollows, and the metres from each place to the next that was measured."""
+    y = np.frombuffer(zlib.decompress((WORK / 'land.z').read_bytes()), '<f4').reshape(LAND['rows'], LAND['columns'])
     x, z = np.meshgrid(LAND['west'] + LAND['step'] * np.arange(LAND['columns']),
                        LAND['north'] + LAND['step'] * np.arange(LAND['rows']))
-
-    def ask(part, x, z):
-        r = survey[part]
-        return nd.map_coordinates(np.array(r['y'], 'f8'), [(z - r['z0']) / r['step'], (x - r['x0']) / r['step']],
-                                  order=3, mode='nearest')
-
-    y = ask('true', x, z)
-    for given, wide in ((NORTH_PROBE, 1.1), (FAR_WEST, 1.3)):
-        a, b = np.array([p[:2] for p in given]).T
-        miss = np.array([0 if p[2] is None else p[2] - h for p, h in zip(given, ask('true', a, b))])
-
-        def near(x, z):
-            return .01 * np.exp(-((np.ravel(x)[:, None] - a) ** 2 + (np.ravel(z)[:, None] - b) ** 2) / (2 * wide ** 2))
-
-        pull = np.linalg.solve(near(a, b) + np.diag([p[3] ** 2 for p in given]), miss)
-        y = y + (near(x, z) @ pull).reshape(x.shape)
-    # From 30 metres east on the wide survey goes on, and Little West is in it as two bowls.
-    beyond = ask('wide', x, z)
-    for c in json.loads((HERE / 'land.json').read_text())['craters']:
-        if c['id'] in ('little_west', 'little_west_small'):
-            beyond += bowl(np.hypot(x - c['x'], z - c['z']) / (c['d'] / 2), c['depth'], c['rim'])
-    share = np.clip((x - 30) / 8, 0, 1)
-    y = y * (1 - share) + beyond * share
-    r = survey['true']
+    r = json.loads((HERE / 'relief.json').read_text())['true']
     unknown = np.array([[c != '1' for c in row] for row in r['measured']])
     far = nd.map_coordinates(nd.distance_transform_edt(unknown), [(z - r['z0']) / r['step'], (x - r['x0']) / r['step']],
                              order=1, mode='nearest') + np.maximum(x - r['x0'] - 76, 0)
     little_west = np.minimum(np.hypot(x - 71.5, z + 6.55) - 19, np.hypot(x - 58, z - 10) - 6)
     far = np.minimum(far, np.maximum(little_west, 0))
-    return dict(spline=nd.spline_filter(y, order=3), calm=nd.gaussian_filter(y, 1.2 / LAND['step']),
+    closed = nd.grey_closing(y, footprint=disc(2.5 / LAND['step']))
+    return dict(spline=nd.spline_filter(y.astype('f8'), order=3), calm=nd.gaussian_filter(closed, 1.2 / LAND['step']),
                 flat=nd.gaussian_filter(y, 5 / LAND['step']), far=far)
 
 
@@ -427,9 +389,19 @@ def places(a, b, p, q, perMetre):
                        np.float32(NORTH + (np.arange(a, b) + .5) / perMetre))
 
 
+@lru_cache(None)
+def smooth():
+    """The land without its small hollows, at 50 points a metre."""
+    x = np.float32(WEST + (np.arange(WIDTH * 2) + .5) / FINE)
+    z = np.float32(NORTH + (np.arange(HEIGHT * 2) + .5) / FINE)
+    return np.concatenate([nd.map_coordinates(land()['calm'], grid(*np.meshgrid(x, part)), order=1, output='f4')
+                           for part in np.split(z, 18)])
+
+
 def behind(c, x, y, z, far):
-    """By how many metres the land rises over the line from each place to the camera."""
-    ground = heights()[0]
+    """By how many metres the land rises over the line from each place to the camera. The wall of a small
+    crater hides a strip of its own floor. Without that strip the picture would be full of holes."""
+    ground = smooth()
     dx, dz = (np.float32(c['at'][0]) - x) / far, (np.float32(c['at'][2]) - z) / far
     climb = (np.float32(c['at'][1]) - y) / far
     over = np.full(x.shape, -9, 'f4')
@@ -466,7 +438,7 @@ def lay(name):
     first, rim, around = depths(name)
     hidden = np.where(thing, first[j, i] < away - .7, rim[j, i] < away - .05)
     itself = thing & ~hidden & (first[j, i] < away - .07)  # another part of the same thing stands before it
-    over = behind(c, x, y, z, far)
+    over = behind(c, x, y + (smooth() - heights()[0])[a:b, p:q], z, far)
     hidden |= nd.binary_dilation(outline(name, 'men'), iterations=2)[j, i] | (over > .08)
     close = (around[j, i] < away - .05) & ~thing | (over > .025)  # what hides something is only a hand away
     good = halves(ok & ~hidden) > .7
@@ -730,6 +702,16 @@ def price(name, d, step):
     return np.where(mean(d['ok'].astype('f4')) > .5, out, 99).astype('f4')
 
 
+def later(name, box, step):
+    """What a photograph costs more near the door because it was taken after visitors step out. It says nothing about how
+    well it shows the ground, so it has no part in the vote on what is ground and what is a thing."""
+    door, (more, near, fade) = CAMERAS[DOOR], LATER
+    if CAMERAS[name]['t'] <= door['t']:
+        return 0
+    x, z = places(*(v // step for v in box), COARSE / step)
+    return np.interp(np.hypot(x - door['at'][0], z - door['at'][2]), [near, near + fade], [more, 0]).astype('f4')
+
+
 def stack():
     """All photographs over the whole box as they would look from above, in 254 greys. 0: not shown."""
     file = WORK / 'stack.npy'
@@ -879,7 +861,7 @@ def cut():
     now = np.full((HEIGHT // CELL, WIDTH // CELL), 90, 'f4')
     chosen = np.full(now.shape, NONE, 'i4')
     for number, name, d in sheets():
-        new, box = price(name, d, CELL), [v // CELL for v in d['box']]
+        new, box = price(name, d, CELL) + later(name, d['box'], CELL), [v // CELL for v in d['box']]
         if (new < 90).sum() < 20:
             continue
         prices[number] = new, box
@@ -905,7 +887,7 @@ def fine():
     now, spare, prices = np.full(chosen.shape, 90, 'f4'), np.full(chosen.shape, NONE, 'i4'), {}
     for number, name, d in sheets():
         a, b, p, q = d['box']
-        new = np.where(greys[number, a:b, p:q] == 0, 99, price(name, d, 1))
+        new = np.where(greys[number, a:b, p:q] == 0, 99, price(name, d, 1) + later(name, d['box'], 1))
         prices[number] = new.astype('f2'), d['box']
         better = new < now[a:b, p:q]
         now[a:b, p:q][better], spare[a:b, p:q][better] = new[better], number
@@ -1209,12 +1191,17 @@ def which(chosen, cm, shown, per_metre=4):
     red, green = np.where(known, best + 1, 0), np.where(known, np.clip(size, 1, 255), 0)
     table = np.dstack([red, green, 0 * red]).astype('u1').reshape(high, wide, 3)
     box = [WEST, NORTH, EAST, SOUTH]
+    # How high the ground is that they lie on, every three metres, so that a test can see whether the museum still has the same.
+    x, z = np.meshgrid(np.arange(WEST, EAST, 3), np.arange(NORTH, SOUTH, 3))
+    ground = np.round(relief(x, z) * 1000).astype(int).astype('O')
+    ground[~shown[(z - NORTH) * COARSE, (x - WEST) * COARSE]] = None
     Image.fromarray(table).save(WORK / 'above-which.png', optimize=True)
     (WORK / 'above.json').write_text(json.dumps(dict(
         whole=dict(file='above.webp', box=box, perMetre=COARSE),
         near=dict(file='above-near.webp', box=list(NEAR), perMetre=FINE),
         which=dict(file='above-which.png', box=box, perMetre=per_metre,
-                   photographs=[CAMERAS[n]['id'] for n in NAMES]))))
+                   photographs=[CAMERAS[n]['id'] for n in NAMES]),
+        ground=dict(west=WEST, north=NORTH, step=3, millimetres=ground.tolist()))))
     for file in ('above-which.png', 'above.json'):
         (WORK / file).replace(HERE / file)
     say('table', (HERE / 'above-which.png').stat().st_size // 1000, 'kB,', int(known.sum()), 'quarters of a metre,',

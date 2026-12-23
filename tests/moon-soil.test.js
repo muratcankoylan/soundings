@@ -74,6 +74,11 @@ test('no uniform of the soil has a name that three gives to its own materials',(
   assert.ok(uniforms.moonRough.value.isTexture)
   for(const name in uniforms)assert.ok(!(name in T.ShaderLib.physical.uniforms),name)
 })
+test('the soil that Eagle pushed aside lies in the same shade as the ground beside it',()=>{
+  // The foot pads stand in it. When only the ground got a brighter shade, black patches lay round them.
+  const shade=file=>/float bounce=[^;]+;bounce\*=[^;]+;/.exec(readFileSync(new URL('../walk/moon/'+file,import.meta.url),'utf8'))?.[0]
+  assert.ok(shade('regolith.js'));assert.equal(shade('lander-lower.js'),shade('regolith.js'))
+})
 test('the ground takes no more samplers',()=>{
   const code=readFileSync(new URL('../walk/moon/regolith.js',import.meta.url),'utf8'),shader=code.slice(code.indexOf('fragmentShader:'))
   const own=[...shader.matchAll(/uniform sampler2D ([\w,]+);/g)].flatMap(m=>m[1].split(','))

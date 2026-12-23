@@ -28,6 +28,12 @@ const ASHORE=[-12.5,-4.5]
 // The shutter is closed while something is fetched. A line may hang, and nobody is kept in
 // the dark for longer than this, in milliseconds. What arrives later is there next time.
 const PATIENCE=8000
+// Whoever steps out for the first time sees an empty plain: that is what the photograph shows
+// without the man in it. Eagle stands five metres to the right, out of sight. Once they stand
+// still, their head turns past the Sun to her: this fast, in radians in a second, and up to
+// this height above level. Whoever lets go in the doorway itself goes on for ONWARD metres,
+// or the way home would stand in front of her.
+const SLOW=.25,RISE=.17,ONWARD=1.7
 const soon=work=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),PATIENCE);work.then(done,fail).finally(()=>clearTimeout(late))})
 
 // Some of the great names are also on small chips: in thin laptops, or a part of the processor.
@@ -132,7 +138,8 @@ export async function openMoon(kit){
       }
       // With the camera up, the key that jumps releases the shutter.
       if(input.slow){if(input.jump&&!pressed)scenes.shutter();pressed=input.jump;input={...input,jump:false}}else pressed=false
-      const s=gait.update(dt,input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
+      const on=welcome&&!welcome.turn&&welcome.t<4&&!input.forward&&!input.across&&!input.slow&&near(gait.state.x,gait.state.z)[2]>-ONWARD
+      const s=gait.update(dt,on?{...input,yaw:door.yaw,forward:1,hurry:false}:input);Object.assign(here,s,{yaw:input.yaw,pitch:input.pitch,inspecting:input.slow});return s
     }
   }
   // Where the boots of somebody go who is taken to (x,z): beside whatever stands there at
@@ -230,7 +237,7 @@ export async function openMoon(kit){
     walker.cross({camera:eye,ground,x:mx,y:my-EYE,z:mz,turn:flown!==null?flown-walker.pose().yaw:place?place.yaw-walker.pose().yaw:door.yaw,tilt:flown!==null?-.36:place&&tilt(place),still:!!far})
     camera.position.set(far?PRINT.x:x,EYE,PARK);camera.rotation.z=0
     if(far)camera.rotation.set(0,0,0)
-    active=true;came=steps
+    active=true;came=steps;welcome=far||trips||kit.reduced()?null:{t:0,rest:0,turn:0,from:walker.pose().yaw,yaw:0,pitch:0}
     beside.splice(0,3,...near(mx,mz))
     Object.assign(here,gait.state,{yaw:walker.pose().yaw})
     print.withdraw(1)
@@ -238,10 +245,31 @@ export async function openMoon(kit){
     if(place)down(place)
     if(flown===null)record('outside/step',place?.pose.id??portrait.id)
   }
+  // Any key, finger or mouse has the head back at once, and whoever looks round by themselves,
+  // or walks on, is left alone.
+  let welcome=null
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),post=[-1,1].map(s=>apply(door.outside,[s*(PRINT.width/2+.1),0,0])).sort((a,b)=>Math.hypot(a[0],a[2])-Math.hypot(b[0],b[2]))[0]
+  function greet(dt){
+    const {yaw,pitch}=walker.pose(),w=welcome,{x,z,speed}=gait.state
+    if(!w.turn){
+      const still=speed<.05&&Math.hypot(yaw-w.yaw,pitch-w.pitch)<.002
+      w.yaw=yaw;w.pitch=pitch;w.rest=still?w.rest+dt:0
+      if((w.t+=dt)>15||kit.reduced()||Math.abs(yaw-w.from)>.3||Math.hypot(x,z)<3.6)return void (welcome=null)
+      if(w.t<2.2||w.rest<1.2)return
+      const far=wrap(Math.atan2(x,z)-yaw),side=Math.sign(far);if(Math.abs(far)<.5)return void (welcome=null)
+      // It ends a little before her middle, where the Sun is still in a wide picture, and before
+      // the near post of the way home comes into it.
+      const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),[a,,b]=post,reach=side*wrap(Math.atan2(x-a,z-b)-yaw)
+      w.turn=side*Math.min(Math.abs(far)-.17*clamp(camera.aspect/1.6,0,1),reach>0?Math.max(Math.abs(far)-.6,reach-half-.02):9);w.from=yaw;w.up=pitch;w.t=0
+    }
+    const k=smooth(0,Math.max(2,Math.abs(w.turn)/SLOW),w.t+=dt)
+    if(k<1)walker.assist?.({yaw:w.from+w.turn*k,pitch:w.up+(RISE-w.up)*k,heading:yaw,pace:0,cancel(){welcome=null}})
+    else{welcome=null;walker.assist?.(null)}
+  }
   function comeIn(x,z,turn,still=false){
     const s=gait.state
     walker.cross({x,y:still?EYE:s.y+s.eye-stand.y,z,turn,still})
-    active=false;since=0;way.value=1;blend=1;++trips
+    active=false;welcome=null;since=0;way.value=1;blend=1;++trips
     scenes.leave()
     // Whoever never left Eagle has no dust on their boots.
     if(steps>came)trail.begin()
@@ -308,7 +336,8 @@ export async function openMoon(kit){
       since+=dt
       if(active){
         fit()
-        if(ride?.on)return
+        if(ride?.on)return void (welcome=null)
+        if(welcome)greet(dt)
         const now=near(gait.state.x,gait.state.z)
         if(beside[2]<=0&&now[2]>0&&Math.abs(now[0])<PRINT.width/2){
           const [x,,z]=apply(door.leave,[gait.state.x,stand.y,gait.state.z])

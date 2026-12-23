@@ -110,6 +110,8 @@ test('where no photograph lies the ground stays ours, and the edge between the t
   // Where two of them meet and only one lies there by now, it fades out towards the place of the other.
   const near=laying(),who='02'.repeat(8)+'01'.repeat(8);near.w.show(true);near.w.update(1,150);near.w.lay({...TABLE,who:[who,who]})
   const fade=[];for(let x=-3;x<3;x+=CELL)fade.push(near.flat(x,-.6));assert.ok(fade[0]===255&&fade.at(-1)===0&&fade.some(v=>v>0&&v<255),fade+'')
+  // And nothing of the other shines through before it was taken.
+  assert.ok(near.flat(-CELL/2,-.6)>0);for(let x=CELL/2;x<3;x+=CELL)assert.equal(near.flat(x,-.6),0,`${x} m into a photograph that is still to come`)
 })
 test('a stone that would stop a boot can be seen, also where a photograph lies',()=>{
   const world=readFileSync(new URL('../walk/moon/world.js',import.meta.url),'utf8')

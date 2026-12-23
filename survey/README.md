@@ -64,10 +64,10 @@ leaves `above.webp`, `above-near.webp`, `above-which.png` and `above.json` besid
 page takes them from `site/`. `proof.py` measures how far things in the picture lie from their places
 in the survey.
 
-A new run comes out a little different from the picture in `site/`, so look at it before it replaces
-the old one. The program takes Eagle and the instruments from `walk/moon`, and since the picture was
-made the ground under them has been measured again. It does not know the heights in `far.json` yet:
-from 26 metres on, the photographs lie 26 centimetres apart on its ground, and 20 on that of the
-museum.
+It takes the ground, Eagle and the instruments from `walk/moon`, because visitors walk on the picture
+there (key P). `above.json` keeps the heights that it was laid on. When the ground of the museum has
+moved by more than five centimetres, a test in `tests/plan-laid.test.js` fails: then run the program
+again and copy the four files to `site/`. A new run never comes out quite the same, so look at it
+before it replaces the old one.
 
 The terms of [DATA.md](../DATA.md) hold here too.

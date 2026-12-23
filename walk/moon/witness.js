@@ -111,15 +111,19 @@ export function createWitness({T,level,poses,uniforms}){
     fresh=true
   }
   // The photographs on the ground. Each cell belongs to one of them. How much light a cell gets is
-  // the mean of what lies in the nine round it, so one piece fades into the next.
+  // the mean of what lies in the nine round it, so the edge of a piece is soft. But it gets no more than
+  // its own photograph has: nothing of a picture shows before the second in which it was taken.
   let pieces=null,laid=null,sums=null,all=null,whose=null
   const STEPS=64
   function lay(n,by){
+    laid[n]+=by;fresh=true
     for(const cell of pieces[n]){
       const i=cell%CELLS,j=(cell-i)/CELLS
-      for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){const k=b*CELLS+a;sums[k]+=by;pixels[k*4+2]=Math.round(255*sums[k]/(all[k]*STEPS))}
+      for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){
+        const k=b*CELLS+a,mean=(sums[k]+=by)/all[k],own=whose[k]?laid[whose[k]-1]:mean
+        pixels[k*4+2]=Math.round(255/STEPS*Math.min(own,mean))
+      }
     }
-    laid[n]+=by;fresh=true
   }
   const job=(function*(){
     for(const [n,pose] of list.entries()){

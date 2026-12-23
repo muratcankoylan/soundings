@@ -435,10 +435,11 @@ await visit('a walk on a phone',{viewport:{width:360,height:640},hasTouch:true,i
 })
 // Every key of it at every size, with the longest words: the list that somebody makes, the question, and a walk that was sent.
 const long=tale(8,{title:'W'.repeat(60),by:'M'.repeat(40)});for(const s of long.stops)s.words='A sentence of one hundred and sixty characters goes in here. '.repeat(3).slice(0,160)
-const SIZES=[[320,568],[360,640],[600,900],[640,360],[844,390],[1021,768],[1180,820],[1366,768],[1920,1080]],spills=()=>[...document.querySelectorAll('.tour button:not(.see),.tour a,.band button,.band a,.slip button,#add,#copy,.walks a,.walks button')].filter(b=>b.getClientRects().length).filter(b=>{
+const SIZES=[[320,568],[360,640],[600,900],[640,360],[844,390],[1021,768],[1180,820],[1280,720],[1366,768],[1920,1080]],spills=()=>[...document.querySelectorAll('.tour button:not(.see),.tour a,.band button,.band a,.slip button,#add,#copy,.walks a,.walks button')].filter(b=>b.getClientRects().length).filter(b=>{
   const words=document.createRange(),a=b.getBoundingClientRect();words.selectNodeContents(b);const c=words.getBoundingClientRect();return c.width&&Math.max(a.left-c.left,c.right-a.right,a.top-c.top,c.bottom-a.bottom)>.5}).map(b=>b.id||b.textContent.trim())
 await visit('the keys of a walk',{viewport:{width:1280,height:800},...owns(long)},async page=>{
-  const all=async what=>{for(const [width,height] of SIZES){await page.setViewportSize({width,height});await page.waitForTimeout(150);const out=await page.evaluate(spills);ok(!out.length,`${what}: in a window of ${width} pixels the words run out of ${out}`);ok(await free(page)<=0,`${what}: the page is wider than a window of ${width} pixels`)}}
+  const all=async what=>{for(const [width,height] of SIZES){await page.setViewportSize({width,height});await page.waitForTimeout(150);const out=await page.evaluate(spills);ok(!out.length,`${what}: in a window of ${width} pixels the words run out of ${out}`);ok(await free(page)<=0,`${what}: the page is wider than a window of ${width} pixels`)
+    ok(await page.evaluate(()=>document.querySelector('.zoom').getBoundingClientRect().bottom<document.querySelector('#stage').getBoundingClientRect().bottom-8),`${what}: in a window of ${width} pixels the keys hang over the edge of the chart`)}}
   await page.waitForSelector('.stop');await all('the list');await key(page,'Start again');await all('the question');await page.keyboard.press('Enter');await there(page,'#tour='+write({...long,title:'M'.repeat(60)}));await page.waitForSelector('html.given');await all('a walk that was sent');await key(page,'Change it');await all('the other question')
 })
 // The numbers lie on no name and under no key, on the drawn ground and on the real one.

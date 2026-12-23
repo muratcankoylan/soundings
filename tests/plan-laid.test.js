@@ -48,3 +48,11 @@ test('the even ground under each photograph is still that of the museum',()=>{
   }
   assert.ok(photos.length>100);for(const id of ['as11-40-5872','as11-40-5874','as11-40-5903'])assert.ok(laid[id],id)
 })
+test('the photographs that were joined to one picture from above still lie on the ground of the museum',()=>{
+  // Visitors walk on them as well (walk/moon/underfoot.js). Where the ground is five centimetres higher than it was when they
+  // were laid, a spot that a man photographed three metres before him lies ten centimetres beside its place.
+  const {ground:{west,north,step,millimetres}}=JSON.parse(readFileSync(new URL('../site/above.json',import.meta.url))),height=ground(),off=[]
+  millimetres.forEach((row,j)=>row.forEach((was,i)=>{if(was!==null)off.push([Math.abs(height(west+i*step,north+j*step)*1000-was),west+i*step,north+j*step])}))
+  off.sort((a,b)=>b[0]-a[0]);assert.ok(off.length>300,off.length+'')
+  assert.ok(off[0][0]<50,`${off[0][0].toFixed(0)} millimetres at ${off[0].slice(1)}: run python3 survey/from_above.py again and look at the new picture`)
+})

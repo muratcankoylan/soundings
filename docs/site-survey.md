@@ -119,26 +119,26 @@ walk and 61 metres for the farthest point. Here it is 940 metres and 59.2.
 
 ## The ground from above
 
-The map can lay the photographs themselves flat on the ground. From the place of each camera
-one knows which spot of soil every point of its picture shows, so 97 photographs become one, seen
-from straight above. For every 16 centimetres a program takes the one that looks down most steeply
-and closely, and it leads the seams to where two agree. Eagle and what the crew set up are left
-out by their shape, men and most of their shadows by rough outlines. Only what lies low stays in:
-Eagle's foot pads, a bag of rubbish, the reflector, the seismometer and the red strip. One law for
-all evens out the light. Nothing is painted in: where no photograph shows the ground well, the
-picture is clear. It shows 3,642 square metres, all of the ground within 10 metres of Eagle and 83
-percent within 30.
+The map can lay the photographs themselves flat on the ground. From the place of each camera one
+knows which spot of soil every point of its picture shows, so 99 photographs become one, seen from
+straight above. For every 16 centimetres a program takes the one that looks down most steeply and
+closely, and it leads the seams to where two agree. Visitors of the museum walk on this picture too,
+and step out at 110:42:33. Close to the place where they do, a photograph that was taken by then
+goes before a later one that is about as good. The picture lies on the ground of the museum, which
+is the one measured here. Eagle and what the crew set up are left out by their shape, men and most
+of their shadows by rough outlines. Only what lies low stays in: Eagle's foot pads, a bag of
+rubbish, the reflector, the seismometer and the red strip. One law for all evens out the light.
+Nothing is painted in: where no photograph shows the ground well, the picture is clear. It shows
+3,613 square metres, 99.7 percent of the ground within 10 metres of Eagle and 82 percent within 30.
 
-Its small craters lie 5 centimetres from the places of the survey, the pads and the crew's things 8,
-the stones 17, each time the middle one. A second run read 31 places off turned pieces of the
-picture before it looked at the numbers, and came to 11, 10 and 31. Where two photographs show the
-same ground, they lie 11 centimetres apart. From 26 metres on it is 26, and one time in ten more
-than 76, because the height of the land is known less exactly out there. All this says how well the
-picture fits the survey, not how good the survey is. The second run also found three things that
-were no ground, a crater that was there twice, a pale patch in the shade of another, and streaks in
+Its small craters lie 6 centimetres from the places of the survey, the pads and the crew's things 6,
+the stones 25, each time the middle one. Where two photographs show the same ground, they lie 11
+centimetres apart, and one time in ten more than 41. All this says how well the picture fits the
+survey, not how good the survey is. A second run also found three things in the first picture that
+were no ground: a crater that was there twice, a pale patch in the shade of another, and streaks in
 the north-west. They are gone. What to doubt: a stone lies on its back, away from the camera, and
-its foot up to 60 centimetres from its place. The tip of Eagle's shadow is 1.4 metres short, because
-it was photographed at a very flat angle.
+its foot up to 55 centimetres from its place. The tip of Eagle's shadow was photographed at a very
+flat angle. It lies half a metre beside the place that the page reckons for it.
 
 ## Against what was published
 

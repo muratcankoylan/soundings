@@ -61,8 +61,18 @@ test('when the photographs do not come, P does what it did before, and nobody re
     assert.match(read.at(-1).line,/^By now 51 photographs have been taken out here\. Lit is the ground/);assert.equal(u.seenHow.value,1);assert.equal(u.seenLaid.value,0);assert.equal(u.seenPhotos.value,null)
     assert.equal(issues.length,1);assert.match(issues[0],/photographs on the ground/);assert.ok(read.every(w=>!/HTTP|error|failed/i.test(w.line+w.title)))
     // The line is there again: the next time that somebody presses P they come.
-    from.fail='';scenes.key('KeyP');await run(2);scenes.key('KeyP');await run(25,()=>u.seenLaid.value===1);assert.equal(u.seenLaid.value,1);assert.equal(issues.length,1);outside.dispose?.()
+    // What was said when P was switched off goes at once, and not only when they are here.
+    const line=()=>document.getElementById('dispatch').hidden?'':document.getElementById('line').textContent
+    from.fail='';scenes.key('KeyP');await run(1);assert.match(line(),/^Everything is back/);scenes.key('KeyP');await run(.05);assert.doesNotMatch(line(),/^Everything is back/);await run(25,()=>u.seenLaid.value===1);assert.equal(u.seenLaid.value,1);assert.equal(issues.length,1);outside.dispose?.()
   }
+})
+test('whoever goes home while they come keeps no unpacked picture in the museum, and finds them there the next time',async()=>{
+  const from=files(),{outside,scenes,run,issues,u}=await page(from,'medium')
+  outside.home();assert.ok(await outside.into('as11-40-5927'));await run(6);scenes.place.turn('door');await run(4)
+  scenes.key('KeyP');await run(5,()=>from.open>0);assert.ok(from.open>0,'one is unpacked and waits');outside.home();await run(5)
+  assert.equal(from.open,0,'and it is laid down and closed at home as well');assert.equal(u.seenHow.value,0)
+  assert.ok(await outside.into('as11-40-5927'));await run(8);assert.equal(u.seenHow.value,0,'nobody pressed P on this walk')
+  scenes.key('KeyP');await run(4);assert.deepEqual(from.asked,['table','whole.webp','near.webp']);assert.ok(u.seenLaid.value===1&&u.seenNear.value.w===1);assert.deepEqual(issues,[]);outside.dispose?.()
 })
 test('a picture is laid on the sheet in strips, one in a frame, and its small copies are made once',async()=>{
   const {under,renderer,uniforms,run,came,from}=sheet();assert.equal(under.state,'asleep');under.step(1);assert.deepEqual(from.asked,[]);under.start();under.start();assert.equal(under.state,'coming')

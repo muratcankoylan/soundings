@@ -10,8 +10,8 @@
 const ROWS=128,GAP=16
 // The grey of a scan as light, and back: film.js run the other way round.
 export const lightOf=v=>{const q=(172*v**(1/.72)+2.5)/175.5;return (q/(1-q))**(1/1.2)}
-// Sunlit soil in these pictures: half of its points are darker than this grey, half are brighter. It never
-// gives back less light than LEAST, or nobody could read it after the Sun has gone.
+// The mean grey of all ground within 30 metres of Eagle in these pictures, its shades with it. It gives as much
+// light as level soil in the Sun, and never less than LEAST, or nobody could read it after the Sun has gone.
 const GREY=147/255,LEAST=.026
 
 export const underfootCode=`

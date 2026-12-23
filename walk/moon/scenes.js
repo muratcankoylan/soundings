@@ -330,7 +330,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     telling=witness.show(on);patience=0
     if(telling)under.start()
     el('seen').setAttribute('aria-pressed',String(telling))
-    if(!telling)words.say(at(under.state==='here'?'You walk on the museum’s own ground again.':'Everything is back, with all that the museum had to work out.','What the photographs show',''),3,4)
+    if(!telling)words.say({...at(under.state==='here'?'You walk on the museum’s own ground again.':'Everything is back, with all that the museum had to work out.','What the photographs show',''),only:()=>!witness.on},3,4)
   }
   function tell(){
     telling=false
@@ -389,6 +389,7 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
   for(const [id,code] of [['earlier','BracketLeft'],['later','BracketRight'],['act','KeyE'],['cuff','KeyQ'],['seen','KeyP']])button(id,()=>{key(code);if(wind!==null)loose(.6)})
   if(stops)button('stop-on',stops.go)
   let inside=null // the name of the picture in the museum
+  let brought=false // through another photograph than the large one
   return {
     views,magazine,words,labels,place,key,up:lift,ask,seek,landfall,stops,names:NAMES,
     story,
@@ -402,13 +403,13 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     // 'bare' without the picture of the place, because it has not come.
     enter(place=null,bare=false){
       const picture=renderer.domElement;inside??=picture.ariaLabel;picture.ariaLabel=OUTSIDE
-      out=true;since=walked=0;last=null;listen();words.open(true);words.hour(clock)
+      out=true;brought=!!place;since=walked=0;last=null;listen();words.open(true);words.hour(clock)
       if(place?.pose.t){back=null;live=false;halt();set(place.pose.t)}
       stops?.enter(place?.pose.id)
       if(place&&!bare)views.open(place);else views.arrive()
       helmet?.dry(kit.plain());radio?.enable(true)
     },
-    leave(){renderer.domElement.ariaLabel=inside;ride()?.leave();if(goal!==null)set(goal);halt();views.shut();stops?.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
+    leave(){renderer.domElement.ariaLabel=inside;world.glare=world.lens=0;ride()?.leave();if(goal!==null)set(goal);halt();views.shut();stops?.leave();witness.show(false);world.regolith.uniforms.seenHow.value=0;telling=false;el('seen').setAttribute('aria-pressed','false');out=false;words.open(false);radio?.enable(false);helmet?.level(0);call=null;up=0;goal=null;offer=null;cuff=false;wind=null;words.wind(0);++word;seek.clear(true);views.answer();if(back!==null){goal=null;set(back);back=null}},
     step(e){
       helmet?.step(e);++boots;if(clock<HATCH)++early
       const felt=world.part('seismometer')?.group
@@ -431,6 +432,8 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
     update(dt,{here,open,active}){
       words.update(dt)
       helmet?.level(active?1:0,active?0:open);helmet?.update(dt,{speed:here?.speed??0,air:!!here?.air})
+      // Also when the visitor has gone home meanwhile: an unpacked picture that waits takes twenty megabytes.
+      if(witness.on||under.busy)under.step(dt,{reduced:kit.reduced(),sun:world.sun,sky:world.sky})
       if(!active){if(open>0){if(live)set(today.t);views.until(world.clock)}return}
       // In Eagle there is nothing else to do. Whoever goes home from there finds the
       // clock as it was.
@@ -487,7 +490,6 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       if(back!==null&&!views.match){to(back);back=null}
       stops?.update(dt,here,{eye:eye.position,turning:goal!==null,hidden:up>.5})
       witness.work(witness.on?12:1.5);witness.update(dt,clock,{reduced:kit.reduced()})
-      if(witness.on||under.busy)under.step(dt,{reduced:kit.reduced(),sun:world.sun,sky:world.sky})
       if(telling&&witness.ready&&(under.state!=='coming'||(patience+=dt)>5))tell()
       if(call){
         call.t+=dt
@@ -502,12 +504,15 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
       // The camera comes up. Its square is what will be on the film.
       if(here.inspecting||here.air&&here.leap||views.match)cuff=false
       up=clamp(up+(here.inspecting&&!views.match?dt:-dt)/.3,0,1);motor=Math.max(0,motor-dt)
+      // The Sun dazzles whoever looks its way: an eye a little, and the camera as it did the crew's.
+      const lens=views.match?1:up
+      world.lens=lens;world.glare+=(.5+.5*lens-world.glare)*(1-Math.exp(-dt/.4))
       if(here.inspecting&&up>.4)words.hush(el('notes').checked?1.9:2)
       words.frame(up>.5?square(eye,kit.height()):0,String(magazine.left))
       drum.update(dt,here,clock<GONE)
       // When the prints that answered a word are gone, so are the places they led to.
       const asked=seek.shown.length;seek.update(dt,eye.position);if(asked&&!seek.shown.length)views.answer()
-      labels.update(dt,clock,!views.match&&!here.air&&goal===null&&!cuff&&!stops?.quiet)
+      labels.update(dt,clock,hint>0&&!views.match&&!here.air&&goal===null&&!cuff&&!stops?.quiet)
       if(labels.seen.size!==shown)tick('label',shown=labels.seen.size)
       if(cuff)cloth.draw(clock)
       const hands=world.part('hands')
@@ -524,15 +529,20 @@ export function createScenes({T,renderer,world,gait,eye,kit}){
         fresh=0;const w=where('landed')
         if(w)words.say(at(`The ring on the ground is where you came down yourself: ${Math.max(1,Math.round(w.metres))} metres away, ${side(w.turn)}.`,'Your own landing','Calculated by the museum'),3,8)
       }
-      // Three hints, each once, and never over something else.
-      if(since>1.6&&hint<1){hint=1;words.say(at(`This is where the photograph was taken. Eagle stands ${side(toward({x:0,z:0}).turn)}. The ground is rebuilt from photographs and measurements. There is no air, so nothing out here makes a sound.`),1,10)}
+      // The first words come before what a thing in view has to say. The other hints wait until
+      // nothing else is there. Each is told once.
+      if(since>1.6&&hint<1){
+        const eagle=`Eagle is ${side(toward({x:0,z:0}).turn)}.`
+        if(words.say(at(brought?'This is where the photograph was taken. '+eagle:'Here the photograph was taken. Buzz Aldrin stood in front of you, and nobody stands in for him. '+eagle),1.6,8.5))hint=1
+      }
       else if(stops?.reading){}
-      else if(since>13&&hint<2){
+      else if(since>9&&hint<1.5){if(words.say(at('The ground is rebuilt from photographs and measurements. There is no air, so nothing out here makes a sound.'),1,8))hint=1.5}
+      else if(since>18&&hint<2){
         const line=kit.device?.coarse?'A short tap jumps. Rest a finger to raise the camera, then tap with the other thumb. “List” shows what there is to do. Tap “Guide” and type: photographs of shadow.':
           'Space jumps. Hold F to raise the camera. '+keycap('KeyQ')+' shows the list on your left cuff. Press / and ask the photographs a word.'
         if(words.say(at(line,'Out here'),1,kit.device?.coarse?11:9))hint=2
       }
-      else if(since>25&&hint<3){hint=3;if(clock<GONE&&radio&&!radio.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
+      else if(since>28&&hint<3){hint=3;if(clock<GONE&&radio&&!radio.covered(clock))words.say(at(kit.device?.coarse?'No tape was kept of this minute. The arrows beside the clock turn it to one that was.':'No tape was kept of this minute. The keys [ and ] turn the clock to one that was.','The radio is silent'),1,9)}
       else if(since>40&&walked>14&&hint<4){hint=4;words.say(at('Whatever throws no shadow was put here by the museum. The small pins mark places where a camera stood.','Out here'),1,9)}
       else if(since>58&&letter&&!plan&&hint===4&&!magazine.shots.length){hint=5;words.say(at(`You can send one back. Raise the camera and take a picture. ${page} makes a link of it.`,'A photograph for you'),1,9)}
     },

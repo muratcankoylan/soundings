@@ -10,7 +10,10 @@ the other rooms came from.
 ## What a visitor does there
 
 1. Walks. One sixth of the weight, all of the mass. Prints stay.
-2. Looks. One Sun, half a degree wide. The Earth, where it stood. No stars by day.
+2. Looks. One Sun, half a degree wide, that dazzles. The Earth, where it stood. No stars by day.
+   Whoever comes through the large photograph for the first time and stands still has their head
+   turned slowly past the Sun to Eagle, who stands five metres to the right and out of sight. Any
+   key, finger or mouse has it back at once, and with reduced motion nothing turns.
 3. Listens. No sound outside, breath and radio inside. The first second holds nothing.
 4. Finds where a photograph was taken, lines it up, and hears that minute. Stands
    among all the prints of a panorama. Walks on the photographs themselves, laid flat, while the
@@ -42,7 +45,7 @@ These rules come before looks.
 | The voices are the archive's own tapes, at their own second, with NASA's printed words and the number of the page. Between them it is silent | Sixty-seven of the walk's 152 minutes are kept. The rest is not filled in |
 | What a visitor wrote stands on a slip of paper, and under it always who speaks: “Written by a visitor”. It is text and no link. No voice of the museum reads it, and neither the companion nor any service gets it | Anybody can type anything, and also any name |
 | Nothing flashes more than three times a second. Reduced motion takes the hop, the roll and the turning away | The same as in the museum |
-| No haze, no blue shade, no stars by day | There was none to see |
+| No haze, no blue shade, no stars by day | There was none to see. What lies over the picture toward the Sun is light that goes astray in a lens or an eye, and not in a sky |
 
 ## Frame and units
 
@@ -174,7 +177,8 @@ The kit:
 | `stones.within(x,z,reach,least)`, `stones.gone` | Loose stones, and the ids of those that were picked up or that lay in the way of something |
 | `regolith` | The ground as drawn, with `moonSoil` for anything that has to match it |
 | `parts` | The parts that already stand, by name |
-| `film.uniforms` | `exposure`, `crosses`, `veil`, `fade`, `fadeTo`, `tint` |
+| `film.uniforms` | `exposure`, `crosses`, `fade`, `fadeTo`, `tint` |
+| `glare`, `lens` | How much of the Sun's glare whoever looks is to have, and how much of it is a lens with its ghosts and not an eye. Both 0 to 1. `scenes.js` sets them: an eye has a half, the raised camera everything |
 | `part(name)` | Another part, or null |
 | `issue(text)` | Report a fault. Never throw in `update` |
 
@@ -403,14 +407,24 @@ black on the film. [How the photographs were measured, and what to doubt](site-s
 
 The key P lays the crew's photographs on the ground, and a visitor walks on them. They are the
 two pictures that the map page shows as well: `site/above.webp` and, for the middle of the site,
-`site/above-near.webp`. Each photograph was carried back through its lens onto the measured
-ground, and for every spot the one was kept that looks down on it most steeply and from closest
-by. Nothing is painted in. Only brightness, contrast and colour were made to match, and the small
-crosses of the camera were taken out. Seen from the place of its camera a piece looks like the
+`site/above-near.webp`. Each photograph was carried back through its lens onto the ground that
+visitors walk on, and for every spot the one was kept that looks down on it most steeply and from
+closest by. Nothing is painted in. Only brightness, contrast and colour were made to match, and the
+small crosses of the camera were taken out. Seen from the place of its camera a piece looks like the
 photograph. As a visitor walks away from there it smears, because that is all that it knows.
 
+- **How well it fits.** We stood in the places of seven cameras, pressed P and laid each scan over
+  the view. Within ten metres, where the ground shows that same photograph, half of the soil lies
+  less than one point of a scan 612 points wide beside its place, and nine tenths less than four.
+  That holds only on the ground on which the pictures were made. A test compares the two, and says
+  when they have to be made again.
 - **Time.** A piece comes to lie on the ground in the second in which its photograph was taken,
-  and goes when the clock is turned back. The first two were taken through Eagle's window.
+  and goes when the clock is turned back. Its soft edge lies inside it, so nothing of it shows
+  before. The first two were taken through Eagle's window.
+- **The first look.** Visitors step out at 110:42:33, the second of photograph 5903. Within seven
+  metres of its camera a photograph taken by then goes before a later one that shows a spot about
+  as well, and from there on less and less, up to thirteen. So 97 percent of the ground within six
+  metres of them lies there at once. Without this rule it would be 63.
 - **Our own ground goes dark** where no photograph knows it, and keeps lines of equal height,
   five to a metre. Where one knows it well, but its own piece comes later or never, the ground
   glows in a weak amber. "Well" means that a stone as large as a fist is two points high in the
@@ -427,8 +441,9 @@ photograph. As a visitor walks away from there it smears, because that is all th
   more which grain the film had seen. So there is none.
 - **Light.** A photograph is as bright as level soil that the Sun lights at that moment. When the
   Sun goes and at night it keeps a light of its own, like a slide on a table. The film's light
-  meter looks only at its sunlit parts, so it stands still while one walks over a black shadow.
-  A picture that the visitor takes shows our own ground, as if P had not been pressed.
+  meter looks only at its sunlit parts. On eighteen metres across Eagle's black shadow it opens and
+  closes by .8 of a stop in all, and never jumps. A picture that the visitor takes shows our own
+  ground, as if P had not been pressed.
 - **What does not fit.** A photograph keeps the shadows of its own second. At another hour they lie
   beside the ones that Eagle throws. And there are small holes where one of the two stood and turned
   round with his camera: no picture shows the ground at his own feet well.
@@ -541,6 +556,11 @@ cabin's paint and panel and the look of the dust are reconstructed.
 - Detail belongs where a visitor stands close: ladder, plaque, hatch, foot pads,
   instruments. Five to ten things a metre there, few elsewhere.
 - Wear has a cause. Dust lies low and where boots kicked it.
+- The glare of the Sun is the one on the crew's film. How bright it is by the angle from the Sun,
+  and in what blue, is measured on the black sky of 5935 and 5936. How fast it goes once the Sun
+  has left the picture is measured on 5872, 5873 and 5955. Beam, iris and the two coloured spots
+  stand where these pictures have them. In Eagle's shade there is none, as in 5862, 5900 and 5902.
+  `film.js`
 - Textures are painted in code, on a canvas or in an array, and stay small. A
   brand, a face or a text that nobody can read has no place on them.
 
