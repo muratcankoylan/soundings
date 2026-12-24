@@ -278,7 +278,7 @@ test('an answer does not wait for the end of a sentence, and a tape leaves the w
 test('somebody who may be in trouble, or confides something, gets the answer in writing',async()=>{
   const {friend,played,run}=company()
   await run(1)
-  for(const words of ['my father is in hospital','my mum is dying','I miss my dad','my grandma has cancer','my dog died','I feel lonely','I am all alone','my father is gone','my mum has covid','I have cancer','my brother killed himself','we are in mourning'])assert.equal(friend.hear(words),'I’m here. Take all the time you need.',words)
+  for(const words of ['my father is in hospital','my mum is dying','I miss my dad','my grandma has cancer','my dog died','I feel lonely','I am all alone','my father is gone','my mum has covid','I have cancer','my brother killed himself','my uncle was killed in Vietnam','we are in mourning'])assert.equal(friend.hear(words),'I’m here. Take all the time you need.',words)
   for(const words of ['I am lost','help me','I feel lost','I’m scared','this is frightening','I am very ill',
     'My father watched the landing with me','he was so quiet that night','he passed it on to me']){
     assert.ok(friend.hear(words),words);await run(7);assert.equal(played.length,0,words)
