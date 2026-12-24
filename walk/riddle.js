@@ -1,0 +1,289 @@
+import {riddles,riddle} from './riddles.js'
+import {tidy} from './friend-talk.js'
+import {lines} from './friend-lines.js'
+
+// A corner of one photograph, and a light that grows calm as the visitor comes near it.
+// How warm a place is follows from the lookalikes that words.py found, and from how far
+// it is along the room.
+const K=8,FAR=9,REACH=2.5,BAY=2.4,BAYS=19,STEP=.25
+const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
+
+// How many lookalikes lie between each print and this one, counted in both directions.
+export function links({near,weight},row){
+  const N=near.length/K,back=Array.from({length:N},()=>[]),far=new Uint8Array(N).fill(FAR)
+  for(let i=0;i<N*K;i++)if(weight[i])back[near[i]].push(Math.floor(i/K))
+  far[row]=0
+  const queue=[row]
+  for(const i of queue){
+    if(far[i]>=FAR-1)continue
+    const next=[...back[i]]
+    for(let k=0;k<K;k++)if(weight[i*K+k])next.push(near[i*K+k])
+    for(const j of next)if(far[j]===FAR){far[j]=far[i]+1;queue.push(j)}
+  }
+  return far
+}
+export function alike({near,weight},i,j){
+  let most=0
+  for(let k=0;k<K;k++){
+    if(near[i*K+k]===j)most=Math.max(most,weight[i*K+k])
+    if(near[j*K+k]===i)most=Math.max(most,weight[j*K+k])
+  }
+  return most/255
+}
+
+// Along holds how far down the room each print hangs. The warmest place of a riddle is
+// 1 and its coldest is 0, so that every riddle uses the whole light.
+export function warmth(book,row,along){
+  const far=links(book,row),from=Math.min(...along)-1,size=Math.ceil((Math.max(...along)+1-from)/STEP)+1
+  const raw=Array.from({length:size},(_,n)=>{
+    const x=from+n*STEP,close=[]
+    along.forEach((a,i)=>{if(Math.abs(a-x)<=REACH)close.push(far[i])})
+    close.sort((a,b)=>a-b)
+    const near=close.slice(0,5),mean=near.length?near.reduce((n,v)=>n+v,0)/near.length:FAR
+    return .6*(1-mean/FAR)+.4*(1-clamp(Math.abs(x-along[row])/BAY/BAYS))
+  })
+  const even=raw.map((_,n)=>{
+    let sum=0
+    for(let k=-4;k<=4;k++)sum+=raw[clamp(n+k,0,size-1)]
+    return sum/9
+  })
+  // A group of lookalikes on the way is no summit. Whoever walks towards the print never gets
+  // colder, or the light would tell a lie. Along a level stretch the distance still counts.
+  const top=Math.round((along[row]-from)/STEP),span=Math.max(top,size-1-top)*STEP
+  for(let n=1;n<=top;n++)even[n]=Math.max(even[n],even[n-1])
+  for(let n=size-2;n>=top;n--)even[n]=Math.max(even[n],even[n+1])
+  even[top]=Math.max(even[top],even[top-1]??0)
+  for(let n=0;n<size;n++)even[n]=.75*even[n]+.25*(1-Math.abs(n-top)*STEP/span)
+  const low=Math.min(...even),high=Math.max(...even)
+  return x=>{
+    const n=clamp((x-from)/STEP,0,size-1),i=Math.min(size-2,Math.floor(n))
+    return clamp((even[i]+(even[i+1]-even[i])*(n-i)-low)/Math.max(1e-6,high-low))
+  }
+}
+
+// What was found stays on this device, as the numbers of riddles.js and nothing else.
+export function finds(storage,key='soundings.riddles'){
+  let found=[],no=0
+  try{
+    const saved=JSON.parse(storage?.getItem(key)??'{}')
+    if(Array.isArray(saved.found))found=[...new Set(saved.found.filter(id=>riddle(id)))]
+    if(Number.isInteger(saved.no)&&saved.no>0)no=saved.no
+  }catch{}
+  const keep=()=>{try{storage?.setItem(key,JSON.stringify({found,no}))}catch{}}
+  return {
+    has:id=>found.includes(id),add(id){if(!found.includes(id)){found.push(id);keep()}},
+    // The first one that is still open. After the last one everything begins again.
+    next(skip=[]){return (riddles.find(r=>!found.includes(r.id)&&!skip.includes(r.id))??riddles.find(r=>!skip.includes(r.id)))?.id??null},
+    refuse(){no++;keep()},forget(){found=[];no=0;keep()},
+    get count(){return found.length},get noes(){return no}
+  }
+}
+
+// “A riddle”, “let’s play a game” and “find the photograph”. Asking to see one is a wish for the guide.
+const manners=/^(?:(?:please|now|ok|can you|could you|would you|i want|i would like|id like|give me|show me|ask me|tell me|lets|let us|shall we|do you have|play|solve|do|have|to|with me) )*/
+const names=/^(?:(?:(?:a|an|the|another|one more|the next|a new|your) )?(?:riddle|puzzle|game|torn corner)s?(?: (?:please|again|now))?|find (?:a|the|another)(?: rest of (?:a|the))? (?:photograph|photo|picture))$/
+export const wanted=text=>names.test(tidy(text).replace(manners,''))
+
+// How near a print is that somebody looks at, for how long they do, and what counts as warmer.
+const HAND=3.4,LOOK=1.1,WARMER=.03
+export const level=(heat,here)=>here?5:1+Math.min(3,Math.floor(heat*4.2))
+
+// The game itself. It knows nothing of the scene graph or of the page: 'slip()' is the paper
+// in the visitor's hand, 'look' says which print they look at, and 'scan' brings a photograph.
+export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{}}){
+  const {asked}=vault
+  let phase='idle',now=null,row=-1,twins=new Set(),heatAt=null,along=null,spot=null,time=0
+  let heat=0,ago=0,mark=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null
+  const to=next=>{phase=next;time=0}
+  const mine=()=>!!friend.asking?.id?.startsWith('photographs.riddle')
+  const side=()=>spot.point.z<3.6?-1:1
+  // Metres along the room, whether they face its wall, and how high it hangs.
+  function place(me){
+    const far=spot.point.x-me.x,across=-Math.cos(me.yaw)*side()
+    return {far:Math.abs(far),here:Math.abs(far)<=REACH&&across>.35,x:far,
+      turn:across<-.6?'Turn round.':Math.sin(me.yaw)*side()<0?'Look right.':'Look left.'}
+  }
+  function clear(){
+    ++ticket;focus(null);on=lit=-1;dwell=0;helped=told=0;led=false
+    if(mine())friend.dismiss()
+    const own=shown&&wish.current===shown
+    shown=null
+    if(own){wish.hand(false);wish.dismiss()}
+  }
+  function stop(){
+    if(phase==='idle')return
+    clear();slip().close();now=null;row=-1
+    friend.hold(null);friend.come()
+    to('idle')
+  }
+  const photograph=r=>Promise.race([scan(asked.rows[asked.frames.indexOf(r.frame)]),new Promise((_,no)=>setTimeout(()=>no(Error('Too slow')),8000))])
+  // A photograph that does not come within eight seconds gives way to another riddle.
+  async function fetch(id,mineOnly){
+    const own=++ticket
+    for(const next of [id,...mineOnly?[]:[0,0]]){
+      const r=riddle(next||store.next(skipped))
+      if(!r||!asked.frames.includes(r.frame))continue
+      try{const picture=await photograph(r);return own===ticket?{r,picture}:null}
+      catch{if(own!==ticket)return null;skipped.push(r.id)}
+    }
+    return own===ticket?{}:null
+  }
+  async function begin(id=0){
+    const gift=seen?.r.id===id?seen:null
+    clear();sent=seen=null
+    friend.wake();to('fetching')
+    friend.hold({exhibits:true,radio:true})
+    slip().wait()
+    if(!asked.book)await asked.load()
+    if(phase!=='fetching')return false
+    const got=gift??await fetch(id)
+    if(!got||phase!=='fetching')return false
+    if(!got.r||!asked.book){stop();friend.say('photographs.riddle.slow');return false}
+    now=got.r;row=asked.frames.indexOf(now.frame)
+    twins=new Set(now.also.map(f=>asked.frames.indexOf(f)))
+    along??=asked.rows.slice(0,1360).map((_,i)=>vault.point(i).point.x)
+    heatAt=warmth(asked.book,row,along);spot=vault.point(row)
+    heat=mark=best=was=null;since=beat=ago=lost=0
+    slip().show(got.picture,now,{found:store.count,all:riddles.length})
+    record('riddle',now.id)
+    to('hunt')
+    return true
+  }
+  function height(){const y=spot.point.y;return y<1.2?'low':y>2.3?'high':'level'}
+  function help(me){
+    const p=place(me)
+    if(p.far<4)return friend.say('photographs.riddle.'+height(),{hold:6})
+    return friend.say(p.x>0?'photographs.riddle.in':'photographs.riddle.out',{hold:6})
+  }
+  function guide(){
+    led=true
+    const n=spot.normal,at={x:spot.point.x+n.x*.95,z:spot.point.z+n.z*.95},off={x:spot.point.x+n.x*.7+n.z*.5,z:spot.point.z+n.z*.7-n.x*.5}
+    friend.go(me=>{
+      const x=at.x-me.x,z=at.z-me.z,d=Math.hypot(x,z)
+      if(d<3.3)return walker.passable([me.x,me.z],[off.x,off.z])?off:at
+      const s={x:me.x+x*3.3/d,z:me.z+z*3.3/d}
+      return ahead(me,x,z)??s
+    },{seconds:150})
+    return 'photographs.way'
+  }
+  // What the visitor points at or keeps looking at.
+  function judge(i,touched){
+    if(i===row||twins.has(i)){found(i);return true}
+    if(!touched||i<0||i>=1360)return false
+    const like=alike(asked.book,row,i)
+    slip().shake()
+    friend.unsay('photographs.riddle.alike','photographs.riddle.not','photographs.riddle.near')
+    if(!friend.asking)friend.say(like>0?'photographs.riddle.alike':heatAt(along[i])>.9?'photographs.riddle.near':'photographs.riddle.not')
+    return true
+  }
+  function found(i){
+    if(phase!=='hunt')return
+    if(mine())friend.dismiss()
+    focus(null)
+    const first=!store.has(now.id)
+    store.add(now.id)
+    record('riddle-found',now.id)
+    friend.unsay(...['light','in','out','low','high','level','alike','not','near'].map(k=>'photographs.riddle.'+k),'photographs.way')
+    friend.come()
+    slip().found({found:store.count,all:riddles.length,first})
+    if(i!==row)friend.say('photographs.riddle.twin',{hold:4})
+    if(wish.present('You found it',[row],['Found'])){shown=wish.current;asked.mark(row);wish.hand(true)}
+    to('rising')
+  }
+  function next(){
+    const all=store.count>=riddles.length
+    friend.ask({id:all?'photographs.riddle.all':'photographs.riddle.again',text:lines[all?'photographs.riddle.all':'photographs.riddle.again'].text,
+      choices:['another one','enough'],seconds:40,how:'',
+      yes:()=>{void begin(store.next([now.id]));return ''},no:()=>{stop();return 'photographs.riddle.done'},
+      words:text=>{if(!wanted(text)&&!/^(?:next|again|another|go on)$/.test(tidy(text)))return false;void begin(store.next([now.id]));return ''},
+      silence:()=>{stop();return null}})
+    to('asked')
+  }
+  return {
+    begin,stop,store,get able(){return !!vault.point},
+    get on(){return phase!=='idle'},get phase(){return phase},
+    // The prints that hang before the visitor are the ones of this game.
+    get own(){return !!shown&&wish.current===shown},
+    offer(){
+      friend.ask({id:'photographs.riddle',text:lines['photographs.riddle'].text,seconds:26,
+        yes:()=>{void begin();return ''},no:()=>{store.refuse();return 'photographs.riddle.later'},
+        words:text=>{if(!wanted(text))return false;void begin();return ''}})
+    },
+    // Somebody came by a link with a piece in it. They have it in their hand before they are here.
+    async bring(id){
+      const r=riddle(id)
+      if(!r||sent)return false
+      sent=r.id
+      const got=await fetch(r.id,true)
+      if(got?.r&&sent===r.id&&phase==='idle'){seen=got;slip().show(got.picture,r,{found:store.count,all:riddles.length,away:true})}
+      return true
+    },
+    // Whoever has seen enough need not wait for the question.
+    more(){if(phase==='landing'||phase==='asked')void begin(store.next([now.id]))},
+    get sent(){return sent},drop(){if(phase==='idle'){sent=seen=null;slip().close()}else stop()},
+    fold(){if(phase==='idle'&&seen)slip().close()},
+    unfold(){if(phase==='idle'&&seen)slip().show(seen.picture,seen.r,{found:store.count,all:riddles.length,away:true})},
+    link:()=>now?.id??0,
+    // Calm where it is warm, and far away more restless than over any answer, so that nobody has to
+    // look twice. In every other phase the lamp isn't looking for anything.
+    doubt:()=>phase==='hunt'&&heat!=null?1.6*(1-heat):0,
+    // 'hit' is the print that was touched, or null. True says that the touch has been used.
+    touch(hit){
+      if(phase==='idle')return false
+      if(phase==='hunt'&&hit?.index>=0&&hit.index<1360&&hit.distance<9)judge(hit.index,true)
+      return true
+    },
+    update(dt,me){
+      time+=dt
+      if(phase==='hunt'){
+        const raw=heatAt(me.x),p=place(me)
+        heat=heat==null?raw:heat+(raw-heat)*(1-Math.exp(-dt/.35))
+        was??=heat
+        if(!told&&time>1){told=1;friend.say('photographs.riddle.light',{hold:6})}
+        // Six times a second is enough for a look, and it need not hold up a picture.
+        if((beat-=dt)<=0){
+          const step=.16-beat,hit=look()
+          beat=.16
+          const i=hit&&!hit.drawer&&hit.index>=0&&hit.index<1360&&hit.distance<=HAND?hit.index:-1
+          if(i===on)lost=0
+          else if(i<0&&on>=0&&(lost+=step)<.4);
+          else{on=i;dwell=lost=0}
+          // A brass frame shows which print they look at. Whoever was led here is shown the right one.
+          const show=on>=0?on:led&&p.far<1.6?row:-1
+          if(show!==lit){lit=show;focus(show<0?null:{photo:true,index:show})}
+          if(i>=0&&i===on)dwell+=step
+          if(dwell>LOOK&&on>=0&&judge(on,false))return
+        }
+        if((ago+=dt)>.7){
+          const way=heat-was
+          was=heat;ago=0
+          slip().meter({level:level(heat,p.here),word:p.here?'It hangs on this wall.':p.far<=REACH?'Very near. '+p.turn:way>.012?'Warmer':way<-.012?'Colder':me.still>1.2?'Walk, and watch the dots.':null})
+        }
+        if(best==null||heat>best+WARMER){best=heat;since=0}
+        else since+=dt
+        const busy=friend.asking||friend.speaking
+        if(!busy&&!led&&since>90){
+          helped=since=0
+          friend.ask({id:'photographs.riddle.lead',text:lines['photographs.riddle.lead'].text,seconds:20,yes:guide,no:()=>'photographs.riddle.on'})
+        }else if(!busy&&!led&&since>45&&!helped){helped=1;help(me)}
+        if(led&&p.far<1.6&&!busy&&told<2){told=2;friend.say('photographs.riddle.'+height(),{hold:6})}
+      }else if(phase==='rising'){
+        const show=shown&&wish.current===shown?asked.display(row):null
+        if(!shown||wish.current!==shown){stop();return}
+        // The scan may be slow, or not come at all. What was found is found.
+        if(show?.hung&&time>.6){slip().land(()=>shown&&wish.current===shown?asked.display(row).hung:null,now.box);to('landing')}
+        else if(show?.failed||time>7){slip().land(null);to('landing')}
+      }else if(phase==='landing'){
+        if(!shown||wish.current!==shown){stop();return}
+        if(time>.7&&told<3&&!friend.speaking){told=3;friend.say(now.line,{hold:4})}
+        else if(told===3&&time>2&&!friend.speaking)next()
+      }else if(phase==='asked'){
+        if(!shown||wish.current!==shown){stop();return}
+        const p=asked.at(row)
+        if(p&&Math.hypot(p.x-me.x,p.z-me.z)>3.6&&time>2)stop()
+      }else if(phase==='fetching'&&time>30)stop()
+    },
+    lead,
+    snapshot:()=>({phase,id:now?.id??null,row,heat:heat==null?null:+heat.toFixed(3),looking:on,dwell:+dwell.toFixed(2),since:+since.toFixed(1),led,found:store.count,sent})
+  }
+}

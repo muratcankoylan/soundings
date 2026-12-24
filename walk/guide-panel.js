@@ -47,6 +47,8 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   const stay=()=>window.matchMedia?.('(pointer: coarse)').matches?focus():query.focus({preventScroll:true})
   // Then the letters that walk are written into the line, so the line says how to walk on.
   const next=()=>document.activeElement===query&&!el('guide-asked').hidden?'Ask again, or press Enter to walk':null
+  // An answer that is said at the lamp stands here as soon as its words have gone there.
+  let owed=null
   // The question stands above its answer, until the visitor does something else.
   const asks=text=>{const line=el('guide-asked');line.hidden=!text;write(line,text.length>96?text.slice(0,95)+'…':text)}
   const draw=createPath(scene,camera,reduced)
@@ -293,7 +295,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     // A line the companion already shows is not printed twice.
     // When the room begins something without a word, such as bringing prints for a single word, the
     // visitor needs the keys to go and see. So does whoever is led, shown the way or shown prints.
-    if(said!=null){say(friend.saying===said?'':said);if(said==='')focus();live?.observe();return}
+    if(said!=null){owed=said&&friend.saying===said?said:null;say(owed?'':said);if(said==='')focus();live?.observe();return}
     const seen=tour.view(),action=typed(text,seen)
     const go=()=>{live?.did(action);execute(action);if(/^show_/.test(action)||['moving','pointing'].includes(route.snapshot?.()?.state))focus()}
     // The museum knows its exhibits. What is asked about the Moon itself has an
@@ -418,6 +420,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
     }
     if(door?.ready&&!moon)fetchMoon()
     if(s.active&&calm!==!!reduced())updateMode()
+    if(owed&&friend?.saying!==owed){const text=owed;owed=null;if(!el('guide-asked').hidden&&!el('guide-answer').textContent)say(text)}
     const nowhere=!!calm&&!r.waypoint
     if(switcher.hidden!==nowhere)switcher.hidden=nowhere
     if(!radio.hidden){

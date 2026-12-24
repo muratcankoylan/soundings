@@ -111,9 +111,10 @@ export async function architecture(scene,hashes,scans=null){
       put(lamp,2.11,.042,.22,x,5.846,.7)
     }
     for(let i=-25;i<=25;i++)put(strip,.012,.005,i%5===0?.2:.081,i*.219,.012,6.95)
-    const edge=screen(g,11,.52,0,.013,7.38,2048,98,(c,w,h)=>{
-      c.fillStyle='#17201e';c.fillRect(0,0,w,h)
-      label(c,name==='time'?'←    The missing voice              Walk forward and the tapes start              Beyond the photograph    →':name==='voice'?'captions                    clocks                    sound                    one voice, maybe':'found by title                    found by picture                    5930                    the next picture    →',w/2,h/2,34,amber,'center',1930)
+    // One reads this line while walking over it.
+    const fine=1.75,edge=screen(g,11,.52,0,.013,7.38,2048*fine,98*fine,(c,w,h)=>{
+      c.fillStyle='#17201e';c.fillRect(0,0,w,h);c.scale(fine,fine)
+      label(c,name==='time'?'←    The missing voice              Walk forward and the tapes start              Beyond the photograph    →':name==='voice'?'captions                    clocks                    sound                    one voice, maybe':'found by title                    found by picture                    5930                    the next picture    →',1024,49,34,amber,'center',1930)
     })
     edge.mesh.rotation.x=-Math.PI/2
     if(name==='time'){

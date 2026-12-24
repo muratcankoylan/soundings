@@ -181,6 +181,6 @@ export async function join(scene,shadow,camera,renderer,media,options){
     aside=on
     if(small)tidy(true)
   }
-  return {vault,clock,bank,show:visible,spare,focus,pick:ray=>reach.pick(at(),ray),use:reach.use,constrain,update,motion,name,enclose,
+  return {vault,clock,bank,show:visible,spare,get busy(){return !!chores},focus,pick:ray=>reach.pick(at(),ray),use:reach.use,constrain,update,motion,name,enclose,
     floor:()=>at()===vault?'metal':at()===clock?'stone':at()===bank?'metal':'wood',prime,letter}
 }

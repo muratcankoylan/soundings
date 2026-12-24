@@ -15,6 +15,7 @@ walk/*.json
 *.wav
 *.mp3
 !museum/music/*.mp3
+!museum/companion/*.mp3
 *.jpg
 *.png
 *.pem

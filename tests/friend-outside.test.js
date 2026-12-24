@@ -292,7 +292,7 @@ test('smoothing out the footprints forgets the outing and what was said about it
 
 test('what is known from an earlier visit is written here and never sent',()=>{
   const secret=Object.keys(lines).filter(id=>lines[id].private)
-  assert.deepEqual(secret.sort(),['door.prints','photographs.before'])
+  assert.deepEqual(secret.sort(),['door.prints','photographs.before','photographs.riddle.all'])
   for(const id of secret){assert.equal(reviewed(id),null);assert.equal(question(id),'question')}
   const c=company();c.run(1)
   for(const id of [...secret,'after.wish'])c.friend.walk.said.add(id)

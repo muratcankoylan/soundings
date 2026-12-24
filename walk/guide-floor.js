@@ -120,7 +120,7 @@ function incoming(ctx,remote) {
   }
 }
 
-export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory,radio,sounding=()=>false}) {
+export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memory,radio,friend=null,sounding=()=>false}) {
   let active = false, mic = null, remote = null, voice = null, muted = false
   let current = null, last = null, state = 'idle', cue = null, cut = null
   let speaking = false, closed = false, quietFrom = null, lastSample = 0, micAfter = 0
@@ -152,7 +152,7 @@ export function createFloor({ctx,audio,read,bench,interrupt,describe,record,memo
   function mixRadio() {
     if (speaking && !closed && !line) duckUntil = ctx.currentTime + .28
     if (!radio) return
-    const gain = ctx.currentTime < duckUntil ? .09 : mic || remote ? .32 : .62
+    const gain = ctx.currentTime < duckUntil || friend?.heard ? .09 : mic || remote ? .32 : .62
     radio.level(!active ? 1 : !radioOn || current || line ? 0 : gain)
   }
   function background(enabled) {

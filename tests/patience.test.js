@@ -82,6 +82,16 @@ test('whoever has touched a tape hears within seconds that it does not come, and
     assert.equal(p.asked.length-since,10)
   }
 })
+test('whoever refuses the companion its voice holds nobody up',async()=>{
+  const p=page((url,n)=>url.includes('/companion/')&&(url.includes('never')||n<3)?503:200),done=[]
+  const get=name=>p.world.fetch(name).then(a=>done.push([name,a.status]))
+  get('./companion/late.mp3');get('./companion/never.mp3');await calm()
+  for(let i=0;i<12;i++)get('./rooms/'+i)
+  await calm();assert.equal(done.filter(([name])=>name.includes('rooms')).length,12,'the rooms come at once, all together')
+  await p.run(4);assert.deepEqual(done.slice(12).sort(),[['./companion/late.mp3',200],['./companion/never.mp3',503]])
+  assert.deepEqual(p.told,[],'and nobody reads that the archive is busy')
+})
+
 test('while a host refuses, the page does not crowd it, and other hosts are not held up',async()=>{
   let open=false,most=0,under=0
   const p=page(async url=>{if(url.startsWith('https://tapes'))return 200;if(!open)return 429;most=Math.max(most,++under);await new Promise(go=>p.world.setTimeout(go,100));under--;return 200})

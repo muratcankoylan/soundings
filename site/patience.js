@@ -24,6 +24,8 @@
     const signal = options?.signal ?? input?.signal, url = new URL(input?.url ?? input, document.baseURI), at = keeper(url)
     // Whoever has touched a tape stands there and listens. They should hear within seconds that it does not come.
     const most = /\.(mp3|bin)$/.test(url.pathname) ? 4 : 10
+    // The companion can write as well. Whoever refuses its voice holds nobody up.
+    const extra = /\/museum\/companion\//.test(url.pathname)
     let held = false
     try {
       for (let tries = 0; ; tries++) {
@@ -39,6 +41,12 @@
           at.step = at.since = 0
           if (at.shy) at.shy--
           return answer
+        }
+        if (extra) {
+          if (tries === 2) return answer
+          answer.body?.cancel().catch(() => {})
+          await unless(signal, seconds(wait(tries)))
+          continue
         }
         if (!held) { held = true; at.held++ }
         // That is enough for one file. For the host it is enough when nothing at all came out of it for four minutes.

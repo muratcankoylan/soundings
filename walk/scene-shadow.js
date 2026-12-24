@@ -3,6 +3,7 @@ import {shuttle} from './shuttle.js'
 import {pickup} from './pickup.js'
 import {visor} from './scene-visor.js'
 import {door} from './scene-door.js'
+import {carried} from './outside.js'
 
 // Two shadows. The visitor steps sideways in the projector beam and hears one
 // printed second on several recorders. The words above them are the machine's.
@@ -53,7 +54,9 @@ export function scene(kit){
   }})
   const lookup=w=>head.seek(w.code,w.met).catch(()=>null)
 
-  let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false
+  let phase='idle',time=0,anchor=0,at=null,pending=null,ticket=0,agree=1,shown=0,seen=new Set(),side=1,clock=0,opened=false,offered=false,fetching=false
+  // A line about a recorder comes after what the recorder says.
+  const sounding=()=>fetching||player.stats.pending||player.stats.playing
   const el=id=>document.getElementById(id),way=door(kit)
   const portrait=visor(kit,()=>{if(phase==='waiting')finish()},()=>way.invite('door.stood'))
   function to(next){phase=next;time=0}
@@ -66,16 +69,19 @@ export function scene(kit){
       agree=1
       return
     }
+    fetching=true
     const r=await lookup(w)
     if(mine!==ticket)return
+    fetching=!!r
     if(!r){write('…',w.code+' '+w.desk+'   ·   COULD NOT BE REACHED',false);return}
     agree=/shadow/i.test(r.caption??'')?1:0
     write(r.caption??'no words','THE MACHINE   ·   '+w.code+' '+w.desk,false)
     const ok=await player.play()
+    if(mine===ticket)fetching=false
     if(mine===ticket&&!ok&&player.stats.error)write(r.caption??'no words','THE MACHINE   ·   '+w.code+'   ·   SOUND NOT AVAILABLE',false)
   }
   function finish(){
-    ++ticket;player.halt();at=pending=null
+    ++ticket;player.halt();at=pending=null;fetching=false
     friend.hold(null);friend.come()
     to('idle')
   }
@@ -86,11 +92,15 @@ export function scene(kit){
   const sent=()=>greeting(kit.outside?.letter)
   // What it says about the easel now. 'waits' is true while somebody has only heard that the picture is coming.
   let waits=false
+  // A corner of a photograph that came with the link: see riddle.js. An easel comes before it.
+  const piece=()=>!kit.outside?.letter&&!kit.outside?.ahead&&Number(carried(globalThis.location?.hash).find)||0
+  let leading=false
   const news=()=>{const id=sent();return id&&(kit.outside.letter.state==='failed'?null:kit.easel?.()?id:id+'.soon')}
 
   return {rooms:['Shadow'],
     enter(again){
       if(opened){
+        kit.hunt?.unfold()
         if(again&&!way.fresh&&!way.invite('door.again',{after:1.2}))friend.say('shadow.back',{after:1.2})
         return
       }
@@ -99,8 +109,12 @@ export function scene(kit){
       agree=1
       friend.go(kit.outside?.letter?easel:{x:-4.8,z:-2.3},{seconds:46})
       friend.hold({radio:true})
+      if(piece())void kit.hunt?.bring(piece())
     },
-    leave(){portrait.leave();way.leave();if(phase!=='idle')finish()},
+    leave(){
+      portrait.leave();way.leave();if(phase!=='idle')finish()
+      if(leading&&kit.hunt?.sent){kit.hunt.fold();kit.hunt.lead()}
+    },
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
     update(dt,me){
@@ -113,7 +127,8 @@ export function scene(kit){
       if(waits&&kit.easel?.()&&!friend.speaking&&!friend.asking&&!kit.escort?.moving&&friend.say('shadow.there',{hold:8})){waits=false;friend.wave(5)}
       if(phase==='waiting'){
         // The easel has a sign of its own, and on a telephone the two would soon cover each other.
-        if(time>1.4&&time-dt<=1.4){const id=news();waits=/soon$/.test(id);friend.wave(7);friend.say(id??'shadow.come',{hold:id?8:15})}
+        if(time>1.4&&time-dt<=1.4){const id=news();waits=/soon$/.test(id);friend.wave(7);friend.say(id??(kit.hunt?.sent?'photographs.riddle.sent':'shadow.come'),{hold:id?8:15})}
+        if(!leading&&time>4&&kit.hunt?.sent){leading=true;kit.hunt.lead()}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
@@ -127,7 +142,8 @@ export function scene(kit){
         friend.go(beside,{seconds:600})
         agree=1
         if(seen.size){anchor=Math.max(-4.72,Math.min(-3.98,me.x));to('steps');return}
-        friend.say('shadow.yours',{hold:3})
+        // Whoever has left the light again has no shadow there.
+        friend.say('shadow.yours',{hold:3,valid:()=>phase==='yours'})
         return to('yours')
       }
       if(!lit){
@@ -141,12 +157,12 @@ export function scene(kit){
       }
       if(phase==='yours'&&time>3.2&&!friend.speaking){friend.wave(2.4);friend.say('shadow.mine',{hold:2.8});to('mine')}
       else if(phase==='mine'&&time>3&&!friend.speaking){friend.say('shadow.listen',{hold:5});to('ask')}
-      else if(phase==='ask'&&time>2.2){
+      else if(phase==='ask'&&time>2.2&&!friend.voicing){
         anchor=Math.max(-4.72,Math.min(-3.98,me.x))
         // The first cut plays without words. Hear it before anyone writes it.
         void lookup(witnesses[1]).then(r=>{if(r&&phase==='hear')void player.play()})
         to('hear')
-      }else if(phase==='hear'&&time>4.6){friend.say('shadow.step',{hold:5});void witness(2);to('steps')}
+      }else if(phase==='hear'&&time>4.6&&!(friend.aloud&&sounding()&&time<8)){friend.say('shadow.step',{hold:5});void witness(2);to('steps')}
       else if(phase==='steps'){
         const i=Math.max(0,Math.min(4,2+Math.round((me.x-anchor)/pace)))
         if(i!==pending){pending=i;time=0}
@@ -154,7 +170,7 @@ export function scene(kit){
           const doubt=witnesses[i].doubt,fresh=!seen.has(i)
           friend.unsay('shadow.battle','shadow.panel','shadow.page','shadow.step')
           void witness(i)
-          if(fresh&&doubt)friend.say(doubt,{hold:4.6})
+          if(fresh&&doubt)friend.say(doubt,{hold:4.6,behind:sounding})
           else if(i===2&&seen.size>2&&!friend.walk.said.has('shadow.page'))friend.say('shadow.page',{hold:4.6})
         }
         if(seen.size>=4&&!friend.speaking&&!friend.walk.said.has('shadow.learn')&&time>3)friend.say('shadow.learn',{hold:6.5})

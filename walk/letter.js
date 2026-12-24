@@ -20,6 +20,19 @@ const SIDE=1,PICTURE=.93
 // How close somebody comes to its front, to its back and round its sides.
 const FRONT=.62,BACK=.72,HALF=.8
 
+// Its sign is read from two metres and more, and in this type every letter is .602 as wide as it
+// is high. What is too long for one line stands on two of about the same length. Only if that is
+// too long as well do the letters get smaller.
+export const SIGN={wide:1.06,sheet:1024,room:960,from:2}
+export function halves(text,size){
+  const most=SIGN.room/.602,words=text.split(' ');let lines=[text],long=text.length
+  if(long*size>most)for(let i=1;i<words.length;i++){
+    const pair=[words.slice(0,i).join(' '),words.slice(i).join(' ')],n=Math.max(pair[0].length,pair[1].length)
+    if(n<long){long=n;lines=pair}
+  }
+  return {size:Math.min(size,most/long),lines}
+}
+
 // 'cast' has a line about the colour of a scan, where it needs one: see teal.js.
 export function createLetter({T,outside,photo=null,title=null,cast=()=>'',narrow=false,reduced=()=>false}){
   // It faces whoever has just come in.
@@ -57,10 +70,11 @@ export function createLetter({T,outside,photo=null,title=null,cast=()=>'',narrow
         gl_FragColor=vec4(c*mix(.42,.92,smoothstep(-.35,1.05,at.y)),1.);
         #include <colorspace_fragment>
       }`}))
-  // Whoever walks round it finds the back of a sheet. The words about a walk need more room.
-  const walk=outside.letter.tour!==undefined,high=(walk?236:150)+(outside.letter.scan?44:0),deep=high*1.06/1024,slip=document.createElement('canvas');slip.width=1024;slip.height=high
-  const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=4
-  const label=new T.Mesh(new T.PlaneGeometry(1.06,deep).translate(0,HIGH-SIDE/2-.0575-deep/2,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
+  // Whoever walks round it finds the back of a sheet. The words about a walk need more room,
+  // and so does the line about the green, on a walk perhaps only at a later place.
+  const {tour,scan:held}=outside.letter,walk=tour!==undefined,crew=held||tour===null||!!tour?.stops?.some(s=>/^as/.test(s.at)),high=(walk?250:216)+(crew?walk?72:89:0),deep=high*SIGN.wide/SIGN.sheet,slip=document.createElement('canvas');slip.width=SIGN.sheet;slip.height=high
+  const words=new T.CanvasTexture(slip);words.colorSpace=T.SRGBColorSpace;words.anisotropy=8
+  const label=new T.Mesh(new T.PlaneGeometry(SIGN.wide,deep).translate(0,HIGH-SIDE/2-.0575-deep/2,.05),new T.MeshBasicMaterial({map:words,color:new T.Color().setScalar(.72)}))
   group.add(frame,board,lamp,sheet,label);group.updateMatrixWorld(true)
   let told='',map=null,scan=null,shown=outside.letter.id,turn=0,green=''
   const plan=outside.letter.from==='plan'
@@ -86,13 +100,19 @@ export function createLetter({T,outside,photo=null,title=null,cast=()=>'',narrow
     const {state,id,n,begun}=letter,key=(walk?[state,id,n,begun,!!letter.tour].join():state)+green
     if(told===key)return
     told=key
-    const c=slip.getContext('2d'),line=(text,y,font,wide=984)=>{if(text){c.font=font;c.fillText(text,512,y,wide)}}
-    c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,slip.height);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
-    const [first,...rest]=(walk?given:said)(letter),small='27px Menlo,Consolas,monospace'
-    line(first,walk?46:48,'600 38px Menlo,Consolas,monospace',960)
-    if(walk){const [title,where,who]=rest;line(title,99,'italic 38px Georgia,serif');line(where,title?150:112,small);line(who,title?195:164,small)}
-    else line(rest[0],104,small)
-    if(green&&slip.height>(walk?236:150))line(green,slip.height-(walk?36:42),small)
+    const c=slip.getContext('2d'),mono='px Menlo,Consolas,monospace',plain=(text,size=walk?36:48)=>({...halves(text,size),kind:'',type:mono,lead:1.2})
+    c.fillStyle='#e9dfc9';c.fillRect(0,0,1024,high);c.fillStyle='#1b1712';c.textAlign='center';c.textBaseline='middle'
+    const [first,...rest]=(walk?given:said)(letter),title=walk?rest.shift():''
+    const rows=[{...halves(first,48),kind:'600 ',type:mono,lead:1.4}]
+    if(title)rows.push({size:40,lines:[title],kind:'italic ',type:'px Georgia,serif',lead:1.35})
+    for(const text of rest)if(text)rows.push(plain(text))
+    if(green)rows.push(plain(green,36))
+    const all=rows.reduce((sum,r)=>sum+r.lines.length*r.size*r.lead,0),k=Math.min(1,(high-30)/all)
+    let y=(high-all*k)/2
+    for(const {size,lines,kind,type,lead} of rows){
+      c.font=kind+size*k+type
+      for(const text of lines){c.fillText(text,512,y+size*lead*k/2,SIGN.room);y+=size*lead*k}
+    }
     words.needsUpdate=true
   }
   const cos=Math.cos(YAW),sin=Math.sin(YAW)

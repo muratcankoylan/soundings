@@ -50,7 +50,7 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
   globalThis.requestAnimationFrame??=run=>setImmediate(run)
   if(!Object.getOwnPropertyDescriptor(globalThis,'localStorage')?.value)Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:()=>null,setItem(){},removeItem(){}}})
   const vendor=resolve(site,'vendor','three.module.js'),T=existsSync(vendor)?await import(pathToFileURL(vendor)):await import('three')
-  const [{openMoon},{createGait},{apply,invert},{body},{parts},{hours},{LIFTOFF},{GIRTH}]=await Promise.all(['moon/index.js','moon/gait.js','moon/gate.js','body.js','moon/parts.js','moon/hours.js','moon/frame.js','moon/solid.js'].map(from))
+  const [{openMoon},{createGait},{apply,invert},{body},{parts},{hours},{LIFTOFF},{GIRTH},{sums}]=await Promise.all(['moon/index.js','moon/gait.js','moon/gate.js','body.js','moon/parts.js','moon/hours.js','moon/frame.js','moon/solid.js','moon-sums.js'].map(from))
   // A part that is finished but not on the list yet is walked round as well.
   const early=[]
   for(const file of readdirSync(resolve(home,'moon'))){
@@ -71,6 +71,7 @@ export async function moon(site='_site',{issue=()=>{},walk='',link={}}={}){
     el:id=>document.getElementById(id),title:id=>({label:id}),photo:async()=>new T.Texture(),flat:null,tape:()=>({}),read:async()=>new ArrayBuffer(0),out(){},back(){},opening(){},record(){},...link}
   const nothing=new Proxy(()=>nothing,{get:(o,k)=>k==='then'?undefined:k===Symbol.toPrimitive?()=>0:nothing})
   globalThis.Worker=Hand
+  kit.site??=sums();kit.hurry??=()=>true
   const outside=await openMoon(new Proxy(kit,{get:(o,k)=>k in o||typeof k==='symbol'?o[k]:nothing}))
   delete globalThis.Worker
   const {world,gait,door}=outside,height=world.ground.height,s=gait.state

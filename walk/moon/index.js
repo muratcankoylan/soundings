@@ -42,30 +42,36 @@ export function choose({card='',drawn=false,coarse=false,memory=8}={}){
   if(coarse||memory<=4||drawn)return 'low'
   return !small.test(card)&&/nvidia|geforce|radeon (?:rx|pro)|apple m\d|\barc\b/i.test(card)?'high':'medium'
 }
-// A worker does the sums. Without one they are done here, a piece in a frame.
-function sums(next){
-  return new Promise((done,fail)=>{
-    const here=async()=>{const list=[];for(const p of pieces()){list.push(p);await next()}done(collect(list))}
-    let worker
-    try{worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})}catch{return void here().catch(fail)}
-    const list=[]
-    worker.onmessage=({data})=>{
-      if(data)return void list.push(data)
-      worker.terminate();done(collect(list))
-    }
-    worker.onerror=event=>{event.preventDefault?.();worker.terminate();here().catch(fail)}
-    worker.postMessage(0)
-  })
+// The Moon is built in some hundred small steps, with a picture of the room after each, so that nobody who
+// looks round feels it. For somebody who waits, those pictures were most of the wait. Then several steps share
+// one: they go on for as long as the last picture took, so that half of the time goes into the Moon. 'hurry' is
+// asked at every step, because the button may be pressed half way.
+const shown=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
+export function breath({hurry=()=>false,now=()=>performance.now(),frame=shown}={}){
+  let since=now(),took=0
+  return async()=>{
+    const at=now()
+    if(hurry()&&at-since<Math.min(250,Math.max(8,took)))return
+    await frame()
+    since=now();took=since-at
+  }
 }
+// The workers have done the sums: see moon-sums.js. What none of them has made is made here.
+async function made({list=[],left=[undefined]}={},next){
+  for(const group of left)for(const piece of pieces(group)){list.push(piece);await next()}
+  return collect(list)
+}
+const mark=name=>performance.mark('moon/'+name)
 
 export async function openMoon(kit){
   const {T,renderer,picture,camera,scene,walker,wings,room,record,issue}=kit
   // Without a canvas for real light the rooms are drawn as they always were (develop.js). Out here everything would be black.
   if(!['EXT_color_buffer_float','EXT_color_buffer_half_float'].some(name=>renderer.extensions.has(name)))throw Error('This graphics card cannot keep the light of the Moon.')
-  const next=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
+  const next=breath({hurry:kit.hurry})
   const quality=kit.quality??choose(kit.device)
-  const site=await sums(next)
+  const site=await made(await kit.site,next)
   const world=await createOutside({T,renderer,shared:picture.target,site,quality,next,reduced:kit.reduced,issue})
+  mark('built')
   await next()
 
   const [px,,pz]=portrait.position,sheet={width:PRINT.width,height:PRINT.height,y:PRINT.y}
@@ -341,12 +347,13 @@ export async function openMoon(kit){
   for(const o of [pane.glass,pane.recess,trail.mesh])await compile(o)
   await broadcast.prime(compile)
   await world.prime(eye,pane.target)
+  mark('programs')
   // One picture out of sight tells more about this computer than the name of its
   // card does. Where the processor draws, the answer is known.
   if(kit.device?.drawn)kit.heavy?.(99)
   else if(kit.heavy){
     const one=new Uint8Array(4)
-    kit.heavy(await quickest(()=>world.render(eye,pane.target),()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one),next))
+    kit.heavy(await quickest(()=>world.render(eye,pane.target),()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one),shown))
   }
   pane.frame.visible=false
   // A photograph that came as a link is made here, before anybody goes out.

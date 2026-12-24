@@ -15,7 +15,7 @@ test('a picture that fails is not the last one, in the museum and outside, and t
       running:true,started:true,least:1,grain:.7,plain:false,mark:0,camera:any,scene:null,score:null,friend:null,audio:null,escort:null,letter:null,drying:null,current:null,activeChannel:null,
       afar:{frame:()=>false},speed:{frame:()=>false},annex:{replay:false,name:'',update(){},guide(){}},walker:{update(){},pose:()=>({}),pressing:0,inspecting:false},state:{reduced:false},questions:{busy:false},nearby:{busy:false},
       ...Object.fromEntries(['picture','wings','inward','signs','transport','printer','listening','visits','bench','links','wish','continuation','touched'].map(name=>[name,any])),el:()=>({checked:false}),
-      resize(){},updateMedia(){},record(){},opened(){},interrupted(){},enter(){},hang:async()=>{},musicRoom:()=>'',musicLevel:()=>1,entry:{}}
+      resize(){},watch(){},updateMedia(){},record(){},opened(){},interrupted(){},enter(){},hang:async()=>{},musicRoom:()=>'',musicLevel:()=>1,entry:{}}
     const paint=new Function(...Object.keys(names),`let stale=false,cleared=false,previous=0,location='',drawn=0,held=false,repeat=null,unhung=0,first=1,spoken='';${code.slice(from,to)};return paint`)(...Object.values(names))
     asked.push(paint);let frames=0
     for(let now=0;asked.length&&frames<600;now+=16.7,++frames)try{asked.shift()(now)}catch{}

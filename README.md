@@ -12,7 +12,7 @@ The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,30
 
 ## Someone to walk with
 
-A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. Now and then it asks you something, and a nod is answer enough.
+A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. Now and then it asks you something, and a nod is answer enough. You can hear it: a computer’s voice, recorded before you came, reads its sentences.
 
 [![A small green light hovers beside a film projector in a dark wooden hall and lays a pool of light on the floor. How the green light was made.](docs/friend.jpg)](https://muratcankoylan.github.io/soundings/paper/#somebody-who-walks-with-you)
 
@@ -25,7 +25,7 @@ Each room has one thing for the two of you to do.
 | *Shadow* | Stand in the projector beam. Then hear one remark on one tape after another and see what a machine wrote for each. |
 | *The Descent* | Walk along the rail. One sentence comes with you and only the tape changes. Ten tapes have no machine words. Write down what you hear, and that tape moves next to the caption most like yours. |
 | *The First Step* | From the wall, twelve tapes say the sentence together. Step up to a dial and one tape has it alone. Then walk the 23 seconds between two lines that the page stamps with the same second. |
-| *The Photographs* | Type **loneliness**. Prints leave the wall, and you say which one fits. Then ask **Who is missing?** and look through an empty frame at 79 pictures from the spacecraft he flew. |
+| *The Photographs* | Type **loneliness**. Prints leave the wall, and you say which one fits. Then ask **Who is missing?** and look through an empty frame at 79 pictures from the spacecraft he flew. Or type **a riddle**: you get a torn-off piece of a photograph, and your companion’s light tells you how near the rest of it is. |
 | *Investigations* | Houston is asked for a reading on the alarm. You answer, go or no go, before you hear theirs. Then step off the edge of a photograph, and listen to a tape with an empty label. |
 
 ## Walk out onto the Moon
@@ -74,7 +74,7 @@ Each room has a [four-minute instrumental](museum/CREDITS.md#room-music). Cross 
 
 ### How voice changes the walk
 
-You already walk with [a companion](docs/companion.md) who writes beside a small green lamp. When you add voice, that same companion speaks. It is an AI and it says so. It says hello once and keeps quiet while a recording plays. When the voice runs out after five minutes, your walk goes on and it returns to writing.
+You already walk with [a companion](docs/companion.md). Its words appear beside a small green lamp, and [a computer’s voice](docs/companion.md#its-voice) reads them. They were written and recorded in advance. When you add the live voice, that same companion listens to you and answers. It is an AI and it says so. It says hello once and keeps quiet while a recording plays. When the live voice runs out after five minutes, your walk goes on, and it has its recorded sentences again.
 
 You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.
 

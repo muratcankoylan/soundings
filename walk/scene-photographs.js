@@ -4,6 +4,9 @@ import {createRoute} from './guide-route.js'
 import {tidy,reply} from './friend-talk.js'
 import {lines} from './friend-lines.js'
 import {SURE} from './words.js'
+import {hunt,finds,wanted} from './riddle.js'
+import {createSlip} from './slip.js'
+import {address} from './outside.js'
 
 // The room says which print it put first and the visitor decides. Ask for the
 // man no title names and the room answers with an empty frame, see roll.js.
@@ -84,12 +87,56 @@ export function scene(kit){
   let atlas=null
   let clock=0,phase='idle',time=0
   let greeted=false,answer=null,offer=-1,tries=0,dwell=0,from=null,kept=null,back=false
-  let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null,own=[],hung=0,shownAt=0,shows=0
+  let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null,own=[],hung=0,shownAt=0,shows=0,offered=false
   const here=()=>!kit.annex.active&&wings.name()===WALL
   const to=next=>{phase=next;time=0}
+  // The corner of a photograph: see riddle.js. Shadow asks for it when a link has brought one.
+  let slip=null,ray=null
+  const paper=()=>slip??=createSlip(kit.el,{T:kit.T,camera,reduced:kit.reduced,close:()=>puzzle.drop(),send,more:()=>puzzle.more()})
+  const puzzle=kit.hunt=hunt({friend,wish,vault:wings.vault,walker,store:finds(kit.storage),slip:paper,look,scan,ahead,lead:walk,record(type,id){kit.record(type,id);tally()},focus:hit=>wings.vault.focus(hit)})
+  function look(){
+    ray??=new kit.T.Raycaster()
+    camera.updateMatrixWorld();ray.setFromCamera({x:0,y:0},camera)
+    return wings.vault.pick(ray)
+  }
+  async function scan(row){
+    const blob=new Blob([await kit.read('/media/'+row.src,row.sha)],{type:'image/jpeg'})
+    if(typeof createImageBitmap==='function')return createImageBitmap(blob)
+    const picture=new Image(),url=URL.createObjectURL(blob)
+    picture.src=url
+    try{await picture.decode()}finally{URL.revokeObjectURL(url)}
+    return picture
+  }
+  async function send(){
+    const url=address({find:puzzle.link()})
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({url})}catch(error){if(error?.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);paper().say('The link is copied. Whoever opens it gets this piece.')}
+    catch{paper().say(url)}
+  }
+  // The pause page says how many were found, and forgets them.
+  function tally(){
+    const n=puzzle.store.count
+    kit.el('hunted').hidden=!n;kit.el('hunts').textContent='You have found '+n+' of 24 photographs by their corners.'
+  }
+  kit.el('rehunt').onclick=()=>{puzzle.store.forget();tally()}
+  tally()
+  const door=kit.el('seek')
+  door.onclick=()=>{play();kit.el('room').focus({preventScroll:true})}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.')
   const flat=(p,me)=>p?Math.hypot(p.x-me.x,p.z-me.z):Infinity
 
+  // “A riddle”, in any words, or the button in this room.
+  function play(text){
+    if(text!=null&&!wanted(text)||!here()||!puzzle.able)return false
+    if(!friend.with)return wish.say('Your companion has the corners, and you walk alone now.',6),true
+    greeted=true
+    if(mine())friend.dismiss()
+    if(asked.parted)friend.come()
+    if(wish.current||asked.out)wish.dismiss()
+    answer=null;offer=-1;wish.hand(false);document.body.classList.remove('framed')
+    to('idle');void puzzle.begin()
+    return true
+  }
   function take(word){greeted=true;void wish.take({text:word});return ''}
   function greet(){
     greeted=true
@@ -101,6 +148,7 @@ export function scene(kit){
       words(text){
         // Where the guide has brought prints, “middle” names one of them and is no word for the wall.
         if(wish.current?.seats&&['left','middle','right'].includes(intent(text,{})))return false
+        if(play(text))return ''
         const word=roomWord(text,asked.book,{asked:true})
         if(word)return take(word)
         // An unknown word deserves the room's own honest answer.
@@ -210,7 +258,7 @@ export function scene(kit){
   // The empty frame. The roll keeps its own time and needs nobody to run it.
   // The companion says at most three things, and the brass plate says the rest.
   async function begin(){
-    pending=0;greeted=true
+    pending=0;greeted=true;puzzle.stop()
     const book=await asked.load()
     if(!book||!here())return false
     if(mine())friend.dismiss()
@@ -251,9 +299,8 @@ export function scene(kit){
     friend.walk.said.add('photographs.empty')
     return lines['photographs.empty'].text
   }
-  function lead(){
-    pending=friend.clock+150;promised=0;spoken=false
-    if(kit.escort?.active){kit.escort.visit?.('photographs');return ''}
+  // Ahead of the visitor to this room, from wherever they are.
+  function walk(){
     const route=createRoute({body:walker})
     route.lead('photographs','point')
     friend.go(me=>{
@@ -265,6 +312,11 @@ export function scene(kit){
       if(way&&walker.passable([me.x,me.z],[way.x,way.z]))return way
       return {x:me.x+(x-me.x)*k,z:me.z+(z-me.z)*k}
     },{seconds:150,through:true})
+  }
+  function lead(){
+    pending=friend.clock+150;promised=0;spoken=false
+    if(kit.escort?.active){kit.escort.visit?.('photographs');return ''}
+    walk()
     return 'photographs.way'
   }
   function film(dt,me){
@@ -301,6 +353,7 @@ export function scene(kit){
   }
   // With the guide closed, typed and spoken sentences reach the room this way.
   wish.seek=text=>{
+    if(play(text))return true
     const said=mine()&&friend.asking.id!=='photographs.word'&&verdict(text)
     if(said){friend.answer(said==='yes','words');return true}
     if(answer&&asked.out&&chosen.test(tidy(text))){wish.say(lines['photographs.how'].text,8.4);return true}
@@ -331,18 +384,24 @@ export function scene(kit){
     enter(again){
       back=again
       if(!kit.el('alone').checked)wish.greet()
+      if(puzzle.sent){greeted=true;to('idle');return void puzzle.begin(puzzle.sent)}
       // The empty frame may be here already, for somebody who had asked for quiet.
       if(!asked.parted)to('idle')
     },
     leave(){
+      puzzle.stop();door.hidden=true
       if(links.stats.playing===CLIP)links.stop()
       document.body.classList.remove('framed')
       if(phase==='stood')wish.dismiss()
       wish.hand(false);answer=null;offer=-1;tries=0
       to('idle')
     },
-    doubt:()=>phase==='roll'&&asked.roll?.unsure?1:phase==='fits'&&asked.lone>=0?1:0,
-    hint:()=>lines['photographs.hint'].text,
+    doubt:()=>phase==='roll'&&asked.roll?.unsure?1:phase==='fits'&&asked.lone>=0?1:puzzle.doubt(),
+    hint:()=>lines[puzzle.on?'photographs.riddle.hint':'photographs.hint'].text,
+    // Nobody makes a remark about a bay while somebody searches in it.
+    busy:()=>puzzle.on,
+    touch:ray=>puzzle.touch(puzzle.on?wings.vault.pick(ray):null),
+    hear:text=>play(text)?'photographs.riddle.get':null,
     otherwise(text){
       const s=tidy(text)
       // Only about the prints that came for a word. The guide explains its own.
@@ -376,6 +435,10 @@ export function scene(kit){
         return
       }
       if(phase==='roll')return film(dt,me)
+      // A word, the empty frame or a walk with the guide comes first. Then the corner is put away.
+      if(puzzle.on&&(kit.escort?.moving||asked.parted||wish.current&&!puzzle.own))puzzle.stop()
+      door.hidden=puzzle.on||!puzzle.able||!asked.book||asked.out||wish.typing||!!friend.asking&&friend.asking.id!=='photographs.word'||!!kit.escort?.active
+      if(puzzle.on)return puzzle.update(dt,me)
       if(phase==='after'){
         if(time<9.5&&!wish.current)return
         friend.hold(null);to('idle')
@@ -432,9 +495,11 @@ export function scene(kit){
         if(kept&&!kept.done&&friend.clock-kept.at>30&&(me.x>44||back&&me.seconds>2)&&me.still>.4)remember()
         else if(!greeted&&me.seconds>2.2&&!kit.sounding())greet()
         else if(greeted&&me.seconds>20&&me.calm>6&&me.still>1.5&&friend.walk.trip?.untold('photographs'))stood(friend.walk.trip)
+        // Once in a visit, and to nobody who has said no twice.
+        else if(greeted&&!offered&&me.seconds>40&&me.calm>8&&puzzle.able&&asked.book&&puzzle.store.noes<2&&!kit.sounding()){offered=true;puzzle.offer()}
       }
     },
-    snapshot:()=>({phase,offer,tries,kept:kept&&{...kept},pending:!!pending,
+    snapshot:()=>({riddle:puzzle.snapshot(),phase,offer,tries,kept:kept&&{...kept},pending:!!pending,
       roll:asked.roll&&{mode:asked.roll.mode,index:asked.roll.index,metres:+asked.roll.metres.toFixed(2),over:asked.roll.over,turn:+asked.roll.turn.toFixed(2),
         sharp:asked.roll.sharp,frame:asked.roll.current?.frame??null}})
   }

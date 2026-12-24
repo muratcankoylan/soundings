@@ -23,6 +23,10 @@ These five instrumentals were generated for Soundings with Eleven Music v2.5 thr
 
 The Photographs has a softer high register after filtering. The Descent fades twice within the piece to leave more space for the voices. [Powered by Runway](https://runwayml.com/)
 
+## The companion’s voice
+
+A computer reads the sentences of [the companion](../docs/companion.md#its-voice). They were written for this museum and recorded in advance with [Phonon](https://huggingface.co/gradium/phonon-31m-en) by Gradium, in [the voice](https://huggingface.co/gradium/phonon-voices) that its makers call Everly. Model and voice are free to use under the Apache License 2.0. Its makers don’t say whose recordings the model learned from. It never reads out what somebody said in 1969, and names a single word of it at most. The table [lines.json](companion/lines.json) finds the recording of each sentence.
+
 ## Tranquility Base
 
 Nobody has filmed or scanned this place on the ground, so it is put together from many sources. The files that build it name theirs, and so does the label of each object. [How the place was made](../docs/tranquility.md)

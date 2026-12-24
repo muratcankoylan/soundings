@@ -347,6 +347,10 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
   // Stop delayed copies of the outgoing recording too. Keep the projector,
   // paper and footsteps on a separate path.
   echo.connect(damp);damp.connect(exhibits);exhibits.connect(stage)
+  // The recordings themselves, without their echo. Whether one can be heard is measured
+  // here and not guessed from the state of every player.
+  const tapes=gain(ctx,1)
+  tapes.connect(exhibits)
   // Everything this museum can be heard through passes one door. There is no air
   // on the other side of the photograph that opens.
   const door=gain(ctx,1)
@@ -416,6 +420,12 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
       const p=route(ear,transportPoint,right,forward,boxes)
       pinch.apply({...p,wet:0},rolling?.032*p.gain:0,0,false)
     }
+    if(mouth?.on){
+      const p=route(ear,mouth.point,right,forward,boxes)
+      // It may walk ahead, and is still understood. Nobody asks a friend to repeat every sentence.
+      mouth.node.apply({...p,wet:p.wet*.7,cutoff:Math.max(p.cutoff,7000)},mouth.loud*clamp(p.gain,.62,1),0,mouth.initial)
+      mouth.initial=false
+    }
     if(spinner){
       const p=route(ear,motorPosition,right,forward,boxes)
       shaft.apply({...p,wet:0},running?.09*p.gain:0,0,spinner.initial)
@@ -449,7 +459,7 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
       throw RangeError('Bad source level or priority')
     // Without the room there is no distance to make up for.
     const v={id,point:vector(point),level,dryLevel:separateOriginal?1:level/away,priority,on:false,
-      node:channel(ctx,dry,exhibits,echo,set,separateOriginal),initial:true}
+      node:channel(ctx,dry,tapes,echo,set,separateOriginal),initial:true}
     voices.push(v);updateAll(true)
     let released=false,left=-1
     return {input:v.node.input,original:v.node.original,
@@ -477,6 +487,40 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
         v.node.dispose()
         updateAll(true)
       }}
+  }
+  // The companion's voice comes from its lamp. It has a path of its own to the door, so
+  // that it takes no place from a recording and is no part of the original channel.
+  let mouth=null
+  function speech(loud=1){
+    if(dead)return null
+    if(!mouth){
+      const out=gain(ctx,1),meter=ctx.createAnalyser(),samples=new Float32Array(1024)
+      meter.fftSize=1024
+      out.connect(door)
+      mouth={out,meter,samples,on:false,initial:true,point:[0,1.2,0],loud,node:channel(ctx,dry,out,echo,set)}
+      mouth.node.input.connect(meter)
+    }
+    const v=mouth
+    return {input:v.node.input,
+      active(flag){if(!dead&&v.on!==!!flag){v.on=!!flag;v.initial=v.on;if(v.on)updateAll(true)}},
+      move(p){if(!dead)v.point=vector(p)},
+      get level(){v.meter.getFloatTimeDomainData(v.samples);return Math.sqrt(v.samples.reduce((n,x)=>n+x*x,0)/v.samples.length)}}
+  }
+  // How loud the recordings are at the ear at this moment, wherever they come from.
+  let meter=null,samples=null
+  function ears(){
+    if(!meter){
+      meter=ctx.createAnalyser();meter.fftSize=2048;samples=new Float32Array(2048)
+      tapes.connect(meter);ring.connect(meter)
+    }
+    return meter
+  }
+  function recordings(){
+    if(dead)return 0
+    ears().getFloatTimeDomainData(samples)
+    let power=0
+    for(const x of samples)power+=x*x
+    return Math.sqrt(power/samples.length)
   }
   function motor(on){
     if(dead||running===!!on)return
@@ -520,12 +564,14 @@ export function acoustics(ctx,{destination=ctx.destination,boxes=cabinets,motorP
     for(const v of voices)v.node.dispose()
     if(roller){roller.stop();roller.disconnect()}
     if(leaves)for(const {source,level} of leaves){source.stop();source.disconnect();level.disconnect()}
+    if(mouth){mouth.node.dispose();mouth.out.disconnect();mouth.meter.disconnect()}
+    meter?.disconnect()
     pinch.dispose()
     shaft.dispose()
-    for(const n of [feet,ambient,dry,stage,echo,damp,exhibits,ring,door])n.disconnect()
+    for(const n of [feet,ambient,dry,stage,echo,damp,tapes,exhibits,ring,door])n.disconnect()
     voices.length=0;steps.clear();contacts.clear()
   }
-  return {source,ring,update,motor,capstan,step,paper:paperwork,snapshot,dispose,
+  return {source,ring,speech,recordings,get ears(){return ears()},update,motor,capstan,step,paper:paperwork,snapshot,dispose,
     dry(flag){if(!dead){clean=!!flag;set(stage.gain,clean?0:1,.014,ctx.currentTime===0);set(dry.gain,clean&&!guided?1:0,.014,ctx.currentTime===0)}},
     guide(flag){
       if(dead)return

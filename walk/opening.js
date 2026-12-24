@@ -21,6 +21,8 @@ export function opening(el,now=()=>performance.now()/1000,hear=(kind,f)=>globalT
   let start=now(),got=0,before=0,total=weight,shown=-1,told=0,slow=false,lean=false,over=false,shut=false
   // While the host refuses files nothing comes, and that says nothing about the line: see
   // site/patience.js. The guess begins anew with the next bytes, or it would speak of ten minutes.
+  // The photographs that fly meanwhile, if this browser shows them: see cloud.js.
+  const cloud=()=>el('cloud')?.flight
   hear('busy',()=>{start=null;before=got;shown=-1;told=0;shut=true})
   return {
     take(bytes,url){
@@ -32,7 +34,7 @@ export function opening(el,now=()=>performance.now()/1000,hear=(kind,f)=>globalT
       const t=now()-start
       if(t-shown<.05)return
       shown=t
-      bar.value=Math.min(.98,got/total)
+      bar.value=Math.min(.98,got/total);cloud()?.share(got/total)
       const text=wait(got-before,t,total-before)
       if(text&&text!=='Nearly there.')slow=true
       // start.js has said that the archive is busy. After two seconds in which files come and none
@@ -41,7 +43,7 @@ export function opening(el,now=()=>performance.now()/1000,hear=(kind,f)=>globalT
       // A screen reader reads each change, so do not chatter.
       if(slow&&t-told>4&&!line.textContent.endsWith(text)){told=t;line.textContent=first+' '+text}
     },
-    ready(){if(over)return;over=true;bar.value=1;line.textContent='Turning the lights on…'},
+    ready(){if(over)return;over=true;bar.value=1;cloud()?.ready();line.textContent='Turning the lights on…'},
     // Something else has to be said now, and this page is quiet from here on.
     failed(){over=true}
   }

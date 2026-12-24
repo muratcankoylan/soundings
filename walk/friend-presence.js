@@ -117,12 +117,13 @@ export function presence(scene){
     // The second shadow can answer with its head too.
     gesture(kind){answer={kind,at:clock}},
     get lit(){return on},get waving(){return clock<wave},
-    update(dt,{x,z,present,speaking,doubt,step=0,reduced}){
+    update(dt,{x,z,present,speaking,loud=null,doubt,step=0,reduced}){
       clock+=dt
       const ease=(now,to,tau)=>now+(to-now)*(1-Math.exp(-dt/tau))
       on=ease(on,present?1:0,present?.9:.35)
       if(!present&&on<.01)on=0
-      level=ease(level,speaking?1:0,.13)
+      // While its voice is heard, the light goes with it. It breathes and does not flash.
+      level=ease(level,speaking?loud===null||reduced?1:.35+.65*loud:0,.15)
       shown=ease(shown,clock<until?1:0,.7)
       steps.uniforms.shown.value=shown
       spots.visible=spots.count>0&&shown>.01;spots.material.opacity=shown*.5
@@ -133,7 +134,8 @@ export function presence(scene){
       const jx=.016*nerves*Math.sin(seed*31)+.007*nerves*Math.sin(seed*47+1)
       const jy=.013*nerves*Math.sin(seed*37+2)
       const sway=reduced?0:.012*Math.sin(clock*1.3)
-      const flicker=1-(reduced?0:.05*Math.sin(clock*7.3)*Math.sin(clock*3.1))-.24*nerves*(.5+.5*Math.sin(seed*23))
+      // Under three times a second, because a lamp may be unsure for minutes: see riddle.js.
+      const flicker=1-(reduced?0:.05*Math.sin(clock*7.3)*Math.sin(clock*3.1))-.24*nerves*(.5+.5*Math.sin(seed*17))
       lamp.position.set(x+jx,hand+sway+jy+.018*step,z)
       const size=.66+.2*level
       lamp.scale.set(size,size,1)

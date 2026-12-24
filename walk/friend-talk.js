@@ -53,7 +53,7 @@ export const asides={
     text:'It’s only you and me in here. Nobody else sees where you walk.'},
   // Not everybody sees, hears and holds a mouse like the one who built this.
   reader:{ask:/\bscreen ?readers?\b|\b(?:im|i am|we are|my \w+ is)(?: (?:almost|nearly|partly|legally|half|totally|completely|a bit))* blind\b|\b(?:visually impaired|low vision|bad (?:eyes|eyesight|vision))\b|^i (?:cant|cannot|can hardly) see (?:well|much|very well|properly)$|^is (?:this|it|the museum|this museum) accessible\b/,
-    text:'A screen reader reads what I write. The rest is pictures and sound, and I can take you to them. Say “take me to The Descent”.'},
+    text:'You hear me, or a screen reader reads me. The rest is pictures and sound. I can take you there: say “take me to The Descent”.'},
   bigger:{ask:/\b(?:text|letters?|writing|font|words?|captions?|labels?) (?:is|are|s) (?:(?:way|much|far|so|too|very|really) )+(?:small|tiny|little)\b|^(?!.*\b(?:moon|sun|earth|flag|crater|eagle)\b).*\b(?:make|making)\b.*\b(?:text|letters|writing|font|words|captions|everything|it|this)\b.*\b(?:bigger|larger)\b|\b(?:bigger|larger) (?:text|letters|font|writing|words)\b|\btoo small to read\b|^i (?:cant|cannot|can hardly) read (?:this|it|that|the (?:text|words|labels?|letters|writing)|your (?:text|words)|anything|what you (?:say|write))(?: .*)?$/,
     text:'Hold Space to see a detail closer. For my words, hold Ctrl, or Command on a Mac, and press plus.',
     touch:'Rest a finger on the picture to see a detail closer. The settings of your browser can make my words bigger.'},
@@ -156,7 +156,7 @@ const manual=[
   [/^(?:(?:please|can|could|you|i|we|will|is|there|how|do) )*(?:(?:play|start|stop|pause|mute|change|hear|turn (?:on|off|up|down)|switch (?:on|off)) (?:(?:some|the|any|more|this|that|your|background) )*(?:music|songs?)|(?:turn|switch) (?:the |this |that )?(?:background )?music (?:on|off|up|down)|(?:any |some )?music (?:here|in here|on|off)|no (?:more )?music)(?: (?:please|now|here|in here|for me))*$/,
     'Press Escape, or hold the top left corner. “Background music” is on that page.'],
   [/^(?:(?:its|it is|this is|thats|that is|(?:the |this )?(?:sound|music|radio|voices?|tapes?|volume) (?:is|are)) )?(?:(?:way|much|far|so|very|really) )*(?:too |so )(?:loud|quiet|noisy)$|^(?:(?:please|can|could|you|i|we|how|do) )*(?:make (?:it|this|them) (?:louder|quieter|softer)|turn (?:it|this|them|the (?:sound|volume)) (?:up|down)|(?:change|set) the volume|(?:turn|switch|make|put) (?:(?:the|this|that|all|all the) )?(?:(?:sounds?|volume|audio|noise|tapes?) (?:off|on)|(?:sounds?|volume|audio|noise|voices?|tapes?|radio) (?:up|down|louder|quieter|softer))|(?:turn|switch) (?:(?:off|on) (?:(?:the|this|that|all|all the) )?(?:sounds?|volume|audio|noise|tapes?)|(?:up|down) (?:(?:the|this|that|all|all the) )?(?:sounds?|volume|audio|noise|voices?|tapes?|radio))|mute(?: (?:it|this|that|(?:the |all )?(?:sounds?|audio|voices?|tapes?)))?)(?: (?:please|here|now))*$/,
-    'Your device sets the volume. For the music and the footsteps there are switches on the pause page. Press Escape, or hold the top left corner.'],
+    'Your device sets the volume. The music, the footsteps and my voice have switches on the pause page. Press Escape, or hold the top left corner.'],
   // It was built for both, a desk and a hand.
   [/^(?:can|could|does|do|will|would|is)\b.*\b(?:on|for|with) (?:my |a |an |the )?(?:phones?|tablets?|i ?pads?|i ?phones?|android|mobiles?|smart ?phones?|touch ?screens?)$/,
     'Yes. On a touch screen, drag on the left side to walk and on the right side to look round.'],
@@ -198,6 +198,8 @@ const manual=[
     'Ask them who took the big photograph in Shadow, and look into the visor. Then walk out through it, and stand where the camera stood.'],
   [/^(?:am i|are we)(?: (?:really|all))? alone(?: (?:here|in here|now))*$|^who(?: else)? is (?:here|in here)(?: with me| with us| now)*$/,asides.others.text]
 ]
+// It says so itself, and does not wait for somebody to read the credits.
+const mouth='That’s me. A computer’s voice reads what I say. The voices of 1969 are only on the tapes.'
 // What becomes of a visitor’s words.
 const sees=c=>({text:c.live?'I can’t see you. While the mic is on I hear you, and your voice goes to OpenAI. End stops it.':
   'I can’t see you and I’m not listening. What you type stays on this page. I remember where we’ve walked until you close it.'})
@@ -206,13 +208,24 @@ const talk=[
   [missed,
     c=>c.last?{text:c.last}:null],
   // “Say that again” means the recording, if there has just been one.
-  [again,c=>c.last&&!c.hearing?{text:c.last}:null],
+  [again,c=>c.last&&(c.mine||!c.hearing)?{text:c.last}:null],
+  // Whoever hears a voice may ask whose it is. Nobody is meant to take it for a person’s.
+  [/^(?:(?:whos|who is|who was|whats|what is|what was) (?:talking|speaking|that voice|this voice)|whose voice (?:is|was|do i hear|am i hearing)(?: (?:that|this|it))?|(?:is|was) (?:that|this|the) voice (?:real|human|ai|artificial|synthetic|fake|computer generated|ai generated|an? (?:real )?(?:person|human|woman|computer|machine|robot|recording|ai))|(?:is|was) (?:that|this|it) (?:you|your voice|(?:an? )?(?:real )?(?:person|human|woman|man|machine|robot|computer|recording|ai))(?: (?:talking|speaking))?|what voice (?:is|was) (?:that|this|it))(?: now| just now| here)?$/,
+    c=>c.mine?{text:mouth}:null],
+  [/^(?:is|was|whose is|whats|what is|who is|where is|where did you get|where does|how did you get|do you like|tell me about|i like|i love) your voice\b(?!.*\b(?:off|on)\b).*$|^who (?:reads|speaks|recorded) (?:you|your (?:words|voice|lines|sentences)|this|that|it)(?: to me| aloud)?$/,
+    c=>c.live?null:{text:mouth}],
+  // To be read to, or to read. What it answers to the second is only written, of course.
+  [/^(?:(?:please|can you|could you|would you|will you|just|you can) )*(?:(?:stop|quit) (?:reading|speaking)(?: (?:aloud|out loud|out|to me|it|that|this|everything|your lines))*|(?:dont|do not) (?:read|speak)(?: (?:aloud|out loud|out|to me|it|that|this|everything))*|(?:mute|silence|turn off|switch off|stop) (?:(?:(?:your|the) )?voice|yourself|the companion)|(?:turn|switch) (?:(?:(?:your|the) )?voice|yourself|the companion) off|(?:just|only) write|write only|(?:i would|id|i) rather read(?: (?:it|you|myself))?|no voice|(?:(?:your|the) )?voice off)(?: (?:please|now|instead))*$/,
+    c=>c.live?null:{text:'All right. From now on I only write. Say “read to me” to hear me again.',act:'write'}],
+  [/^(?:(?:please|can you|could you|would you|will you|i want you to|you can) )*(?:read(?: (?:it|that|this|everything|your (?:words|lines|sentences)))?(?: (?:to me|aloud|out loud|out))+|(?:speak|talk)(?: (?:to me|with me))? (?:aloud|out loud)|speak to me|say (?:it|that|everything) (?:aloud|out loud)|(?:use|turn on|switch on|unmute) (?:your|the) voice|(?:turn|switch) (?:your|the) voice (?:back )?on|unmute(?: yourself)?|voice on)(?: (?:please|now|again))*$|^(?:(?:can|could|may) i|i (?:want|would like) to|id like to) hear (?:you|your voice)(?: speak| talk| again| please)*$|^(?:do you have|have you got) a voice$|^can you (?:speak|talk)$/,
+    // Another setting may still keep it silent. Then it promises nothing, and says which one.
+    c=>c.live?null:{text:c.hushed?`“${c.hushed}” is ticked on the pause page. As long as it is, I only write.`:'Good. You’ll hear what I say, whenever no tape is playing.',act:'aloud'}],
   [/^(?:what (?:am i|are we) (?:hearing|listening to)|(?:whats|what is) (?:playing|on the (?:radio|tape))|(?:whos|who is|who was) (?:talking|speaking|that|that voice)|what (?:is|was) that(?: sound| voice| tape| recording)?|what (?:tape|channel|recording) (?:is|was) (?:this|that))(?: now| just now)?$/,
     c=>c.hearing?overheard(c.hearing):null],
   [/^(?:(?:whos|who is|who was) (?:talking|speaking|that voice)|whose voice (?:is|was|do i hear|am i hearing)(?: (?:that|this|it))?)(?: now| just now| here)?$/,
     c=>c.hearing?overheard(c.hearing):{text:'I hear nobody just now. Ask me again where a tape plays.'}],
   [/^(?:whats|what is|what was|what makes|where does) (?:that|this|the)(?: \w+)? (?:noise|sound|music|hum|humming|ticking|clicking|rattling)(?: (?:now|here|in here|come from|coming from))*$/,
-    c=>c.hearing?overheard(c.hearing):{text:'The music, the projector noise and the footsteps were made for this museum. The voices come from the tapes.'}],
+    c=>c.hearing?overheard(c.hearing):{text:'The music, the projector noise and the footsteps were made for this museum, and my voice is a computer’s. All the others come from the tapes.'}],
   [/^(?:what do you think|whats your (?:opinion|favou?rite)|what do you (?:like|see|notice)|(?:do you )?have a favou?rite)(?: here| about (?:this|that|it))?$|^(?:(?:what|which)(?:s| is| are)?(?: one is)? your (?:favou?rites?|best)|(?:do )?you have a favou?rite) (?:photo\w*|picture|image|room|tape|recording|film|thing|sound|part|place|print|exhibit|one)(?: here| in here| of all)?$|^(?:which|what) (?:photo\w*|picture|image|room|tape|recording|film|thing|sound|part|place|print|exhibit|one) do you like(?: best| most)?$/,
     ()=>({text:'You first. What caught your eye?',act:'listen'})],
   [/^(?:(?:so |ok |okay )?(?:whats|what is) next|what (?:should|shall|can|do) we (?:do|see|look at) next|where (?:to|(?:shall|should|can|do) (?:i|we) go) (?:next|now)|anything else(?: here| to see)?|what (?:did|have) (?:i|we) miss(?:ed)?|(?:i|we|ive|weve)(?: have)? (?:seen|done) (?:everything|it all|all of (?:it|this))|surprise me|you (?:choose|pick|lead)|show me something(?: (?:cool|nice|good|great|fun|funny|beautiful|pretty|special|exciting|awesome|amazing))?)$/,
@@ -252,7 +265,7 @@ const talk=[
     ()=>({text:'Steady. When I’m not sure of something, my light trembles. You’ll see it.'})],
   [/^(?:you are|youre) (?:(?:just|only|really|such|an?) )*(?:robot|bot|ai|machine|computer|program|chat ?bot)$|^(?:who|what) (?:exactly )?are you$|^(?:(?:tell|give) me |whats |what is )your name$|^how old are you$|^do you have (?:a (?:name|body|face|heart|soul|family)|feelings|friends|parents|eyes|ears)$|^do you (?:ever )?(?:dream|sleep|eat|breathe|get (?:tired|bored|lonely|hungry))$|^where do you (?:live|sleep|come from)$|^are you (?:(?:ever|sometimes|really|a bit) )*(?:jealous|happy|sad|tired|bored|hungry|cold|lonely|scared|afraid|married|old|young|smart|clever)$|^who am i talking to$|^who (?:is there|is this|made you|built you|wrote you|programmed you)$|^is (?:there )?(?:an? )?(?:real )?(?:person|human|anyone|anybody|someone|somebody) (?:here|there)$|\bare you (?:(?:an?|really|actually|just|even) )*(?:real|human|person|robot|bot|computer|machine|program|alive|ai|chatgpt|there)\b|\bam i (?:talking|speaking|writing) (?:to|with) (?:an? )?(?:real )?(?:person|human|robot|bot|computer|machine|ai|someone|somebody)\b/,
     c=>({text:c.live?'I’m an AI, not a person. In here I’m a small lamp, a second set of footprints and a shadow next to yours.':
-      'I’m a program, not a person. In here I’m a small lamp, a second set of footprints and a shadow next to yours. What I say here was written in advance, with an AI’s help.'})],
+      'I’m a program, not a person. In here I’m a small lamp, a second set of footprints and a shadow next to yours. What I say here was written in advance, with an AI’s help, and my voice is a computer’s.'})],
   [/\b(?:can|do) you see me\b|\bare you (?:watching|recording|filming) me\b|\bis (?:my|the) camera on\b/,sees],[asides.record.ask,sees],
   [/^(?:why are you (?:so )?green|(?:are|is) (?:you|that you)(?: the (?:little |small )?(?:green )?(?:light|lamp|dot))|(?:who is|whos) (?:this|that|the) (?:little |small )?(?:green )?(?:light|lamp|dot)|(?:what are|what is|whats) (?:this|that|these|those|the) (?:little |small )?(?:green|amber|orange|yellow|glowing) (?:lights?|lamps?|dots?|footprints?|steps|marks?|things?)(?: (?:on the (?:floor|ground)|here|there|next to me|behind (?:me|us)))*|why (?:are you|is there) (?:a |the )?(?:lamp|light|green light|shadow)|why are there (?:two|2|more|other) (?:shadows|lights|footprints|people)|what is (?:this|that|the) (?:green )?(?:light|lamp|glow)(?: next to me)?|whats (?:this|that|the) (?:green )?(?:light|lamp|glow)|whose footprints are (?:these|those|they)|whose shadow is that|who is that shadow)$/,
     ()=>({text:'That’s me. The amber footprints are yours. The green ones are mine.'})],
@@ -282,7 +295,7 @@ const talk=[
   [/^(?:good ?bye|bye|bye bye|see you|see you later|i have to go|i need to go|i want to (?:go home|leave|go now)|(?:im |i am |all )?(?:finished|done)|im leaving|good night|farewell|lets finish|im done)(?: friend| guide| now)?$/,
     c=>({text:c.goodbye,act:'goodbye'})],
   [/\b(?:is|are) (?:this|these|those|it|they|the) ?(?:tapes?|recordings?|voices?|photos?|photographs?|radio|sounds?)? ?(?:real|original|authentic|fake|live|ai generated|made up)\b(?! (?:moon|flag|dust|mirror|crater|door|person|eagle|gold|films?|negatives?|cameras?)\b)|^(?:is|are) (?:this|these|those|it|they|that)(?: an?| the)? (?:real|original|authentic|genuine|fake) (?:tapes?|recordings?|voices?|photos?|photographs?|pictures?|films?|videos?|footage|radio|sounds?|ones?)$/,
-    ()=>({text:'The voices are NASA’s mission tapes and the photographs are NASA scans. The music, the projector noise and the footsteps were made for this museum.'})],
+    ()=>({text:'The voices are NASA’s mission tapes, all but mine. The photographs are NASA scans. Music, projector noise and footsteps were made for this museum.'})],
   [/^(?:what is this place|where am i really|what is this|what is soundings|what is this museum|why does this (?:place|museum) exist)$/,
     c=>c.facing?null:{text:'It’s a museum of one mission, Apollo 11. The tapes, films and photographs hang by how alike they are. Walk a few steps and the neighbours change.'}],
   [/^(?:test|testing|one two three|(?:hello )?you there|(?:can|do|did|could) you hear me|are you listening|how (?:do|can) (?:i|we) (?:talk|speak|write|chat) (?:to|with) you)(?: now)?$/,

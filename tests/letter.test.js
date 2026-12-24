@@ -8,6 +8,8 @@ import {read,write} from '../walk/moon/tour.js'
 
 const written=[]
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==='fillText'?t=>written.push(t):o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)})})}
+// A long sentence stands on two lines.
+const spoken=()=>written.join(' ')
 const rest=()=>new Promise(setImmediate)
 const make=(letter,more={})=>{written.length=0;const outside={letter};return {outside,easel:createLetter({T,outside,...more})}}
 
@@ -27,10 +29,10 @@ test('the sign says that the green is in the scan, once both have come, and only
   const {easel,outside}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280,label:'The flag'}),
     cast:id=>id.endsWith('5874')?new Promise(done=>come=()=>done(line)):''})
   for(let i=0;i<12;i++){easel.update(.1);await rest()}
-  assert.ok(easel.ready,'nobody waits for a line');assert.ok(!written.includes(line))
-  come();await rest();easel.update(.1);assert.equal(written.at(-1),line);assert.ok(easel.ready)
+  assert.ok(easel.ready,'nobody waits for a line');assert.ok(!spoken().includes(line))
+  come();await rest();easel.update(.1);assert.ok(spoken().endsWith(line));assert.ok(easel.ready)
   written.length=0;outside.letter={id:'as11-40-5950',scan:true,from:'plan',state:'ready'};for(let i=0;i<12;i++){easel.update(.1);await rest()}
-  assert.ok(easel.ready);assert.ok(!written.includes(line))
+  assert.ok(easel.ready);assert.ok(!spoken().includes(line))
   // A measurement that fails takes no picture away.
   const w=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>new T.Texture(),title:()=>({w:1224,h:1280}),cast:async()=>{throw Error('no sheet')}})
   for(let i=0;i<20;i++){w.easel.update(.1);await rest()}
@@ -39,14 +41,14 @@ test('the sign says that the green is in the scan, once both have come, and only
 test('a scan that does not come is said to be missing',async()=>{
   const {easel}=make({id:'as11-40-5874',scan:true,from:'plan',state:'ready'},{photo:async()=>{throw Error('offline')}})
   for(let i=0;i<30;i++){easel.update(.1);await rest()}
-  assert.equal(easel.ready,false);assert.match(written.at(-1),/could not be shown/)
+  assert.equal(easel.ready,false);assert.match(spoken(),/could not be shown/)
 })
 test('what somebody sent comes up once this computer has made it, and says whose it is',()=>{
   const {easel,outside}=make({id:'for-you',from:'',state:'waiting'})
   easel.update(1);assert.match(written.join(' '),/SOMEBODY SENT YOU A PHOTOGRAPH/);assert.equal(easel.ready,false)
   outside.letter={id:'for-you',from:'',state:'ready',canvas:{},t:398580};for(let i=0;i<20;i++)easel.update(.1);assert.equal(easel.ready,false,'it takes five seconds')
-  for(let i=0;i<40;i++)easel.update(.1);assert.ok(easel.ready);assert.match(written.at(-1),/Taken by a visitor at 110:43:00/)
-  const chosen=make({id:'for-you',from:'plan',state:'ready',canvas:{},t:398580});chosen.easel.update(.1);assert.deepEqual(written,['THE VIEW YOU CHOSE','110:43:00 mission time, in this museum’s reconstruction.'])
+  for(let i=0;i<40;i++)easel.update(.1);assert.ok(easel.ready);assert.match(spoken(),/Taken by a visitor at 110:43:00/)
+  const chosen=make({id:'for-you',from:'plan',state:'ready',canvas:{},t:398580});chosen.easel.update(.1);assert.equal(spoken(),'THE VIEW YOU CHOSE 110:43:00 mission time, in this museum’s reconstruction.')
 })
 test('nobody walks through the easel, and nobody is caught on it',()=>{
   let seed=7;const roll=()=>(seed=seed*16807%2147483647)/2147483647

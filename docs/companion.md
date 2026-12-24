@@ -1,6 +1,6 @@
 # The companion
 
-Someone walks the museum with you. It has a small green lamp, footsteps of its own and, in the projector beam, a shadow. It needs no key, no microphone and no network. When a visitor adds the [live voice](voice-guide.md), the same companion speaks.
+Someone walks the museum with you. It has a small green lamp, footsteps of its own, [a voice](#its-voice) and, in the projector beam, a shadow. It needs no key, no microphone and no service. When a visitor adds the [live voice](voice-guide.md), the same companion listens as well.
 
 It is a companion and not a narrator. It says one thing at a time, asks a question now and then, and is quiet for most of a visit. **Walk alone** in the pause page removes it.
 
@@ -27,6 +27,7 @@ It is a companion and not a narrator. It says one thing at a time, asks a questi
 | [friend-walk.js](../walk/friend-walk.js) | What the two of you have seen this visit. Kept in memory only |
 | [friend-trip.js](../walk/friend-trip.js) | What an outing on the Moon has left behind, as ids and numbers. Kept in memory only |
 | [friend-presence.js](../walk/friend-presence.js) | Lamp, floor light, footprints, the pose of the second shadow |
+| [friend-aloud.js](../walk/friend-aloud.js) | Its recorded voice: which sentence can be heard, and when it keeps quiet |
 | [friend-talk.js](../walk/friend-talk.js) | Small talk, and yes, no or not sure |
 | [friend-lines.js](../walk/friend-lines.js) | Collects every reviewed line. It has no Three.js import, so the voice server reads the same file |
 | [friend-paper.js](../walk/friend-paper.js) | The line to write on, under a question that asks for the visitor’s own words |
@@ -52,6 +53,8 @@ export function scene(kit){
     hear(text){},                 // a request only this room understands: a line id or {text}, else null
     otherwise(text){},            // what no conversation understood, just before the commands: a reply, or null
     doubt(){return 0},            // 0 to 1, makes the lamp tremble
+    busy(){return false},         // true while a game is on: nobody remarks on an exhibit
+    touch(ray){},                 // what the visitor pointed at. True means that the scene has used it
     snapshot(){}                  // for tests, appears in house.snapshot().friend.scene
   }
 }
@@ -61,14 +64,15 @@ export function scene(kit){
 
 | Call | Effect |
 | --- | --- |
-| `friend.say(id,{hold,after,sure})` | One line. Returns false while a question is open |
+| `friend.say(id,{hold,after,sure,behind,valid})` | One line. Returns false while a question is open. `behind()` is true as long as the recording that the line is about can still be heard, and the line waits for its end. A line that had to wait is dropped when `valid()` is false |
 | `friend.unsay(...ids)` | Withdraws a line that has stopped being true |
 | `friend.ask({id,text,yes,no,words,unsure,silence,seconds,choices,how})` | A nod, a shake, Y, N, a button, a typed or a spoken answer. `words(text)` receives any other sentence and returns a line, or `false` to let the museum’s commands have it |
 | `friend.go({x,z}\|fn,{seconds,leave,done,through})`, `friend.come()` | Stand somewhere, come back. `through` keeps leading across a doorway |
 | `friend.lead([[x,z],…],{done})` | Walk ahead with the light. The visitor still does the walking |
 | `friend.hold({exhibits,radio})`, `friend.hold(null)` | Keep the room’s other sounds silent during a scene |
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
-| `friend.voicing` | True while the live voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
+| `friend.voicing` | True while a voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
+| `friend.aloud`, `friend.heard` | Its sentences can be heard at the moment. One of them is being heard |
 | `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()`, `trip` |
 | `friend.suspend(value)` | The visitor steps out to the Moon, or is home again. Its clock stands still and its light stays where it waits |
 | `friend.called({call,story,look})` | The answer to a call from the Moon, as `{id,text,source,title?,hold}` |
@@ -77,6 +81,28 @@ export function scene(kit){
 **A nod** is read from the view itself, so it works with a mouse, a trackpad, a finger and the arrow keys. `gesture()` in [asking.js](../walk/asking.js) looks for three strokes or more on one axis, each at least three degrees long, all of about the same size, and none slower than .8 seconds. How large they are doesn’t matter. After the first two strokes the question says that it has seen half a nod. Whoever only looks around, aims at something or compares two prints makes no strokes of the same size, and gets no answer by accident. [The tests](../tests/asking.test.js) play all of these.
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
+
+## Its voice
+
+A computer reads the companion’s sentences. They were recorded before the museum opened, each of them in a small file of its own in [museum/companion](../museum/companion). Nothing is sent anywhere, and no model runs in the browser. The model is [Phonon](https://huggingface.co/gradium/phonon-31m-en) by Gradium, and the voice is the one that its makers call Everly.
+
+**Some sentences stay writing.** [texts.mjs](../companion/texts.mjs) says which, and gives the reason. A sentence that quotes words of 1969, or what a machine made of them, is never read aloud. It may only name a single word, such as “battle”. The crew and Mission Control are heard on their own tapes and nowhere else. The voice also keeps quiet about anything that a visitor confided, and when somebody is hurt, lost, frightened or in distress. What is put together at the moment, such as the metres you have walked, has no recording. No number is ever glued into a sentence.
+
+**A tape comes first.** The museum measures how loud the recordings are at the visitor’s ear. As long as one can be heard, the companion waits. After four seconds its sentence is only written. When a tape begins, the voice stops, and the words stay until they are read. Whoever ticks *Listen to exhibits only*, *Listen to the original channel without room effects* or *Walk alone* hears no computer at all. The radio of the room grows quiet while the companion says something.
+
+**One after the other.** A sentence waits for the one before it. So does a question: its buttons, and the time to answer it, begin with its words. Until then a nod is no answer.
+
+**The words decide.** A recording is found by the text of its sentence. Change one letter of a line, and it is only written until somebody has recorded it again. [The tests](../tests/friend-aloud.test.js) fail until then.
+
+**Reading is as good as listening.** Under each of the first three sentences it says whose voice this is, and *I’d rather read* turns it off. So does *Hear the companion* in the pause page, and the browser remembers it. Plain words do the same: type *stop reading* or *read to me*. Whoever asks *whose voice is that?* is told that it is a computer’s. Whoever has asked the browser to save data has to switch the voice on. A sentence whose file is late is only written. When two files fail, the companion writes until somebody switches the voice on again.
+
+To record new sentences, you need the two models. The head of [record.py](../companion/record.py) says where they come from.
+
+```bash
+python companion/record.py PHONON_DIR WHISPER_DIR WORK_DIR
+```
+
+A speech recogniser writes down every take, and what it didn’t understand is read again, up to five times. All recordings are made equally loud, at −20 LUFS. At the visitor’s ear the companion is then as loud as a tape two metres away. That was measured. No person has listened to all of them yet.
 
 ## The Descent
 
@@ -110,6 +136,10 @@ The walk with the lights stays on one tape, HR1.03. Its voice starts at 24.64, s
 **You decide.** A word sends the prints to the visitor. The companion says which one the room put first and asks if it fits. A nod, a shake, Y, N, a button, a typed or spoken answer and walking up to another print all decide. The chosen print stays, its nearest lookalikes come round it, and it returns once later in the visit. “You kept” is only ever said about `friend.walk.kept`. An answer that was on the device before this visit is announced as someone’s.
 
 **The empty frame.** “Michael Collins”, “who is missing” or “the third man” parts the prints for a brass frame with nothing in it. No title names him, so nothing is shown in his place. [roll.js](../walk/roll.js) then turns AS11-44-6565 to 6643 by the metres the visitor walks. Stepping back rewinds, and a step to the side shows AS11-37-5443 to 5448, the view back from Eagle before landing. Frames 6601 to 6620 carry only “Lunar orbit” in the catalogue, so they tremble and their part of the ruler is dotted. The catalogue lists a longer lens up to 6599, a wider one for 6600 to 6605, the longer one again to 6620 and the wider one from 6621, so the plate says that the jump in size isn’t distance. After the last frame the prints go home and the empty frame stays, hung so that the Earth on the end wall is seen through it.
+
+**The torn corner.** “A riddle”, the button *Find a photograph* or a yes to the companion’s offer gives the visitor a piece of one of 24 photographs. The rest of it hangs on one of the walls. The companion’s light is restless and grows calm as they come near, and five dots under the piece say the same. How warm a place is follows from two things in [riddle.js](../walk/riddle.js): how many steps from lookalike to lookalike lie between the prints there and this one, and how far away it hangs. On the way to the print the light never gets more restless, and the fifth dot only says that the print hangs on the wall in front of them. So the light knows the answer, and no line may claim that the companion doesn’t. One second of looking at the print is enough, and so is a touch. A neighbour on the film that shows the same thing counts too. The companion never says “wrong”. It says that two prints look alike to the models, or that this one isn’t close. After 45 seconds without getting warmer it gives a hint, and after 90 it offers to lead.
+
+The pieces are in [riddles.js](../walk/riddles.js), from easy to hard. Each was compared by eye with its whole print and with its lookalikes. None shows a person, and none comes from the photographs that the word search keeps for people. Which ones were found stays on the device, and the pause page can forget it. A link with `#find=7` puts the seventh piece into somebody’s hand in Shadow, and the companion leads them to the room.
 
 ## Investigations
 

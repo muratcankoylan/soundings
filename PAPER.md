@@ -58,7 +58,7 @@ Press **G** and type **Show me photographs of the team**. Then try **Show me pho
 
 Choose **middle** and ask **Where else is this?** The print comes with you to *The Descent*. There’s a second copy above the tapes. Now ask **Can I hear what they heard?** You’ll hear the crew request a reading on the 1202 alarm. I can trace that recording to a channel and a transcript page. I can’t tell you from the photograph which channel any one of those people heard.
 
-What you type is answered in your browser, without a language model. Voice is an extra that somebody has to host. With the [voice guide](https://github.com/muratcankoylan/soundings/blob/main/docs/voice-harness.md), timing matters too. GPT Live 1.2 handles the conversation over WebRTC. GPT-6 Luna decides whether you gave a clear command. For a request that needs context, GPT-6.3 Astra can use the conversation and the room to choose an action. Only the browser knows when you can see the result.
+What you type is answered in your browser, without a language model. Talking is an extra that somebody has to host. With the [voice guide](https://github.com/muratcankoylan/soundings/blob/main/docs/voice-harness.md), timing matters too. GPT Live 1.2 handles the conversation over WebRTC. GPT-6 Luna decides whether you gave a clear command. For a request that needs context, GPT-6.3 Astra can use the conversation and the room to choose an action. Only the browser knows when you can see the result.
 
 In one Chrome test I used synthetic speech to ask for “the first steps”. The camera stopped **2.94 seconds** before all three prints were ready. Before the guide describes them, the browser checks that each image has loaded and that the centre and four points near the corners are in view. That tells me you *could* see the prints. I still don’t know which one caught your eye.
 
@@ -80,7 +80,9 @@ The guide waits until you ask. I wanted somebody who walks along, sees what you�
 
 Most of its work is deciding not to speak. You have to stand still for four seconds, with no tape playing, before it offers a remark about what you’re looking at. Then it waits at least 24 seconds before the next one.
 
-Its 334 lines were written in advance, with an AI’s help. [Next to each one](https://github.com/muratcankoylan/soundings/blob/main/docs/companion.md) stands its source, or a mark that it claims nothing about the archive. Its small talk and its short remarks about the exhibits aren’t on that list, and they have no sources yet. For 20 of the lines the evidence is thin. When it says one of those, its lamp trembles.
+Its 380 lines were written in advance, with an AI’s help. [Next to each one](https://github.com/muratcankoylan/soundings/blob/main/docs/companion.md) stands its source, or a mark that it claims nothing about the archive. Its small talk and its short remarks about the exhibits aren’t on that list, and they have no sources yet. For 20 of the lines the evidence is thin. When it says one of those, its lamp trembles.
+
+You can hear it. A computer read most of these sentences before you came, so its voice needs no microphone and no server. The browser finds each recording by the words of the sentence. Change one letter, and the line is only written until somebody records it again. Nobody’s words of 1969 are spoken anew. When a sentence quotes more than a single word, you read it in silence. And while a tape is playing, the green light waits.
 
 You can nod or shake your head to answer it. Ask whether it was on the Moon and it says, “No. I only know the pictures and the voices, like most people.” Walk out there and it stays on Earth. You can call it, but in July 1969 light took 1.3 seconds for the way, and its answer takes as long again.
 
@@ -151,6 +153,8 @@ How much trust does a steady photograph deserve? I [drew 36 words at random](htt
 I tightened the title rules and revised the word list. Now 64 pairs cleared the cutoff and 62 of those matched. That’s 32 fewer false matches and one fewer correct match by Claude’s count. I reused the same examples and the same AI judgments, so I still need a fresh test with human readers.
 
 When you ask the guide to “show me the first steps”, I’ve made a different choice. I picked three groups of photographs in advance. The guide ranks the prints within each group and brings you a view of the ladder, an imprint and a boot. None of those exposures shows the instant Armstrong first stepped onto the Moon.
+
+The lookalikes also make a game. Type **a riddle** and you get a torn-off piece of one photograph. The rest of it hangs somewhere on these walls. Walk, and watch the green light. It’s restless where the prints around you are far from yours, and it grows calm as you come closer. It counts the metres, and it counts the steps from one lookalike to the next. There are [24 pieces](https://github.com/muratcankoylan/soundings/blob/main/walk/riddles.js).
 
 ### From a score to a wall
 

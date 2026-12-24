@@ -70,6 +70,8 @@ def entry(source):
                     'The V shortcut and typed questions stay on this device.')
     source = change(source, '<a href="./">Retry</a>',
                     '<a href="./">Retry</a><a href="../#tour">Watch the film</a>')
+    # The first picture waits for no file but the photographs themselves.
+    source = change(source, ' src="./cloud.js"></script>', '>\n' + (ROOT/'walk/cloud.js').read_text(encoding='utf-8') + '</script>')
     return change(source, '<script type="module" src="./walk.js"></script>', '<script type="module">\n' +
                   (SITE/'start.js').read_text(encoding='utf-8') + "start(() => import('./walk.js'))\n</script>")
 
@@ -158,7 +160,7 @@ def lean_scans(data, replacements):
     before = sha256(data['room.json']).hexdigest()
     room = json.loads(data['room.json'])
     for name, sha in CHECKSUMS.items():
-        if not name.endswith('.avif'):
+        if not re.fullmatch('room/.*[.]avif', name):
             continue
         body, key = (ROOT/'museum'/name).read_bytes(), name.removeprefix('room/')
         if key in data or key.replace('.avif', '.jpg') not in room['files'] or sha256(body).hexdigest() != sha:
@@ -187,6 +189,8 @@ def install(result, vendor, plan):
         body = (ROOT/'walk'/key).read_bytes()
         if sha256(body).hexdigest() != expected or key in data:
             raise ValueError('Unreviewed museum module ' + key)
+        if key == 'cloud.js':
+            continue  # It stands in the page itself: see entry().
         source = body.decode()
         for old, new in replacements.items():
             source = source.replace(old, new)
@@ -217,6 +221,16 @@ def install(result, vendor, plan):
         if name in data or sha256(body).hexdigest() != CHECKSUMS[name]:
             raise ValueError('Check the room score ' + name)
         data[name] = body
+    # So do the companion's sentences, which a computer's voice reads: see companion/.
+    table = (ROOT/'museum/companion/lines.json').read_bytes()
+    if sha256(table).hexdigest().encode() not in data['friend-aloud.js']:
+        raise ValueError('Check the table of the recorded voice')
+    data['companion/lines.json'] = table
+    for digest, _ in json.loads(table)['clips'].values():
+        name = f'companion/{digest[:16]}.mp3'
+        data[name] = (ROOT/'museum'/name).read_bytes()
+        if sha256(data[name]).hexdigest() != digest:
+            raise ValueError('Check the recording ' + name)
     if os.environ.get('SOUNDINGS_RADIO'):
         data['archive.js'] = re.sub(rb"^const packs = '[^']+'", b"const packs = './packs/'",
                                     data['archive.js'], count=1, flags=re.M)

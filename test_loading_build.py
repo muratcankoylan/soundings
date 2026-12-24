@@ -8,9 +8,11 @@ import sys
 import unittest
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parent
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
     from build import ask_again, name_by_content, validate
-    from installation import CHECKSUMS, lean_scans, module, pack_light, preload
+    from cloud import check, table
+    from installation import CHECKSUMS, entry, lean_scans, module, pack_light, preload
 
 
 class Loading(unittest.TestCase):
@@ -42,6 +44,30 @@ class Loading(unittest.TestCase):
         # Music comes later, after the pictures.
         self.assertNotIn('music.js', page)
         self.assertLess(page.index('modulepreload'), page.index('</head>'))
+
+    def test_the_photographs_of_the_opening_wait_for_nothing(self):
+        data = {'museum/index.html': entry((ROOT/'walk/index.html').read_text(encoding='utf-8')).encode(), 'museum/walk.js': b''}
+        preload(data)
+        page = data['museum/index.html'].decode()
+        for name in ('cloud.bin', 'cloud.avif'):
+            self.assertLess(page.index(f'<link rel="preload" href="../{name}" as="fetch" crossorigin'), page.index('modulepreload'))
+        # Their script stands in the page, above the one that opens the museum, and asks for no other.
+        self.assertNotIn('cloud.js"', page)
+        self.assertLess(page.index('function flight('), page.index("start(() => import('./walk.js'))"))
+        self.assertEqual(page.count('</script>'), page.count('<script'))
+
+    def test_the_opening_shows_this_gallery_and_no_other(self):
+        points = json.loads((ROOT/'site/projection.json').read_bytes())
+        rows = [dict(frame=p[0], crop=[0, 0, 98, 103]) for p in points]
+        numbers, plates = table(points, rows), dict(rows=rows, atlas='a'*64)
+        check(b'..'+b'a'*64, numbers, points, plates)
+        moved = [points[1], points[0], *points[2:]]
+        with self.assertRaises(ValueError):
+            table(moved, rows)
+        with self.assertRaises(ValueError):
+            check(b'..'+b'a'*64, numbers, moved, dict(plates, rows=[rows[1], rows[0], *rows[2:]]))
+        with self.assertRaises(ValueError):
+            check(b'another contact sheet', numbers, points, plates)
 
     def test_a_module_finds_its_way_from_any_folder(self):
         source = "import * as T from 'three'\nconst a=()=>fetch('/loops/media/x')\n"
@@ -131,7 +157,7 @@ class Loading(unittest.TestCase):
         self.assertEqual([path for path in table if table[path] != later[path]], ['./a.js'])
 
     def test_every_scan_ships_as_avif_under_its_own_digest(self):
-        names = [name.removeprefix('room/') for name in CHECKSUMS if name.endswith('.avif')]
+        names = [name.removeprefix('room/') for name in CHECKSUMS if name.startswith('room/') and name.endswith('.avif')]
         self.assertEqual(len(names), 9)
         room = json.dumps({'files': {name.replace('.avif', '.jpg'): 'jpeg' for name in names}}).encode()
         data, digests = {'room.json': room}, {'pinned': sha256(room).hexdigest(), 'other': 'x'}

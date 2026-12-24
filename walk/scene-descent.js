@@ -110,7 +110,7 @@ export function scene(kit){
   function invite(){
     if(offered||visited||friend.asking)return
     offered=true
-    sing.hush(5,()=>friend.ask({id:'descent.end',text:'There’s one long piece of tape at the far end. Shall we go and stand there?',
+    sing.hush(friend.aloud?7.2:5,()=>friend.ask({id:'descent.end',text:'There’s one long piece of tape at the far end. Shall we go and stand there?',
       yes(){sing.speak();lead();return 'descent.lead'},no:()=>'descent.free',words:null}))
   }
 
@@ -189,7 +189,7 @@ export function scene(kit){
           if(breath>.7&&time>.8){friend.say('descent.come',{hold:4.2});greeted=clock}
           return
         }
-        if(clock-greeted<2.4)return
+        if(clock-greeted<2.4||friend.voicing)return
         sing.hold(false);quietUntil=clock+7
         return to('walk')
       }
