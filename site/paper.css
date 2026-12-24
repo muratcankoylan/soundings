@@ -162,6 +162,7 @@ button:hover{background:#e8e6dd}
 }
 @media(max-width:24rem){
   .mast nav{font-size:.76rem;gap:.6rem}
+  .mast .repository{display:none}
   table{overflow-wrap:anywhere}
   td.record{white-space:normal;overflow-wrap:normal}
 }

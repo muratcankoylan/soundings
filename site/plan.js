@@ -212,19 +212,6 @@ export const unfold=table=>table.map(([title,desk,segment,shift,seconds,first,wo
   const start=segment+first[0]/16000
   return {title,code:desk,at:start+shift,seconds,words,cuts:first.map(n=>({id:`radio-${desk.slice(2).replace('.','-')}-${segment}-${n}`,at:(n-first[0])/16000}))}
 })
-// Cuts that lie side by side in the archive come in one piece. The President's call is 47 cuts, and that is three.
-export function pieces(table,cuts){
-  const of=new Map()
-  for(const s of table){
-    let last=null
-    for(const {id} of s.cuts){
-      const [part,start,length,,mounted]=cuts[id];if(mounted){last=null;continue}
-      if(last?.part!==part||last.end!==start)last={part,start}
-      last.end=start+length;last.last=id;of.set(id,last)
-    }
-  }
-  return of
-}
 // What is kept of the minute that begins at 't': the stretch and its first cut to play.
 export function due(table,t,within=60){
   const s=table.find(s=>s.at+s.seconds>t+.8);if(!s||s.at>t+within)return null
@@ -1052,32 +1039,12 @@ async function start(){
 
   // --- the sound ---
 
-  // The same cuts, the same archive and the same check as in the museum: see archive.js and
-  // walk/shuttle.js. Nothing of it is loaded before somebody wants to hear it.
-  const ARCHIVE='https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
+  // Nothing of it is loaded before somebody wants to hear it: see deck.js.
   let deck=null,heard=null,tape=null
   async function open(){
-    const [{reel},index]=await Promise.all([import('../walk/reel.js'),fetch('./tapes.json').then(r=>{if(!r.ok)throw Error('No list of tapes');return r.json()})])
-    const ctx=deck.ctx,input=ctx.createGain(),table=unfold(index.stretches),piece=pieces(table,index.cuts);input.connect(ctx.destination)
-    async function bring({part,start,end},signal){
-      const r=await fetch(ARCHIVE+String(part).padStart(4,'0')+'.bin',{headers:{Range:`bytes=${start}-${end-1}`},credentials:'omit',referrerPolicy:'no-referrer',signal})
-      if(!r.ok)throw Error('The archive does not answer')
-      const bytes=await r.arrayBuffer();return r.status===206?bytes:bytes.slice(start,end)
-    }
-    async function cut(id,code,signal){
-      const [,start,length,digest,mounted]=index.cuts[id],from=piece.get(id);let bytes
-      if(mounted){const r=await fetch(`../museum/radio/${id}.mp3`,{signal});if(!r.ok)throw Error('The museum does not answer');bytes=await r.arrayBuffer()}
-      else{
-        const mine=from.bytes??=bring(from,signal);if(id===from.last)from.bytes=null
-        try{bytes=(await mine).slice(start-from.start,start-from.start+length)}catch(error){if(from.bytes===mine)from.bytes=null;throw error}
-      }
-      const sum=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
-      if(bytes.byteLength!==length||sum!==digest)throw Error('This is not the recording')
-      return {bytes}
-    }
-    // The desks recorded at very different levels. This only sets the volume.
-    const bus={input,active(){},balance(pcm){let sum=0;for(let i=0;i<pcm.length;i+=7)sum+=pcm[i]*pcm[i];input.gain.setTargetAtTime(clamp(.1/Math.max(Math.sqrt(sum/Math.ceil(pcm.length/7)),.004),.35,3.6),ctx.currentTime,.004)}}
-    return {reel:reel({cut},{output:()=>({context:ctx,bus})}),table}
+    const [{reel},{deck:thread},index]=await Promise.all([import('../walk/reel.js'),import('./deck.js'),fetch('./tapes.json').then(r=>{if(!r.ok)throw Error('No list of tapes');return r.json()})])
+    const table=unfold(index.stretches),{head,output}=thread(deck.ctx,table,index.cuts)
+    return {reel:reel(head,{output}),table}
   }
   function hush(){
     cancelAnimationFrame(tape?.frame);tape=null;heard=null;deck?.set?.reel.halt()

@@ -95,6 +95,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `stones.js`, `rocks.js` | Loose stones: the measured ones where they lay, all others made up. Their 32 forms, their light, and the shadow that each throws | rocks |
 | `prints.js` | Every boot that has stood here | yes |
 | `crew.js` | Where Armstrong and Aldrin were during the walk, stop by stop: 95 and 92 places with their seconds and what was done there | no |
+| `scour.js` | What the engine and the feet did to the soil: the ground that the jet swept, the grooves, and every mark as a line. Written by a program from the survey, see [the ground](site-survey.md#the-ground) | no |
 | `bootprints.js` | 422 prints where a photograph shows them, and which ground the photographs show without any, and until when. Written by a program, see [the crew](#the-crew) | no |
 | `tracks.js` | The prints that follow from the path where no photograph shows any, in the order in which they were made, and where somebody was at any second | no |
 | `company.js` | The two of them as far as they can be shown: a print and its dust at the second in which it was made, and a label for whoever looks at the place | no |
@@ -141,7 +142,7 @@ These files outside the folder belong to it:
 
 | File | Does |
 | --- | --- |
-| `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph. Keeps the trail of prints between visits and turns it into a link |
+| `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph, and on a fast computer already after four quiet seconds in *Shadow*. Keeps the trail of prints between visits and turns it into a link |
 | `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there. Nobody slides along its front, from up to forty degrees beside it |
 | `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on |
 | `walk/given.js` | That walk on the pause page: who made it, and every place with its words |
@@ -256,8 +257,8 @@ ground that it shows, true in size and place, from the feet of whoever held the 
 stood up falls away from there. `site/plan-laid.js` works out where each of its points belongs,
 from the place of the camera and an even piece of ground below it. `site/laid.json` keeps these
 pieces, and `node survey/planes.mjs` makes them from the museum's own ground. A test says when
-they no longer fit. No ground out there is even: half of the points lie within 4 centimetres of
-their place, nine of ten within 19, and a few beyond the rim of a crater are off by metres.
+they no longer fit. No ground out there is even: half of the points lie within 5 centimetres of
+their place, nine of ten within 20, and a few beyond the rim of a crater are off by more than a metre.
 Twelve photographs show no ground from close by and have no such key.
 
 A photograph keeps its own second. When the clock leaves it, the key reads “Walk in at 110:42”, and
@@ -338,7 +339,7 @@ the museum as usual.
 A walk is up to eight places in one link. Each is a photograph of the crew, or any spot at any
 second, and each can have a sentence of whoever laid it out, 160 characters long. There is a title
 and a name, if they like. All of that lies in the link: `<museum>#tour=<letters>`, written and read by
-`tour.js`. Nothing is kept on a server. A walk of five places with their sentences has about 640
+`tour.js`. Nothing is kept on a server. A walk of five places with their sentences has about 1,000
 letters, the longest possible one 2,200 in English and up to 7,700 in a script that needs more bytes.
 `&from=plan` behind it says that the visitor chose it on the map, and that nobody sent it.
 
@@ -416,7 +417,7 @@ against the survey and the built things against the ground.
 | Its bare staff, later | -3.68, -7.41 | 0.25 | leans 5.5 degrees to the north-west |
 | Seismometer, middle of the drum | -0.04, 28.30 | 0.32 | north, within 8 degrees |
 | Reflector, middle of the tray | -2.28, 21.08 | 0.24 | to 265, within 1.5 degrees |
-| Close-up camera, four times | 11.51, 5.03; 0.79, 19.63; 58.31, 8.41; -1.91, -2.00 | 0.2 to 0.6 | the last one lay on its side |
+| Close-up camera, four times | 11.51, 5.03; 0.79, 19.63; 58.28, 8.27; -1.91, -2.00 | 0.2 to 0.6 | the last one lay on its side |
 | Core tube | -3.83, -6.95 | 0.16 | leaned about 21 degrees |
 
 Heights are not in the table: a foot stands on `ground.height` at its own point, what only lies
@@ -673,6 +674,13 @@ cabin's paint and panel and the look of the dust are reconstructed.
 - Nothing may change when a window of `field.js` follows the visitor. How much of it counts at a
   place hangs on how far that is from the eye. Whoever draws something on the ground asks
   `windows()` from there and needs the uniform `eye`.
+- How light becomes a picture is measured as well. `film.js` has the curve of the crew's film,
+  `e = E^1.2; code = 63.5 + 175.5 e / (1 + e)`, and shows green as `((code - 66) / 172)^0.72`.
+  `key` sets how light a picture comes out. The exposure follows the brightness of the view over a
+  range of 4.6 times, which is more than the ground changes between down-Sun and up-Sun. Beyond
+  that it follows half as far.
+- How bright soil is comes from eight photographs. `SOIL` in `regolith.js` says how much light it
+  gives back: a tenth, seen straight on with the Sun behind you.
 - Textures are painted in code, on a canvas or in an array, and stay small. A
   brand, a face or a text that nobody can read has no place on them.
 
@@ -717,9 +725,3 @@ nights, about two weeks each.
 | Time to build one part | 60 ms | 60 ms | 60 ms |
 
 The museum's first view loads none of this. `tests/moon-loading.test.js` checks it.
-
-## Changed while the parts were being built (22 December)
-
-- `film.js`: the film curve is now the measured one: `e = E^1.2; code = 63.5 + 175.5 e / (1 + e)`, and the displayed green is `((code − 66) / 172)^0.72`. `key`, not `auto`, sets the exposure. It follows the brightness of the ground between down-Sun and up-Sun (2.5 times) and half as far beyond that.
-- `regolith.js`: the brightness of soil is the curve measured on eight photographs. `SOIL` is (.0823, .0780, .0722): seen straight on with the Sun behind you the ground gives back a tenth of the light. It was twice as bright before, so foil, cloth and rock now stand out more against the ground, as in the photographs. `soilCode` still has `moonSoil(toSun, toEye, g)`.
-- `stones.js`: fewer stones above six centimetres; smaller ones are part of the soil.

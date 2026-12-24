@@ -2,7 +2,7 @@
 
 Someone walks the museum with you. It has a small green lamp, footsteps of its own and, in the projector beam, a shadow. It needs no key, no microphone and no network. When a visitor adds the [live voice](voice-guide.md), the same companion speaks.
 
-It is a companion and not a narrator. It says one thing at a time, asks more than it explains and is quiet for most of a visit. **Walk alone** in the pause page removes it.
+It is a companion and not a narrator. It says one thing at a time, asks a question now and then, and is quiet for most of a visit. **Walk alone** in the pause page removes it.
 
 ## Rules
 
@@ -70,11 +70,11 @@ export function scene(kit){
 | `friend.wave()`, `friend.reveal()`, `friend.tremble()` | Wave, light up all the footprints, show doubt |
 | `friend.voicing` | True while the live voice is saying a line, or about to. Wait for it before you play the recording a line has just asked about |
 | `friend.walk` | `visited`, `said`, `kept`, `keep(word,frame)`, `metres`, `longest()`, `trip` |
-
-**A nod** is read from the view itself, so it works with a mouse, a trackpad, a finger and the arrow keys. `gesture()` in [asking.js](../walk/asking.js) looks for three strokes or more on one axis, each at least three degrees long, all of about the same size, and none slower than .8 seconds. How large they are doesn’t matter. After the first two strokes the question says that it has seen half a nod. Whoever only looks around, aims at something or compares two prints makes no strokes of the same size, and gets no answer by accident. [The tests](../tests/asking.test.js) play all of these.
 | `friend.suspend(value)` | The visitor steps out to the Moon, or is home again. Its clock stands still and its light stays where it waits |
 | `friend.called({call,story,look})` | The answer to a call from the Moon, as `{id,text,source,title?,hold}` |
 | `friend.smooth()` | The visitor has smoothed out their footprints outside. It forgets the outing, and every line it said about it |
+
+**A nod** is read from the view itself, so it works with a mouse, a trackpad, a finger and the arrow keys. `gesture()` in [asking.js](../walk/asking.js) looks for three strokes or more on one axis, each at least three degrees long, all of about the same size, and none slower than .8 seconds. How large they are doesn’t matter. After the first two strokes the question says that it has seen half a nod. Whoever only looks around, aims at something or compares two prints makes no strokes of the same size, and gets no answer by accident. [The tests](../tests/asking.test.js) play all of these.
 
 The friend must stay silent while a recording speaks. `me.busy` is true while any recording, answer or question is active.
 

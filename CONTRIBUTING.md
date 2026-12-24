@@ -12,7 +12,7 @@ npm test
 npm start
 ```
 
-Open [the listening room](http://127.0.0.1:8077/demo/). Walk forward through both brass lines, then sideways between prints. Check that the highlighted interval stays fixed. Step back once to resume, withdraw until the title clears and return for another variation. Restart the server after editing an asset because it reads the files at startup.
+`npm test` runs about 1,200 tests in about three minutes. Open [the listening room](http://127.0.0.1:8077/demo/). Walk forward through both brass lines, then sideways between prints. Check that the highlighted interval stays fixed. Step back once to resume, withdraw until the title clears and return for another variation. Restart the server after editing an asset because it reads the files at startup.
 
 The [demo](demo/README.md) shares movement, proximity and level logic with the [museum](ARCHITECTURE.md). Keep fixtures generated locally. If a change needs a new browser asset, add its path to the explicit list in [serve.js](serve.js) and test the route alongside a refused request.
 
@@ -58,9 +58,9 @@ python3 -B site/serve.py
 
 Open the [local site](http://127.0.0.1:8078/soundings/) and follow **Enter the museum** to [Shadow](http://127.0.0.1:8078/soundings/museum/). Walk through each doorway and back. In The Photographs, press **/**, type *footprint* and check that the prints come to you and go home when you press **X**. Lift a print, turn back through Shadow and follow the two banks of receivers to Investigations. At the comparison table, check that the same print appears. Press **Escape**, open **Floor plan**, then return to the walk.
 
-For a repeatable check, install Python Playwright and Chrome, then run `python3 -B tests/walkthrough.py` after building. It simulates a WebGL failure, checks both recovery links and retries with antialiasing unavailable. A fresh visit then takes all four exits, asks the photographs for a footprint, checks that a selected tape and photograph arrive at their respective tables and walks back to the start. `python3 -B tests/moon_walk.py` goes the other way: through the large photograph onto the Moon, a few steps in the dust, a look at the list, the next hour of the walk, and home through the frame. `node tests/refused.mjs` needs Playwright for Node. It plays a host that refuses files, as GitHub Pages does when too many are asked for at once, and waits for the museum to open all the same.
+For a repeatable check, install Python Playwright and Chrome, then run `python3 -B tests/walkthrough.py` after building. It simulates a WebGL failure, checks both recovery links and retries with antialiasing unavailable. A fresh visit then takes all four exits, asks the photographs for a footprint, checks that a selected tape and photograph arrive at their respective tables and walks back to the start. `python3 -B tests/moon_walk.py` goes the other way: through the large photograph onto the Moon, a few steps in the dust, a look at the thirteen missions, the next hour of the walk, and home through the frame. The next three checks need Playwright for Node. `node tests/plan-browser.mjs` uses the map and `node tests/paper-browser.mjs` the figures of the paper, both at three sizes, with a mouse, a finger and the keys. `node tests/refused.mjs` is about a busy host. It refuses files, as GitHub Pages does when too many are asked for at once, and waits for the museum to open all the same.
 
-The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. GitHub Actions runs the JavaScript and Python tests and builds a preview on pull requests. Pushes to `main` deploy to Pages.
+The [builder](site/build.py) renders the paper from Markdown and checks links and asset paths. When a document in this repository cites a page of the site, or a section on it, the builder checks that too. GitHub Actions runs the JavaScript and Python tests and builds the whole site on pull requests, but keeps no preview of it. Pushes to `main` deploy to Pages.
 
 ## Send the robot first
 

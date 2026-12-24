@@ -1,0 +1,79 @@
+// The two figures of the paper that show the Moon: whether the printed chart, the sheet of pictures and the words still
+// belong to the landing as the museum has it. tests/paper-browser.mjs moves them by hand.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {calls, flight, CONTACT, FEET, STOP} from '../walk/moon/landing.js'
+import {poses} from '../walk/moon/poses.js'
+import {BEGIN, END, FROM, SHEET, STILL, UNTIL, chart, clock, height, reading, seconds, words} from '../site/descent.js'
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url))
+const figures = read('site/figures.html').toString(), paper = read('PAPER.md').toString()
+// The size of a picture, from the first bytes of a WebP file.
+function size(name) {
+  const file = read(name), kind = file.toString('latin1', 12, 16)
+  assert.equal(file.toString('latin1', 8, 12), 'WEBP', name)
+  if (kind === 'VP8 ') return [file.readUInt16LE(26) & 16383, file.readUInt16LE(28) & 16383]
+  if (kind === 'VP8X') return [file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1]
+  const bits = file.readUInt32LE(21)
+  return [(bits & 16383) + 1, (bits >> 14 & 16383) + 1]
+}
+
+test('the chart that stands there without a script is the one that the landing gives', () => {
+  assert.equal(read('site/descent.html').toString(), chart(), 'run node survey/figures.mjs again')
+  assert.equal(chart().match(/<i /g).length, calls.length)
+  assert.equal(chart().match(/<tr><td>/g).length, calls.length)
+})
+
+test('every height stands beside the sentence in which it was read out', () => {
+  assert.equal(calls.length, 18)
+  for (const [t, feet] of calls) {
+    const {who, text} = words(t), said = text.replace(/[^\d ½]/g, ' ').split(/\s+/)
+    // “30”, “70” and “50” are 330, 270 and 250 feet. The text under the table says so.
+    assert.ok(said.includes(String(feet)) || (feet > 200 && said.includes(String(feet % 100))), `${feet} feet at ${clock(t)}: “${text}”`)
+    assert.ok(['Neil Armstrong', 'Buzz Aldrin'].includes(who))
+    assert.deepEqual([height(t).feet, height(t).kind], [feet, 'Read out loud'])
+  }
+})
+
+test('a picture of the window lies near every second, and the sheet holds them all', () => {
+  const shots = seconds()
+  for (const t of [...calls.map(([t]) => t), CONTACT, STOP]) assert.ok(shots.includes(t), clock(t))
+  for (let i = 1; i < shots.length; i++) assert.ok(shots[i] > shots[i - 1] && shots[i] - shots[i - 1] <= 5.001, clock(shots[i]))
+  assert.ok(shots[0] >= FROM && shots.at(-1) <= UNTIL)
+  const {wide, high, across} = SHEET
+  assert.deepEqual(size('docs/descent.webp'), [wide * across, high * Math.ceil(shots.length / across)], 'run node survey/figures.mjs again')
+  assert.ok(shots.includes(STILL), 'the printed picture is one of them')
+  assert.deepEqual(size('docs/window.webp'), [2 * wide, 2 * high])
+})
+
+test('what the figure says at a second fits the height, from the first picture to the ground', () => {
+  for (let t = FROM; t <= UNTIL; t += .5) {
+    const now = reading(t)
+    assert.match(now.clock, /^102:4[345]:\d\d$/)
+    assert.ok(now.text && now.who, now.clock)
+    assert.ok(now.at <= t + .5, now.clock)
+    assert.match(now.height, /^(About )?\d+ feet$|^On the ground$/)
+    // A height stands for half a second before and after it was read out, and she falls on meanwhile. The curve does not go
+    // through the first two calls: docs/tranquility.md says so.
+    const feet = at => flight(at).height / FEET, off = Math.abs(parseFloat(now.height.replace(/\D/g, '') || '0') - feet(t))
+    assert.ok(off < (t < 369800 ? 40 : 7) + .6 * Math.abs(feet(t + .5) - feet(t - .5)), `${now.clock}: ${now.height}, and the curve has ${feet(t).toFixed(1)}`)
+  }
+  assert.equal(height(STOP).text, 'On the ground')
+  assert.equal(height(CONTACT).kind, 'The probes touch')
+  assert.ok(BEGIN < FROM && END > STOP && END - BEGIN < 222)
+})
+
+test('our three pictures have the size of the scans that they lie on', () => {
+  const pairs = [...figures.matchAll(/ours-(\d{4})\.webp/g)].map(([, id]) => id)
+  assert.deepEqual([...new Set(pairs)], ['5930', '5931', '5874'])
+  const known = new Set((Array.isArray(poses) ? poses : Object.values(poses)).map(p => p.id.slice(-4)))
+  for (const id of new Set(pairs)) {
+    assert.deepEqual(size(`docs/ours-${id}.webp`), [1224, 1280])
+    assert.ok(known.has(id), id + ' has a place in the museum')
+  }
+})
+
+test('the paper asks for each figure once, in a paragraph of its own', () => {
+  for (const name of ['crossing', 'descent']) assert.equal(paper.split(`\n\n<!-- ${name} -->\n\n`).length, 2, name)
+})

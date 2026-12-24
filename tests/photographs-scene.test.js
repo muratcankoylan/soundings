@@ -217,6 +217,23 @@ test('a set the guide puts up while the kept print is out is left alone',async()
   assert.equal(v.wish.current.heard,'Apollo 11 crew')
 })
 
+test('one word names one of the prints that the guide has brought, while the question for a word is still open',async()=>{
+  const v=visit()
+  await v.run(4)
+  assert.equal(v.friend.asking.id,'photographs.word')
+  v.wish.current={heard:'Apollo 11 crew',seats:[1,2,3]};v.asked.out=true
+  const taken=()=>v.log.filter(e=>e[0]==='take').length
+  for(const text of ['middle','left','the right one','first one'])assert.equal(v.friend.hear(text),null,text)
+  assert.equal(taken(),0)
+  // Any other word is still the answer, and so are these when nothing hangs there to choose from.
+  assert.equal(v.friend.hear('home'),'')
+  assert.equal(taken(),1)
+  const w=visit()
+  await w.run(4)
+  assert.equal(w.friend.hear('middle'),'')
+  assert.deepEqual(w.log.find(e=>e[0]==='take'),['take','middle'])
+})
+
 test('the same search starts from the / key and from the guide, and the companion speaks three times at most',async()=>{
   for(const start of [v=>v.wish.seek('who is missing'),v=>v.friend.seekCollins()]){
     const v=visit()

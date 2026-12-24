@@ -16,7 +16,8 @@ link = lambda url, words: f'<a href="{escape(url)}">{text(words)}</a>'
 def page(title, lead, body):
     """Head and foot come from the page that leads here."""
     top, rest = (SITE/'credits.html').read_text(encoding='utf-8').split('<main id="main">')
-    top = re.sub(r'<meta (?:property="og:|name="description")[^>]*>\n', '', top)
+    top = re.sub(r'<meta (?:property="og:|name="(?:description|twitter:card)")[^>]*>\n', '', top)
+    top = top.replace('<title>', f'<meta name="description" content="{escape(lead.split(". ")[0])}.">\n<title>', 1)
     top, n = re.subn(r'<title>[^<]*</title>', f'<title>{text(title)} · Soundings</title>', top)
     if n != 1:
         raise ValueError('The credits page has no title')

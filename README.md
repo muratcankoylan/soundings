@@ -1,6 +1,6 @@
 # Soundings
 
-[**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
+[**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [**Walk on the Moon**](https://muratcankoylan.github.io/soundings/museum/#frame=as11-40-5903&from=plan) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
@@ -12,7 +12,9 @@ The [collection](DATA.md) includes **1,361 photographs, 96 film shots and 167,30
 
 ## Someone to walk with
 
-A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. It asks more than it explains.
+A small green light is waiting by the projector when you arrive. Stand in the beam next to it and there are two shadows on the Moon: yours and your companion’s. It has its own footsteps. It looks at what you look at, says one thing and waits. Now and then it asks you something, and a nod is answer enough.
+
+[![A small green light hovers beside a film projector in a dark wooden hall and lays a pool of light on the floor. How the green light was made.](docs/friend.jpg)](https://muratcankoylan.github.io/soundings/paper/#somebody-who-walks-with-you)
 
 When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every line written for a room has a [source next to it](docs/companion.md). Its small talk and its short remarks about exhibits, which come from the [exhibit list](walk/guide-map.js), don’t name sources yet. It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
 
@@ -45,9 +47,11 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 | Jump | In Houston somebody asked for one jump at 111:24. Nobody passed it on. |
 | Come down with Eagle | Walk on at the last console of *The Descent*. You hear the tape as it was, until you take the stick and land it yourself. |
 
-Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. [How the place was made](docs/tranquility.md) · [What is real in the whole museum, and who made it](https://muratcankoylan.github.io/soundings/credits/)
+Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. Claude, an AI model, measured the place in 118 of the crew’s photographs and built it in December 2026. No surveyor and no historian has checked it yet. [How the place was made](docs/tranquility.md) · [What is real in the whole museum, and who made it](https://muratcankoylan.github.io/soundings/credits/)
 
 The same place is also a map: **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)**. Turn the time and both men go their ways over it. Choose a photograph, or press on any spot, and walk into the museum there. You can also lay out a walk for somebody else: up to eight places, with a sentence of yours for each, all in one link. No account, and no server keeps your words. The map needs no fast computer, prints on one sheet, and all its numbers are in [one file](site/tranquility.json).
+
+In the paper you can pull a line between [a photograph of the crew and the same view of our Moon](https://muratcankoylan.github.io/soundings/paper/#standing-where-the-camera-stood). You can also move along [the last minutes before touchdown](https://muratcankoylan.github.io/soundings/paper/#the-last-minutes-before-touchdown) and see Eagle’s window, her height and the words of that second.
 
 ## Walk with the guide
 
@@ -70,13 +74,13 @@ Each room has a [four-minute instrumental](museum/CREDITS.md#room-music). Cross 
 
 ### How voice changes the walk
 
-You already walk with [a companion](docs/companion.md) who writes beside a small green lamp. When you add voice, that same companion speaks. It is an AI and it says so. It says hello once, asks more than it tells and keeps quiet while a recording plays. When the voice runs out after five minutes, your walk goes on and it returns to writing.
+You already walk with [a companion](docs/companion.md) who writes beside a small green lamp. When you add voice, that same companion speaks. It is an AI and it says so. It says hello once and keeps quiet while a recording plays. When the voice runs out after five minutes, your walk goes on and it returns to writing.
 
 You can interrupt a trip to ask about a photograph, then say “let’s finish that walk.” The guide needs to remember both the photograph you mean and where you were headed. In one early test a glance at another print was enough to lose the route.
 
 GPT Live 1.2 carries the conversation over WebRTC. Decisions checks for a single clear action. GPT 6.3 Astra handles requests that need the recent conversation or evidence from the room. The Three.js scene decides when the walk has ended or the prints are actually visible.
 
-The typed guide runs in the browser without an API key. For voice, [run the service](guide-server/README.md#run-a-private-voice-visit) or use a [host invitation](guide-server/README.md#invite-a-visitor). Choose **Gleam** or **Delta** before connecting. The host pays for API usage.
+The typed guide runs in the browser without an API key. The button for voice appears only in a museum that is connected to a voice service. To hear it, [run one yourself](guide-server/README.md#run-a-private-voice-visit) or ask a host for an [invitation](guide-server/README.md#invite-a-visitor). Choose **Gleam** or **Delta** before connecting. The host pays for API usage.
 
 With voice on, OpenAI receives your microphone audio, the conversation and notes from the museum. The notes include a short list of what you have seen together. Your camera, your exact position and anything you type stay in the page. [Exactly what gets sent](guide-server/README.md#what-gets-sent)
 
@@ -130,7 +134,7 @@ For the radio archive, **Silero** located speech and **Whisper** generated searc
 
 [Three.js and WebGL 2](walk/walk.js) draw the five rooms in one scene. [Blender Cycles](museum/room/SOURCES.md) baked direct and bounced light for the opening room, *Shadow*. A [shader](walk/finish.js) reflects the moving film on the floor. [Web Audio](walk/acoustics.js) changes the level, direction and tone of a voice as you turn or walk behind a wall.
 
-[![Floor plan of the four exits from Shadow and the five steps that carry a selection through a doorway.](docs/museum.svg)](ARCHITECTURE.md)
+[![Floor plan of the four exits from Shadow, the photograph that opens onto Tranquility Base and the five steps that carry a selection through a doorway.](docs/museum.svg)](ARCHITECTURE.md)
 
 1. **Before the visit**, [Python builds the gallery](gallery.py) from the embeddings, mission phases and geometric matches. [The site builder](site/gallery_install.py) connects each wall position to the original scans and recordings.
 2. **During the walk**, [the browser remembers](walk/thread.js) which print you lifted. Cross *Shadow* to *Investigations*. Your print stays on the left of the table as you step sideways to change the image on the right.
@@ -140,7 +144,7 @@ For the radio archive, **Silero** located speech and **Whisper** generated searc
 
 ### Designing the doorways with Taste
 
-[![Two doors in Shadow. A clock face marks The First Step. A fan of contact prints marks The Photographs.](docs/doorways.jpg)](https://muratcankoylan.github.io/soundings/paper/#reading-the-doorways)
+[![Two doors in Shadow. A fan of amber rays marks The First Step. Strips of photographs surround Earth above The Photographs.](docs/doorways.jpg)](https://muratcankoylan.github.io/soundings/paper/#reading-the-doorways)
 
 I used [Taste’s MCP server](https://docs.tastelabs.com/ai-tools/mcp) and [skills](https://docs.tastelabs.com/ai-tools/skills) to study museum signs, Apollo graphics and record sleeves. The [drawing code](walk/room-print.js) takes its material from the rooms. Count the amber rays and you get 52 radio dials. Look closely at the other arch and you’ll find all 1,361 photographs. You can [build the museum](CONTRIBUTING.md#build-the-website) without a Taste account.
 

@@ -1,8 +1,8 @@
 # How I built a museum from the Apollo 11 archive
 
-*Soundings · Research article · Fourth edition*
+*Soundings · Research article · Fifth edition · 24 December 2026*
 
-[Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others.
+[Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others. One of the photographs is a door. Keep walking towards it and you stand on the Moon, where its photographer stood.
 
 At first I wanted to know which photograph should hang beside another. Then I built a room where the photographs could move. That gave me a problem in human–computer interaction. **How do you let someone change the question without losing sight of the photograph that made them ask it?**
 
@@ -12,7 +12,7 @@ Take [frame 5930](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&ro
 
 DINOv2 finds another shadow, this time beside rocks. Give SigLIP 2 the title, “The photographer’s shadow beside Eagle”, and it finds the shadow of Eagle itself. Go forward one frame on the roll and the whole lunar module comes into view.
 
-I originally hung those two consecutive frames on opposite walls. Today they’re 45 centimetres apart. The clue that brought them together was a small patch of ground. To explain why I missed it, I’ll start with the radio.
+I originally hung those two consecutive frames on opposite walls. Today they’re 45 centimetres apart. The clue that brought them together was a small patch of ground. Near the end of this article you can stand on that ground yourself. To explain why I missed the clue, I’ll start with the radio.
 
 ## The first experiment
 
@@ -32,17 +32,19 @@ I could walk for a long time hearing Apollo 11 without seeing much of it. I drew
 
 ### Where the labels came from
 
-The scan of 5930 came with a frame number. That let me look up its place on the roll in [NASA’s photographic index](https://ntrs.nasa.gov/citations/19720010771). I wrote short descriptions from the frame sheets, sometimes giving a whole sequence the same title. I also assigned broad time windows from the mission timeline. For 5930 I can say *during the moonwalk*. I can’t give you the second the shutter opened.
+The scan of 5930 came with a frame number. That let me look up its place on the roll in [NASA’s photographic index](https://ntrs.nasa.gov/citations/19720010771). I wrote short descriptions from the frame sheets, sometimes giving a whole sequence the same title. I also assigned broad time windows from the mission timeline. For 5930 I could say *during the moonwalk*. I couldn’t give you the second the shutter opened. Today I have an estimate: 110 hours, 55 minutes and 49 seconds after launch, good to about 12 seconds. It comes from the tapes and the television picture. The photograph itself still doesn’t say.
 
-Across [1,361 prints](https://muratcankoylan.github.io/soundings/cases.json) I used **422 distinct titles**. I called frames 5877, 5878 and 5879 “A boot print in lunar dust”. You can find all three by searching for [a footprint](#footprint). To tell them apart, I need the frame numbers. To compare the ridges in the dust, I need the pictures.
+Across [1,361 prints](https://muratcankoylan.github.io/soundings/cases.json) I used **422 distinct titles**. I’ve corrected 19 of them since, so the list has 423 today. I called frames 5877, 5878 and 5879 “A boot print in lunar dust”. You can find all three by searching for [a footprint](#footprint). To tell them apart, I need the frame numbers. To compare the ridges in the dust, I need the pictures.
 
 ## A room for each question
 
 You arrive in *Shadow*. A film plays above two pages of the radio transcript. Beside them hangs a photograph of an astronaut. The crew are talking about the lunar module’s shadow during the landing. The photograph shows one on the surface hours later. Can you tell which parts of the scene belong to the same moment?
 
-From here you can follow the radio into *The Descent*, listen to the first steps on the surface in *The First Step* or browse 1,361 prints in *The Photographs*. The fourth exit leads to *Investigations*, where you can test a connection you found in another room.
+A small green light waits beside the projector. It walks with you, and when you stop to look at something, it may tell you one thing about it.
 
-![Floor plan showing Shadow’s four exits and how a selection moves through the museum](docs/museum.svg)
+From here you can follow the radio into *The Descent*, listen to the first steps on the surface in *The First Step* or browse 1,361 prints in *The Photographs*. The fourth exit leads to *Investigations*, where you can test a connection you found in another room. There’s one more way out, and it isn’t a doorway. The photograph of the astronaut opens when you walk up to it.
+
+![Floor plan showing Shadow’s four exits, the photograph that opens onto Tranquility Base and how a selection moves through the museum](docs/museum.svg)
 
 Walk up to **5930** in *The Photographs*. A display case rises with the print on the left and a sequence of related pictures on the right. Walk away and the case sinks back into the floor.
 
@@ -52,11 +54,11 @@ The browser remembers the catalogue number, AS11-40-5930. That’s frame 5930 fr
 
 If you ask to see “the team”, do you mean the astronauts or the people in Houston? Either answer takes you to the same gallery. That gave me a useful rule for the guide. It can start walking while you decide.
 
-Press **G** and type **Show me photographs of the team**. Try **Houston**. I limited this search to three photographs I could verify in the catalogue. The gallery ranks them using the terms *mission control* and *controllers*. Look at the middle print, S69-39600. Who would you expect to see at Mission Control during the landing? The catalogue identifies members of the Apollo 12 crew watching from Houston.
+Press **G** and type **Show me photographs of the team**. Then try **Show me photographs of the team in Houston**. I limited this search to three photographs I could verify in the catalogue. The gallery ranks them using the terms *mission control* and *controllers*. Look at the middle print, S69-39600. Who would you expect to see at Mission Control during the landing? The catalogue identifies members of the Apollo 12 crew watching from Houston.
 
 Choose **middle** and ask **Where else is this?** The print comes with you to *The Descent*. There’s a second copy above the tapes. Now ask **Can I hear what they heard?** You’ll hear the crew request a reading on the 1202 alarm. I can trace that recording to a channel and a transcript page. I can’t tell you from the photograph which channel any one of those people heard.
 
-With the [voice guide](https://github.com/muratcankoylan/soundings/blob/main/docs/voice-harness.md), timing matters too. GPT Live 1.2 handles the conversation over WebRTC. For a request that needs context, GPT-6.3 Astra can use the conversation and the room to choose an action. Only the browser knows when you can see the result.
+What you type is answered in your browser, without a language model. Voice is an extra that somebody has to host. With the [voice guide](https://github.com/muratcankoylan/soundings/blob/main/docs/voice-harness.md), timing matters too. GPT Live 1.2 handles the conversation over WebRTC. GPT-6 Luna decides whether you gave a clear command. For a request that needs context, GPT-6.3 Astra can use the conversation and the room to choose an action. Only the browser knows when you can see the result.
 
 In one Chrome test I used synthetic speech to ask for “the first steps”. The camera stopped **2.94 seconds** before all three prints were ready. Before the guide describes them, the browser checks that each image has loaded and that the centre and four points near the corners are in view. That tells me you *could* see the prints. I still don’t know which one caught your eye.
 
@@ -72,9 +74,19 @@ There’s a harder version of this problem on the gallery wall. Suppose you’re
 
 I now keep track of those two pictures separately. A third can matter too. Say “Find frame 5930”, then “Show me the connections”. You can walk over to the closest image and ask for the title match from there. Both searches still start at 5930. If the second search started from the picture you’d just walked to, you’d be comparing two different questions.
 
+### Somebody who walks with you
+
+The guide waits until you ask. I wanted somebody who walks along, sees what you’re looking at and knows when to keep quiet. That’s the green light. It has footsteps of its own and, in the projector beam, a shadow next to yours. The museum calls it your companion. I’ll stay with *the green light* here, because further down a companion is a photograph.
+
+Most of its work is deciding not to speak. You have to stand still for four seconds, with no tape playing, before it offers a remark about what you’re looking at. Then it waits at least 24 seconds before the next one.
+
+Its 334 lines were written in advance, with an AI’s help. [Next to each one](https://github.com/muratcankoylan/soundings/blob/main/docs/companion.md) stands its source, or a mark that it claims nothing about the archive. Its small talk and its short remarks about the exhibits aren’t on that list, and they have no sources yet. For 20 of the lines the evidence is thin. When it says one of those, its lamp trembles.
+
+You can nod or shake your head to answer it. Ask whether it was on the Moon and it says, “No. I only know the pictures and the voices, like most people.” Walk out there and it stays on Earth. You can call it, but in July 1969 light took 1.3 seconds for the way, and its answer takes as long again.
+
 ### Building the rooms
 
-I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies.
+I built the walk in [Three.js](https://github.com/muratcankoylan/soundings/blob/main/walk/walk.js). It runs directly in the browser using WebGL 2. Unity wasn’t part of the build. The five rooms share a scene, a camera and a Web Audio clock. A doorway changes which surfaces the browser draws and which recordings you can hear. A voice carries through an open door. Take a few steps behind a wall and it gets quieter and loses high frequencies. The Moon has a scene of its own, and it loads later than the rooms. On a fast computer that happens after a few quiet seconds in *Shadow*, on a phone when you come near the photograph that opens onto it.
 
 I drew *Shadow* as a 16-metre square with a ceiling 6.2 metres high. Two programs read the same plan. [Three.js builds the room](https://github.com/muratcankoylan/soundings/blob/main/walk/room.js) from parts such as wall panels and beams, bevels their edges and combines pieces that share a material. [Blender Cycles](https://github.com/muratcankoylan/soundings/blob/main/museum/room/SOURCES.md) calculated how light from 26 emitters fell on the 354 fixed parts and bounced between them.
 
@@ -98,7 +110,7 @@ Two people looking at 5930 might ask quite different questions. Where else does 
 
 For the first, [DINOv2 Small](https://huggingface.co/facebook/dinov2-small) turns the photograph into 384 numbers. Together they form an **embedding**. I keep the edges of each print by fitting it inside a square and padding the gaps. I scale each vector to unit length and rank the other photographs by the dot product, or cosine similarity, between their vectors.
 
-For the second, [SigLIP 2 Base/16](https://huggingface.co/google/siglip2-base-patch16-224) puts words and pictures in a common space of 768 dimensions. I compare the title of the starting print with the **images** of the other 1,360 prints. A candidate’s own title never enters that score. This matters when dozens of photographs have the same title.
+For the second, [SigLIP 2 Base/16](https://huggingface.co/google/siglip2-base-patch16-224) puts words and pictures in a common space of 768 dimensions. I compare the title of the starting print with the **images** of the other 1,360 prints. A candidate’s own title never enters that score. This matters when dozens of photographs have the same title. For the 19 prints whose titles I corrected later, the search still uses the old one.
 
 ### Three searches for frame 5930
 
@@ -112,7 +124,7 @@ You can check these ranks in the room. After “Show me the connections”, ask 
 
 The next exposure fell well down both lists. A comparison of whole images can miss the few pixels that explain the photograph. So the case in *The Photographs* starts with a different question. **Can I line up part of this print with another one?**
 
-When I have a measured overlap, the first companion is the print with the most matching points. Otherwise I try the next frame on the same roll, then the closest DINOv2 result. The other two places go to the best remaining DINOv2 and SigLIP 2 results, in that order. Each case shows three distinct pictures. The table in *Investigations* lets you see each search’s first choice even when two rules agree.
+The case shows three photographs beside each print, one after the other. I call them its companions. When I have a measured overlap, the first companion is the print with the most matching points. Otherwise I try the next frame on the same roll, then the closest DINOv2 result. The other two places go to the best remaining DINOv2 and SigLIP 2 results, in that order. The three are always different. The table in *Investigations* lets you see each search’s first choice even when two rules agree.
 
 <!-- casebook -->
 
@@ -122,7 +134,7 @@ I [ran the encoders ahead of time](https://github.com/muratcankoylan/soundings/b
 
 In *The Photographs*, press **/** and type **footprint**. Six photographs come off the wall on a first search. In 5878 you can see the tread pressed into the dust. In 5880 you can see the boot. Would you keep both?
 
-I used distance and movement to show how well a print fits the word. A strong match comes close and holds still. A weaker one hangs back and trembles. In the museum, centre the boot in your view and press **Y** or **N**. You can also nod or shake your head with the mouse. Here, try **No** and watch the score under the *other* photograph.
+I used distance and movement to show how well a print fits the word. A strong match comes close and holds still. A weaker one hangs back and trembles. In the museum, centre the boot in your view and press **Y** or **N**. You can also nod or shake your head, with a mouse, a trackpad or a finger. My first version expected one size and one speed, and it ignored my nods. Now two nods mean yes, large or small, and two shakes mean no. Here, try **No** and watch the score under the *other* photograph.
 
 <!-- footprint -->
 
@@ -134,7 +146,7 @@ Where did the original scores come from? I built a [table of 9,742 words](https:
 
 I combined the weaker of the two scores with a rule I wrote to check whether the title names the object. I fitted the weights by logistic regression on 1,056 word and photograph pairs. For a search like *footprint*, the title has to pass that check before a print can hold still on its own.
 
-How much trust does a steady photograph deserve? I [drew 36 words at random](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#how-often-is-the-room-right) and asked Claude to judge the pictures without seeing their scores. Of the 97 pairs that scored at least 0.90, Claude judged that 63 showed the requested thing. One mistake was easy to explain. *Engine* matched *Engineers*.
+How much trust does a steady photograph deserve? I [drew 36 words at random](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#how-often-is-the-room-right) and asked Claude, an AI model, to judge the pictures without seeing their scores. Of the 97 pairs that scored at least 0.90, Claude judged that 63 showed the requested thing. One mistake was easy to explain. *Engine* matched *Engineers*.
 
 I tightened the title rules and revised the word list. Now 64 pairs cleared the cutoff and 62 of those matched. That’s 32 fewer false matches and one fewer correct match by Claude’s count. I reused the same examples and the same AI judgments, so I still need a fresh test with human readers.
 
@@ -201,7 +213,7 @@ The same transformation still aligned most of the new points. The check uses the
 
 Of 1,282 candidate pairs, 516 passed a geometric test for shared features. None of 40 unrelated controls passed. How many of the 516 could you reach in the museum?
 
-In *The Photographs*, the display case cycles through three pictures beside each print. I call these its companions. The table in *Investigations* offers a different set of choices, including the next frame on the roll. Try adding **Next frame number** to see how many more pairs that brings within reach.
+In *The Photographs*, the display case shows you the three companions of a print. The table in *Investigations* offers a different set of choices, including the next frame on the roll. Try adding **Next frame number** to see how many more pairs that brings within reach.
 
 <!-- coverage -->
 
@@ -233,9 +245,9 @@ At the far end of the gallery there’s a half-lit Earth against a dark sky. Sto
 
 The crew took [frame AS11-44-6674](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?mission=AS11&roll=44&frame=6674) **on the way home**. The pilot spoke **on the way down to the Moon**. Hearing the voice as you look at the picture, it’s easy to mistake two moments for one.
 
-The time printed next to a call is **mission elapsed time**, counted from launch. The transcript marks the beginning of a turn, with about one second of uncertainty. The tape has a channel, a sample offset and its own clock, uncertain by about 2.5 seconds. The catalogue bounds the event in which a photograph was taken. For all 1,361 photographs the precise exposure time is unknown.
+The time printed next to a call is **mission elapsed time**, counted from launch. The transcript marks the beginning of a turn, with about one second of uncertainty. The tape has a channel, a sample offset and its own clock, uncertain by about 2.5 seconds. The catalogue bounds the event in which a photograph was taken. It gives no exposure time for any of the 1,361.
 
-Take 5930 again. “Watch your shadow out there” appears at 102:44:04 on [scan 317](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=317). The HR1.15 cut starts at 102:44:04.800. The clip comes from the descent, hours before the moonwalk. Look for the three separate pieces of evidence when you stop at a print. Even a radio call inside the photograph’s event window can’t tell us when the shutter opened.
+Take 5930 again. “Watch your shadow out there” appears at 102:44:04 on [scan 317](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=317). The HR1.15 cut starts at 102:44:04.800. The clip comes from the descent, hours before the moonwalk. Look for the three separate pieces of evidence when you stop at a print. On its own, even a radio call inside the photograph’s event window can’t tell us when the shutter opened.
 
 Eleven listening stations keep their original passages. For other prints the [radio selector](https://github.com/muratcankoylan/soundings/blob/main/walk/mission.js) favours unheard passages, individually reviewed links and then subject matches. It considers the event window and the picture facing yours. I embedded the eleven stations’ printed passages with the same SigLIP 2 text encoder I used for the catalogue titles. For 131 photographs with several eligible station passages, the closest passage in that shared image and text space can break a remaining tie.
 
@@ -249,7 +261,7 @@ Across the gallery, **632 photographs** have at least one radio link, up from 58
 
 ### Three other views of Earth
 
-Stay by frame 6674. Every six seconds the picture facing it changes. Here are the three choices in order.
+Stay by frame 6674. The picture facing it changes twice, six seconds apart. Here are the three choices in order.
 
 | Frame | How it got here | Catalogue event |
 |---|---|---|
@@ -347,20 +359,90 @@ I tried using visual similarity to pick the next shot. For 22 shots the search u
 
 I kept those labels out of the search. Its choices matched all three labels 13 times in 51 comparisons. The next shot on the reel did so 18 times. Counting at least two labels would reverse the result, 45 to 42. I kept the original test and dropped the model’s choices. This measured resemblance between stills. It tells me little about how a cut feels in motion.
 
+## Standing where the camera stood
+
+I’ve asked 5930 what it looks like, what its title means and what comes next on the roll. One question was missing. Where did the photographer stand?
+
+The stones can tell you. If two photographs show the same stone, it lies where two lines of sight cross. With enough of them you can work out both at once, where the stones lie and where the cameras were.
+
+Claude, an AI model, did that for me in December 2026 with the photographs of film magazine 40. Of the 125 taken at Tranquility Base, **118 now have a place and a direction**. They share 30,490 points. Eagle’s size is known from the drawings, and that sets the scale. Then it built the ground, the stones and Eagle at the places it had found. You can walk around on the result, and I call it our Moon. Claude also wrote the program for the walk outside, for the landing and for the green light.
+
+So what is the gold in 5930? It’s the foot of Eagle’s south leg, **16.7 metres** from the camera. The picture ends two degrees to the right of it. The next frame was taken about six seconds later and 14 centimetres away. The photographer had only turned, 34.5 degrees to the right. I once hung those two prints 7.87 metres apart.
+
+And 5941, the photograph that DINOv2 put first? It comes from the same spot too, a little over a minute later and turned 5.6 degrees to the left. That makes three photographs from one place. The search ranked one of the other two first and the other 725th. It compared what they show. Where they were taken never entered the score.
+
+Once a camera has a place, a direction and a lens, the museum can draw what stood in front of it. Pull the line across. Where does the photograph end, and who is missing on the other side?
+
+<!-- crossing -->
+
+### How far can you trust the place?
+
+By Claude’s own estimate, half of the cameras are placed to within 15 centimetres on this map. For 5930 the estimate is 25 centimetres, and that may be too good. The small stones suggest that it was taken 30 to 40 centimetres farther south. The whole map may be 4 percent too large or too small. On it, the seismometer stands 28.3 metres from Eagle. Pictures from orbit give 28.5.
+
+Other runs of Claude, with code of their own, then tried to prove the survey wrong. One camera looked two degrees past its true direction. The twelve pictures that begin with 5930 should have closed a full circle and missed it by 1.3 degrees. Two small craters turned out to be boot marks. All of that is repaired. No surveyor and no historian has checked the rest. Vladislav Pustynski and Eric Jones [measured 116 cameras of this walk](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11Photogrammetry.html) long before us, and the two lists haven’t been laid side by side yet. [The data and the programs](https://github.com/muratcankoylan/soundings/blob/main/survey/README.md) are open to anybody who wants to.
+
+Seven photographs still have no place. Four of them are 5877 to 5880, the boot prints and the boot from your search for a footprint. They share points with each other, but with none of the 118. The moment when Buzz Aldrin made the best-known print is known to within four seconds. The place is known only to within 1.6 metres. So that print is missing from our Moon.
+
+Could you mistake our ground for the real one? AI judges looked at 40 pairs, a piece of a photograph beside the same piece of our Moon, and had to find the photograph. In the first round they were right 38 times. Then the stones were made anew, and one more judge got 40 other pairs. With far ground it was right eight times out of eight. With stones it was right 17 times out of 32, hardly better than tossing a coin. But that judge had worked on the stones itself, and no person took part. I take it as a hint.
+
+## A photograph you can walk into
+
+The big photograph in *Shadow* is frame 5903, with Buzz Aldrin in it and the photographer reflected in his visor. Walk up to it and don’t stop. The photograph opens, and you stand where the camera was, 3.2 metres west and 4 metres north of the middle of Eagle.
+
+Nobody is there. The museum never draws a member of the crew. You meet them in their photographs, on the tapes and in their footprints. **422 boot prints** lie where a photograph shows one, and each appears when somebody came by. About 2,600 more fill the way in between, and those are made up.
+
+How can you tell the two apart? Press **P**. The crew’s own photographs unroll flat over the ground they show, and everything else goes dark. The dark part is ours.
+
+You can turn the mission clock, too. The hatch was open for 152 minutes. The museum has tape for 67 of them, and somebody speaks for about 17. The rest is silent, apart from your own breath. Turn the clock further and it runs through the years to this very minute. The Sun stands over Tranquility Base as it stands there now. Your boots leave no prints then, because nobody has been back.
+
+### What I got wrong outside
+
+The first time I tried it, I couldn’t find the way in. Once I was out, a list of everything I could do hung on my arm, like the one the crew had sewn onto their gloves. I found it confusing.
+
+Now there’s a sign over the photograph, and a card gives you one thing to do at a time. Jump. Stand where a photograph was taken. Throw a stone. Call the Earth. There are thirteen of these small missions, and the last one is to land Eagle yourself. I haven’t tested yet whether that’s clearer for anybody else.
+
+### A place you can send
+
+Take a picture out there and you can send it as a link. The link holds no image. About twenty letters give the second, the place and the direction of your camera, and your last footprints travel along. Whoever opens it finds your photograph on an easel in *Shadow* and can walk into it.
+
+On the [map of Tranquility Base](https://muratcankoylan.github.io/soundings/tranquility/) you can lay out a whole walk for somebody, up to eight places with a sentence of yours at each. No server keeps your words.
+
+## The last minutes before touchdown
+
+The last console in *The Descent* plays the 1202 alarm. Keep walking towards it and you stand at Eagle’s left window, 102 hours, 42 minutes and 57 seconds after launch. The first voice is Houston, answering the last of the alarms. For 222 seconds you hear HR1.15 without a break. The minute from my first experiment is in there. This time “Contact light” comes with a view.
+
+How did Eagle come down between the words? The recordings of its flight data are lost. But the crew read their height out loud, 18 times in the last 160 seconds, and the archive has the tape. A smooth curve through those numbers fills the seconds in between. It passes within seven feet of every height but the first two. Aldrin calls 750 feet and then, 4.4 seconds later, 700. At the speed he gives, they would have lost nearly 100 feet. His heights and his speeds don’t fit each other there. Our curve goes between them, at 786 and 690.
+
+Remember “Watch your shadow out there”? It turned up beside 5930, hours too early. Here it has its own second. Go to 102:44:04 and look for a small grey dot beside the scale on the glass, between 20 and 30. Then keep your eye on it while Eagle comes down.
+
+<!-- descent -->
+
+Listen to that line again. NASA printed “Watch your shadow out there”. On the tape it could also be “Got the shadow out there”. What do you hear?
+
+### Taking the stick
+
+At almost any second you can press **E** and fly Eagle yourself. The tape stops at once, because its voices belong to the crew’s landing. From then on it’s yours. The rules follow the program Armstrong used. You lean the ship to change its speed over the ground. Each click changes the descent by one foot a second. Take over at 400 feet, touch nothing, and you hit the ground 40 seconds later, still going 55 kilometres an hour across it.
+
+What do we know of the real landing? The heights and the words are on the tape. The last 2.4 metres across the ground are in a photograph, because one of Eagle’s probes left a furrow in the soil as it slid. The rest of the way, the cabin and the dust are reconstructed.
+
 ## What I’d test next
 
-The next frame explained the sliver of gold. The photograph of Earth leaves a harder question. When you hear the pilot describe Earth, do you assume he’s looking at the view in the photograph?
+At the start I asked how you can change the question without losing sight of the photograph. In *Investigations*, 5930 stays where it is and the picture beside it changes. On the Moon you stand in its place. The sliver of gold has its answer. The photograph of Earth leaves a harder question. When you hear the pilot describe Earth, do you assume he’s looking at the view in the photograph?
 
 I’d show half the visitors separate timelines for the photograph and the radio, then ask everyone two questions. Which way was the spacecraft travelling when the pilot spoke? Which way was it travelling when the shutter opened?
 
 I’d also give two groups the same photographs in the same positions. One group would see uncertain prints tremble. The other would see them hold still. Before explaining the motion, I’d ask which match the system doubts and which photograph they would keep. I want to know whether the movement helps people read the score and whether it makes them more likely to discard a clear imprint.
 
-I haven’t run either visitor study. The experiments above measure what the software retrieves, where it puts things and when it responds.
+The Moon needs a third test. A place you can walk around in is easy to believe. I’d show one group 5930 on the wall and let another stand where its camera stood, then ask both what the gold is. Afterwards I’d ask the second group which parts of the ground were photographed and which were made up. If they can’t tell, the labels have failed, however real it looks.
+
+I haven’t run any of these visitor studies. AI agents have played visitors, and a robot walks the museum before each release. They find faults. They can’t tell me what a person understands. The experiments above measure what the software retrieves, where it puts things and when it responds.
 
 ### Sources
 
 The [architecture](https://github.com/muratcankoylan/soundings/blob/main/ARCHITECTURE.md) traces a visit through the rooms. The [methods and data](https://github.com/muratcankoylan/soundings/blob/main/DATA.md) explain the trials and the limits of the public release. You can [repeat the pair count](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#what-you-can-count-from-a-clean-checkout) on four prints. The [reproduction guide](https://github.com/muratcankoylan/soundings/blob/main/REPRODUCE.md) covers the current layout, model revisions, inputs and 4,083 companion choices. The original CLIP replay uses a separate research packet.
 
+Two documents belong to the Moon. One says [how it was measured](https://github.com/muratcankoylan/soundings/blob/main/docs/site-survey.md), with every error found so far. The other says [how it was made](https://github.com/muratcankoylan/soundings/blob/main/docs/tranquility.md) and what is reconstructed. [What is real here](https://muratcankoylan.github.io/soundings/credits/) sorts the whole museum into five kinds and names the people whose work it uses. Most times of the photographs outside were set by hand by Ben Feist and Robin Wheeler for [Apollo in Real Time](https://apolloinrealtime.org/11).
+
 The Earth remark is on printed page 311 of the [air-to-ground transcript](https://www.nasa.gov/wp-content/uploads/2026/01/as11-tec.pdf#page=313). NASA Johnson Space Center provided the [recordings](https://archive.org/details/A11_T884_HR1U_CH15_18-39-15_01-56-57-2015-09-17Recording.wav), digitized by UT Dallas. Photographs courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.
 
-[Download the research film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4) (83 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research-screening.zip) (22 MB ZIP). [Research film notes](https://github.com/muratcankoylan/soundings/blob/main/docs/research-film.md) · [Original CLIP tour and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).
+[Download the research film in 1080p](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4) (83 MB) or the [720p screening package with credits](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research-screening.zip) (22 MB ZIP). The film was made before the Moon was added. [Research film notes](https://github.com/muratcankoylan/soundings/blob/main/docs/research-film.md) · [Original CLIP tour and credits](https://github.com/muratcankoylan/soundings/blob/main/docs/film.md).

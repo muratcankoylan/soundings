@@ -4,7 +4,7 @@ const items = [...contents.querySelectorAll('a')].map(link => ({
   link, target: document.querySelector(link.hash)
 }))
 
-const place = contents.querySelector('.place')
+const place = contents.querySelector('.place'), rail = contents.parentElement
 function layout() {
   contents.open = !narrow.matches
 }
@@ -40,12 +40,13 @@ function highlight() {
   active?.link.removeAttribute('aria-current')
   current.link.setAttribute('aria-current', 'location')
   place.textContent = current.link.lastChild.textContent
-  const rail = contents.parentElement
   if (contents.open && !narrow.matches && !contents.contains(document.activeElement)) {
     const row = current.link.getBoundingClientRect()
     const bounds = rail.getBoundingClientRect()
     if (row.bottom > bounds.bottom) rail.scrollTop += row.bottom - bounds.bottom
     if (row.top < bounds.top) rail.scrollTop -= bounds.top - row.top
+    // The word above the list comes back with its first line.
+    if (current === items[0]) rail.scrollTop = 0
   }
   active = current
 }
@@ -56,6 +57,13 @@ function requestHighlight() {
 window.addEventListener('scroll', requestHighlight, {passive:true})
 window.addEventListener('resize', requestHighlight)
 highlight()
+
+// On a phone the list is longer than the screen. It opens at the chapter that somebody is reading.
+contents.addEventListener('toggle', () => {
+  if (!contents.open || !narrow.matches) return
+  const row = active.link.getBoundingClientRect(), box = rail.getBoundingClientRect()
+  rail.scrollTop += row.top - box.top - (box.height - row.height) / 2
+})
 
 // The normal image link remains available without JS or native dialogs.
 const viewer = document.getElementById('diagram-viewer')

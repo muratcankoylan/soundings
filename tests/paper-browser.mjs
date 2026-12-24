@@ -1,0 +1,214 @@
+// A reader of the article, with a real browser: pulls the line across a photograph and along the landing, with a mouse,
+// a finger and the arrow keys, hears the tape, and reads the page without a script and on paper.
+//
+//   node tests/paper-browser.mjs [_site] [--shots folder]
+//
+// Needs Playwright with Chromium (NODE_PATH may point to it). No request leaves the built site: the archive of the tapes
+// is played by the test. Exit 1: something went wrong, and the list says what.
+import {createServer} from 'node:http'
+import {createRequire} from 'node:module'
+import {createHash} from 'node:crypto'
+import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs'
+import {extname, join, resolve} from 'node:path'
+import {calls} from '../walk/moon/landing.js'
+import {FROM, STILL, clock} from '../site/descent.js'
+
+const {chromium} = createRequire(import.meta.url)('playwright')
+const args = process.argv.slice(2), at = args.indexOf('--shots'), shots = at < 0 ? '' : args[at + 1]
+const site = resolve(args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1)) ?? '_site')
+if (!existsSync(join(site, 'paper/index.html'))) throw Error(`${site} has no paper. Build it with: npm run pages`)
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webp': 'image/webp'}
+const server = createServer((q, r) => {
+  let path = decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/soundings/, '')
+  if (path.endsWith('/')) path += 'index.html'
+  const file = join(site, path)
+  if (!file.startsWith(site) || !existsSync(file) || !statSync(file).isFile()) { r.writeHead(404); return r.end() }
+  r.writeHead(200, {'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store'})
+  r.end(readFileSync(file))
+})
+await new Promise(done => server.listen(0, '127.0.0.1', done))
+const home = `http://127.0.0.1:${server.address().port}/soundings/`
+
+const faults = []
+let where = '', checks = 0
+function ok(good, what) {
+  checks++
+  if (good) return
+  faults.push(where + ': ' + what)
+  console.log('  WRONG', what)
+}
+const near = (a, b, far) => Math.abs(a - b) <= far
+
+// The archive in small: every cut of the landing is the shortest tape of the museum, one after the other in one file, as
+// in the real one. So the list of cuts, the piece that is asked for and the check of every cut are all used.
+const cuts = JSON.parse(readFileSync(join(site, 'paper/tape.json')))
+const radio = join(site, 'museum/radio'), size = f => statSync(join(radio, f)).size
+const short = readFileSync(join(radio, readdirSync(radio).filter(f => f.endsWith('.mp3')).reduce((a, b) => size(b) < size(a) ? b : a)))
+const digest = createHash('sha256').update(short).digest('hex')
+const list = Object.fromEntries(Object.entries(cuts).map(([id, [part]], i) => [id, [part, i * short.length, short.length, digest, 0]]))
+const pack = Buffer.concat(Object.keys(cuts).map(() => short))
+
+const browser = await chromium.launch({args: ['--autoplay-policy=no-user-gesture-required']})
+async function visit(name, options, steps, hash = '') {
+  where = name
+  console.log(name)
+  const context = await browser.newContext(options), page = await context.newPage(), asked = []
+  page.on('console', m => { if (['error', 'warning'].includes(m.type())) ok(false, `${m.type()} in the console: ${m.text()}`) })
+  page.on('pageerror', e => ok(false, 'an exception: ' + e.message))
+  page.on('request', r => asked.push(r.url()))
+  await context.route(u => !u.href.startsWith(home), r => {
+    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range ?? '') ?? []
+    if (!r.request().url().endsWith('.bin') || !to) return r.abort()
+    return r.fulfill({status: 206, body: pack.subarray(+from, +to + 1), headers: {'access-control-allow-origin': '*'}})
+  })
+  await context.route('**/paper/tape.json*', r => r.fulfill({json: list}))
+  try {
+    await page.goto(home + 'paper/' + hash)
+    await steps(page, asked)
+  } catch (e) { ok(false, e.message.split('\n')[0]) }
+  if (shots) await page.screenshot({path: join(shots, name.replaceAll(' ', '-') + '.png')})
+  await context.close()
+}
+const text = (page, what) => page.$eval(what, e => e.textContent.trim().replace(/\s+/g, ' '))
+const part = page => page.$eval('#crossing .pair:not([hidden]) .over', e => parseFloat(e.style.getPropertyValue('--x')))
+const second = page => page.$eval('#descent input', e => +e.value)
+const free = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+const middle = async (page, what) => {
+  await page.$eval(what, e => e.scrollIntoView({block: 'center'}))
+  await page.waitForTimeout(150)
+  return page.locator(what).first().boundingBox()
+}
+// A finger, as the browser itself gets it: pressed, moved in steps, and lifted.
+async function finger(page, from, to) {
+  const touch = await page.context().newCDPSession(page), point = ([x, y]) => [{x, y}]
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: point(from)})
+  for (let i = 1; i <= 8; i++) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: point([from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8])})
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})
+  await page.waitForTimeout(250)
+}
+
+for (const [name, width, height, touch] of [['a small phone', 320, 640, true], ['a phone', 390, 844, true], ['a desk', 1280, 800, false]]) await visit(name, {viewport: {width, height}, hasTouch: touch, isMobile: touch}, async (page, asked) => {
+  ok(await page.evaluate(() => innerWidth) === width && await free(page) <= 0, 'the page is wider than the window')
+  ok(asked.every(a => !/descent\.webp|tape\.json|reel\.js|deck\.js/.test(a)), 'the top of the page loads what nobody has reached: ' + asked.filter(a => /descent\.webp|tape\.json|reel\.js|deck\.js/.test(a)))
+
+  // Figure 9
+  let box = await middle(page, '#crossing .over')
+  ok(await part(page) === 50, 'the line does not start in the middle')
+  const y = box.y + box.height / 2, x = f => box.x + box.width * f
+  if (touch) {
+    await finger(page, [x(.5), y], [x(.9), y + 4])
+    ok(near(await part(page), 90, 2), 'a finger to the side leads the line to ' + await part(page))
+    const before = await page.evaluate(() => scrollY)
+    await finger(page, [x(.3), y], [x(.3) + 3, y - 160])
+    ok(near(await part(page), 90, 2), 'whoever scrolls the page moves the line to ' + await part(page))
+    ok(await page.evaluate(() => scrollY) > before + 60, 'the page cannot be scrolled over the picture')
+    box = await middle(page, '#crossing .over')
+    await page.touchscreen.tap(x(.2), box.y + box.height / 2)
+    ok(near(await part(page), 20, 2), 'a tap leads the line to ' + await part(page))
+  } else {
+    await page.mouse.move(x(.5), y)
+    await page.mouse.down()
+    await page.mouse.move(x(.85), y + 90, {steps: 5})
+    ok(near(await part(page), 85, 2), 'the mouse leads the line to ' + await part(page))
+    await page.mouse.move(x(1.4), y)
+    ok(await part(page) === 100, 'beyond the edge the line stands at ' + await part(page))
+    await page.mouse.up()
+    await page.mouse.move(x(.1), y)
+    ok(await part(page) === 100, 'the line follows a mouse that is not pressed')
+    await page.keyboard.press('ArrowLeft')
+    ok(await part(page) === 98, 'the arrow key leads the line to ' + await part(page))
+  }
+  ok(/^\d+ percent photograph, \d+ percent our Moon$/.test(await page.$eval('#crossing input', e => e.getAttribute('aria-valuetext'))), 'a screen reader does not hear where the line stands')
+  await page.click('#crossing button:nth-child(3)')
+  ok(await page.$$eval('#crossing .pair', l => l.map(p => p.hidden).join()) === 'true,true,false' && await page.$$eval('#crossing button', l => l.map(b => b.getAttribute('aria-pressed')).join()) === 'false,false,true', 'the third photograph does not open')
+  ok(/#frame=as11-40-5874$/.test(await page.$eval('#crossing .pair:not([hidden]) a', a => a.href)), 'the link leads to another photograph')
+  ok(await page.$$eval('#crossing .pair:not([hidden]) img', async l => (await Promise.all(l.map(i => i.decode().then(() => i.naturalWidth === 1224 && i.naturalHeight === 1280, () => false)))).every(Boolean)), 'a picture is missing, or the two do not have the same size')
+
+  // Figure 10
+  box = await middle(page, '#descent .plot')
+  await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
+  ok(near(await second(page), STILL, .6), 'the marker starts at ' + clock(await second(page)))
+  ok(await text(page, '#descent .said') === 'Buzz Aldrin “30 feet, 2½ down. Faint shadow.”', 'the window says ' + await text(page, '#descent .said'))
+  const [i, feet] = [6, calls[6][1]]
+  const dot = await page.locator('#descent .plot i').nth(i).boundingBox(), aim = [dot.x + dot.width / 2, dot.y + dot.height / 2]
+  if (touch) await page.touchscreen.tap(...aim); else await page.mouse.click(...aim)
+  ok(near(await second(page), calls[i][0], .8), `a press on the dot of ${feet} feet leads to ${clock(await second(page))}`)
+  await page.click('#descent .later')
+  ok(near(await second(page), calls[i + 1][0], .6) && (await text(page, '#descent .now')).includes(calls[i + 1][1] + ' feet'), '“Next” leads to ' + await text(page, '#descent .now'))
+  ok((await text(page, '#descent [role=status]')).length > 10, 'nobody hears where “Next” leads')
+  for (let n = 0; n < 9; n++) await page.click('#descent .earlier')
+  ok(near(await second(page), calls[0][0], .6), '“Previous” ends at ' + clock(await second(page)))
+  await page.focus('#descent input')
+  await page.keyboard.press('ArrowRight')
+  ok(near(await second(page), Math.round(calls[0][0]) + 1, 1), 'the arrow key leads to ' + clock(await second(page)))
+  await page.keyboard.press('End')
+  ok(/On the ground/.test(await text(page, '#descent .now')), 'at the end stands ' + await text(page, '#descent .now'))
+  await page.keyboard.press('Home')
+  ok(await second(page) === FROM && !await page.$eval('#descent canvas', c => c.hidden), 'the marker does not go home')
+  // The names of the three moments stay clear of the edge and of each other.
+  const names = await page.$$eval('#descent .event b', l => l.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }))
+  ok(names.every(r => r[0] >= 0 && r[2] <= width), 'a name leaves the window')
+  ok(names.every((a, n) => names.every((b, m) => n >= m || a[2] < b[0] || b[2] < a[0] || a[3] <= b[1] || b[3] <= a[1])), 'two names lie on each other')
+
+  // The tape: from the start for the marker at the start, on for the words, and quiet again at once.
+  ok(asked.every(a => !/tape\.json|\.bin/.test(a)), 'a tape was loaded that nobody wanted')
+  await page.click('#descent .hear')
+  await page.waitForTimeout(2500)
+  const heard = await second(page)
+  ok(asked.some(a => /radio\/\d{4}\.bin$/.test(a)), 'no tape was asked for')
+  ok(await text(page, '#descent .hear') === 'Stop' && heard > FROM + .6 && heard < FROM + 14, `the clock does not follow the tape: ${clock(heard)}, ${await text(page, '#descent .hear')}, ${await text(page, '#descent [role=status]')}`)
+  await page.click('#descent .hear')
+  const then = await second(page)
+  await page.waitForTimeout(400)
+  ok(await text(page, '#descent .hear') === 'Hear it' && await second(page) === then, 'the tape does not stop')
+
+  // The list of chapters
+  if (touch) {
+    await page.$eval('#sources', e => e.scrollIntoView())
+    await page.waitForTimeout(200)
+    await page.click('.toc summary')
+    await page.waitForTimeout(200)
+    ok(await page.evaluate(() => { const r = document.querySelector('.toc a[aria-current]').getBoundingClientRect(), b = document.querySelector('.toc').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom + 1 }), 'the list opens somewhere else than at the chapter that is being read')
+  } else {
+    await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, document.body.scrollHeight) })
+    await page.waitForTimeout(200)
+    const low = await page.$eval('.toc', e => e.scrollTop)
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.waitForTimeout(200)
+    ok(low > 0 && await page.$eval('.toc', e => e.scrollTop) === 0, 'back at the top of the page the list has not come back to its first line')
+  }
+})
+
+await visit('a tape that does not come', {viewport: {width: 1280, height: 800}}, async page => {
+  await page.context().unroute('**/paper/tape.json*')
+  await page.context().route('**/paper/tape.json*', r => r.fulfill({json: Object.fromEntries(Object.entries(list).map(([id, cut]) => [id, [...cut.slice(0, 3), 'f'.repeat(64), 0]]))}))
+  page.removeAllListeners('console')
+  await middle(page, '#descent .plot')
+  await page.click('#descent .hear')
+  await page.waitForFunction(() => document.querySelector('#descent [role=status]').textContent, null, {timeout: 8000})
+  ok(/did not come/.test(await text(page, '#descent [role=status]')) && await text(page, '#descent .hear') === 'Hear it', 'a wrong tape is not refused in words: ' + await text(page, '#descent [role=status]'))
+})
+
+await visit('without a script', {viewport: {width: 1280, height: 800}, javaScriptEnabled: false}, async page => {
+  await page.locator('#crossing').scrollIntoViewIfNeeded()
+  const [a, b] = [await page.locator('#crossing .ours img').first().boundingBox(), await page.locator('#crossing .scan img').first().boundingBox()]
+  ok(b.x + b.width < a.x + 1 && near(a.y, b.y, 1), 'the photograph and our picture do not stand side by side')
+  ok(!await page.isVisible('#crossing .print-controls') && !await page.isVisible('#descent .steer'), 'buttons that do nothing are shown')
+  ok(await page.isVisible('#descent .window img') && await page.isVisible('#descent .plot path') && await page.isVisible('#descent .said'), 'the window, the curve or the words are missing')
+  await page.click('#descent summary')
+  ok(await page.$$eval('#descent tbody tr', l => l.length) === calls.length && await page.isVisible('#descent table'), 'the table of the heights does not open')
+})
+
+await visit('on paper', {viewport: {width: 800, height: 1100}}, async page => {
+  await middle(page, '#descent .plot')
+  await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
+  await page.emulateMedia({media: 'print'})
+  ok(await page.isVisible('#descent .window img') && !await page.isVisible('#descent canvas') && !await page.isVisible('#descent .steer') && await page.$$eval('.knob, .pulled input', l => l.every(e => !e.getClientRects().length)), 'the paper shows the moving picture, or a key')
+  const [a, b] = [await page.locator('#crossing .ours img').first().boundingBox(), await page.locator('#crossing .scan img').first().boundingBox()]
+  ok(b.x + b.width < a.x + 1 && near(a.y, b.y, 1), 'on paper the two pictures do not stand side by side')
+})
+
+await browser.close()
+server.close()
+console.log(faults.length ? `\n${faults.length} of ${checks} checks failed:\n` + faults.join('\n') : `\nAll ${checks} checks passed`)
+process.exitCode = faults.length ? 1 : 0

@@ -35,9 +35,13 @@ class Lists(unittest.TestCase):
         self.assertRegex(made['credits/recordings.html'], r'<b>HR1\.15 CAPCOM R</b> <a href="https://archive\.org/details/A11_T884_[^"/]+">T884, 18:39 to 01:56</a>')
         self.assertIn('https://svs.gsfc.nasa.gov/10461/', made['credits/film.html'])
         self.assertIn('<a href="../museum/screen/a.mp4">12 seconds</a> A boot on the ladder', made['credits/film.html'])
+        about = re.search(r'name="description" content="([^"]+)"', (ROOT/'site/credits.html').read_text(encoding='utf-8'))[1]
         for name, page in made.items():
             self.assertEqual((page.count('<h1>'), page.count('<title>'), page.count('<main'), page.count('</main>')), (1, 1, 1, 1), name)
-            self.assertNotRegex(page, r'<script|<img|og:|name="description"')
+            self.assertNotRegex(page, r'<script|<img|og:|twitter:')
+            # What the credits page says about itself would be wrong here. Each list has a sentence of its own.
+            self.assertEqual(page.count('name="description"'), 1, name)
+            self.assertNotIn(about, page)
 
     def test_the_real_lists_are_complete_and_light(self):
         museum = ROOT/'_site/museum'

@@ -61,6 +61,7 @@ def entry(source):
     source = change(source, '<p class="figures">Infographics',
                     '<p class="figures"><a href="../">Project</a> · '
                     '<a href="../paper/" target="_blank" rel="noopener">Paper</a> · '
+                    '<a href="../tranquility/" target="_blank" rel="noopener">Map of the walk on the Moon</a> · '
                     '<a href="../credits/" target="_blank" rel="noopener">What is real here</a></p>\n'
                     '<p class="figures">Original study')
     source = source.replace(' Hold V to speak in the original rooms.', '')
@@ -196,6 +197,14 @@ def install(result, vendor, plan):
         elif key == 'dark.css':
             source += '\n#pause-title{font-size:26px}\n'
         data[key] = source.encode()
+    # Notes in the museum lead to the sheets of the second edition. The walls have been hung anew since then.
+    sheets = 'illustrations/index.html'
+    data[sheets] = change(data[sheets].decode(), '<body>', '<body><style>.today{max-width:820px;margin:0 auto;padding:18px 65px 0;'
+                          'font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}'
+                          '@media(max-width:720px){.today{padding:14px 6vw 0}}@media print{.today{display:none}}</style>'
+                          '<p class="today">These eleven sheets are the second edition of the article. Many prints hang elsewhere today. '
+                          'Frames 5930 and 5931, 7.87 metres apart on these pages, are now 45 centimetres apart. '
+                          '<a href="../../paper/">Read the current edition</a> or go <a href="../">back to the museum</a>.</p>').encode()
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()
     data['words.bin'] = word_table(data)

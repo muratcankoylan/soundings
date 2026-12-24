@@ -133,7 +133,10 @@ test('on glass there is a way out that one can see, and nothing on the pause pag
   const size=/#source\{font:(\d+)px/.exec(css)?.[1];assert.ok(+size>=13,size);assert.match(css,/#source\{[^}]*font-size:14px/)
 })
 test('the first page says where the voices of 1969 are',()=>{
-  const page=read('site/index.html').replace(/<a [^>]*>|<\/a>/g,'');assert.match(page,/<p id="listen">Three prints and generated notes\. For the voices of 1969, open the map and press Hear this minute\.<\/p>/);assert.match(read('site/plan.js'),/'Hear this minute'/)
+  const page=read('site/index.html'),words=page.replace(/<a [^>]*>|<\/a>/g,'')
+  assert.match(words,/<p id="listen">Three prints and generated notes\. For the voices of 1969, open the map at the first step and press Hear this minute\.<\/p>/);assert.match(read('site/plan.js'),/'Hear this minute'/)
+  // The map opens at a minute without a tape, and there its key is grey. So the link names a second: see tests/plan.test.js.
+  assert.match(page,/<a href="\.\/tranquility\/#at=\d{3}:\d\d:\d\d">map at the first step<\/a>/)
 })
 // The scans of the colour films are teal where the film is black. Somebody who knows the
 // photograph by heart believed that their tablet was broken.

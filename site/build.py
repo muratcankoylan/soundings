@@ -10,7 +10,7 @@ import re
 
 from paper import render
 from installation import gallery_plan, install, local_packs
-from plan import publish
+from plan import publish, tapes
 from lists import lists
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,7 +99,7 @@ def files():
     origin = voice_origin()
     result = {}
     for name in ['index.html', 'mark.svg', 'index.js', 'listening.js', 'lunar.js', 'style.css', 'figures.js',
-                 'film.js', 'film.css', 'projection.js', 'research.vtt', 'dialogue.vtt', 'bands.json', 'layout.json']:
+                 'film.js', 'film.css', 'projection.js', 'deck.js', 'research.vtt', 'dialogue.vtt', 'bands.json', 'layout.json']:
         result[name] = (SITE / name).read_bytes()
     plan = gallery_plan()
     result['access.json'] = json.dumps(plan['access'], sort_keys=True, indent=2).encode()
@@ -107,8 +107,9 @@ def files():
     # snapshot before the browser positions a bookmarked figure.
     tables = {key: json.loads(result[key + '.json']) for key in ('layout', 'access', 'bands')}
     report = tables['layout']
-    for name in ['paper.css', 'paper.js', 'figures.css']:
-        result['paper/' + name] = (SITE / name).read_bytes()
+    for name in ['paper.css', 'paper.js', 'figures.css', 'pull.js', 'crossing.js', 'descent.js']:
+        # The source is tested where it lies, beside walk/. On the site that folder is the museum.
+        result['paper/' + name] = (SITE / name).read_bytes().replace(b"'../walk/", b"'../museum/").replace(b"'./deck.js'", b"'../deck.js'")
     paper = render((ROOT/'PAPER.md').read_text(encoding='utf-8'), tables)
     if paper.count('<!-- wall-map -->') != 1:
         raise ValueError('Expected a single wall map in the paper')
@@ -118,7 +119,9 @@ def files():
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
-                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'docs/tranquility.jpg', 'LICENSE']:
+                 'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'docs/tranquility.jpg', 'docs/friend.jpg',
+                 'docs/ours-5930.webp', 'docs/ours-5931.webp', 'docs/ours-5874.webp', 'docs/descent.webp',
+                 'docs/window.webp', 'LICENSE']:
         result[name] = (ROOT/name).read_bytes()
     vendor = ROOT / 'node_modules/three'
     for name in ['three.module.js', 'three.core.js']:
@@ -128,6 +131,7 @@ def files():
         result['museum/licences/' + path.name] = path.read_bytes()
     result['demo/room.js'] = result['demo/room.js'].replace(b'../node_modules/three/build/', b'../vendor/')
     install(result, vendor, plan)
+    result['paper/tape.json'] = landing_tape(result)
     add_voice(result, origin)
     result.update(publish(result))
     result.update(lists(result))
@@ -153,6 +157,14 @@ def files():
     name_by_content(result)
     validate(result)
     return result
+
+
+def landing_tape(assets):
+    """Where each cut of the landing lies in the archive. The last figure of the paper plays them: see descent.js."""
+    code, start = assets['museum/moon/landing.js'].decode(), 'export const tape='
+    (_, desk, segment, _, _, cuts, _), _ = json.JSONDecoder().raw_decode(code, code.index(start) + len(start))
+    found = tapes([dict(desk=desk, segment=segment, cuts=cuts)], lambda name: assets['museum/' + name])
+    return json.dumps(found, separators=(',', ':')).encode()
 
 
 def ask_again(assets):
@@ -237,7 +249,8 @@ def check_exhibits(assets, page):
     tapes = [call['id'], lab['voice']['source'], lab['voice']['target']]
     images = [f'../museum/media/record-{key}.jpg' for key in prints]
     audio = [f'../museum/radio/{key}.mp3' for key in tapes]
-    if [src for src in page.media if src.startswith('../museum/')] != images + audio:
+    crossing = [f'../museum/media/record-as11-40-{frame}.jpg' for frame in (5930, 5931, 5874)]
+    if [src for src in page.media if src.startswith('../museum/')] != images + audio + crossing:
         raise ValueError('Review the paper examples against the installed museum')
 
 
@@ -250,13 +263,14 @@ def validate(assets):
             pages[name] = Page()
             pages[name].feed(data.decode())
     check_exhibits(assets, pages['paper/index.html'])
-    # Catch broken citations before releasing a renamed section or figure.
-    paper_ids = pages['paper/index.html'].ids
-    for doc in [*ROOT.glob('*.md'), ROOT/'docs/film.md']:
-        for anchor in re.findall(r'https://muratcankoylan\.github\.io/soundings/paper/#([\w-]+)',
-                                 doc.read_text(encoding='utf-8')):
-            if anchor not in paper_ids:
-                raise ValueError(f'Missing paper section #{anchor} in {doc.name}')
+    # Catch broken citations before releasing a renamed page, section or figure.
+    address = re.compile(r'https://muratcankoylan\.github\.io/soundings/((?:[\w-]+/)*(?:[\w-]+\.\w+)?)(?:#([\w-]+)(?![\w=-]))?')
+    for doc in [*ROOT.glob('*.md'), *ROOT.glob('docs/*.md'), *(ROOT/f'{d}/README.md' for d in ('demo', 'guide-server', 'survey')),
+                ROOT/'museum/CREDITS.md']:
+        for path, anchor in address.findall(doc.read_text(encoding='utf-8')):
+            name = path if path and not path.endswith('/') else path + 'index.html'
+            if name not in assets or anchor and name in pages and anchor not in pages[name].ids:
+                raise ValueError(f'{doc.name} cites {path}#{anchor}, which is not on the site')
     for name, data in assets.items():
         if not data or b'127.0.0.1' in data or b'localhost:' in data or re.search(rb'/(Users|home|private)/', data):
             raise ValueError('Check build output ' + name)
@@ -278,8 +292,10 @@ def validate(assets):
             if not target.startswith(base) or path not in assets:
                 raise ValueError(f'Check {link[:120]} in {name}')
             fragment = urlsplit(target).fragment
-            # The museum reads these from its own address: walk/outside.js.
+            # The museum and the map read these from their own address: walk/outside.js, and recall() in site/plan.js.
             if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?', fragment):
+                continue
+            if path == 'tranquility/index.html' and re.fullmatch(r'at=\d{3}:\d\d:\d\d', fragment):
                 continue
             if fragment and path in pages and fragment not in pages[path].ids:
                 raise ValueError(f'Missing section {link} in {name}')

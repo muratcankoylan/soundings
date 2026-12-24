@@ -37,6 +37,7 @@ h1 em{display:block;font-weight:400;letter-spacing:-.05em}
 #tour .moon{background:#091516d9;color:#f2d3a6;box-shadow:inset 0 0 0 1px #f2d3a6}
 #tour .moon:hover{background:#f2d3a6;color:var(--night)}
 #there{flex:0 0 100%;margin-top:9px;font:17px/1.5 var(--serif);color:#e5e7dd;text-wrap:balance}
+#there a{text-decoration:underline;text-decoration-color:#e5e7dd80;text-underline-offset:4px}
 .watch{min-height:44px;gap:10px;font-size:15px}
 .watch svg{color:var(--sand)}
 .watch span{font:12px var(--mono);color:#bbc9bf}
