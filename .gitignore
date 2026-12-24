@@ -31,6 +31,8 @@ walk/*.json
 !docs/plan.jpg
 !docs/tranquility.jpg
 !site/above-which.png
+!site/soundings.jpg
+!site/soundings.mp4
 /_site/
 /survey/from_above/
 /survey/above*

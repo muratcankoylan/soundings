@@ -1,5 +1,6 @@
 * text=auto eol=lf
 museum/media/* binary
+site/soundings.* binary
 museum/music/* binary
 museum/room/*.bin.gz binary
 museum/room/*/*.jpg binary

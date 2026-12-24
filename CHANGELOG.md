@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The film of the museum has a page of its own.** In 73 seconds it walks through the photograph onto the Moon, comes down with Eagle and goes home. *Watch the film* on the home page leads there. The page says what you see, how the film was made and what is missing from it. [Watch the film](https://muratcankoylan.github.io/soundings/film/)
+
 ## 0.6.0 · This photograph is a door
 
 The big photograph in *Shadow* is a door now. Walk up to it, and through it, and you stand on the Moon. The museum also lets you in after 7 MB. Release 0.5.0 took 33.

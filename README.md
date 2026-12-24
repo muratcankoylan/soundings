@@ -1,6 +1,6 @@
 # Soundings
 
-[**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [**Walk on the Moon**](https://muratcankoylan.github.io/soundings/museum/#frame=as11-40-5903&from=plan) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
+[**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [**Walk on the Moon**](https://muratcankoylan.github.io/soundings/museum/#frame=as11-40-5903&from=plan) · [Watch the film](https://muratcankoylan.github.io/soundings/film/) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
 
