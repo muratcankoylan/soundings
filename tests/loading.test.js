@@ -340,6 +340,15 @@ test('a minute in which the host refused everything is not taken for a slow line
   busy();for(;now<76;now+=.1){page.take(8_000,'./room.json');said.add(parts.opening.textContent)}
   assert.equal([...said].at(-1),'Opening the archive… Less than a minute to go.')
 })
+test('that the archive is busy is said for as long as it is busy, and no longer',()=>{
+  const parts={opening:{textContent:'Opening the archive…'},arriving:{}},said=[];let now=0,busy=null
+  const page=opening(id=>parts[id],()=>now,(kind,f)=>{busy=f}),refuse=()=>{busy();parts.opening.textContent='The archive is busy.'}
+  const run=(end,every)=>{for(let next=now;now<end;now+=.1){if(now>=next){refuse();next+=every}page.take(9_000,'./plates.json');if(said.at(-1)!==parts.opening.textContent)said.push(parts.opening.textContent)}}
+  // Every second one file is refused, and others come. The line must not change to and fro.
+  run(12,1);assert.deepEqual(said,['The archive is busy.'])
+  run(13.5,Infinity);assert.equal(said.length,1)
+  run(16,Infinity);assert.deepEqual(said,['The archive is busy.','Opening the archive…'])
+})
 test('the bar moves twenty times a second at most and knows which scans are coming',()=>{
   const run=(url,bytes)=>{
     let steps=0,at=0,now=0
