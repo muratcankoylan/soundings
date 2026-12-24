@@ -1,0 +1,18 @@
+/* The page of the film. The colours and the head of the page come from style.css. */
+main{padding:clamp(28px,3.4vw,48px) 0 clamp(40px,5vw,72px)}
+main h1{margin-bottom:clamp(18px,2vw,28px)}
+main h1 em{display:inline}
+/* As large as fits, so that the title, the film and its controls are in one view. */
+video{display:block;width:min(100%,calc((100vh - 230px)*16/9));min-width:min(100%,420px);height:auto;aspect-ratio:16/9;background:#050909}
+.under{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;font:15px/1.5 var(--sans);color:#d4d9ca}
+.under a{min-height:44px;display:inline-flex;align-items:center}
+.under a,section a{color:var(--sand);text-decoration:underline;text-underline-offset:.18em}
+main #tour{margin-top:10px}
+section{margin-top:clamp(34px,4vw,56px);max-width:44em}
+section h2{font-size:clamp(26px,2.5vw,34px);margin-bottom:14px}
+section p,#shots{font:clamp(17px,1.45vw,19px)/1.55 var(--serif);color:#e5e7dd}
+section p+p{margin-top:.8em}
+#shots{list-style:none;margin:0;padding:0}
+#shots li{display:grid;grid-template-columns:3.6em 1fr;padding:10px 0;border-top:1px solid #f4f0d931}
+#shots b{font:14px/1.9 var(--mono);color:var(--sand)}
+section .names{font:15px/1.6 var(--sans);color:#d4d9ca}

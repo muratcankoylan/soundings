@@ -117,6 +117,9 @@ def files():
     result['paper/index.html'] = paper.replace('<!-- wall-map -->', wall_map(report)).encode()
     result['credits/index.html'] = (SITE/'credits.html').read_bytes()
     result['credits/credits.css'] = (SITE/'credits.css').read_bytes()
+    result['film/index.html'] = (SITE/'watch.html').read_bytes()
+    for name in ('watch.css', 'soundings.mp4', 'soundings.jpg'):
+        result['film/' + name] = (SITE/name).read_bytes()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
                  'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
