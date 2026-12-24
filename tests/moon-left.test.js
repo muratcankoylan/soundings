@@ -10,6 +10,7 @@ import {blocker,GIRTH} from '../walk/moon/solid.js'
 import {create as createFlag} from '../walk/moon/flag.js'
 import {PLACES} from '../walk/moon/places.js'
 import {beside,toSite} from '../walk/moon/lander.js'
+import {createFoils} from '../walk/moon/foil.js'
 import {browser} from './robot-museum.mjs'
 
 const NOW=(Date.now()-Date.UTC(1969,6,16,13,32))/1000,height=(x,z)=>.04*Math.sin(x*.7)+.03*Math.cos(z*.9)
@@ -19,7 +20,9 @@ async function stand(quality='medium'){
   const next=async()=>{pieces.push(busy()-since);await null;since=busy()}
   const kit={T,quality,next,standing,bare:standing,ground:{height,normal:()=>[0,1,0]},sun:{direction:new T.Vector3(.93,.36,0),uniforms:{},touch:()=>touched.push(1)},patch:m=>m,
     matter:o=>{const m=new T.MeshStandardMaterial(o);m.defines={};m.customProgramCacheKey=()=>'';return m},part:n=>n==='seismometer'?{feel:(...f)=>falls.push(f)}:null}
-  const part=await create(kit);await next()
+  // Eagle stands first: see walk/moon/parts.js. The foils are painted then, in small steps of their own.
+  for(const work=createFoils(kit).paint();!work.next().done;);
+  since=busy();const part=await create(kit);await next()
   // What would be drawn at this second, as triangles in each mesh.
   const drawn=()=>{const list=[];standing.traverseVisible(o=>{if(!o.isMesh)return;const g=o.geometry,all=g.index?.count??g.attributes.position.count;list.push(Math.min(all,g.drawRange.count)/3)});return list}
   return {part,standing,falls,touched,drawn,pieces,spots:t=>part.spots.filter(s=>t>=s.from&&t<(s.until??Infinity)).map(s=>s.id)}
@@ -46,7 +49,7 @@ test('nothing that was left behind is there before its second',()=>{
 test('no piece of the work holds up the page for long',async()=>{
   // Now and then the memory is cleaned up in between, so each piece counts with its best of four times.
   const times=[all.high.pieces];for(let i=0;i<3;i++)times.push((await stand('high')).pieces)
-  const best=times[0].map((_,i)=>Math.min(...times.map(t=>t[i])));assert.ok(best.length>=12&&Math.max(...best)<50,best.map(v=>v.toFixed(1)).join(' '))
+  const best=times[0].map((_,i)=>Math.min(...times.map(t=>t[i])));assert.ok(best.length>=12&&Math.max(...best)<25,best.map(v=>v.toFixed(1)).join(' '))
 })
 test('everything lies where the survey of the photographs puts it',()=>{
   const {flag,staff}=PLACES;part.time(LIFTOFF,LIFTOFF-1)
