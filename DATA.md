@@ -100,7 +100,7 @@ Then the place was rebuilt from these numbers, drawn from all 118 cameras, each 
 | Distance | Here | Others |
 | --- | ---: | --- |
 | Seismometer to the middle of Eagle | 28.3 m | 28.5 m, [from orbit](https://doi.org/10.1016/j.icarus.2016.05.011) |
-| Laser reflector to the middle of Eagle | 21.3 m | 21.6 m, [from orbit and by laser](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) |
+| Laser reflector to the middle of Eagle | 21.2 m | 21.6 m, [from orbit and by laser](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) |
 | Farthest point of the walk | 59.2 m | 61 m, [NASA](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-30_Extravehicular_Activity.htm) |
 | All ways of both men together | About 940 m | About 1,000 m, NASA, the same table |
 

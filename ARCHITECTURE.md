@@ -4,15 +4,19 @@ Soundings has two kinds of spatial relationships. The layout determines what you
 
 Take **AS11-40-5930** from *The Photographs* to *Investigations*. [The client](walk/thread.js) resolves the active print’s archive ID, `record-photo-as11-40-5930`, to a position in the table’s index. The left print stays fixed. On the right, [moving sideways](walk/lab/shelves.js) lets you compare the DINOv2 image result (5941), the SigLIP 2 title result (5502), the next exposure (5931) and any verified overlaps. Here 5931 is also the only geometric match.
 
-![Plan of the four exits from Shadow and the steps that transfer a visit into Investigations](docs/museum.svg)
+![Plan of the four exits from Shadow, the photograph that opens onto Tranquility Base and the steps that transfer a visit into Investigations](docs/museum.svg)
 
-The plan faces the passage after a half turn from the starting view. The three comparisons share one open gallery. The 16 receivers in Shadow flank its entrance.
+The plan faces the passage after a half turn from the starting view. The three comparisons share one open gallery. The 16 receivers in Shadow flank its entrance. The dashed arrow leads through the large photograph onto the Moon.
 
 ## What runs where
 
 | Part | Responsibility |
 | --- | --- |
 | [Museum](walk/walk.js) | One Three.js scene, camera, movement controller and Web Audio context serve Shadow, The Descent, The First Step, The Photographs and Investigations. |
+| [Tranquility Base](docs/tranquility.md) | The walkable Moon and the last minutes of the landing, in `walk/moon/`. It loads later than the rooms: on a fast computer after four quiet seconds in *Shadow*, otherwise when somebody comes near the photograph that opens. The ground comes from [the survey](survey/README.md). |
+| [Companion and typed guide](docs/companion.md) | Run in the page, without a key or a server. |
+| [Map of the walk](docs/tranquility.md#the-map) | [plan.py](site/plan.py) writes the page from [one data file](site/tranquility.json). It needs no WebGL. |
+| [Voice service](guide-server/README.md) | Optional and hosted apart from the site. |
 | [Collection](https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11) | The installation ZIP supplies the original catalogue, geometry links, lighting, film, radio schedules, exhibits and source records. Additional recordings live in 137 audio packs. |
 | [Site build](site/installation.py) | Checks the ZIP and the [walk source](tests/walk-hashes.json) against their SHA-256 digests. Restores the lighting corrections, film segment tables and recorded example path. Rewrites module and media paths for static hosting. |
 | [Archive reader](site/archive.js) | Resolves room manifests, recording IDs, source information and media files from the browser. |
@@ -44,7 +48,7 @@ The five rooms are drawn in linear light into one half-float target, where a lam
 
 [patina.js](walk/patina.js) makes one small tile of blotches, scratches, dust and hand marks when the museum opens. Floors are worn where people walk, edges are rubbed, and dust lies where nobody reaches. *Investigations* and the passage to it are drawn by [one surface shader](walk/lab/hall.js) that knows where their lamps are. All its standing boxes go to the graphics card as one mesh for each finish. In *The Descent* every mark has a cause: [descent-wear.js](walk/descent-wear.js) knows where people walk, where hands rest and what nobody reaches. What stands round the tapes is in [descent-fittings.js](walk/descent-fittings.js).
 
-The same target serves [Tranquility Base](docs/tranquility.md), which loads only when somebody comes near the photograph that opens onto it.
+The same target serves [Tranquility Base](docs/tranquility.md), which loads later than the rooms.
 
 ### What loads first
 
@@ -243,7 +247,9 @@ The current film and the earlier tour use different encoders. Both draw neighbou
 
 ## Public website
 
-[The homepage](site/index.html) introduces the project and opens the museum or the film. [The paper](site/paper.py) places the [interactive figures](site/figures.js) next to the experiments they describe. The build embeds the three small results tables in the paper so the charts can take their places before the browser scrolls to a bookmark. The JSON downloads come from the same files. Links to the original homepage figures lead to their new positions in the paper.
+[The homepage](site/index.html) introduces the project and opens the museum, the Moon, the landing or the film. [The map](docs/tranquility.md#the-map) and [What is real here](site/credits.html) have pages of their own. [lists.py](site/lists.py) writes the plain lists of every photograph, recording and film shot behind the second one. [The paper](site/paper.py) places the [interactive figures](site/figures.js) next to the experiments they describe. The build embeds the three small results tables in the paper so the charts can take their places before the browser scrolls to a bookmark. The JSON downloads come from the same files. Links to the original homepage figures lead to their new positions in the paper.
+
+Two of the figures show the Moon. In [the first](site/crossing.js) a reader pulls a line between three photographs of the crew and the same views of ours. In [the second](site/descent.js) a marker moves along the tape of the landing, and Eagle’s window, the words and the clock follow it. [figures.mjs](survey/figures.mjs) takes the pictures for both inside the museum’s own Moon and writes the [chart](site/descent.html) from [the course of the landing](walk/moon/landing.js), so the chart stands there without a script and in print. The tape comes through [deck.js](site/deck.js), which the map uses as well.
 
 [The listening experiment](https://muratcankoylan.github.io/soundings/paper/#listening) and the walkable listening room import the same [synthesizer](demo/score.js). One set of generated samples drives the speaker, the time ruler and the circular waveform. A worker renders a [procedural lunar illustration](site/lunar.js) once. Its relief is invented. The player starts only after a visitor requests sound.
 
@@ -261,7 +267,7 @@ The [question resolver](site/questions.js) runs in the browser. Press **Escape**
 
 ## Figures and source notes
 
-The pause menu links to the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `./illustrations/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
+The pause menu links to the paper, the map and *What is real here*. Under *Original study* it keeps the floor plan, pair counts and radio comparison. The active source note links to the corresponding illustration. The client maps the exhibit type and selection state to a fixed fragment such as `./illustrations/#clock`. Only the fragment changes. The URL contains no visitor pose, question or recording history.
 
 Opening the figure leaves the paused scene in its tab. The [film viewer](site/film.js) streams from GitHub Releases when a reader opens a film. The homepage and paper header select the [current experiment](docs/research-film.md). The paper’s historical figure links open the [earlier tour](docs/film.md) at the corresponding timestamps. Each cut has its own chapters, notes, credits and subtitles. Closing the viewer stops the transfer and returns focus to the link that opened it.
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 702" role="img" aria-labelledby="title desc">
   <title id="title">Soundings floor plan and visitor state</title>
-  <desc id="desc">Facing the passage, the photograph room is on the left, First Step on the right and Descent behind Shadow. Walk forward past the receivers to compare a recording, a held second, or a print. One camera and audio clock serve every room.</desc>
+  <desc id="desc">Facing the passage, the photograph room is on the left, First Step on the right and Descent behind Shadow. Walk forward past the receivers to compare a recording, a held second, or a print. The dashed arrow leaves Shadow through the large photograph and leads to Tranquility Base. One camera and audio clock serve all five rooms.</desc>
   <defs>
     <style>
       text{font-family:Arial,Helvetica,sans-serif;fill:#172e30}
@@ -52,6 +52,8 @@
   <path d="M340 394V229" stroke="#aa4e25" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
   <circle cx="340" cy="394" r="6" class="gold"/>
   <path d="M203 407V514 M477 407V514 M243 540H437" stroke="#9aafa6" stroke-dasharray="3 5"/>
+  <path d="M250 521H282" stroke="#aa4e25" stroke-width="7" fill="none"/>
+  <path d="M256 527C240 550 214 562 178 566" stroke="#aa4e25" stroke-width="3" stroke-dasharray="7 5" fill="none" marker-end="url(#arrow)"/>
   <g text-anchor="middle">
     <text class="room" style="font-size:18px" x="118" y="455">The Photographs</text>
     <text class="sub" x="118" y="484">Lift a print</text>
@@ -61,6 +63,8 @@
     <text class="sub" x="562" y="484">Lunar surface</text>
     <text class="room" x="340" y="583">The Descent</text>
     <text class="sub" x="340" y="611">Hear a tape</text>
+    <text class="room" style="font-size:18px" x="125" y="597">Tranquility Base</text>
+    <text class="sub" x="125" y="624">Through a photograph</text>
   </g>
   <path d="M729 149V580" fill="none" stroke="#92a29d" stroke-width="2"/>
   <g fill="#2d5452">
@@ -87,5 +91,5 @@
     <text x="754" y="605">Draw the scene and schedule</text>
     <text x="754" y="628">cuts on the shared audio clock.</text>
   </g>
-  <text x="32" y="687" class="sub">Schematic plan. The arrow points toward increasing world z after the visitor turns around.</text>
+  <text x="32" y="687" class="sub">Schematic plan. The long arrow points toward increasing world z after the visitor turns around.</text>
 </svg>

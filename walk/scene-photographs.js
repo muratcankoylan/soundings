@@ -99,6 +99,8 @@ export function scene(kit){
       yes:how=>{take('loneliness');return how==='button'||how==='key'?'':'photographs.first'},
       no:how=>how==='button'||how==='key'?take('home'):'photographs.later',
       words(text){
+        // Where the guide has brought prints, “middle” names one of them and is no word for the wall.
+        if(wish.current?.seats&&['left','middle','right'].includes(intent(text,{})))return false
         const word=roomWord(text,asked.book,{asked:true})
         if(word)return take(word)
         // An unknown word deserves the room's own honest answer.

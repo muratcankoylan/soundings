@@ -1,6 +1,6 @@
 # Rebuild the photograph gallery
 
-There are four ways to check the results, depending on what you have.
+There are five ways to check the results, depending on what you have.
 
 | Check | Required inputs |
 | --- | --- |
@@ -8,6 +8,7 @@ There are four ways to check the results, depending on what you have.
 | [Change the audio selection for one photograph](#which-recording-plays-beside-a-print) | Built site and Node.js. The four matrices and the full radio packs are unnecessary. |
 | [Recompute embeddings, ranks and wall positions](#1-gather-the-inputs) | Installation ZIP, model weights and Python dependencies |
 | [Rebuild the table that answers a word](#4-rebuild-the-word-table) | The inputs above and two more models |
+| [Rebuild the ground of Tranquility Base](survey/README.md) | Repository, Node.js and Python 3.11 or later with NumPy, SciPy and Pillow |
 
 ## Why did 5930 and 5931 end up together?
 

@@ -8,8 +8,10 @@ import re
 
 
 REPO = 'https://github.com/muratcankoylan/soundings'
+ABOUT = ('How one minute of radio grew into a museum of Apollo 11, and how one of its photographs became a door onto the Moon. '
+         'Compare image searches, listen to two tapes and come down with Eagle.')
 FIGURES = {
-    'museum.svg': ('01', 1080, 702, 'Floor plan', 'Turn around in Shadow to face the passage to Investigations.'),
+    'museum.svg': ('01', 1080, 702, 'Floor plan', 'Turn around in Shadow to face the passage to Investigations. The dashed arrow leads through the big photograph onto the Moon.'),
     'doorways.jpg': ('01b', 1740, 972, 'Opposite walls of Shadow', 'Look for Earth above the entrance on the right, then again at the far end of the aisle.'),
     'access.svg': ('06', 1080, 240, 'First layout', 'How many overlapping pairs each choice reached before the gallery changed.'),
 }
@@ -54,9 +56,10 @@ def external(match):
     parts = urlsplit(href)
     if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password:
         raise ValueError('Expected a public HTTPS citation')
-    if href in {'https://muratcankoylan.github.io/soundings/museum/',
-                'https://muratcankoylan.github.io/soundings/demo/'}:
-        return '<a href="../' + parts.path.split('/')[-2] + '/"'
+    # The other pages of this site, and the ways into the museum that its own address knows.
+    page = re.fullmatch(r'https://muratcankoylan\.github\.io/soundings/((?:museum|demo|tranquility|credits)/(?:#[\w=-]+)?)', href)
+    if page:
+        return '<a href="../' + page[1] + '"'
     return '<a rel="noreferrer" href="' + escape(href, quote=True) + '"'
 
 
@@ -87,10 +90,14 @@ def title_split(source):
 def render(source: str, tables: dict) -> str:
     measurements = json.dumps(tables, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
     split = title_split(source)
-    templates = Path(__file__).with_name('figures.html').read_text(encoding='utf-8')
+    here = Path(__file__)
+    templates = here.with_name('figures.html').read_text(encoding='utf-8')
+    # site/descent.js draws this chart, and a test compares the two.
+    templates = templates.replace('<!-- chart -->', here.with_name('descent.html').read_text(encoding='utf-8'))
     figures = re.findall(r'<template id="([a-z]+)">(.*?)</template>', templates, re.S)
     if [key for key, _ in figures] != [
-            'exhibit', 'casebook', 'footprint', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening']:
+            'exhibit', 'casebook', 'footprint', 'wall', 'comparison', 'alignment', 'coverage', 'earth', 'tapes', 'signal', 'listening',
+            'crossing', 'descent']:
         raise ValueError('Review the interactive figures')
     # Keep raw HTML disabled in the Markdown. Insert the reviewed fragments
     # only after validating its citations and static illustrations.
@@ -151,7 +158,13 @@ def render(source: str, tables: dict) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f5ed">
-<meta name="description" content="How Soundings grew from one minute of radio into a walkable Apollo 11 museum. Compare image searches, listen to two tapes and see how the rooms were built.">
+<meta name="description" content="{ABOUT}">
+<meta property="og:title" content="{title} · Soundings">
+<meta property="og:description" content="{ABOUT}">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://muratcankoylan.github.io/soundings/docs/cover.jpg">
+<meta property="og:image:alt" content="Inside Soundings, rows of photographs line an aisle leading to a view of Earth.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="referrer" content="no-referrer">
 <title>{title} · Soundings</title>
 <link rel="icon" href="../mark.svg">
@@ -163,12 +176,14 @@ def render(source: str, tables: dict) -> str:
 <script type="module" src="../figures.js"></script>
 <script type="module" src="../listening.js"></script>
 <script type="module" src="../film.js"></script>
+<script type="module" src="./crossing.js"></script>
+<script type="module" src="./descent.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#opening">Skip to the paper</a>
 <header class="mast">
 <a class="wordmark" href="../">Soundings</a>
-<nav aria-label="Project"><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Project"><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="../tranquility/">Tranquility Base</a><a class="repository" href="{REPO}" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
 <header class="lead">
@@ -184,7 +199,7 @@ def render(source: str, tables: dict) -> str:
 <article aria-label="Research paper"><section id="opening">{body}</article>
 </div>
 </main>
-<footer><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
+<footer><a href="../">Project</a><a class="door" href="../museum/">Museum</a><a href="../tranquility/">Map of the walk</a><a href="../credits/">What is real here</a><a href="../demo/">Try the listening room <span aria-hidden="true">→</span></a><a href="#top">Back to top <span aria-hidden="true">↑</span></a></footer>
 <dialog id="diagram-viewer" aria-labelledby="view-title">
 <div class="tools">
 <h2 id="view-title">Diagram</h2>

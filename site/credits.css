@@ -34,8 +34,9 @@ figure{margin:0}
 .night .soil{fill:#8f8d88;stroke:none}
 .night .print ellipse{fill:#5a5955}
 .night .print path{stroke:#a3a19b;stroke-width:1.4}
-.night .lamp{fill:#a8ffc0;stroke:none}
-.night .halo{fill:#5fe08a38;stroke:none}
+.night .rod{stroke:#9a7446;stroke-width:1.6}
+.night .plate{fill:#efe6d2;stroke:none}
+.night .number{font-size:12px;font-weight:600;fill:#1b1712}
 .slip{background:#fffdf6;border:1px solid var(--rule);padding:18px}
 .slip blockquote{margin:0;font:17px/1.4 var(--mono)}
 .slip figcaption{font:13px/1.6 var(--sans);color:var(--quiet);margin-bottom:12px}

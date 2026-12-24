@@ -44,8 +44,11 @@ level line out there to compare it with.
   (`walk/moon/ephemeris.js`).
 - The transcript, the tapes and the television picture, for the times and for the places
   that no photograph shows.
-- NASA's table of photograph times, the published list of distances and the map of 1969,
-  only to compare.
+- The table of photograph times by Ben Feist and Robin Wheeler
+  ([Apollo in Real Time](https://apolloinrealtime.org/11)). The times of 100 photographs are
+  theirs. The other 18 were moved, by 2 seconds to 4 minutes, to fit the transcript, what is
+  heard on the tapes and what is seen on television.
+- The published list of distances and the map of 1969, only to compare.
 
 No relief map from orbit was used. That is a weakness, and it is also a test: whatever
 agrees with the pictures from orbit was not copied from them.
@@ -76,8 +79,9 @@ Thirteen cameras stood a little askew. They were moved by 3 to 19 centimetres un
 photograph lay better, ten of them together with the neighbours whose points they share.
 
 Ten frames of the magazine have no place. 5844 to 5846 were taken in orbit. 5849 shows only
-a shadow in the window. 5876 to 5880 show soil and the famous print of a boot, and share
-nothing with any other picture. 5904 went off by accident and is blurred.
+a shadow in the window. 5876 to 5880 show soil and the famous print of a boot. They share
+points with each other, but with no picture that has a place. 5904 went off by accident and is
+blurred.
 
 ## The ground
 
@@ -159,7 +163,7 @@ page reckons for it.
 | Lean to the back | 4.4° | 4.5° |
 | Lean to the south | 1.7° | 0.5° |
 | Seismometer to Eagle | 28.3 m | 28.5 m, from orbit |
-| Reflector to Eagle | 21.35 m | 21.4 m |
+| Reflector to Eagle | 21.2 m | 21.6 m, from orbit and by laser |
 | Flag to Eagle | 10.5 m | 10.7 m |
 | Flag to the television camera | 14.0 m | 14.3 m |
 | Little West, rim to rim | 36.6 m | 30 to 40 m |
@@ -394,7 +398,7 @@ part. One set of places was worked out from all three together. The numbers in `
 - **The scale** hangs on the drawn lander, and it may be 4 percent off. Known lengths come out
   between 0.92 and 1.04 of their true size: the sheet for the solar wind and the rungs of the
   ladder too short, the foot pads too wide. The best long ones, from Eagle to the seismometer
-  and to the reflector, are 1.5 percent shorter than the pictures from orbit have them.
+  and to the reflector, are 1 to 2 percent shorter than the pictures from orbit have them.
 - **A common lean** of up to one degree cannot be ruled out. The land rises in the west
   just as Eagle leans, and the two are hard to tell apart.
 - **Little West** was photographed from one spot, so its scale hangs on steps of a metre. The pole of
@@ -436,8 +440,8 @@ part. One set of places was worked out from all three together. The numbers in `
   prints of 5872 lie on soil that 5874 shows without them, eight minutes later. Four others are half
   gone there, trodden over or under thrown soil, so the five may have gone the same way. In the museum
   no print goes: it keeps all nine.
-- **The famous print**, of which 5876 to 5880 were taken, has no place. These photographs share no
-  point with another one, so the museum does not lay it.
+- **The famous print**, of which 5876 to 5880 were taken, has no place. These photographs share
+  points only with each other, so the museum does not lay it.
 - **Small stones that are missing.** The list is short on purpose, because whatever could not be told
   from a clod was left out. Toward the Sun one sees it: between 5 and 14 metres from the camera 5912
   has more than twice as many small dark dots as our ground.

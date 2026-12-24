@@ -1129,7 +1129,7 @@ def render(data, words, doors, size, walks=()):
     men = ''.join(f'<p id="{who}"><b class="{who}">{MEN[who]}</b>{whole(follows(what))}<small>{html(note)}</small></p>' for who, (what, note) in now.items())
     last = max((e for e in data['events'] if e['t'] <= minute), key=lambda e: e['t'], default=None)
     just = f'<small>{clock(last["t"])}</small> <b>{html(last["name"])}.</b> {whole(last["what"])}' if last else ''
-    about = 'A plan of the first moonwalk, true to scale. Turn the time, see where both men stood, choose any spot and walk in at that second.'
+    about = 'A map of the first moonwalk, true to scale. Turn the time, see where both men stood, choose any spot and walk in at that second. Or lay out a walk for somebody else.'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -1157,7 +1157,7 @@ def render(data, words, doors, size, walks=()):
 <a href="#main" class="skip">Skip to the plan</a>
 <header><div class="wrap">
   <a class="brand" href="../">Soundings</a>
-  <nav aria-label="Main"><a href="../museum/">Museum</a><a href="../paper/">Paper</a><a class="repository" href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a></nav>
+  <nav aria-label="Main"><a href="../museum/">Museum</a><a href="../paper/">Paper</a><a class="real" href="../credits/">What is real here</a><a class="repository" href="https://github.com/muratcankoylan/soundings">GitHub <span aria-hidden="true">↗</span></a></nav>
 </div></header>
 <main id="main">
 <div class="table">
@@ -1221,6 +1221,7 @@ def render(data, words, doors, size, walks=()):
       <p class="on-paper tour-paper"></p>
       <p class="on-paper"><a id="tour-open">Open this walk in the museum</a>. If you have it only on paper, ask for the link.</p>
       <div id="tour-sheet" hidden></div>
+      <p class="landing">Before the walk came the landing. <a href="../museum/#ride=eagle">Come down with Eagle {ARROW}</a></p>
     </section>
     <section class="legend" aria-label="Signs on the chart">
       <ul>{legend(data, minute)}</ul>
@@ -1314,7 +1315,8 @@ def publish(assets):
         if f'museum/media/record-{name}.jpg' not in assets:
             raise ValueError('The museum has no scan of ' + name)
     # The source is tested where it lies, beside walk/. On the site that folder is the museum.
-    scripts = {name: (SITE / name).read_bytes().replace(b"'../walk/", b"'../museum/") for name in ('plan.js', 'plan-walk.js')}
+    scripts = {name: (SITE / name).read_bytes().replace(b"'../walk/", b"'../museum/").replace(b"'./deck.js'", b"'../deck.js'")
+               for name in ('plan.js', 'plan-walk.js')}
     for name in re.findall(rb"'\.\./(museum/[\w/-]+\.js)'", b''.join(scripts.values())):
         if name.decode() not in assets:
             raise ValueError('The museum has no ' + name.decode())

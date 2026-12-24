@@ -8,6 +8,8 @@
 | [Invite a visitor](#invite-a-visitor) | A separate HTTPS gateway, persistent visit state and a single-use invitation. GitHub Pages serves the static museum. |
 | [Test without a microphone or API key](#reproduce-the-checks) | Install the Node dependencies for the museum and the guide. The browser walks also need the built site and Chrome. |
 
+All tests of the voice used synthetic speech or stand-ins. Nobody has yet listened to the hello, the goodbye or the voice by radio.
+
 [How a spoken request reaches the gallery](../docs/voice-harness.md) · [Trace a local test](#reviewing-a-local-test) · [Usage limits](#cost-and-recovery)
 
 ## Things to try
@@ -25,7 +27,7 @@
 | What am I missing? → Turn toward it → What am I looking at? | Start in *Shadow*. Look for the photographer reflected in Aldrin’s visor in frame 5903. |
 | Which way to The missing voice? → Take me there | From the photo gallery the marker picks out the first door. The walk continues through *Shadow* to the study. |
 | Tell me about the alarm → Go on → Give me a tour → Next chapter | Each “Go on” adds a detail. Each “Next chapter” advances one stop, leaving time to listen. |
-| Show me photographs of the team → Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
+| Show me photographs of the team → Show me photographs of the team in Houston | Three prints gather in the gallery. Look for S69-39600, the Apollo 12 observers. |
 | Middle → Where else is this? | A small copy travels with you. Brass corners mark the other copy in *The Descent*. Select by position if the order changes. |
 | Can I hear what they heard? → What did Houston say? | Two cuts from HR2.13. Read the two lines on printed page 312 in *Investigations*. The photograph cannot establish what those observers heard. |
 | Show me the 1202 timeline | Five seconds separate the printed request and reply. The entire exchange starts earlier. |
@@ -55,7 +57,8 @@ Walk into the large photograph in *Shadow*. A guide that was open stays open, an
 | Show me the first step | Your words stand there at once. The answer and the turn of the clock come 2.6 seconds later, because light needs that long. The panel says so in the meantime. |
 | Where is the seismometer? → What is it for? | Metres, and the side to turn to. Before 111:00 it is not there, and the answer offers to turn the clock. Try **Yes**. “It” is what was named last. |
 | Where is Neil Armstrong? | Nobody draws him. The answer says where he was at that second, and once you look there you can read what he did. |
-| What am I looking at? → What can I do here? → What have I done? | The first answer follows your eyes. With a photograph up it names the frame and the minute. The other two come from the list on your left cuff. |
+| What am I looking at? → What can I do here? → What have I done? | The first answer follows your eyes. With a photograph up it names the frame and the minute. The second reads you the mission on your card, with its key and its way. The third tells what you have done so far. |
+| What is my mission? → How do I throw a stone? | The card once more: the step, its key and the way. The second question works at home too, after “On the Moon:”. |
 | Why is the sky black? · How high can I jump? · How far is home? | Reviewed answers with their sources in [guide-outside.js](../walk/guide-outside.js). |
 | Play it again | The hour begins once more, and its tape with it. |
 | Play “Magnificent desolation” | It says that the museum has no tape of this minute. |
@@ -214,7 +217,7 @@ Each local test gets one mode-0600 file capped at 4 MiB. It records transcript d
 - The visit limit is cumulative across restarts, from 1 to 20 per ledger. Set it to the total number you have budgeted. The server admits one visitor at a time. A five-minute timeout starts before the provider call. Muting does not stop billing.
 - Each attempt reserves a whole slot in the visit ledger (`.visits/` for the private launcher) before contacting Live, including failed connections. Do not remove these files to restart a visit. A matching `.closed` file records the last known usage. If settlement fails, check provider usage before restarting. Closing the tab during setup can still consume a slot.
 - The operator budget is **$2 per slot**. The server disables automatic retries and allows up to 40 Decisions requests with a 1.2 second timeout. It accounts for these separately.
-- The Astra path permits up to 40 calls of at most 256 output tokens each. Up to eight can begin before delegation. The director checks a $1.65 estimate before dispatch, reserves $0.055 per pending request and reconciles reported usage at $10 per million input tokens and $40 per million output tokens. When this path reaches its limit, Live can still talk and typed controls remain available.
+- The Astra path permits up to 40 calls of at most 256 output tokens each. Up to eight can begin before delegation. The director checks a $1.65 estimate before dispatch, reserves $0.055 per pending request and counts reported usage at $10 per million input tokens and $40 per million output tokens. When the guide was designed, the listed prices were $8 and $40. When this path reaches its limit, Live can still talk and typed controls remain available.
 - These are application estimates. Check [provider pricing](https://developers.openai.com/api/docs/pricing) and project usage for actual charges. The server waits up to five seconds for late usage after disconnect. A process crash or missing final response can leave usage unconfirmed.
 - Permission denied, stale credentials or a provider outage leave typing available. If the input has focus, press Escape to leave the guide. Return with **G**.
 

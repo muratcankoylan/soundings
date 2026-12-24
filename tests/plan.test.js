@@ -8,7 +8,8 @@ import {existsSync,readFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
-import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,pieces,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {EYE,VIEW,NAMES,SINCE,address,ahead,away,bearing,beside,best,cast,clear,clock,compass,cover,doing,due,flagShadow,follows,letters,metres,onSite,origin,parse,settle,shadow,stretch,sun,taken,trail,unfold,whereabouts} from '../site/plan.js'
+import {pieces} from '../site/deck.js'
 import {APART,cut,held,left,places,spread} from '../site/plan-walk.js'
 import {unpack,turned} from '../walk/moon/postcard.js'
 import {MOST,NAME,TITLE,WORDS,read as opened,write} from '../walk/moon/tour.js'
@@ -171,6 +172,9 @@ test('only tape that was kept is played, and it starts at a cut',()=>{
   // It rounds to a tenth of a second, and at the edge of a cut that can decide.
   const heard=table.filter(s=>s.at<data.to),off=[];for(let t=data.from;t<data.to;t++)if(!due(rows,t)!==!due(heard,t))off.push(clock(t))
   assert.ok(off.length<4,off+'');assert.ok(due(rows,parse('110:16:30')),'the President cannot be heard')
+  // The home page sends whoever wants to hear the voices to one second of this map.
+  const from=/tranquility\/#at=([\d:]+)"/.exec(read('site/index.html'))[1]
+  assert.ok(due(rows,parse(from)),'nobody speaks at '+from)
 })
 test('cuts that lie side by side in the archive are asked for at once',()=>{
   // Two that touch, one after a gap, one on the site itself, and one that would touch the gap's cut but lies in another file.
