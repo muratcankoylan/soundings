@@ -3,9 +3,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {calls, flight, CONTACT, FEET, STOP} from '../walk/moon/landing.js'
+import {calls, flight, tape, CONTACT, FEET, STOP} from '../walk/moon/landing.js'
 import {poses} from '../walk/moon/poses.js'
-import {BEGIN, END, FROM, SHEET, STILL, UNTIL, chart, clock, height, reading, seconds, words} from '../site/descent.js'
+import {BEGIN, END, FROM, SHEET, STILL, UNTIL, begin, chart, clock, height, reading, seconds, words} from '../site/descent.js'
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url))
 const figures = read('site/figures.html').toString(), paper = read('PAPER.md').toString()
@@ -36,6 +36,18 @@ test('every height stands beside the sentence in which it was read out', () => {
   }
 })
 
+// For seven of the eighteen the tape once began after the sentence with the number.
+test('whoever wants to hear a height hears the sentence that holds it', () => {
+  const [, , , , , cuts] = tape, at = n => BEGIN + (cuts[n] - cuts[0]) / 16000
+  for (const [t, feet] of calls) {
+    const early = words(t).at - at(begin(t))
+    assert.ok(early >= -.5 && early < 2.5, `${feet} feet: the tape begins ${early.toFixed(1)} seconds before the words`)
+  }
+  assert.equal(begin(BEGIN), 0)
+  // A pause in the talk is no reason to wait: it begins with the last words before it.
+  for (let t = BEGIN; t < UNTIL; t += .5) assert.ok(at(begin(t)) <= t + 1 && t - at(begin(t)) < 13, clock(t))
+})
+
 test('a picture of the window lies near every second, and the sheet holds them all', () => {
   const shots = seconds()
   for (const t of [...calls.map(([t]) => t), CONTACT, STOP]) assert.ok(shots.includes(t), clock(t))
@@ -48,9 +60,11 @@ test('a picture of the window lies near every second, and the sheet holds them a
 })
 
 test('what the figure says at a second fits the height, from the first picture to the ground', () => {
-  for (let t = FROM; t <= UNTIL; t += .5) {
+  // The tape begins before the chart. Its first words are Houston's.
+  assert.deepEqual([words(BEGIN).who, words(BEGIN).text, height(BEGIN).kind], ['Houston', 'Roger. 1202. We copy it.', 'Before the first call'])
+  for (let t = BEGIN; t <= UNTIL; t += .5) {
     const now = reading(t)
-    assert.match(now.clock, /^102:4[345]:\d\d$/)
+    assert.match(now.clock, /^102:4[2345]:\d\d$/)
     assert.ok(now.text && now.who, now.clock)
     assert.ok(now.at <= t + .5, now.clock)
     assert.match(now.height, /^(About )?\d+ feet$|^On the ground$/)

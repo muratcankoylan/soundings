@@ -72,6 +72,8 @@ async function visit(name, options, steps, hash = '') {
 const text = (page, what) => page.$eval(what, e => e.textContent.trim().replace(/\s+/g, ' '))
 const part = page => page.$eval('#crossing .pair:not([hidden]) .over', e => parseFloat(e.style.getPropertyValue('--x')))
 const second = page => page.$eval('#descent input', e => +e.value)
+// The clock under the window. The tape begins before the chart, and there the marker waits at the edge.
+const shown = async page => (await text(page, '#descent .now span')).split(':').reduce((s, n) => 60 * s + +n, 0)
 const free = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const middle = async (page, what) => {
   await page.$eval(what, e => e.scrollIntoView({block: 'center'}))
@@ -133,9 +135,24 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   const dot = await page.locator('#descent .plot i').nth(i).boundingBox(), aim = [dot.x + dot.width / 2, dot.y + dot.height / 2]
   if (touch) await page.touchscreen.tap(...aim); else await page.mouse.click(...aim)
   ok(near(await second(page), calls[i][0], .8), `a press on the dot of ${feet} feet leads to ${clock(await second(page))}`)
+  const below = () => page.$eval('#descent .links', e => e.getBoundingClientRect().top - document.querySelector('#descent').getBoundingClientRect().top), links = await below()
   await page.click('#descent .later')
   ok(near(await second(page), calls[i + 1][0], .6) && (await text(page, '#descent .now')).includes(calls[i + 1][1] + ' feet'), '“Next” leads to ' + await text(page, '#descent .now'))
-  ok((await text(page, '#descent [role=status]')).length > 10, 'nobody hears where “Next” leads')
+  ok(await page.$eval('#descent .unseen', e => e.getAttribute('role') === 'status' && e.textContent.length > 10 && e.offsetWidth < 2), 'nobody hears where “Next” leads, or everybody reads it twice')
+  ok(near(await below(), links, 1.5), '“Next” pushes the page down')
+  // Whoever wants to press “Stop” finds it in its place, however long the sentence of that second is.
+  const places = await page.$eval('#descent', f => {
+    const range = f.querySelector('input'), steer = f.querySelector('.steer'), was = range.value, places = new Set()
+    for (let t = +range.min; t <= +range.max; t += .5) {
+      range.value = t
+      range.dispatchEvent(new Event('input', {bubbles: true}))
+      places.add(Math.round(steer.getBoundingClientRect().top - f.getBoundingClientRect().top))
+    }
+    range.value = was
+    range.dispatchEvent(new Event('input', {bubbles: true}))
+    return [...places]
+  })
+  ok(places.length === 1, 'the buttons jump while the marker moves: ' + places)
   for (let n = 0; n < 9; n++) await page.click('#descent .earlier')
   ok(near(await second(page), calls[0][0], .6), '“Previous” ends at ' + clock(await second(page)))
   await page.focus('#descent input')
@@ -150,17 +167,21 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   ok(names.every(r => r[0] >= 0 && r[2] <= width), 'a name leaves the window')
   ok(names.every((a, n) => names.every((b, m) => n >= m || a[2] < b[0] || b[2] < a[0] || a[3] <= b[1] || b[3] <= a[1])), 'two names lie on each other')
 
-  // The tape: from the start for the marker at the start, on for the words, and quiet again at once.
+  // The tape: from the words at the marker on, quiet again at once, and on from there.
   ok(asked.every(a => !/tape\.json|\.bin/.test(a)), 'a tape was loaded that nobody wanted')
   await page.click('#descent .hear')
   await page.waitForTimeout(2500)
-  const heard = await second(page)
+  const heard = await shown(page)
   ok(asked.some(a => /radio\/\d{4}\.bin$/.test(a)), 'no tape was asked for')
-  ok(await text(page, '#descent .hear') === 'Stop' && heard > FROM + .6 && heard < FROM + 14, `the clock does not follow the tape: ${clock(heard)}, ${await text(page, '#descent .hear')}, ${await text(page, '#descent [role=status]')}`)
+  ok(await text(page, '#descent .hear') === 'Stop' && heard > FROM - 3 && heard < FROM + 14, `the clock does not follow the tape: ${clock(heard)}, ${await text(page, '#descent .hear')}, ${await text(page, '#descent .fault')}`)
   await page.click('#descent .hear')
-  const then = await second(page)
+  const then = await shown(page)
   await page.waitForTimeout(400)
-  ok(await text(page, '#descent .hear') === 'Hear it' && await second(page) === then, 'the tape does not stop')
+  ok(await text(page, '#descent .hear') === 'Hear it' && await shown(page) === then, 'the tape does not stop')
+  await page.click('#descent .hear')
+  await page.waitForTimeout(700)
+  ok(await text(page, '#descent .hear') === 'Stop' && (await text(page, '#descent .said')).startsWith('Buzz Aldrin'), 'after a stop the tape begins somewhere else: ' + await text(page, '#descent .said'))
+  await page.click('#descent .hear')
 
   // The list of chapters
   if (touch) {
@@ -179,14 +200,45 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   }
 })
 
+await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async page => {
+  let open, begin
+  const gate = new Promise(done => { open = done }), early = new Promise(done => { begin = done })
+  await page.context().route(/\.bin$/, async r => { await gate; return r.fallback() })
+  await page.context().route('**/paper/tape.json*', async r => { await early; return r.fallback() })
+  await middle(page, '#descent .steer')
+  // Before even the list of the cuts is there.
+  await page.click('#descent .hear')
+  await page.click('#descent .hear')
+  ok(await text(page, '#descent .hear') === 'Hear it', 'nobody can stop what has not begun')
+  begin()
+  await page.click('#descent .hear')
+  await page.waitForFunction(() => document.querySelector('#descent .hear').textContent !== 'Stop', null, {timeout: 3000})
+  ok(await text(page, '#descent .hear') === 'Loading …' && await text(page, '#descent .unseen') === 'The tape is loading.', 'nobody is told that the tape is on its way')
+  ok(near(await second(page), STILL, .6), 'the marker leaves before the tape is there')
+  // Whoever gives up is not surprised by a voice later.
+  await page.click('#descent .hear')
+  ok(await text(page, '#descent .hear') === 'Hear it', 'a tape on its way cannot be called off')
+  await page.click('#descent .hear')
+  open()
+  // It begins where the tape begins, with Houston's words, and the clock runs from there.
+  await page.waitForFunction(() => /^Houston “Roger\. 1202\. We copy it\.”$/.test(document.querySelector('#descent .said').textContent.trim().replace(/\s+/g, ' ')), null, {timeout: 8000})
+  const first = await shown(page)
+  ok(first < FROM - 1 && await text(page, '#descent .hear') === 'Stop' && !await text(page, '#descent .unseen'), `the first words stand at ${clock(first)}, and the button says ${await text(page, '#descent .hear')}`)
+  ok(await page.$eval('#descent .plot', e => parseFloat(e.style.getPropertyValue('--x'))) === 0, 'the marker does not wait at the edge of the chart')
+  await page.waitForTimeout(1500)
+  ok(await shown(page) > first, 'the clock stands still while the tape runs')
+})
+
 await visit('a tape that does not come', {viewport: {width: 1280, height: 800}}, async page => {
   await page.context().unroute('**/paper/tape.json*')
   await page.context().route('**/paper/tape.json*', r => r.fulfill({json: Object.fromEntries(Object.entries(list).map(([id, cut]) => [id, [...cut.slice(0, 3), 'f'.repeat(64), 0]]))}))
   page.removeAllListeners('console')
   await middle(page, '#descent .plot')
   await page.click('#descent .hear')
-  await page.waitForFunction(() => document.querySelector('#descent [role=status]').textContent, null, {timeout: 8000})
-  ok(/did not come/.test(await text(page, '#descent [role=status]')) && await text(page, '#descent .hear') === 'Hear it', 'a wrong tape is not refused in words: ' + await text(page, '#descent [role=status]'))
+  await page.waitForFunction(() => document.querySelector('#descent .fault').textContent, null, {timeout: 8000})
+  ok(/did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'a wrong tape is not refused in words: ' + await text(page, '#descent .fault'))
+  const [button, fault] = await page.evaluate(() => ['.hear', '.fault'].map(e => document.querySelector('#descent ' + e).getBoundingClientRect().bottom))
+  ok(fault > button && fault < button + 60, 'the answer does not stand under the button')
 })
 
 await visit('without a script', {viewport: {width: 1280, height: 800}, javaScriptEnabled: false}, async page => {

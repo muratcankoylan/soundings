@@ -223,11 +223,14 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
 .window{position:relative;background:#0b0c0c}
 #descent .said{position:absolute;left:1.1rem;bottom:1rem;width:42%;margin:0;color:#eef1ec;text-wrap:pretty}
 .said b{display:block;font:500 .8rem/1.7 var(--mono);color:#eaa877}
-.now{display:flex;flex-wrap:wrap;gap:.1rem 1.2rem;font:500 .8rem/1.6 var(--mono);color:var(--quiet);min-height:1.6em}
+/* Room for the longest reading, or the buttons below would jump while the tape runs. */
+.now{display:flex;flex-wrap:wrap;align-content:start;gap:.1rem 1.2rem;font:500 .8rem/1.6 var(--mono);color:var(--quiet);min-height:calc(3.2em + .1rem)}
 .steer{display:flex;justify-content:center;gap:1.75rem;border-block:1px solid var(--rule);margin-top:.8rem}
 .steer button{min-height:44px;color:var(--teal)}
 .steer button:hover{text-decoration:underline}
 .steer .hear{min-width:5.5em;font-weight:600;color:var(--rust)}
+.fault{text-align:center}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kinds{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;font-size:14px}
 .kinds span::before{content:"";display:inline-block;vertical-align:middle;margin-right:.55em;width:9px;height:9px;border-radius:50%;background:var(--copper)}
 .kinds span+span::before{width:20px;height:0;border-radius:0;border-top:2px solid #6d7f79;background:none}
@@ -268,8 +271,10 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
  .event{font-size:12px}
  .hour:nth-child(even){display:none}
  .steer{gap:1.1rem}
- #descent .said{position:static;width:auto;min-height:5.8em;padding:.6rem .8rem .8rem}
+ #descent .said{position:static;width:auto;min-height:5.95em;padding:.6rem .8rem .8rem}
 }
+@media(max-width:32rem){.now{min-height:calc(4.8em + .2rem)}}
+@media(max-width:22.2rem){.now{min-height:calc(6.4em + .3rem)}}
 @media print{
  #crossing,#descent{break-inside:avoid;print-color-adjust:exact}
  .steer,.pulled input{display:none}

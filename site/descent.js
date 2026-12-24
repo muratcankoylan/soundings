@@ -34,12 +34,18 @@ export function height(t) {
   if (call) return {feet: call[1], text: call[1] + ' feet', kind: 'Read out loud'}
   if (t > STOP - .3) return {feet: 0, text: 'On the ground', kind: 'Engine stop'}
   const feet = flight(t).height / FEET, step = feet > 200 ? 10 : feet > 20 ? 5 : 1
-  return {feet, text: 'About ' + Math.round(feet / step) * step + ' feet', kind: t > CONTACT - .3 ? 'The probes touch' : 'Between two calls'}
+  const kind = t > CONTACT - .3 ? 'The probes touch' : t < calls[0][0] ? 'Before the first call' : 'Between two calls'
+  return {feet, text: 'About ' + Math.round(feet / step) * step + ' feet', kind}
 }
 // The last words before a second. Some heights are timed a little ahead of the sentence that holds them.
 export function words(t) {
   const line = said.findLast(([at]) => BEGIN + at <= t + .5) ?? said[0]
   return {who: names[line[1]], page: line[2], text: line[3], at: BEGIN + line[0]}
+}
+// The cut of the tape in which those words begin: whoever wants to hear a height hears the sentence that holds it.
+export function begin(t) {
+  const {at} = words(t)
+  return Math.max(0, cuts.findLastIndex(n => BEGIN + (n - cuts[0]) / 16000 <= at + .5))
 }
 export function reading(t) {
   const {text, kind, feet} = height(t), now = words(t), left = flight(t).togo
@@ -84,7 +90,7 @@ ${rows.join('\n')}
 const figure = globalThis.document?.getElementById('descent')
 if (figure) {
   const find = name => figure.querySelector(name), plot = find('.plot'), still = find('.window img'), canvas = find('canvas')
-  const context = canvas.getContext('2d'), shots = seconds(), sheet = new Image(), told = find('[role=status]')
+  const context = canvas.getContext('2d'), shots = seconds(), sheet = new Image(), fault = find('.fault'), told = find('.unseen')
   const range = pull(plot, {min: FROM, max: UNTIL, value: STILL, label: 'Mission time'}, at => { stop(); touched = true; show(at) })
   let t = STILL, touched = false, drawn = -1, line = ''
 
@@ -106,7 +112,8 @@ if (figure) {
       still.hidden = true
       canvas.hidden = false
     }
-    plot.style.setProperty('--x', 100 * Math.min(1, (t - FROM) / (UNTIL - FROM)) + '%')
+    // The tape begins a few seconds before the chart, and ends after it. The marker waits at the edge.
+    plot.style.setProperty('--x', 100 * Math.max(0, Math.min(1, (t - FROM) / (UNTIL - FROM))) + '%')
     plot.style.setProperty('--y', y(Math.min(TOP, flight(t).height / FEET)) + '%')
     range.value = t
     find('.now').replaceChildren(...[now.clock, now.height, now.metres, now.kind, now.togo].filter(Boolean).map(text => {
@@ -119,7 +126,7 @@ if (figure) {
     line = now.at
     range.setAttribute('aria-valuetext', [now.clock, now.height, now.who + ': ' + now.text].join('. '))
     canvas.setAttribute('aria-label', 'Eagle’s left window at ' + now.clock + ', as the museum draws it.')
-    find('.said b').textContent = now.page ? now.who : now.who + ', written down by a machine'
+    find('.said b').textContent = now.page ? now.who : now.who + ', machine caption'
     find('.said span').textContent = '“' + now.text + '”'
   }
 
@@ -141,8 +148,9 @@ if (figure) {
   function stop() {
     if (!running) return
     cancelAnimationFrame(running.frame)
+    clearTimeout(running.slow)
     running = null
-    set?.reel.halt()
+    set?.reel?.halt()
     hear.textContent = 'Hear it'
   }
   hear.onclick = async () => {
@@ -152,27 +160,35 @@ if (figure) {
     for (const other of document.querySelectorAll('audio, video')) other.pause()
     const mine = running = {frame: 0}
     hear.textContent = 'Stop'
-    told.textContent = ''
+    fault.textContent = told.textContent = ''
+    mine.slow = setTimeout(() => {
+      hear.textContent = 'Loading …'
+      told.textContent = 'The tape is loading.'
+    }, 400)
     // Asked for at the click itself, or an iPhone stays silent.
     set ??= {context: new (globalThis.AudioContext ?? globalThis.webkitAudioContext)()}
     void set.context.resume()
     try {
       if (!set.reel) await open()
       if (running !== mine) return
-      const from = touched && t < STOP - 1 ? set.stretch.cuts.findIndex(cut => BEGIN + cut.at >= t - .3) : 0
-      if (!await set.reel.play(set.stretch, from) || running !== mine) return
+      if (!await set.reel.play(set.stretch, touched && t < STOP - 1 ? begin(t) : 0) || running !== mine) return
+      clearTimeout(mine.slow)
+      hear.textContent = 'Stop'
+      told.textContent = ''
+      // After a stop it goes on from there.
+      touched = true
       const step = () => {
         if (running !== mine) return
         const at = BEGIN + set.reel.seconds
         if (!set.reel.playing || at > END) return stop()
-        show(Math.max(at, FROM))
+        show(at)
         mine.frame = requestAnimationFrame(step)
       }
       step()
     } catch (error) {
       if (running !== mine) return
       stop()
-      told.textContent = 'The tape did not come. The words are here all the same.'
+      fault.textContent = 'The tape did not come. The words are here all the same.'
       console.warn('Soundings: no tape.', error)
     }
   }
