@@ -42,10 +42,12 @@ export function words(t) {
   const line = said.findLast(([at]) => BEGIN + at <= t + .5) ?? said[0]
   return {who: names[line[1]], page: line[2], text: line[3], at: BEGIN + line[0]}
 }
-// The cut of the tape in which those words begin: whoever wants to hear a height hears the sentence that holds it.
+// The cut of the tape in which those words begin: whoever wants to hear a height hears the sentence that holds it. The
+// time of a sentence can be half a second early. If no cut has just begun, the one that comes right after is its own.
 export function begin(t) {
-  const {at} = words(t)
-  return Math.max(0, cuts.findLastIndex(n => BEGIN + (n - cuts[0]) / 16000 <= at + .5))
+  const said = words(t).at - BEGIN, at = n => (cuts[n] - cuts[0]) / 16000
+  const n = Math.max(0, cuts.findLastIndex((_, i) => at(i) <= said))
+  return said - at(n) > 1 && at(n + 1) - said < .7 ? n + 1 : n
 }
 export function reading(t) {
   const {text, kind, feet} = height(t), now = words(t), left = flight(t).togo
@@ -144,7 +146,7 @@ if (figure) {
   find('.earlier').onclick = () => call(before())
   find('.later').onclick = () => call(after())
 
-  // The tape itself, from the marker on, or from the start for whoever has not moved it.
+  // The tape itself, from the marker on, or from the start for whoever has not moved it or has heard it all.
   const hear = find('.hear')
   let running = null, set = null
   function stop() {
@@ -173,7 +175,7 @@ if (figure) {
     try {
       if (!set.reel) await open()
       if (running !== mine) return
-      if (!await set.reel.play(set.stretch, touched && t < STOP - 1 ? begin(t) : 0) || running !== mine) return
+      if (!await set.reel.play(set.stretch, touched && t < END - 1 ? begin(t) : 0) || running !== mine) return
       clearTimeout(mine.slow)
       hear.textContent = 'Stop'
       told.textContent = ''

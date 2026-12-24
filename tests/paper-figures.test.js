@@ -38,10 +38,16 @@ test('every height stands beside the sentence in which it was read out', () => {
 
 // For seven of the eighteen the tape once began after the sentence with the number.
 test('whoever wants to hear a height hears the sentence that holds it', () => {
-  const [, , , , , cuts] = tape, at = n => BEGIN + (cuts[n] - cuts[0]) / 16000
-  for (const [t, feet] of calls) {
-    const early = words(t).at - at(begin(t))
-    assert.ok(early >= -.5 && early < 2.5, `${feet} feet: the tape begins ${early.toFixed(1)} seconds before the words`)
+  const [, , , , , cuts, said] = tape, at = n => BEGIN + (cuts[n] - cuts[0]) / 16000
+  const early = t => words(t).at - at(begin(t))
+  for (const [t, feet] of calls) assert.ok(early(t) >= -.4 && early(t) < 2.5, `${feet} feet: the tape begins ${early(t).toFixed(1)} seconds before the words`)
+  // The article asks its readers to put the marker here and to listen again.
+  const line = said.find(([, , , text]) => text === 'Watch your shadow out there.')
+  for (const near of [0, .5, 1, 1.5]) assert.ok(Math.abs(early(BEGIN + line[0] + near)) < .6, `the tape begins ${early(BEGIN + line[0] + near).toFixed(1)} seconds before the shadow`)
+  // No sentence loses its beginning to a cut that has started just before it.
+  for (const [a, , , text] of said) {
+    const start = at(begin(BEGIN + a)) - BEGIN, before = cuts.map((_, n) => at(n) - BEGIN).filter(b => b <= a && a - b < 1)
+    if (before.length) assert.ok(start <= a, `“${text}” begins ${(start - a).toFixed(1)} seconds late`)
   }
   assert.equal(begin(BEGIN), 0)
   // A pause in the talk is no reason to wait: it begins with the last words before it.

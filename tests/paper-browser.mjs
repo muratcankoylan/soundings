@@ -192,6 +192,12 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   await page.waitForTimeout(700)
   ok(await text(page, '#descent .hear') === 'Stop' && (await text(page, '#descent .said')).startsWith('Buzz Aldrin'), 'after a stop the tape begins somewhere else: ' + await text(page, '#descent .said'))
   await page.click('#descent .hear')
+  // The tape goes on after the landing: “The Eagle has landed.” So the end of the chart is no reason to begin anew.
+  await page.$eval('#descent input', (e, at) => { e.value = at; e.dispatchEvent(new Event('input', {bubbles: true})) }, STOP)
+  await page.click('#descent .hear')
+  await page.waitForTimeout(700)
+  ok(await text(page, '#descent .hear') === 'Stop' && await shown(page) >= Math.floor(STOP) - 1, 'at the engine stop the tape begins at ' + clock(await shown(page)))
+  await page.click('#descent .hear')
 
   // The list of chapters
   if (touch) {
