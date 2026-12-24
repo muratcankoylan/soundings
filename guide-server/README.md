@@ -1,6 +1,6 @@
 # Walk with the guide
 
-[Someone walks the museum with you](../docs/companion.md) and writes beside a small green lamp. With voice, that same companion speaks. Press **G** in the full museum to type a request. That path runs in the browser. To talk, choose a setup below.
+[Someone walks the museum with you](../docs/companion.md) beside a small green lamp, and a recorded voice reads its sentences. With the live voice, that same companion listens and answers. Press **G** in the full museum to type a request. That path runs in the browser. To talk, choose a setup below.
 
 | Goal | What you need |
 | --- | --- |
@@ -46,7 +46,7 @@ All tests of the voice used synthetic speech or stand-ins. Nobody has yet listen
 | Answer in your own words when it asks what you heard | Your words appear faintly in the panel, as they were understood. |
 | Talk while it is about to speak | It lets the line go. The line appears in writing. |
 | “Where have we been?” | It remembers the places where you stood together. |
-| Keep the visit open for four and a half minutes | One short goodbye. The footprints light up. The walk, the prints and the written companion stay. |
+| Keep the visit open for four and a half minutes | One short goodbye. The footprints light up. The walk, the prints and the companion with its recorded voice stay. |
 
 ### Things to try from the Moon
 
@@ -233,7 +233,7 @@ Ask “So how do we know when he stepped off?” If the guide offers to show you
 
 During the visit, inspect `house.snapshot().guide` in the browser. Check `paused` and `route.state` after moving. Check `anchor`, `catalog.held`, `catalog.frames`, `catalog.ready` and `catalog.failed` after a search. The last 32 event categories under `events` clear when the visit ends.
 
-If the companion writes a line instead of saying it, something else had the floor. Compare `moment` with `moment_dropped` in the counts below. `answered` counts spoken replies that the page accepted and `echo` counts its own voice coming back through the speakers.
+If the companion writes a line instead of saying it, something else had the floor, or the line quotes words of 1969. Compare `moment` with `moment_dropped` in the counts below. `answered` counts spoken replies that the page accepted and `echo` counts its own voice coming back through the speakers.
 
 Afterwards, the `routing` counts in `.visits/<number>.closed` distinguish a request for prints (`retrieve`) from a confirmed display (`visible`). A `preview` is an in-place action during a gap in delegation. An `unrouted` event counts a reminder to Live, which can still delegate later. A `cancelled` event can mean a manual takeover. `outside` and `home` count the ways through the photograph, and `by_radio` the actions that went to somebody on the Moon. The counters alone cannot tell you what the visitor said or which photographs appeared.
 

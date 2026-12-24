@@ -24,24 +24,38 @@ export function beside({x,z}){
   return t*t*(3-2*t)
 }
 
-function write(pen,content,top,tall){
-  pen.fillStyle='#1b1916';pen.fillRect(0,top,1024,tall)
+function write(pen,content,top,tall,wide){
+  pen.fillStyle='#1b1916';pen.fillRect(0,top,wide,tall)
   const step=tall/(content.length+.55)
   pen.textBaseline='middle';pen.textAlign='center'
   pen.fillStyle='#f1dcad';pen.font='600 '+step*.74+'px Menlo, monospace'
-  content.forEach((text,i)=>pen.fillText(text,512,top+(i+.775)*step,957))
+  content.forEach((text,i)=>pen.fillText(text,wide/2,top+(i+.775)*step,wide*.935))
+}
+// Pixels to the metre. A sign on a wall is read from two and a half metres, one on a table from
+// little more than one, and a large screen shows as many of each metre there.
+const WALL=640,TABLE=1100
+// The words, how wide and how high, where they hang, and how fine.
+export const SIGNS=credit=>[
+  [['CONTACT PRINTS  /  VISOR AND SHADOW  /  TEAL CAST OF THE SCANS TAKEN OUT'],1.55,.068,[4.97,.882,-1.229],TABLE],
+  [['AIR-TO-GROUND TRANSCRIPT   /   SCANS 317 + 318   /   PRINT 315 + 316'],1.97,.073,[-4.37,.873,-3.155],TABLE],
+  [['AS11–40–5903   /   LATER ON THE SURFACE   /   TEAL CAST OF THE SCAN TAKEN OUT'],3.82,.118,[4.38,.336,-6.303],WALL],
+  [credit,2.72,.205,[-3.003,.72,-6.29],WALL],
+  [[],5.34,.174,[-4.35,3.59,-6.275],WALL]]
+export function lay(list,gap=16){
+  let high=0
+  const slots=list.map(([,w,h,,fine])=>{const slot={top:high,wide:Math.round(w*fine),tall:Math.round(h*fine)};high+=slot.tall+gap;return slot})
+  return {slots,wide:Math.max(...slots.map(s=>s.wide)),high}
 }
 // Signs that never move are on one sheet and in one drawing.
 function signs(parent,list){
-  const gap=6,paper=document.createElement('canvas'),faces=[]
-  const slots=list.map(([,width,height])=>({top:0,tall:Math.round(1024*height/width)}))
-  paper.width=1024;paper.height=slots.reduce((top,slot)=>(slot.top=top)+slot.tall+gap,0)
+  const paper=document.createElement('canvas'),faces=[],{slots,wide:W,high:H}=lay(list)
+  paper.width=W;paper.height=H
   const pen=paper.getContext('2d')
-  pen.fillStyle='#1b1916';pen.fillRect(0,0,1024,paper.height)
+  pen.fillStyle='#1b1916';pen.fillRect(0,0,W,H)
   list.forEach(([content,width,height,at],i)=>{
-    const {top,tall}=slots[i],face=new T.PlaneGeometry(width,height).translate(...at),{uv}=face.attributes
-    write(pen,content,top,tall)
-    for(let k=0;k<uv.count;k++)uv.setY(k,1-(top+(1-uv.getY(k))*tall)/paper.height)
+    const {top,tall,wide}=slots[i],face=new T.PlaneGeometry(width,height).translate(...at),{uv}=face.attributes
+    write(pen,content,top,tall,wide)
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*wide/W,1-(top+(1-uv.getY(k))*tall)/H)
     faces.push(face)
   })
   const map=photograph(paper)
@@ -52,7 +66,7 @@ function signs(parent,list){
 function inscription(parent,content,width,height,at){
   const paper=document.createElement('canvas')
   paper.width=1024;paper.height=Math.round(1024*height/width)
-  write(paper.getContext('2d'),content,0,paper.height)
+  write(paper.getContext('2d'),content,0,paper.height,1024)
   const label=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:photograph(paper)}))
   label.position.set(...at);parent.add(label);return label
 }
@@ -300,29 +314,25 @@ export function furnish(scene,media,actions){
   // The magnifier leaves when this photograph opens: 0 in use, 1 gone. So close it would fill
   // the whole view, so it leaves as well while the Moon is still on its way.
   let away=0,aside=0
-  const {map:lettering,pen,slots:[,,,credit,slate]}=signs(panel,[
-    [['CONTACT PRINTS  /  VISOR AND SHADOW  /  TEAL CAST OF THE SCANS TAKEN OUT'],1.55,.068,[4.97,.882,-1.229]],
-    [['AIR-TO-GROUND TRANSCRIPT   /   SCANS 317 + 318   /   PRINT 315 + 316'],1.97,.073,[-4.37,.873,-3.155]],
-    [['AS11–40–5903   /   LATER ON THE SURFACE   /   TEAL CAST OF THE SCAN TAKEN OUT'],3.82,.118,[4.38,.336,-6.303]],
-    [media.filmCredit,2.72,.205,[-3.003,.72,-6.29]],
-    [[],5.34,.174,[-4.35,3.59,-6.275]]])
+  const {map:lettering,pen,slots:[,,,credit,slate]}=signs(panel,SIGNS(media.filmCredit))
+  const pt=slate.wide/1024
   function filmTitle(subject){
-    pen.fillStyle='#151619';pen.fillRect(0,slate.top,1024,slate.tall)
-    pen.font='bold 26px Menlo,monospace';pen.textBaseline='middle'
+    pen.fillStyle='#151619';pen.fillRect(0,slate.top,slate.wide,slate.tall)
+    pen.font='bold '+26*pt+'px Menlo,monospace';pen.textBaseline='middle'
     pen.textAlign='left';pen.fillStyle='#ffdf9e'
-    pen.fillText(subject,19,slate.top+17,430)
+    pen.fillText(subject,19*pt,slate.top+17*pt,430*pt)
     pen.textAlign='right';pen.fillStyle='#e7dbc9'
-    pen.fillText('FILM AND RADIO RUN SEPARATELY',1006,slate.top+17,528)
+    pen.fillText('FILM AND RADIO RUN SEPARATELY',1006*pt,slate.top+17*pt,528*pt)
     lettering.needsUpdate=true
   }
   filmTitle('SURFACE   /   LATER')
   function identify(content,subject){
     filmTitle(subject)
     const h=credit.tall/(content.length+.45)
-    pen.fillStyle='#1b1916';pen.fillRect(0,credit.top,1024,credit.tall)
+    pen.fillStyle='#1b1916';pen.fillRect(0,credit.top,credit.wide,credit.tall)
     pen.font='600 '+h*.76+'px Menlo,monospace';pen.textAlign='center'
     pen.fillStyle='#f1dcad'
-    content.forEach((text,i)=>pen.fillText(text,512,credit.top+(i+.73)*h,980))
+    content.forEach((text,i)=>pen.fillText(text,credit.wide/2,credit.top+(i+.73)*h,credit.wide*.957))
     lettering.needsUpdate=true
   }
   const glass=new T.Group()

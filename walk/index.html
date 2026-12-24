@@ -12,15 +12,20 @@
 <meta property="og:image:alt" content="A picture frame of light stands on the Moon, beside a golden leg of the lander. Inside it are the lamps and desks of the museum. The Moon is a reconstruction from the crew’s photographs.">
 <meta name="twitter:card" content="summary_large_image">
 <link href="./dark.css" rel="stylesheet">
+<link rel="preload" href="../cloud.bin" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="../cloud.avif" as="fetch" crossorigin fetchpriority="high">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head><body>
 <canvas id="room" tabindex="0" role="application" aria-label="Apollo 11. Walk near an exhibit to hear or see it. Walk with W A S D, drag or use the left and right arrow keys to turn, Page Up and Page Down to look up and down, hold Space to inspect, Escape to pause. On touch, drag on the left side to walk and on the right side to look round, or touch an exhibit to go there."></canvas>
+<canvas id="cloud" aria-hidden="true"></canvas>
 <div id="status"><span>
   <span id="opening" role="status">Opening the archive…</span>
   <progress id="arriving" max="1" aria-label="Opening the museum"></progress>
   <span id="meanwhile">Put your headphones on if you have them. A small green light is waiting for you inside, by the projector.</span>
-  <span id="recovery" hidden onclick="if(location.hash&&event.target.getAttribute('href')==='./'){event.preventDefault();location.reload()}"><a href="./">Retry</a></span>
+  <span id="sorted">These are the museum’s 1,361 photographs. A program puts them together by how they look, Earths with Earths and craters with craters.</span>
+  <span id="recovery" hidden onclick="if(event.target.getAttribute('href')==='./'){event.preventDefault();location.reload()}"><a href="./">Retry</a></span>
 </span></div>
+<script type="module" async src="./cloud.js"></script>
 <dialog id="pause" aria-labelledby="pause-title">
 <h2 id="pause-title" tabindex="-1" autofocus>Soundings</h2>
 <button type="button" id="resume">Go on</button>
@@ -58,10 +63,11 @@
 <p id="reason" role="status"></p>
 <div class="figures score"><label><input type="checkbox" id="music" checked>Background music</label><label><input type="checkbox" id="notes">Show captions</label><small>AI score · <a href="https://runwayml.com/" target="_blank" rel="noopener">Powered by Runway</a></small></div>
 <label><input type="checkbox" id="alone">Walk alone, without the companion</label>
-<p class="figures">The companion is a program, not a person. What it says was written in advance, with an AI’s help.</p>
+<label><input type="checkbox" id="hear" checked>Hear the companion, not only read it</label>
+<p class="figures">The companion is a program, not a person. What it says was written in advance, with an AI’s help. A computer’s voice reads it, and only words that were written for this museum. The crew and Mission Control are heard on the tapes of 1969, and nowhere else.</p>
 <p class="figures">Infographics &nbsp; <a href="/paper/#museum" target="_blank" rel="noopener">Floor plan</a> · <a href="/paper/#access" target="_blank" rel="noopener">Photo pairs</a> · <a href="/paper/#sound" target="_blank" rel="noopener">Radio</a></p>
 <p>Walk towards a record to hear it.<span class="desk"> Hold Space close to a recording to hear it again.</span> Mission radio follows its own timeline, independent of the film and photographs.<span class="desk"> Press <span data-key="KeyL">L</span> to look round with the mouse alone. Hold Shift to hurry or <span data-key="KeyC">C</span> to crouch. Hold V to speak in the original rooms.</span></p>
-<p>In The Photographs, ask for a word<span class="desk">, or hold V and say it</span>. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away<span class="desk">, or press X,</span> to send them home.</p>
+<p>In The Photographs, ask for a word<span class="desk">, or hold V and say it</span>. The prints that fit leave the wall and come to you. One that is sure stays near and still. One that is unsure keeps its distance and trembles. Look at a print and nod, or shake your head, and the ones like it think again. Walk away<span class="desk">, or press X,</span> to send them home. Press “Find a photograph” there, and your companion gives you a piece of one. Five dots under it tell you how near the rest hangs.</p>
 <p>The big photograph in Shadow is also a door. Walk into it, and you stand where it was taken. Your companion stays at home and answers from there, as late as light brings it. Step up to a pin to lay a photograph over the place it shows. Where one of the crew turned on the spot, all his photographs come up round you. The Moon is rebuilt from photographs, maps and measurements. Walk back through the frame to return.</p>
 <p>A print in The Photographs is a door too when a slip on its easel says so. Walk on against it. The console at the end of The Descent leads to Eagle’s window: you come down with the crew’s own words, and you can take the stick and land it yourself.<span class="desk"> There <span data-key="KeyS">S</span> leans back and slows the flight, <span data-key="KeyW">W</span> speeds it up, <span data-key="KeyA">A</span> and <span data-key="KeyD">D</span> go sideways, Space sinks slower and <span data-key="KeyE">E</span> faster.</span></p>
 <p class="touch">In Eagle, drag down on the left to slow the flight and up to speed it up. A tap sinks slower. Out there a short tap jumps, and holding still raises your camera. Then a tap of the other thumb takes the picture. “Missions” shows what you can do there, “Real ground” leaves only what the crew photographed, and the arrows beside the clock turn it. The Guide button calls your companion at home, and there you can also type a word for the photographs: photographs of shadow.</p>
@@ -78,6 +84,7 @@
 <label><input type="checkbox" id="dry">Listen to the original channel without room effects</label>
 <label><input type="checkbox" id="mono">Hear the same in both ears</label>
 <div id="kept" hidden><span id="tally"></span> <button type="button" id="keep">Save them</button> <button type="button" id="forget">Forget them</button></div>
+<div id="hunted" hidden><span id="hunts"></span> <button type="button" id="rehunt">Forget that</button></div>
 <p><span class="desk">Escape or a tap</span><span class="touch">A touch</span> outside this page resumes the walk.</p>
 </dialog>
 <button type="button" id="halt">Pause</button>
@@ -98,7 +105,11 @@
 <form id="wish" hidden autocomplete="off"><input id="word" type="text" aria-label="Ask the photographs for something" enterkeyhint="go" maxlength="80" spellcheck="false" autocapitalize="none" placeholder="earthrise, a footprint, peace…"></form>
 <div id="named" hidden><p id="said"></p><p id="about" role="status"></p><p id="settle" hidden><span id="which"></span> <span class="how"></span> <span class="keys"><button type="button" value="yes"><kbd>Y</kbd><i aria-hidden="true">↕</i>yes</button><button type="button" value="no"><kbd>N</kbd><i aria-hidden="true">↔</i>no</button></span></p></div>
 <button id="invite" type="button" hidden>Ask for something</button>
+<button id="seek" type="button" hidden>Find a photograph</button>
+<section id="slip" hidden aria-label="A piece of a photograph"><button type="button" id="slip-picture" aria-label="Enlarge the piece" aria-expanded="false"><canvas width="8" height="8" role="img" aria-label="The piece"></canvas></button>
+<div><p id="slip-words"></p><p id="slip-heat" aria-hidden="true"><span id="slip-dots"><i></i><i></i><i></i><i></i><i></i></span> <span id="slip-way"></span></p><p id="slip-told" role="status"></p><button type="button" id="slip-next" hidden>Another one</button><button type="button" id="slip-send" hidden>Send this one</button></div><button type="button" id="slip-shut" aria-label="Stop looking">×</button></section>
 <section id="friend" hidden aria-label="Your companion"><p id="friend-line" role="status"></p><p id="friend-voice" hidden></p>
+<p id="friend-heard" hidden>A computer’s voice. <button type="button" id="friend-read">I’d rather read</button></p>
 <p id="friend-ask" hidden><span class="how"></span> <button type="button" value="yes"><kbd>Y</kbd><i aria-hidden="true">↕</i><span>yes</span></button><button type="button" value="no"><kbd>N</kbd><i aria-hidden="true">↔</i><span>no</span></button></p></section>
 <p id="walkhelp" hidden><span class="desk"><span class="wasd">W A S D</span> or ↑ ↓ to walk · ← → to turn · Esc to pause</span><span class="touch">Drag on the left side to walk, on the right side to look round.</span><span class="word" role="status"></span></p>
 <aside id="guide" hidden><div id="detail"></div><div id="trail"></div></aside>
@@ -135,7 +146,7 @@
   </section>
   <form id="consent" hidden>
     <p id="trace-notice" hidden>This local test saves the conversation transcript, guide decisions, room changes and playback events on this computer. It does not save audio.</p>
-    <p><strong id="voice-invite">Let your companion speak for up to five minutes. It is an AI.</strong> OpenAI receives your microphone audio and what you both say. The museum adds notes: the room, what is near you, distances, frame numbers, results, its open question, whether you use reduced motion, auto-walk or the room radio, and a short list of what you have seen and heard together and what your companion has said. On the Moon it adds the mission clock, what you look at, your distance from Eagle, whether you hold a stone and how many things on your list are done.</p>
+    <p><strong id="voice-invite">Talk with your companion for up to five minutes. It is an AI.</strong> OpenAI receives your microphone audio and what you both say. The museum adds notes: the room, what is near you, distances, frame numbers, results, its open question, whether you use reduced motion, auto-walk or the room radio, and a short list of what you have seen and heard together and what your companion has said. On the Moon it adds the mission clock, what you look at, your distance from Eagle, whether you hold a stone and how many things on your list are done.</p>
     <p>The museum’s own server reads the conversation as text, to move the exhibits and pass on your answers.</p>
     <p>Your words also come back to this page as text, so your companion can use your answers. Typed words stay here. Only their result is sent. Your camera stays off. Choose End to stop.</p>
     <p>OpenAI may retain data for abuse monitoring for up to 30 days. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">Data controls</a></p>

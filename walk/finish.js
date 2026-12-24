@@ -9,7 +9,7 @@ export function photograph(image,repeat=false,linear=false) {
   const t=new T.Texture(image)
   if(!linear)t.colorSpace=T.SRGBColorSpace
   if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping
-  t.anisotropy=4
+  t.anisotropy=8
   t.needsUpdate=true
   return t
 }

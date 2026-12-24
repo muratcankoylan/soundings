@@ -34,7 +34,7 @@ const PATIENCE=8000
 // this height above level. Whoever lets go in the doorway itself goes on for ONWARD metres,
 // or the way home would stand in front of her.
 const SLOW=.25,RISE=.17,ONWARD=1.7
-const soon=work=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),PATIENCE);work.then(done,fail).finally(()=>clearTimeout(late))})
+const soon=(work,limit=PATIENCE)=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),limit);work.then(done,fail).finally(()=>clearTimeout(late))})
 
 // Some of the great names are also on small chips: in thin laptops, or a part of the processor.
 const small=/\b(?:mx ?\d{3}|gt ?\d{3,4}|9[1-4]0mx?|[78][1-4]0m|nvs|quadro k\d{3,4}m?)\b|arc\(tm\) (?:graphics|1[34]0[tv])|vega \d+ graphics/i
@@ -42,30 +42,36 @@ export function choose({card='',drawn=false,coarse=false,memory=8}={}){
   if(coarse||memory<=4||drawn)return 'low'
   return !small.test(card)&&/nvidia|geforce|radeon (?:rx|pro)|apple m\d|\barc\b/i.test(card)?'high':'medium'
 }
-// A worker does the sums. Without one they are done here, a piece in a frame.
-function sums(next){
-  return new Promise((done,fail)=>{
-    const here=async()=>{const list=[];for(const p of pieces()){list.push(p);await next()}done(collect(list))}
-    let worker
-    try{worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})}catch{return void here().catch(fail)}
-    const list=[]
-    worker.onmessage=({data})=>{
-      if(data)return void list.push(data)
-      worker.terminate();done(collect(list))
-    }
-    worker.onerror=event=>{event.preventDefault?.();worker.terminate();here().catch(fail)}
-    worker.postMessage(0)
-  })
+// The Moon is built in some hundred small steps, with a picture of the room after each, so that nobody who
+// looks round feels it. For somebody who waits, those pictures were most of the wait. Then several steps share
+// one: they go on for as long as the last picture took, so that half of the time goes into the Moon. 'hurry' is
+// asked at every step, because the button may be pressed half way.
+const shown=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
+export function breath({hurry=()=>false,now=()=>performance.now(),frame=shown}={}){
+  let since=now(),took=0
+  return async()=>{
+    const at=now()
+    if(hurry()&&at-since<Math.min(250,Math.max(8,took)))return
+    await frame()
+    since=now();took=since-at
+  }
 }
+// The workers have done the sums: see moon-sums.js. What none of them has made is made here.
+async function made({list=[],left=[undefined]}={},next){
+  for(const group of left)for(const piece of pieces(group)){list.push(piece);await next()}
+  return collect(list)
+}
+const mark=name=>performance.mark('moon/'+name)
 
 export async function openMoon(kit){
   const {T,renderer,picture,camera,scene,walker,wings,room,record,issue}=kit
   // Without a canvas for real light the rooms are drawn as they always were (develop.js). Out here everything would be black.
   if(!['EXT_color_buffer_float','EXT_color_buffer_half_float'].some(name=>renderer.extensions.has(name)))throw Error('This graphics card cannot keep the light of the Moon.')
-  const next=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)))
+  const next=breath({hurry:kit.hurry})
   const quality=kit.quality??choose(kit.device)
-  const site=await sums(next)
+  const site=await made(await kit.site,next)
   const world=await createOutside({T,renderer,shared:picture.target,site,quality,next,reduced:kit.reduced,issue})
+  mark('built')
   await next()
 
   const [px,,pz]=portrait.position,sheet={width:PRINT.width,height:PRINT.height,y:PRINT.y}
@@ -171,11 +177,11 @@ export async function openMoon(kit){
   // Where the visitor is just now, they read it.
   const tell=(title,line)=>{active?scenes.words.say({title,line},3):kit.tell?.(line)}
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
-  async function board(){
+  async function board(limit){
     if(ride?.on||!kit.running())return false
     const was=active,turn=scenes.turns
     try{
-      const m=await soon(boarding??=import('./ride.js'))
+      const m=await soon(boarding??=import('./ride.js'),limit)
       seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
       ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
         stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,keycap:kit.keycap,landed:r=>scenes.eagle(r),out:ashore})
@@ -252,7 +258,9 @@ export async function openMoon(kit){
   // one was taken. The way back is always the same.
   // 'called' is somebody who pressed the button for it, in whichever room. They come out of the
   // middle of the photograph, and look at Eagle at once.
+  let through=false
   function goOut(place=null,flown=null,bare=false,called=false){
+    through=false
     const {x,y,z}=called?{x:PRINT.x,y:EYE,z:PRINT.z-.05}:camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
     kit.out()
     broadcast.clear();world.time(scenes.clock)
@@ -341,12 +349,13 @@ export async function openMoon(kit){
   for(const o of [pane.glass,pane.recess,trail.mesh])await compile(o)
   await broadcast.prime(compile)
   await world.prime(eye,pane.target)
+  mark('programs')
   // One picture out of sight tells more about this computer than the name of its
   // card does. Where the processor draws, the answer is known.
   if(kit.device?.drawn)kit.heavy?.(99)
   else if(kit.heavy){
     const one=new Uint8Array(4)
-    kit.heavy(await quickest(()=>world.render(eye,pane.target),()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one),next))
+    kit.heavy(await quickest(()=>world.render(eye,pane.target),()=>renderer.readRenderTargetPixels(pane.target,0,0,1,1,one),shown))
   }
   pane.frame.visible=false
   // A photograph that came as a link is made here, before anybody goes out.
@@ -454,8 +463,9 @@ export async function openMoon(kit){
     async into(id){
       const place=!active&&await soon(scenes.views.bring(id)).catch(()=>void tell('Photograph','This photograph is still on its way. Walk on against it once more.'))
       if(!place||active||!kit.running())return false
-      goOut(place);return true
+      goOut(place);through=true;return true
     },
+    get through(){return through},
     // Out through the photograph from any room, for whoever pressed the button for it.
     out(){if(active||!kit.running())return false;goOut(null,null,false,true);return true},
     // Down with Eagle, from wherever the visitor stands.

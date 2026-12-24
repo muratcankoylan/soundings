@@ -11,6 +11,11 @@ export function lowerComparisons(context,level){
   holds.get(context)?.lower(level)
 }
 
+// Whoever wants to know whether a tape can be heard listens here too.
+export function hearComparisons(context,ear){
+  holds.get(context)?.hear(ear)
+}
+
 // One audio clock per visitor. Never fill a missing interval with another tape.
 export function audio(){
   const cache=new Map(),sources=new Set(),buses=[],failures=new Set(),events=[]
@@ -25,7 +30,8 @@ export function audio(){
         held=flag
         if(held)stop()
       },
-      lower(level){out.gain.setTargetAtTime(level,ctx.currentTime,.09)}
+      lower(level){out.gain.setTargetAtTime(level,ctx.currentTime,.09)},
+      hear(ear){out.connect(ear)}
     })
   }
   function get(c){

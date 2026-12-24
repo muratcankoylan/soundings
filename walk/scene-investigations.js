@@ -81,7 +81,6 @@ export function walkOff({stage,friend,record=()=>{},busy=()=>false,after=()=>{}}
       if(phase==='come'){
         if(!told.has('come')&&time>.8&&!busy()){told.add('come');friend.say('edge.come')}
         if(Math.abs(offset)<1.7&&me.still>(me.z>16?.35:4)&&time>1.4&&!busy()){
-          friend.unsay('edge.come')
           to('ask')
           friend.ask({id:'edge.gold',text:lines['edge.gold'].text,choices:['something out there','a mark on the film'],seconds:32,
             yes:how=>answered('there',how),no:how=>answered('film',how),
@@ -208,7 +207,6 @@ export function blankLabel({stage,friend,record=()=>{},busy=()=>false,after=()=>
         plate(blank)
         if(!told.has('come')&&time>.8&&!busy()){told.add('come');friend.say('ear.come')}
         if(Math.abs(me.x-13)<4.4&&time>1.4&&me.still>.3&&!busy()){
-          friend.unsay('ear.come')
           to('offer')
           friend.ask({id:'ear.offer',text:lines['ear.offer'].text,seconds:20,
             yes(){play(blank,'listen');return null},no(){finish();return 'ear.free'},silence(){finish();return null}})

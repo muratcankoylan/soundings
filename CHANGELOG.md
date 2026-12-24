@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### The way in
+
+- **The museum opens with the archive itself.** The museum’s 1,361 photographs lie before you on one sheet, in the order of their frame numbers. Then one after the other flies to where an image model puts it, next to what it looks like. When the first room is ready, they fly past you to their places, and you stand in *Shadow*. One of them is the door to the Moon.
+- The files for this weigh 148 KB together, and the photographs move while the room is being built. You can walk before the last of them has landed. It costs a moment, because they pass in front of the room. You see the room about a third of a second later, and on a slow line or a slow computer about a second later. If the files don’t come, the page is black, with its line and its bar, as it was.
+- Whoever has asked their system for less motion sees the photographs brighten where they stand.
+- The home page draws its picture of the archive from the same files. On a line of 10 Mbit/s it begins to move after about one second. Before, it took five.
+
+### Find a photograph
+
+- **A game.** Press *Find a photograph* in *The Photographs*, or type *a riddle*. You get a torn-off piece of one of 24 photographs, and the rest of it hangs on one of the walls. Your companion’s light is restless and grows calm as you come near, and five dots say the same. What counts is how many metres away the print hangs, and a little how many lookalikes lie between it and the prints around you. [How it is played](docs/companion.md#the-photographs)
+- Type *another one* for a different piece, *a hint* when you’re stuck, and *stop* to put it away.
+- No clock runs and nothing is scored. Under the piece stands only how many you’ve found. Nobody says “wrong”. If two prints look alike to the models, your companion says so. It gives a hint when you get no further or ask for one, and later it offers to lead you.
+- **Send one to somebody.** *Send this one* gives you a link for them. Whoever opens it holds the piece in their hand, and the companion leads them to the room.
+
+### The companion’s voice
+
+- **You can hear your companion.** You hear it from where its lamp is, and softer when it walks ahead. A computer’s voice reads its sentences, recorded before you came, so it needs no microphone, no key and no service. The words stand there from the moment you hear them.
+- **Nobody’s words are spoken anew.** The crew and Mission Control are heard on their own tapes and nowhere else. A sentence that quotes more than a single word of theirs is only written, also where somebody has switched on the live voice. What you confide is answered in writing, and so is anybody who may be ill, sad or lost.
+- **A tape comes first.** While one can be heard, the companion waits. When one begins, it stops, and its words stay until you’ve read them.
+- **Read instead, if you like.** Under its first sentences it says whose voice this is, with *I’d rather read* next to it. The pause page has the same switch. You can also type *stop reading* and *read to me*. Ask whose voice that is, and it says so itself.
+- When the answer to something you type can be heard, it comes from its lamp. All other answers stand in the panel, as before.
+
 ### The paper and the pages
 
 - **The paper has a [fifth edition](https://muratcankoylan.github.io/soundings/paper/).** Three new chapters follow one photograph until it is a door. They tell how its place was measured, how far you can trust it, what went wrong outside, and what the last minutes before touchdown sound like. A fourth passage is about the green light that walks with you.
@@ -59,10 +81,13 @@
 - Three stars in NASA’s transcript stand where nobody could write the words down. The first caption that has them says so.
 - The way home keeps quiet. From afar it is a small lit window, so that Eagle and the flag come first. What it says about itself is painted on its step, and you can read that in full sunlight.
 - Your prints stay on the Moon between visits. **Copy a link to my footprints** shows them to somebody else.
+- **The Moon opens sooner.** Two helpers do the calculations while the rest is still being downloaded, and while you wait, the room around you is drawn far less often. On a computer without a graphics card it was 62 seconds from the button to the Moon, and now it is 23. No real card has been measured. [How fast it opens](docs/tranquility.md#how-fast-it-opens)
+- **The picture gets sharp again.** A computer that was only busy for a moment kept a coarse picture until the end of the visit. Now the museum tries a finer one while you stand still.
 
 ### The five rooms
 
 - **No more black slab in *Investigations*.** The two photographs on the wall *Beyond the photograph* say so while they are on their way, and then come up. Before, a black wall with golden dots hung there, and on one computer it stayed. A picture that fails is asked for again. In the other rooms a frame shows grey card until its picture comes, and no longer a black hole.
+- **The labels in *Shadow* are sharp where people read them**, and so is the line on the floor of *Investigations*. The sign on the easel has larger letters and puts a long sentence on two lines, so you can read it from two metres away.
 - In each room the brightest thing is now the one to look at: the film in *Shadow*, the sentence on paper in *The Descent*, the red dial in *The First Step*, the prints in *The Photographs*.
 - **Space is black.** The archive’s scans are teal where the film is black. The great photograph in *Shadow* and the Earth at the end of *The Photographs* hang without that cast now, and their labels say so. The small prints stay as the archive has them. Where one of them hangs large, a line says where its green is from.
 - **Nobody slides past an open photograph.** Walk on against the easel in *Shadow*, or against a print that opens, up to forty degrees from the side, and you get in. Turn or step back, and you are free. The companion says “walk into it” when the picture is there, and not before.
@@ -91,7 +116,8 @@
 - With reduced motion the guide has a button **Take me there**. The screen goes dark for a moment, and you stand at the stop.
 - After a shortcut with Command on a Mac you no longer walk on by yourself, and one wild jump of the mouse no longer turns your head.
 - A screen reader hears the museum’s messages, the list on your cuff and what E would do. Words beside a thing wait while you look at it. Captions stay on once you have switched them on.
-- **After a release you get the whole new museum.** A browser keeps every file for ten minutes. If you came back within them, the new page would have run with the old scripts. Each script now has a name that changes with what is in it.
+- **After a release you get the whole new museum.** A browser keeps every file for ten minutes. If you came back within them, the new page would have run with the old scripts. Each script now has a name that changes with what is in it. An old page that meets new scripts asks for the new page by itself.
+- **The first voice of *The Descent* comes in time, on a slow line too.** The museum used to load a list of 370 KB before it played a tape of 15 KB that lies right next to it. On a line of 4 Mbit/s the first voice in the doorway came too late, and the museum let it go. Now it asks for the tape first and for the list behind it, and you hear the voice after less than half a second.
 - **The museum opens even when its host is busy.** GitHub refuses files to an address that asks for too many at once, and a whole class at school can stand behind one address. The museum has about 140 scripts, and one refused script kept it shut. Now every page asks again by itself, later each time, and the museum opens a little later.
 - One failed frame no longer stops the museum. Neither does a link that somebody has broken or made far too long.
 - The Moon gets ready without stopping the room. Turning the clock over your own footprints costs less than a tenth of the work.
@@ -106,11 +132,12 @@
 - Every room has one thing for the two of you to do. Stand in the projector beam in *Shadow*. Walk a sentence along 34 tapes in *The Descent*. Cross the seconds that the page left out in *The First Step*. Decide what *loneliness* looks like in *The Photographs*. Answer Houston in *Investigations* before you hear the reply.
 - Ask **Who is missing?** in *The Photographs*. No title in the gallery names Michael Collins, so the room brings an empty frame. The roll of film from his spacecraft turns as you walk.
 - **“Middle” is the middle print again.** While the companion was still waiting for a word of yours, it took “middle” for that word, and the three prints that the guide had brought flew away.
-- With voice switched on, the same companion speaks. It says hello once and keeps quiet while a recording plays. [What it may say](docs/voice-guide.md)
+- With the live voice switched on, the same companion listens and answers. It says hello once and keeps quiet while a recording plays. [What it may say](docs/voice-guide.md)
 - Room radio stays on for the answer. A question from Eagle is followed by Houston’s reply from the same stretch of tape.
 - You can walk after 12.6 MB have arrived. Before, it took 33 MB. Each picture is downloaded once, and rooms you can’t see aren’t drawn. [What loads first](ARCHITECTURE.md#what-loads-first)
 - On a phone the museum opens facing the projector. The page also has a picture when you share its link.
 - The gold at the edge of frame 5930, the 1202 reply and the blank tape are no longer explained before you’ve had a chance to look or listen.
+- **On a phone held upright its light walks where you can see it.** It used to walk beside the picture. When you come home from the Moon, you can read what it says at once.
 - **Leave me alone** holds in every room. Say **come back**, or ask for something, and your companion is there again.
 - **Nod, and the museum understands.** Two nods of any size are a yes, two shakes a no, with a mouse, a trackpad or a finger. Before, it asked for one exact size and speed, and missed three of four. The buttons beside a question show which way each goes. Looking around, aiming at something and comparing two prints are no answers.
 - The film roll fades from one frame to the next. The old sliding frames flashed too often for people who are sensitive to flashing light.

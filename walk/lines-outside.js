@@ -238,16 +238,16 @@ export const reply=replies()
 
 // One thing that somebody who comes home has really done, the rarest first.
 // 'news' is what the outing added, see since() in friend-trip.js. 'said' keeps
-// it from being told twice, 'rooms' are the rooms they have seen, and 'from' is
-// the room they had stepped out of.
+// it from being told twice, 'rooms' are the rooms they have seen, and 'through' says
+// that they had walked out into a print in The Photographs.
 const sights=[
   ['after.flown',n=>n.did('land')],
   ['after.wish',n=>n.did('wish')],
   ['after.hatch',n=>n.hours.includes('landed'),n=>n.today.early&&'You left footprints out there before anybody had opened the hatch.'],
-  ['after.through',(n,o)=>o.from==='The Photographs'],
+  ['after.through',(n,o)=>o.through],
   ['after.crater',n=>n.did('crater')],
   // Whoever walked into a print has stood in that one, and knows where it hangs.
-  ['after.stood',(n,o)=>n.matched.length>(o.from==='The Photographs'?1:0),n=>n.matched.length>1&&`You stood where ${n.matched.length} of our photographs were taken. They hang in The Photographs. I’ll show you when we get there.`],
+  ['after.stood',(n,o)=>n.matched.length>(o.through?1:0),n=>n.matched.length>1&&`You stood where ${n.matched.length} of our photographs were taken. They hang in The Photographs. I’ll show you when we get there.`],
   ['after.quake',n=>n.did('quake')],
   // The other gravity was worked out with the throw. A sixth would be wrong,
   // because the hand is well above the ground.
@@ -262,8 +262,8 @@ const sights=[
   ['after.steps',n=>n.prints>=12&&![...n.done,...n.today.done].some(id=>!/^(?:label|radio)$/.test(id))&&!(n.matched.length+n.hours.length+n.calls+n.pictures+n.stone+n.leap),
     n=>n.today.steps>=12&&`You just walked, about ${tens(n.today.steps)} steps. Your footprints stay out there, because there’s no wind.`]
 ]
-export function notice(news,{said=new Set(),rooms=[],from=null}={}){
-  const n=read(news),found=sights.find(([id,when])=>!said.has(id)&&when(n,{rooms,from}))
+export function notice(news,{said=new Set(),rooms=[],through=false}={}){
+  const n=read(news),found=sights.find(([id,when])=>!said.has(id)&&when(n,{rooms,through}))
   if(!found)return null
   const [id,,say]=found
   return {id,text:say?.(n)||outside.lines[id].text}

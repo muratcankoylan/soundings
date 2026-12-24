@@ -236,7 +236,7 @@ export function scene(kit){
       way=heading(me,last,way);last={x:me.x,z:me.z}
       const c=clock.stats
       // The next time round waits for a line that is still up.
-      clock.wait(friend.speaking&&!friend.asking)
+      clock.wait(friend.speaking&&!friend.asking||!!friend.voicing)
       // A tape that has said its three rounds leaves the air to the radio.
       resting=c.playing||phase!=='meet'?0:resting+dt
       const radio=resting<14

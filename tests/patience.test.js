@@ -82,6 +82,16 @@ test('whoever has touched a tape hears within seconds that it does not come, and
     assert.equal(p.asked.length-since,10)
   }
 })
+test('whoever refuses the companion its voice holds nobody up',async()=>{
+  const p=page((url,n)=>url.includes('/companion/')&&(url.includes('never')||n<3)?503:200),done=[]
+  const get=name=>p.world.fetch(name).then(a=>done.push([name,a.status]))
+  get('./companion/late.mp3');get('./companion/never.mp3');await calm()
+  for(let i=0;i<12;i++)get('./rooms/'+i)
+  await calm();assert.equal(done.filter(([name])=>name.includes('rooms')).length,12,'the rooms come at once, all together')
+  await p.run(4);assert.deepEqual(done.slice(12).sort(),[['./companion/late.mp3',200],['./companion/never.mp3',503]])
+  assert.deepEqual(p.told,[],'and nobody reads that the archive is busy')
+})
+
 test('while a host refuses, the page does not crowd it, and other hosts are not held up',async()=>{
   let open=false,most=0,under=0
   const p=page(async url=>{if(url.startsWith('https://tapes'))return 200;if(!open)return 429;most=Math.max(most,++under);await new Promise(go=>p.world.setTimeout(go,100));under--;return 200})
@@ -146,9 +156,9 @@ async function lesson(host,visitors=30){
     const all=(name,n)=>Promise.all(Array.from({length:n},async(_,k)=>{if((await world.fetch(name+k)).status!==200)seat.lost++}))
     later(async()=>{
       // The browser fetches the scripts by itself, all at once. Whatever it was refused, the page asks for again.
-      const first=await Promise.all(Array.from({length:139},async(_,k)=>(await ask('script'+k)).status===200))
-      if(first.includes(false)){hear.error({target:part('LINK',{rel:'modulepreload',href:'script'})});await all('script',139)}
-      await all('picture',136);seat.at=now/1000
+      const first=await Promise.all(Array.from({length:144},async(_,k)=>(await ask('script'+k)).status===200))
+      if(first.includes(false)){hear.error({target:part('LINK',{rel:'modulepreload',href:'script'})});await all('script',144)}
+      await all('picture',138);seat.at=now/1000
     },1e4*i/visitors)
     return seat
   })

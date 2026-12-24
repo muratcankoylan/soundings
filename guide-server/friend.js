@@ -3,7 +3,7 @@ import {rooms} from '../walk/guide-intent.js'
 import {list} from '../walk/friend-walk.js'
 import {tidy} from '../walk/friend-talk.js'
 import {lines} from '../walk/friend-lines.js'
-import {cues,reviewed} from '../walk/friend-voice.js'
+import {cues,quoted,reviewed} from '../walk/friend-voice.js'
 
 // How a reviewed line reaches the voice. A line that rests on the archive is
 // said as written. The companion may put its own small talk in its own words.
@@ -17,7 +17,11 @@ export function phrase(line,{asks=false}={}){
 // A reply comes back from the page as text. Most replies are reviewed lines.
 const written=new Map(Object.values(lines).map(line=>[line.text,line]))
 // The rest are facts the page has put together, such as what they are looking at.
-export const spoken=text=>phrase(written.get(text)??{text,source:'page'})
+// Words of 1969 stay in writing. Their own voices are on the tapes.
+export const spoken=text=>quoted(text)?'The page has written the answer, because words of 1969 stand in it. Say nothing.':
+  phrase(written.get(text)??{text,source:'page'})
+// An answer from the Moon or from a walk may hold some of them beside words of the museum.
+export const unquoted=text=>quoted(text)?'Leave out what the crew or Mission Control said, where it stands in quotation marks. The page shows it in writing. ':''
 
 const names=ids=>list(ids.map(id=>landmarks[id].name))
 // One quiet note from the ids of a shared walk. For referring back, never for reciting.

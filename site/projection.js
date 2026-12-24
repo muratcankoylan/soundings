@@ -39,19 +39,41 @@ function draw(ctx, rows, atlas, t) {
     ctx.globalAlpha = i === 0 ? 1 : Math.max(.25, Math.min(1, .74 + z * 1.65))
     ctx.fillStyle = i === 0 || t > 3 ? '#ffcc88' : '#9cc4ba'
     ctx.fillRect(x - width / 2 - 1, y - height / 2 - 1, width + 2, height + 2)
-    ctx.drawImage(atlas, left, top, w, h, x - width / 2, y - height / 2, width, height)
+    // The first one flies ahead, and the sheet has it larger below the others.
+    if (i === 0 && width > w) ctx.drawImage(atlas, 192, 48 * 37, 192, 192, x - width / 2, y - height / 2, width, height)
+    else ctx.drawImage(atlas, left, top, w, h, x - width / 2, y - height / 2, width, height)
   }
   ctx.globalAlpha = 1
+}
+
+// Ten numbers for each photograph, and its place on the sheet: see cloud.py.
+export function table(bytes) {
+  const v = new DataView(bytes)
+  return Array.from({length: v.byteLength / 20}, (_, i) => {
+    const at = k => v.getInt16(20 * i + 2 * k, true)
+    return [at(0) / 5e4, at(1) / 5e4, at(2) / 5e4, at(3) / 500, at(4) / 500, at(5) / 500, at(6), at(7),
+      48 * (i % 37), 48 * Math.floor(i / 37), v.getUint8(20 * i + 18), v.getUint8(20 * i + 19)]
+  })
+}
+
+// The museum hangs its walls with the large sheet. It comes when this page has nothing else to do.
+function ahead() {
+  setTimeout(() => {
+    const link = document.createElement('link')
+    link.rel = 'prefetch'
+    link.href = new URL('./museum/contact.jpg', import.meta.url).href
+    document.head.append(link)
+  }, 2000)
 }
 
 export async function preview(still) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   if (!still || reduced.matches || navigator.connection?.saveData || location.hash) return
+  // The museum opens with the same two files, so whoever goes in has them already.
   const atlas = new Image()
-  atlas.fetchPriority = 'low'
-  atlas.src = new URL('./museum/contact.jpg', import.meta.url).href
+  atlas.src = new URL('./cloud.avif', import.meta.url).href
   const [rows] = await Promise.all([
-    fetch(new URL('./projection.json', import.meta.url)).then(r => r.json()),
+    fetch(new URL('./cloud.bin', import.meta.url)).then(r => r.arrayBuffer()).then(table),
     atlas.decode(), still.decode()
   ])
   const canvas = document.createElement('canvas')
@@ -70,6 +92,7 @@ export async function preview(still) {
     const t = (now - start) / 1000
     if (t >= 4.95 || reduced.matches || document.hidden || document.querySelector('dialog[open]')) {
       canvas.replaceWith(still)
+      ahead()
       return
     }
     if (t - last >= 1 / 32) {

@@ -84,7 +84,7 @@ handed in, so each file runs alone, in a test or on a bare page. No file fetches
 | `land.js` | What the crew's photographs say about the ground: heights within 40 metres, coarse ones to 120, the line between land and sky, 152 craters and 397 stones round Eagle, 272 stones and 55 hollows farther out. Written by a program, see [the ground](#the-ground) | no |
 | `ground.js` | The relief, in three maps: 256 metres around the lander in steps of 25 centimetres, two kilometres in steps of two metres with West crater, eight kilometres in steps of 16. Measured where a photograph looked, carried on calmly beyond. `height(x,z)` for everybody | no |
 | `tiles.js` | Two tiles of soil | no |
-| `make.js`, `worker.js` | The sums that take a second | no |
+| `make.js`, `worker.js` | The sums that take three seconds, in two halves that know nothing of each other | no |
 | `ephemeris.js`, `earth.js`, `sky.js` | Where the Sun and the Earth stood, and their look | sky |
 | `today.js` | The same for any second until the year 2100, the calendar with its leap seconds, and when the Sun rises and sets there | no |
 | `stars.js` | 962 stars and five planets, drawn only when the Sun is down | drawing them |
@@ -143,8 +143,10 @@ These files outside the folder belong to it:
 | File | Does |
 | --- | --- |
 | `walk/outside.js` | Waits in the museum. Loads the Moon when a visitor comes near the photograph, and on a fast computer already after four quiet seconds in *Shadow*. Keeps the trail of prints between visits and turns it into a link |
+| `walk/moon-sums.js` | Two workers that do these sums while the scripts of the Moon are still on their way. What no worker brings is made in the page. The bytes are the same in each case |
+| `walk/pace.js` | Fewer pixels for a slow graphics card, and more again when it was only busy: see [how fast it opens](#how-fast-it-opens) |
 | `walk/stepin.js` | The three other ways out: a print whose camera has a known place, the console at the end of The Descent, and a photograph that somebody sent. Whoever walks on against one of them is there. Nobody slides along its front, from up to forty degrees beside it |
-| `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on |
+| `walk/letter.js` | The easel in Shadow with the photograph that came with the link, or with the picture of the place where a walk begins or goes on. Its sign can be read from two metres and more: a long sentence stands on two lines instead of being squeezed into one. `tests/lettering.test.js` measures this, and the other signs of Shadow as well |
 | `walk/given.js` | That walk on the pause page: who made it, and every place with its words |
 | `walk/reel.js` | Plays a stretch of cuts from the archive without a gap, on the tape's own samples. Two neighbours lie over each other by two thousandths of a second, because the coder rings around the edges of every cut |
 | `walk/develop.js` | The museum's picture: rooms are drawn in the light they really have and developed once, together with the Moon in the open door |
@@ -198,6 +200,28 @@ The kit:
 | `glare`, `lens` | How much of the Sun's glare whoever looks is to have, and how much of it is a lens with its ghosts and not an eye. Both 0 to 1. `scenes.js` sets them: an eye has a half, the raised camera everything |
 | `part(name)` | Another part, or null |
 | `issue(text)` | Report a fault. Never throw in `update` |
+
+## How fast it opens
+
+The Moon is built in some hundred small steps. While nobody waits for it, the room is drawn once
+after each of them, and keeps moving for whoever looks round. From the moment that somebody presses the
+button, stands before the closed photograph or has come by a link, several steps share one picture:
+they go on for as long as the last picture took, at most a quarter of a second. `next()` in the kit
+of a part does both, so a part calls it after each piece of work and need not know who waits.
+
+On a computer without a graphics card, in a window of 640 by 360, it was 62 seconds from the button
+to the Moon and is 23. With all drawing left out it was 6.8 seconds and is 4 at the lowest quality,
+and about 9 and 6.5 at the middle one, which a small graphics chip gets. The high one, for larger
+cards, was not measured, and neither was any real card. The browser keeps the times
+of a visit: `performance.getEntriesByType('mark')` has `moon/pressed`, `moon/scripts`, `moon/land`,
+`moon/soil`, `moon/built`, `moon/programs` and `moon/ready`.
+
+`walk/pace.js` lowers the number of pixels when most pictures take too long for two seconds, and for
+the next two as well. It does not judge while the Moon is built or the far rooms go to the card, unless
+a picture takes twice as long as that. Scripts that are still on their way do not count as building.
+After twenty quick seconds it tries one step back up, while the visitor stands still, and takes it back
+after two seconds if that was too much. The next try waits four times as long. A phone tries twice in
+the rooms and twice on the Moon.
 
 ## Joined to the museum
 

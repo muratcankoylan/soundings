@@ -4,7 +4,7 @@ import {createFriend} from '../walk/friend.js'
 import {tidy,since,personal,tripMemory} from '../walk/friend-trip.js'
 import {lines} from '../walk/friend-lines.js'
 import outside,{rules,replies,notice} from '../walk/lines-outside.js'
-import {reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
+import {quoted,reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
 import {hours,kept,today,twilight} from '../walk/moon/hours.js'
 import {print,HATCH,STEP,INSIDE,LIFTOFF,LANDING,GRAVITY,time} from '../walk/moon/frame.js'
 import {sky} from '../walk/moon/ephemeris.js'
@@ -32,8 +32,8 @@ test('each line for the Moon has its moment, and no moment is without a line',()
   const ids=Object.keys(outside.lines).filter(id=>id.startsWith('outside.'))
   assert.deepEqual(rules.map(r=>r.id).sort(),ids.filter(id=>id!=='outside.alone').sort())
   for(const r of rules)assert.ok(['first','now','place','you','next','here'].includes(r.kind),r.id)
-  // The same sentences go to the voice service. Nothing private is among them.
-  for(const id of ids)assert.equal(reviewed(id)?.text,outside.lines[id].text)
+  // The same sentences go to the voice service. Nothing private is among them, and no words of 1969.
+  for(const id of ids)assert.equal(reviewed(id)?.text,quoted(outside.lines[id].text)?undefined:outside.lines[id].text)
   for(const id of ids)assert.equal(lines[id],outside.lines[id])
   const said=replies()
   for(const t of minutes)assert.ok(said(call(t)).text)
@@ -211,7 +211,7 @@ test('one thing is noticed after an outing, the rarest first, and only what was 
   const full={hours:['landed','step','before'],matched:['as11-40-5862','as11-40-5863'],calls:2,pictures:3,
     today:{leap:2.6,steps:200,early:40,done:['land','wish','crater','quake'],stone:{metres:41,home:8.4}}}
   const said=new Set(),told=[]
-  for(let i=0;i<20;i++){const l=notice(news(full),{said,rooms:[],from:'The Photographs'});if(!l)break;said.add(l.id);told.push(l.id)}
+  for(let i=0;i<20;i++){const l=notice(news(full),{said,rooms:[],through:true});if(!l)break;said.add(l.id);told.push(l.id)}
   assert.deepEqual(told,['after.flown','after.wish','after.hatch','after.through','after.crater','after.stood','after.quake','after.stone','after.last','after.step','after.leap','after.call','after.pictures'])
   const only=(story,o)=>notice(news(story),o)
   assert.match(only({today:{stone:{metres:41.4,home:8.4}}}).text,/flew 41 metres.*after about 8\./)
@@ -221,7 +221,7 @@ test('one thing is noticed after an outing, the rarest first, and only what was 
   assert.match(only({matched:['as11-40-5862','as11-40-5863','as11-40-5866']}).text,/where 3 of our photographs/)
   assert.equal(only({matched:['as11-40-5862']}).text,lines['after.stood'].text)
   // Whoever walked into one print stood in that one anyway.
-  assert.equal(only({matched:['as11-40-5862']},{from:'The Photographs'}).id,'after.through')
+  assert.equal(only({matched:['as11-40-5862']},{through:true}).id,'after.through')
   assert.match(only({hours:['landed'],today:{early:30}}).text,/footprints.*opened the hatch/)
   assert.equal(only({hours:['landed']}).text,lines['after.hatch'].text)
   assert.equal(only({hours:['step']},{rooms:['The First Step']}),null)
@@ -292,7 +292,7 @@ test('smoothing out the footprints forgets the outing and what was said about it
 
 test('what is known from an earlier visit is written here and never sent',()=>{
   const secret=Object.keys(lines).filter(id=>lines[id].private)
-  assert.deepEqual(secret.sort(),['door.prints','photographs.before'])
+  assert.deepEqual(secret.sort(),['door.prints','photographs.before','photographs.riddle.all'])
   for(const id of secret){assert.equal(reviewed(id),null);assert.equal(question(id),'question')}
   const c=company();c.run(1)
   for(const id of [...secret,'after.wish'])c.friend.walk.said.add(id)

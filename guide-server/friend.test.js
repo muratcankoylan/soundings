@@ -4,10 +4,10 @@ import {EventEmitter} from 'node:events'
 import {edition,routeKey} from '../walk/guide-intent.js'
 import {lines} from '../walk/friend-lines.js'
 import {landmarks} from '../walk/guide-map.js'
-import {recall,reviewed} from '../walk/friend-voice.js'
+import {quoted,recall,reviewed} from '../walk/friend-voice.js'
 import {chooseControl,decisionRequest} from './decisions.js'
 import {session,sessionFor,view} from './director.js'
-import {added,echoes,goodbye,memories,phrase,spoken} from './friend.js'
+import {added,echoes,goodbye,memories,phrase,spoken,unquoted} from './friend.js'
 import {pilot} from './pilot.js'
 import {timeline} from './read-trace.js'
 
@@ -430,7 +430,7 @@ test('everything the voice is given stays short, sourced and free of ids',()=>{
     const said=phrase(line,{asks:true})
     assert.ok(said.endsWith('\n'+line.text),id)
     assert.equal(/word for word/i.test(said),line.source!=='host',id)
-    assert.equal(spoken(line.text),phrase(line),id)
+    assert.equal(spoken(line.text)===phrase(line),!quoted(line.text),id)
     // A provider append holds 500 tokens.
     assert.ok(said.length<900,id)
   }
@@ -445,10 +445,29 @@ test('everything the voice is given stays short, sourced and free of ids',()=>{
   assert.doesNotMatch(goodbye(null),/walked with them|in writing/)
   assert.match(sessionFor(context,'gleam',null).input[0].content[0].text,/walk alone/)
   assert.doesNotMatch(sessionFor(context,'gleam',full).input[0].content[0].text,/walk alone/)
-  // What the page has put together quotes the archive, so it is not reworded.
-  assert.match(spoken('A machine wrote “We’re go on that alarm.” Nobody has checked it.'),/word for word/i)
-  assert.ok(Object.values(landmarks).every((place,i)=>reviewed('fact.'+Object.keys(landmarks)[i]+'.0')?.text===place.facts[0]))
+  // What the page has put together rests on the archive, so it is not reworded.
+  assert.match(spoken('That’s HR1.03, tape time 102:38:26. I know the channel, not the person.'),/word for word/i)
+  const facts=Object.keys(landmarks).flatMap(key=>landmarks[key].facts.map((text,n)=>[reviewed('fact.'+key+'.'+n)?.text,text]))
+  assert.ok(facts.length>250);for(const [given,text] of facts)assert.equal(given,quoted(text)?undefined:text)
   assert.match(sessionFor(context,'gleam').input[0].content[0].text,/Six recordings/)
+})
+
+test('no voice says a sentence of 1969 anew, not even the most famous one',async t=>{
+  const v=await visit(t)
+  await v.tick(2000)
+  const kept=Object.keys(lines).filter(id=>quoted(lines[id].text))
+  assert.ok(kept.includes('step.said')&&kept.includes('call.said')&&kept.includes('descent.raja'))
+  for(const id of kept){
+    assert.equal(reviewed(id),null,id)
+    v.browser.receive({type:'moment',id});await v.tick(9000)
+  }
+  assert.equal(v.spoken.length,0)
+  // An answer that holds such words has been written on the page.
+  for(const id of kept)assert.match(spoken(lines[id].text),/Say nothing\.$/,id)
+  assert.doesNotMatch(kept.map(id=>spoken(lines[id].text)).join(' '),/small step|“/)
+  assert.match(session.instructions,/Never say a sentence of the crew or of Mission Control yourself/)
+  assert.match(unquoted('The transcript prints “Contact light”, and three seconds later “Okay. Engine stop.”'),/^Leave out what the crew/)
+  assert.equal(unquoted('Say “play Columbia” whenever you like.'),'')
 })
 
 test('a local test trace shows when the friend spoke first and when it let a line go',()=>{

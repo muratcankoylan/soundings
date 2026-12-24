@@ -16,16 +16,21 @@ function pack(grid,n,cell,seen=grid){
   return half(out)
 }
 const small=({size,span,shape,shade})=>({size,span,shape:half(shape),shade:half(shade)})
-// One piece at a time, so that whoever has no worker can breathe in between.
-export function* pieces(){
-  const ground=makeGround()
-  yield ['ground',ground]
-  yield ['near',pack(ground.near,CELLS,SPAN/CELLS,lens(ground.near,CELLS))]
-  yield ['wide',pack(ground.wide,WIDECELLS,WIDE/WIDECELLS)]
-  yield ['far',pack(ground.far,FARCELLS,FAR/FARCELLS)]
-  yield ['coarse',small(coarse())]
-  yield ['fine',small(fine())]
-  yield ['earth',paintEarth()]
+// One piece at a time, so that whoever has no worker can breathe in between. 'group' is 'land' or
+// 'soil', two halves that take about as long and know nothing of each other. Without it all are made.
+export function* pieces(group){
+  if(group!=='soil'){
+    const ground=makeGround()
+    yield ['ground',ground]
+    yield ['near',pack(ground.near,CELLS,SPAN/CELLS,lens(ground.near,CELLS))]
+    yield ['wide',pack(ground.wide,WIDECELLS,WIDE/WIDECELLS)]
+    yield ['far',pack(ground.far,FARCELLS,FAR/FARCELLS)]
+  }
+  if(group!=='land'){
+    yield ['coarse',small(coarse())]
+    yield ['fine',small(fine())]
+  }
+  if(group!=='soil')yield ['earth',paintEarth()]
 }
 export const collect=list=>{
   const p=Object.fromEntries(list)

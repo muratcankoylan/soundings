@@ -123,8 +123,8 @@ if (figure) {
       const {wide, high, across} = SHEET
       context.drawImage(sheet, near % across * wide, Math.floor(near / across) * high, wide, high, 0, 0, canvas.width, canvas.height)
       drawn = near
-      // The larger picture is for paper. It belongs to one moment only.
-      figure.toggleAttribute('data-still', shots[near] === STILL)
+      // The larger picture is for paper, if it has come by now. It belongs to one moment only.
+      figure.toggleAttribute('data-still', shots[near] === STILL && still.naturalWidth > 0)
       still.hidden = true
       canvas.hidden = false
     }

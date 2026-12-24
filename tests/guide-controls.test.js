@@ -164,6 +164,20 @@ test('the live panel respects reduced motion, takeover and the final receipt bef
   assert.equal(leads.length,3)
 })
 
+test('what the companion says at its lamp stands in the panel afterwards, under its question',async t=>{
+  const friend={asking:null,at:null,saying:null,walk:sharedWalk(),reveal(){},wave(){},write(){},dismiss(){},wake(){},
+    hear(text){return friend.saying=text==='hello'?'Hello. I’m glad there are two of us.':'I walk with you.'}}
+  const {el,ui,floor}=await voiced(t,friend),answer=()=>el('guide-answer').textContent
+  floor.hush=()=>{}
+  const ask=text=>{el('guide-query').value=text;el('guide-ask').onsubmit({preventDefault(){}});ui.update()}
+  ask('hello');assert.equal(answer(),'','nobody reads the same sentence twice')
+  friend.saying=null;ui.update();assert.match(answer(),/^Hello\./)
+  ask('where are you?');assert.equal(answer(),'')
+  // The visitor goes on to something else. The old answer does not come after it.
+  el('interrupt').onclick();const now=answer()
+  friend.saying=null;ui.update();assert.equal(answer(),now);assert.doesNotMatch(now,/I walk with you/)
+})
+
 test('when the voice runs out, the walk, the prints and the companion stay',async t=>{
   const revealed=[],written=[]
   const friend={asking:null,at:null,walk:sharedWalk(),hear:()=>null,write:id=>written.push(id),

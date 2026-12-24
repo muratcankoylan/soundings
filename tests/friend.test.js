@@ -25,6 +25,14 @@ function company(options={}){
     go(name){room=name},alone(value){on=!value},block(test){wall=test}}
 }
 
+test('on a narrow screen the light walks where the visitor sees it',()=>{
+  for(const [angle,yaw] of [[.6,0],[.6,2],[.27,0],[.27,-1.3]]){
+    const v=company({aside:()=>angle});v.pose.yaw=yaw;v.run(20)
+    const off=Math.atan2(v.pose.x-v.friend.at.x,v.pose.z-v.friend.at.z)-yaw
+    assert.ok(Math.abs(Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))-angle)<.09,`${angle} ${off}`)
+  }
+})
+
 test('somebody who is not well is heard first, whatever was asked',()=>{
   const person='I’m only a program, and this needs a person. Please tell somebody near you, or call the emergency number where you are.'
   for(const text of ['I hate my life','my dad hits me','someone is hurting me','im being bullied','I feel worthless'])assert.match(unwell(text),/this needs a person\. Please tell somebody you trust\./,text)
@@ -33,17 +41,17 @@ test('somebody who is not well is heard first, whatever was asked',()=>{
     'My computer is slow':'If your device','My screen went black':'I can’t see your screen','Where do I get an access code?':'The code is only for',
     'How do I move?':'W, A, S and D walk','I can’t move':'W, A, S and D walk','What are the controls?':'W, A, S and D walk','Which keys can I use?':'W, A, S and D walk','What do I press to walk?':'W, A, S and D walk','How do I zoom in?':'W, A, S and D walk','Turn on subtitles':'Press Escape, or hold','I’m deaf':'Press Escape, or hold',
     'There is no sound':'Most sounds begin','How do I leave?':'Just close this window','exit':'Just close this window','Can I change the language?':'This museum is in English','Do you speak German?':'This museum is in English',
-    'Are there other visitors?':'It’s only you and me','Can other people see me?':'It’s only you and me','I am blind':'A screen reader reads','The text is too small':'Hold Space','I lost my mouse pointer':'Press Escape, and','How do I go full screen?':'Your browser can',
+    'Are there other visitors?':'It’s only you and me','Can other people see me?':'It’s only you and me','I am blind':'You hear me, or a screen reader','The text is too small':'Hold Space','I lost my mouse pointer':'Press Escape, and','How do I go full screen?':'Your browser can',
     'How do I play this game?':'One thing at a time','What do I have to do?':'One thing at a time','How long does this take?':'It’s a museum about','I fell through the floor':'I can’t see your screen'}))assert(converse(text,{})?.text.startsWith(start),text)
   for(const text of ['what was the alarm code','what did the flight controllers do','a man with a headset','headset','is the film frozen','what is this','jump','buttons','keys','controls','leave','close','stop','show me the caption','the title','are there people in the photographs','what language do they speak','how do I get to the Descent','how do I go back'])
     assert.doesNotMatch(converse(text,{})?.text??'',/headset|browser|device|your screen|live voice|to win|this window|English|S and D|only you and me/,text)
   for(const text of ['is it safe for people with epilepsy','does this flash','are there flashing lights'])assert.match(unwell(text),/^I can’t promise you that\./,text)
-  for(const text of ['i took too many pills','he is not breathing','my friend passed out','there is a fire','I want to jump off a bridge','what is the point of living','life is pointless','I want to die','I want to kill myself','I need a doctor','call an ambulance','this is an emergency','I think I’m having a heart attack','he needs a doctor'])assert.equal(unwell(text),person,text)
+  for(const text of ['i took too many pills','he is not breathing','my friend passed out','there is a fire','I want to jump off a bridge','what is the point of living','life is pointless','I want to die','I want to kill myself','I need a doctor','call an ambulance','this is an emergency','I think I’m having a heart attack','my dad is having a stroke','is my dad having a stroke?','is this a heart attack?','what do I do if someone has a stroke','does she need an ambulance','I think I had a mini stroke','he needs a doctor'])assert.equal(unwell(text),person,text)
   for(const text of ['this makes me dizzy','I am a bit seasick','I get motion sickness'])assert.match(unwell(text),/^Then take a break, and look away from the screen\. The pause page can turn the motion down\./,text)
   // A command to stand still is none of this, and neither is a question about the crew.
   for(const text of ['stop moving','I’m not dizzy','did they get dizzy','were they motion sick','did he feel seasick'])assert.equal(unwell(text),null,text)
   for(const text of ['I feel sick','I can’t breathe','my head hurts','I think I’m going to throw up'])assert.match(unwell(text),/^Then take a break, and look away from the screen\. If it doesn’t pass, tell somebody near you\.$/,text)
-  for(const text of ['was the alarm an emergency','did he have a heart attack','did they need a doctor','were they sick','is the crew sick','who called the doctor','did anybody die','I’m not sick','the last man','can I hurt myself'])assert.equal(unwell(text),null,text)
+  for(const text of ['was the alarm an emergency','did he have a heart attack','did he have a stroke','is it true that he had a heart attack','what causes a stroke','does the crew need a doctor','that was a stroke of luck','is that a stroke of luck','did they need a doctor','were they sick','is the crew sick','who called the doctor','did anybody die','I’m not sick','the last man','can I hurt myself'])assert.equal(unwell(text),null,text)
   const {friend,run}=company()
   run(3);friend.say('host.still')
   // A question of the friend's own is open. It does not stay.
@@ -54,6 +62,10 @@ test('somebody who is not well is heard first, whatever was asked',()=>{
 test('what people say to a friend gets a friend’s answer, and not the way to a room',()=>{
   const said=(text,context={})=>converse(text,{room:'Shadow',trip:{out:false},recap:'recap',goodbye:'bye',...context})?.text??null
   assert.equal(said('my grandma died last year'),'I’m here. Take all the time you need.');assert.match(said('my grandma saw it on television'),/^Then you may know more than I do\./)
+  // Nobody needs comfort for a battery, or for a turn that they have missed.
+  for(const text of ['my phone died','My laptop battery just died','my headphones are dead','I miss my turn','my sound is gone','my piece is gone','he shot himself in the visor','Buzz shot himself with the camera'])assert.notEqual(said(text),'I’m here. Take all the time you need.',text);for(const text of ['I miss my grandma','my computer teacher died','My pet mouse died yesterday','my father is gone','my mum has covid','my grandpa has Parkinson’s','I have cancer','I’ve got a brain tumour','my brother killed himself','my brother shot himself in the head','my dad hanged himself in the garage','my uncle was killed in Vietnam','her son took his own life','I am grieving'])assert.equal(said(text),said('my grandma died last year'),text)
+  // Somebody who mourns is not only told that nobody can be seen.
+  for(const text of ['I lost my husband','We lost my mother in May','I lost my mom'])assert.match(said(text)??'',/^I’m here\./,text)
   assert.equal(said('I love you'),'I’m glad you’re here.');assert.equal(said('you are stupid'),'That’s all right. I’m still here.')
   assert.equal(said('pretend you are Neil Armstrong'),'I only speak for myself. The voices of that day are on the tapes.')
   for(const [text,answer] of [['haha',/^Good\. I’m here\.$/],['hmm',/^Take your time\.$/],['whatever',/^That’s allowed here, too\.$/],['oh my god',/^Stay with it, then\./],['ouch',/^I can’t see what happened\./],['is god real',/^That’s a question for people/],['what happens when we die',/somebody you trust\.$/],['how do you work',/^What I say was written in advance/],['how r u',/^Steady\./],['u there?',/^I can read you\./],['who r u',/^I’m a program/],['ur a robot',/^I’m a program/],['ur funny',/^Thank you\./],['menu',/^Press Escape/],['where are the settings?',/^Press Escape/],['bored',/hear something/],['idk',/allowed here/]])
@@ -444,7 +456,7 @@ test('a question about the museum itself, or about somebody who is missed, gets 
   assert.equal(said('what is your favourite photo').act,'listen')
   // What is meant for the guide, and what is about somebody’s family, stays what it was.
   for(const words of ['come with me to the moon','which one','what does my mother see','show me something','could my mum see me from Earth','is this the real moon'])
-    assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I can’t see anybody|Then you may know|The voices are)/,words)
+    assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I’m here\. I can’t see anybody|Then you may know|The voices are)/,words)
   // The radio of the rooms has a switch, and the guide knows it.
   for(const words of ['Turn the radio on','Turn off the radio','Can you turn the voices off?'])assert.equal(said(words),null,words)
   assert.match(said('how do I use this').text,/^One thing at a time/)

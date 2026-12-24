@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {gzipSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
 
 // A new module per case gives each visitor a fresh cache. Every request,
 // including an unexpected one, stays inside this mock.
@@ -84,6 +85,45 @@ test('mounted audio is fetched directly with the original abort signal', async t
     }
   })
   assert.equal(await (await archiveFetch('/loops/media/' + local, {signal})).text(), 'ab')
+})
+
+// As the build leaves it, with the names of the cuts that lie on the site.
+test('a cut on this site does not wait for its index, which follows for whoever looks up the next one', async t => {
+  const source = readFileSync(new URL('../site/archive.js', import.meta.url), 'utf8'), asked = [], {signal} = new AbortController()
+  assert.equal(source.split('const here = {}').length, 2)
+  const reader = async name => (await import('data:text/javascript,' + encodeURIComponent('// ' + name + '\n' +
+    source.replace('const here = {}', "const here = {'1-02-180':'1 22','2-02-180':'2'}")))).archiveFetch
+  let come, refused = false
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    asked.push(url)
+    if (options?.signal?.aborted) throw options.signal.reason
+    if (url === './radio/180.json') {
+      if (refused) return new Response(null, {status:429})
+      await new Promise(done => { come = done })
+      return Response.json(rows)
+    }
+    if (url === './radio/sources.json') return Response.json([{channel:'CAPCOM'}])
+    if (url.endsWith('.mp3')) { assert.equal(options.signal, signal);assert.equal(options.cache, 'reload') }
+    return new Response(url.endsWith('.mp3') ? 'ab' : 'cde', {status:url.endsWith('.mp3') ? 200 : 206})
+  })
+  const archiveFetch = await reader('one'), index = './radio/180.json', cut = './radio/' + local + '.mp3'
+  // It is heard while the index is still on its way.
+  assert.equal(await (await archiveFetch('/loops/media/' + local, {signal, cache:'reload'})).text(), 'ab')
+  assert.deepEqual(asked, [cut, index])
+  // The second cut is not on the site, though another reel and a longer number have it in their names.
+  const next = archiveFetch('/loops/media/' + remote)
+  come()
+  assert.equal(await (await next).text(), 'cde')
+  assert.equal(asked.length, 3);assert.match(asked[2], /\/0012\.bin$/)
+  // Who recorded it and how sure its clock is stands in the index only.
+  assert.equal((await (await archiveFetch('/loops/rights/' + local)).json()).clipSha256, 'local-sha')
+  assert.equal(asked.filter(url => url === index).length, 1)
+  // An index that does not come takes nothing from the cut, and a cut that nobody wants any more brings none.
+  refused = true;asked.length = 0
+  assert.equal(await (await (await reader('two'))('/loops/media/' + local, {signal, cache:'reload'})).text(), 'ab')
+  await new Promise(setImmediate);assert.deepEqual(asked, [cut, index]);asked.length = 0
+  await assert.rejects((await reader('three'))('/loops/media/' + local, {signal:AbortSignal.abort()}), {name:'AbortError'})
+  await new Promise(setImmediate);assert.deepEqual(asked, [cut])
 })
 
 test('a cancelled lookup never starts an audio download', async t => {

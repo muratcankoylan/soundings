@@ -1007,7 +1007,9 @@ export async function photographs(T,{reduced=false,credits={}}={}){
     },
     display(i){
       const item=near.get(i)
-      return {failed:!!item?.failed,mesh:item?.drawn&&air.arrived(i)&&root.visible?item.mesh:null}
+      // Between two pictures nothing is drawn yet, and 'hung' only says that the sheet is in its place.
+      const hung=air?.arrived(i)&&root.visible?item?.mesh??null:null
+      return {failed:!!item?.failed,hung,mesh:item?.drawn?hung:null}
     },
     mark(i){marked=i??-1},
     get selectedLabel(){

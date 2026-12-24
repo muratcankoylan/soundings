@@ -9,9 +9,10 @@ import posixpath
 import re
 
 from paper import render
-from installation import gallery_plan, install, local_packs
+from installation import CHECKSUMS, gallery_plan, install, local_packs
 from plan import publish, tapes
 from lists import lists
+from cloud import check
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -142,9 +143,11 @@ def files():
     if any(len(p) != 9 or not all(0 <= j < len(rows) and j != i for j in p[-2:])
            for i, p in enumerate(points)):
         raise ValueError('Check DINOv2 neighbour indices')
-    result['projection.json'] = json.dumps(
-        [p[1:] + row['crop'] for p, row in zip(points, rows, strict=True)],
-        separators=(',', ':'), allow_nan=False).encode()
+    for name in ('cloud.avif', 'cloud.bin'):
+        result[name] = (SITE/name).read_bytes()
+        if sha256(result[name]).hexdigest() != CHECKSUMS[name]:
+            raise ValueError('Check the photographs of the opening ' + name)
+    check(result['cloud.avif'], result['cloud.bin'], points, json.loads(result['museum/plates.json']))
     comparisons = json.loads(result['museum/comparison.json'])
     cases = [dict(frame=row['frame'], label=row['label'], src=row['src'],
                   reason=row['reason'], support=row['support'], picks=[row['partner'], *pair])
@@ -266,7 +269,7 @@ def validate(assets):
     # What the museum and the map read behind the #, joined with &: PARTS in walk/outside.js, and recall() in site/plan.js.
     moments = {
         'museum/index.html': r'photo=[\w-]{20}(?:[\w-]{2})?|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|'
-                             r'walk=[\w-]{6,9000}|eagle=[\w-]{11,40}|ride=eagle|from=plan',
+                             r'walk=[\w-]{6,9000}|eagle=[\w-]{11,40}|ride=eagle|find=(?:[1-9]|1\d|2[0-4])|from=plan',
         'tranquility/index.html': r'at=(?:109|110|111):[0-5]\d:[0-5]\d|tour=1[\w-]{8,8000}|photo=as11-40-5[89]\d\da?|'
                                   r'(?:spot|beside|thing|land)=[\w.,-]+|ground=real|laid=flat',
     }

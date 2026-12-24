@@ -385,6 +385,18 @@ await visit('on paper', {viewport: {width: 800, height: 1100}}, async page => {
   ok(b.x + b.width < a.x + 1 && near(a.y, b.y, 1), 'on paper the two pictures do not stand side by side')
 })
 
+await visit('on paper too early', {viewport: {width: 800, height: 1100}}, async page => {
+  let come
+  const later = new Promise(done => { come = done })
+  await page.context().route('**/docs/window.webp', async r => { await later; return r.fallback() })
+  await page.reload({waitUntil: 'domcontentloaded'})
+  await middle(page, '#descent .plot')
+  await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
+  await page.emulateMedia({media: 'print'})
+  ok(await page.isVisible('#descent canvas'), 'whoever prints before the larger picture has come gets an empty window')
+  come()
+})
+
 await browser.close()
 server.close()
 console.log(faults.length ? `\n${faults.length} of ${checks} checks failed:\n` + faults.join('\n') : `\nAll ${checks} checks passed`)

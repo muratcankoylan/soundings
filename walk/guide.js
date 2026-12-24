@@ -607,7 +607,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
   const atlas=createAtlas(wings.vault)
   const route=createRoute({body:walker,atlas,own:easel})
   const catalog=createCatalog({asking:wish,photos:wings.vault,descent:wings.bank,camera,scene,atlas})
-  const floor=createFloor(options)
+  const floor=createFloor({...options,friend})
   const read=createFocus({wings,camera,annex,shadow:options.shadow})
   const tour=visit({route,catalog,floor,room,atlas,friend,door:outside,dry,visible:()=>ui.visible(),pose:()=>({...walker.pose(),y:camera.position.y}),read,display:message=>ui.say(message)})
   const ui=panel({tour,floor,route,annex,running,enter,reduced,scene,camera,room,wish,read,friend,vault:wings.vault,door:outside,ctx:options.ctx,record:options.record,plain:()=>dry()||quiet(),
@@ -647,7 +647,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     }
     return name
   }
-  return {get active(){return floor.active},end:ui.end,show,
+  return {get active(){return floor.active},end:ui.end,halt:()=>tour.stop(),show,
     before(dt){if(floor.active)tour.before(dt);else route.update(dt)},
     // The guide owns the visitor's attention only while it is really using it.
     get holding(){return floor.recording||floor.talking||tour.travelling},

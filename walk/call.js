@@ -265,7 +265,7 @@ export function yourCall({stage,friend,where,record=()=>{},steered=()=>false,ask
       if(time<.1)line(53,'HOUSTON','',{blank:true})
       if(!asking()&&time>1)to('beat')
     }else if(phase==='beat'){
-      if(time>.9&&(!friend.speaking||time>5)){to('reply');play('reply',[{id:cuts.reply,at:0}])}
+      if(time>.9&&(!friend.speaking||time>5&&!friend.voicing)){to('reply');play('reply',[{id:cuts.reply,at:0}])}
     }else if(phase==='reply'){
       if(!ready())return
       const t=since()
