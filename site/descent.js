@@ -55,7 +55,7 @@ export function reading(t) {
 }
 
 const x = t => +(100 * (t - FROM) / (UNTIL - FROM)).toFixed(2), y = feet => +(100 - 100 * feet / TOP).toFixed(2)
-const EVENTS = [[369844.2, '“Watch your shadow out there.”', 22], [369916.9, '“Kicking up some dust.”', 46], [CONTACT, '“CONTACT LIGHT.”', 58]]
+const EVENTS = [[369844.2, '“Watch your shadow out there.”', 22], [369916.9, '“Kicking up some dust.”', 52], [CONTACT, '“CONTACT LIGHT.”', 40]]
 // The chart as it is printed, and as it stands without a script. site/descent.html holds it, and a test compares the two.
 export function chart() {
   const line = Array.from({length: UNTIL - FROM + 1}, (_, i) => x(FROM + i) + ' ' + y(flight(FROM + i).height / FEET))
@@ -70,20 +70,23 @@ export function chart() {
     const {who, text} = words(t)
     return `<tr><td>${clock(t)}</td><td class="number">${feet}</td><td>${who}</td><td>${text}</td></tr>`
   })
+  // The slider comes to lie beside the drawing, not in it: a screen reader looks for nothing inside a picture.
   return `<div class="fall">
-<div class="plot" role="img" aria-label="Height above the ground from ${clock(calls[0][0])} to ${clock(STOP)}. Eighteen dots fall from 750 feet to 30 feet, steeply in the first half minute and much more gently after that.">
+<div class="plot">
+<div class="graph" role="img" aria-label="Height above the ground from ${clock(calls[0][0])} to ${clock(STOP)}. Eighteen dots fall from 750 feet to 30 feet, steeply in the first half minute and much more gently after that.">
 ${ticks.join('')}
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${line.join('L')}"/></svg>
 ${events.join('')}
 ${dots.join('')}
 </div>
+</div>
 <div class="hours" aria-hidden="true">${hours.join('')}</div>
 </div>
 <details class="notes">
 <summary>All eighteen heights, with the words</summary>
-<table><thead><tr><th scope="col">Mission time</th><th scope="col" class="number">Feet</th><th scope="col">Voice</th><th scope="col">NASA’s printed words</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th scope="col">Mission time</th><th scope="col" class="number">Feet</th><th scope="col">Voice</th><th scope="col">NASA’s printed words</th></tr></thead><tbody>
 ${rows.join('\n')}
-</tbody></table>
+</tbody></table></div>
 <p>Each second is good to 2.5 seconds. “30”, “70” and “50” stand for 330, 270 and 250 feet.</p>
 </details>
 `
@@ -92,22 +95,29 @@ ${rows.join('\n')}
 const figure = globalThis.document?.getElementById('descent')
 if (figure) {
   const find = name => figure.querySelector(name), plot = find('.plot'), still = find('.window img'), canvas = find('canvas')
-  const context = canvas.getContext('2d'), shots = seconds(), sheet = new Image(), fault = find('.fault'), told = find('.unseen')
+  const context = canvas.getContext('2d'), shots = seconds(), fault = find('.fault'), told = find('.unseen')
   const range = pull(plot, {min: FROM, max: UNTIL, value: STILL, label: 'Mission time'}, at => { stop(); touched = true; show(at) })
-  let t = STILL, touched = false, drawn = -1, line = ''
+  let t = STILL, touched = false, drawn = -1, line = '', sheet = null, lack = ''
 
-  // The sheet weighs as much as a few photographs. It comes when somebody is near.
-  new IntersectionObserver((entries, watch) => {
+  // The sheet weighs as much as a few photographs. It comes when somebody is near. A fetch is what patience.js repeats
+  // when a host refuses it.
+  new IntersectionObserver(async (entries, watch) => {
     if (!entries.some(entry => entry.isIntersecting)) return
     watch.disconnect()
-    sheet.src = '../docs/descent.webp'
+    try {
+      const answer = await fetch('../docs/descent.webp')
+      if (!answer.ok) throw Error('No sheet')
+      sheet = await createImageBitmap(await answer.blob())
+      show(t)
+    } catch {
+      fault.textContent = lack = 'The other pictures did not come. This one is from ' + clock(STILL) + '.'
+    }
   }, {rootMargin: '600px'}).observe(figure)
-  sheet.onload = () => show(t)
 
   function show(at) {
     t = at
     const now = reading(t), near = shots.reduce((best, s, i) => Math.abs(s - t) < Math.abs(shots[best] - t) ? i : best, 0)
-    if (sheet.complete && sheet.naturalWidth && near !== drawn) {
+    if (sheet && near !== drawn) {
       const {wide, high, across} = SHEET
       context.drawImage(sheet, near % across * wide, Math.floor(near / across) * high, wide, high, 0, 0, canvas.width, canvas.height)
       drawn = near
@@ -156,6 +166,8 @@ if (figure) {
     running = null
     set?.reel?.halt()
     hear.textContent = 'Hear it'
+    // Now the slider tells where the marker stands, and no longer where the last sentence began.
+    show(t)
   }
   hear.onclick = async () => {
     if (running) return stop()
@@ -164,16 +176,18 @@ if (figure) {
     for (const other of document.querySelectorAll('audio, video')) other.pause()
     const mine = running = {frame: 0}
     hear.textContent = 'Stop'
-    fault.textContent = told.textContent = ''
+    fault.textContent = lack
+    told.textContent = ''
     mine.slow = setTimeout(() => {
       hear.textContent = 'Loading …'
       told.textContent = 'The tape is loading.'
     }, 400)
-    // Asked for at the click itself, or an iPhone stays silent.
-    set ??= {context: new (globalThis.AudioContext ?? globalThis.webkitAudioContext)()}
-    void set.context.resume()
     try {
-      if (!set.reel) await open()
+      // Asked for at the click itself, or an iPhone stays silent.
+      set ??= {context: new (globalThis.AudioContext ?? globalThis.webkitAudioContext)()}
+      void set.context.resume()
+      // Whoever presses again meanwhile waits for the same list, or a second reel would play on unheeded.
+      if (!set.reel) await (set.coming ??= open().catch(error => { set.coming = null; throw error }))
       if (running !== mine) return
       if (!await set.reel.play(set.stretch, touched && t < END - 1 ? begin(t) : 0) || running !== mine) return
       clearTimeout(mine.slow)

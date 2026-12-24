@@ -79,7 +79,8 @@ for (const tape of tapes) tape.addEventListener('play', () => {
   paint()
 })
 function start(){
-  pauseTapes()
+  // The film, the tape of the landing and the source clips fall silent.
+  document.dispatchEvent(new Event('soundings:film'))
   if(position>=duration-.001)position=0
   const {samples,gain}=instrument()
   const buffer=ctx.createBuffer(1,samples.length,rate)

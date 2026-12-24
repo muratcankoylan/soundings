@@ -131,6 +131,7 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
   ok(near(await second(page), STILL, .6), 'the marker starts at ' + clock(await second(page)))
   ok(await text(page, '#descent .said') === 'Buzz Aldrin “30 feet, 2½ down. Faint shadow.”', 'the window says ' + await text(page, '#descent .said'))
+  ok(await page.$$eval('#crossing input, #descent input', l => l.length > 1 && l.every(e => !e.closest('[role=img]'))), 'a slider lies inside a picture, where a screen reader looks for nothing')
   // “Next” goes on past the last height, to the ground, and says when there is nothing more.
   const ends = () => page.$$eval('#descent .earlier, #descent .later', l => l.map(b => b.getAttribute('aria-disabled')).join())
   await page.click('#descent .later')
@@ -172,10 +173,16 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   ok(/On the ground/.test(await text(page, '#descent .now')), 'at the end stands ' + await text(page, '#descent .now'))
   await page.keyboard.press('Home')
   ok(await second(page) === FROM && !await page.$eval('#descent canvas', c => c.hidden), 'the marker does not go home')
-  // The names of the three moments stay clear of the edge and of each other.
+  // Every word of the drawing can be read, and none has the light letters that lie on the photographs of figure 9.
+  const light = c => c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0)
+  const [ground, ...inks] = await page.$$eval('html, #descent .feet, #descent .event b, #descent .hour', l => l.map((e, i) => getComputedStyle(e)[i ? 'color' : 'backgroundColor']))
+  ok(inks.length > 10 && inks.every(c => (light(ground) + .05) / (light(c) + .05) > 4.5), 'words of the chart are too pale to read: ' + [...new Set(inks)])
+  // The names of the three moments stay clear of the edge, of each other, and of the lines that belong to the others.
   const names = await page.$$eval('#descent .event b', l => l.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }))
   ok(names.every(r => r[0] >= 0 && r[2] <= width), 'a name leaves the window')
   ok(names.every((a, n) => names.every((b, m) => n >= m || a[2] < b[0] || b[2] < a[0] || a[3] <= b[1] || b[3] <= a[1])), 'two names lie on each other')
+  const lines = await page.$$eval('#descent .event', l => l.map(e => { const r = e.getBoundingClientRect(); return [e.matches('[style^=right]') ? r.right : r.left, r.top, r.bottom] }))
+  ok(names.every((a, n) => lines.every(([x, top, foot], m) => n === m || x < a[0] || x > a[2] || foot < a[1] || top > a[3])), 'a name lies across the line of another moment')
 
   // The tape: from the words at the marker on, quiet again at once, and on from there.
   ok(asked.every(a => !/tape\.json|\.bin/.test(a)), 'a tape was loaded that nobody wanted')
@@ -188,9 +195,18 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   const then = await shown(page)
   await page.waitForTimeout(400)
   ok(await text(page, '#descent .hear') === 'Hear it' && await shown(page) === then, 'the tape does not stop')
+  ok(await page.$eval('#descent', f => f.querySelector('input').getAttribute('aria-valuetext').startsWith(f.querySelector('.now span').textContent + '.')), 'after a stop the slider tells another second than the clock')
   await page.click('#descent .hear')
   await page.waitForTimeout(700)
   ok(await text(page, '#descent .hear') === 'Stop' && (await text(page, '#descent .said')).startsWith('Buzz Aldrin'), 'after a stop the tape begins somewhere else: ' + await text(page, '#descent .said'))
+  // One sound at a time: figure 8 ends the tape, and the tape ends figure 8.
+  const sings = () => page.$eval('#listening .play', b => b.classList.contains('playing'))
+  await page.click('#listening .play')
+  await page.waitForTimeout(150)
+  ok(await sings() && await text(page, '#descent .hear') === 'Hear it', 'figure 8 plays over the tape of the landing')
+  await page.click('#descent .hear')
+  await page.waitForTimeout(150)
+  ok(!await sings() && await text(page, '#descent .hear') === 'Stop', 'the tape of the landing plays over figure 8')
   await page.click('#descent .hear')
   // The tape goes on after the landing: “The Eagle has landed.” So the end of the chart is no reason to begin anew.
   await page.$eval('#descent input', (e, at) => { e.value = at; e.dispatchEvent(new Event('input', {bubbles: true})) }, STOP)
@@ -216,7 +232,7 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   }
 })
 
-await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async page => {
+await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async (page, asked) => {
   let open, begin
   const gate = new Promise(done => { open = done }), early = new Promise(done => { begin = done })
   await page.context().route(/\.bin$/, async r => { await gate; return r.fallback() })
@@ -231,6 +247,7 @@ await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, 
   await page.waitForFunction(() => document.querySelector('#descent .hear').textContent !== 'Stop', null, {timeout: 3000})
   ok(await text(page, '#descent .hear') === 'Loading …' && await text(page, '#descent .unseen') === 'The tape is loading.', 'nobody is told that the tape is on its way')
   ok(near(await second(page), STILL, .6), 'the marker leaves before the tape is there')
+  ok(asked.filter(a => /tape\.json/.test(a)).length === 1, 'every press asks for the list of cuts again, and the last answer takes the place of the reel that plays')
   // Whoever gives up is not surprised by a voice later.
   await page.click('#descent .hear')
   ok(await text(page, '#descent .hear') === 'Hear it', 'a tape on its way cannot be called off')
@@ -248,13 +265,44 @@ await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, 
 await visit('a tape that does not come', {viewport: {width: 1280, height: 800}}, async page => {
   await page.context().unroute('**/paper/tape.json*')
   await page.context().route('**/paper/tape.json*', r => r.fulfill({json: Object.fromEntries(Object.entries(list).map(([id, cut]) => [id, [...cut.slice(0, 3), 'f'.repeat(64), 0]]))}))
+  await page.context().route('**/docs/descent.webp', r => r.fulfill({status: 404}))
   page.removeAllListeners('console')
   await middle(page, '#descent .plot')
+  await page.waitForTimeout(400)
+  ok(await text(page, '#descent .fault') === 'The other pictures did not come. This one is from 102:45:20.' && await page.isVisible('#descent .window img'), 'nobody is told that the window keeps its one picture: ' + await text(page, '#descent .fault'))
+  // A browser without Web Audio.
+  await page.evaluate(() => { window.kept = [window.AudioContext, window.webkitAudioContext]; window.AudioContext = window.webkitAudioContext = undefined })
   await page.click('#descent .hear')
+  await page.waitForTimeout(600)
+  ok(/tape did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'without Web Audio the button says ' + await text(page, '#descent .hear'))
+  await page.evaluate(() => { [window.AudioContext, window.webkitAudioContext] = window.kept })
+  await page.click('#descent .hear')
+  await page.waitForFunction(() => document.querySelector('#descent .hear').textContent !== 'Hear it', null, {timeout: 3000}).catch(() => {})
   await page.waitForFunction(() => document.querySelector('#descent .fault').textContent, null, {timeout: 8000})
   ok(/did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'a wrong tape is not refused in words: ' + await text(page, '#descent .fault'))
   const [button, fault] = await page.evaluate(() => ['.hear', '.fault'].map(e => document.querySelector('#descent ' + e).getBoundingClientRect().bottom))
   ok(fault > button && fault < button + 60, 'the answer does not stand under the button')
+})
+
+await visit('a busy host', {viewport: {width: 1280, height: 800}}, async page => {
+  let tries = 0
+  await page.context().route('**/docs/descent.webp', r => tries++ ? r.fallback() : r.fulfill({status: 429}))
+  page.removeAllListeners('console')
+  await middle(page, '#descent .plot')
+  ok(await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 5000}).then(() => true, () => false) && tries === 2 && !await text(page, '#descent .fault'), 'pictures that a busy host refused once never come')
+})
+
+for (const [width, height] of [[360, 780], [390, 844]]) await visit('large letters on a phone of ' + width, {viewport: {width, height}, isMobile: true, hasTouch: true}, async page => {
+  await page.addStyleTag({content: 'html{font-size:200%}'})
+  await page.click('#descent summary')
+  await page.waitForTimeout(300)
+  ok(await free(page) <= 0, `the page is ${await free(page)} points too wide`)
+})
+
+await visit('in high contrast', {viewport: {width: 1280, height: 800}, forcedColors: 'active'}, async page => {
+  await middle(page, '#descent .plot')
+  const [ground, ...drawn] = await page.evaluate(() => [['html'], ['#crossing .pair:not([hidden]) .knob'], ['#descent .knob'], ['#descent .plot i'], ['#descent .kinds span', '::before']].map(([what, part]) => getComputedStyle(document.querySelector(what), part).backgroundColor))
+  ok(drawn.every(c => c !== ground && c !== 'rgba(0, 0, 0, 0)'), `the lines to pull or the dots have the colour of the page, ${ground}: ${drawn}`)
 })
 
 await visit('without a script', {viewport: {width: 1280, height: 800}, javaScriptEnabled: false}, async page => {
@@ -270,8 +318,11 @@ await visit('without a script', {viewport: {width: 1280, height: 800}, javaScrip
 await visit('on paper', {viewport: {width: 800, height: 1100}}, async page => {
   await middle(page, '#descent .plot')
   await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
+  await page.focus('#descent input')
+  await page.keyboard.press('Home')
   await page.emulateMedia({media: 'print'})
-  ok(await page.isVisible('#descent .window img') && !await page.isVisible('#descent canvas') && !await page.isVisible('#descent .steer') && await page.$$eval('.knob, .pulled input', l => l.every(e => !e.getClientRects().length)), 'the paper shows the moving picture, or a key')
+  ok(!await page.isVisible('#descent .steer') && await page.$$eval('.knob, .pulled input', l => l.every(e => !e.getClientRects().length)), 'the paper shows a key')
+  ok(!await page.isVisible('#descent .window img') && (await page.getAttribute('#descent canvas', 'aria-label')).includes(await text(page, '#descent .now span')), 'on paper the picture and the words are not of the same second')
   const [a, b] = [await page.locator('#crossing .ours img').first().boundingBox(), await page.locator('#crossing .scan img').first().boundingBox()]
   ok(b.x + b.width < a.x + 1 && near(a.y, b.y, 1), 'on paper the two pictures do not stand side by side')
 })

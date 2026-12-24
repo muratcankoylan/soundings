@@ -263,14 +263,29 @@ def validate(assets):
             pages[name] = Page()
             pages[name].feed(data.decode())
     check_exhibits(assets, pages['paper/index.html'])
+    # The museum and the map read these from their own address: walk/outside.js, and recall() in site/plan.js.
+    moments = {
+        'museum/index.html': r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?',
+        'tranquility/index.html': r'at=(?:109|110|111):[0-5]\d:[0-5]\d',
+    }
+
+    def arrives(path, fragment):
+        """A visitor finds the page, and on it the section or the moment behind the #."""
+        if path.endswith('/') or not path:
+            path += 'index.html'
+        if path not in assets:
+            return False
+        return (not fragment or path not in pages or fragment in pages[path].ids
+                or path in moments and re.fullmatch(moments[path], fragment) is not None)
+
     # Catch broken citations before releasing a renamed page, section or figure.
-    address = re.compile(r'https://muratcankoylan\.github\.io/soundings/((?:[\w-]+/)*(?:[\w-]+\.\w+)?)(?:#([\w-]+)(?![\w=-]))?')
+    address = re.compile(r'https://muratcankoylan\.github\.io/soundings/([^\s<>()\[\]"\'`]*)')
     for doc in [*ROOT.glob('*.md'), *ROOT.glob('docs/*.md'), *(ROOT/f'{d}/README.md' for d in ('demo', 'guide-server', 'survey')),
                 ROOT/'museum/CREDITS.md']:
-        for path, anchor in address.findall(doc.read_text(encoding='utf-8')):
-            name = path if path and not path.endswith('/') else path + 'index.html'
-            if name not in assets or anchor and name in pages and anchor not in pages[name].ids:
-                raise ValueError(f'{doc.name} cites {path}#{anchor}, which is not on the site')
+        for link in address.findall(doc.read_text(encoding='utf-8')):
+            path, _, fragment = link.rstrip('.,;:!?*').partition('#')
+            if not arrives(path, fragment):
+                raise ValueError(f'{doc.name} cites {link[:120]}, which is not on the site')
     for name, data in assets.items():
         if not data or b'127.0.0.1' in data or b'localhost:' in data or re.search(rb'/(Users|home|private)/', data):
             raise ValueError('Check build output ' + name)
@@ -287,18 +302,8 @@ def validate(assets):
                 continue
             target = urljoin(base + name, link)
             path = urlsplit(target).path.removeprefix('/soundings/')
-            if path.endswith('/') or not path:
-                path += 'index.html'
-            if not target.startswith(base) or path not in assets:
+            if not target.startswith(base) or not arrives(path, urlsplit(target).fragment):
                 raise ValueError(f'Check {link[:120]} in {name}')
-            fragment = urlsplit(target).fragment
-            # The museum and the map read these from their own address: walk/outside.js, and recall() in site/plan.js.
-            if path == 'museum/index.html' and re.fullmatch(r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?', fragment):
-                continue
-            if path == 'tranquility/index.html' and re.fullmatch(r'at=\d{3}:\d\d:\d\d', fragment):
-                continue
-            if fragment and path in pages and fragment not in pages[path].ids:
-                raise ValueError(f'Missing section {link} in {name}')
 
 
 def build(output,write):

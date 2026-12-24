@@ -2,13 +2,14 @@
 from gzip import decompress
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import json
 import sys
 import unittest
 from unittest.mock import patch
 
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
-    from build import ask_again, name_by_content
+    from build import ask_again, name_by_content, validate
     from installation import CHECKSUMS, lean_scans, module, pack_light, preload
 
 
@@ -67,6 +68,22 @@ class Loading(unittest.TestCase):
         for wrong in (b'<head><link rel="stylesheet" href="a.css"><title>A</title></head>', b'<head></head>'):
             with self.assertRaises(ValueError):
                 ask_again({'index.html': wrong})
+
+    def test_a_document_cites_only_what_is_on_the_site(self):
+        page = b'<h2 id="signal">Signal</h2>'
+        site = {name: page for name in ('index.html', 'cases.json', 'paper/index.html', 'museum/index.html', 'tranquility/index.html')}
+        with TemporaryDirectory() as folder, patch('build.ROOT', Path(folder)), patch('build.check_exhibits'):
+            for name in ('demo/README.md', 'guide-server/README.md', 'survey/README.md', 'museum/CREDITS.md'):
+                (Path(folder)/name).parent.mkdir()
+                (Path(folder)/name).write_text('')
+            def cite(link):
+                (Path(folder)/'README.md').write_text(f'See [this](https://muratcankoylan.github.io/soundings/{link}).')
+                validate(site)
+            for link in ('', 'cases.json', 'paper/', 'paper/#signal', 'museum/#frame=as11-40-5903&from=plan', 'tranquility/#at=109:24:15'):
+                cite(link)
+            for link in ('papr', 'papr/', 'paper#signal', 'paper/#nope', 'museum/#frame=as11-40-9999', 'tranquility/#at=999:99:99'):
+                with self.assertRaises(ValueError, msg=link):
+                    cite(link)
 
     def test_nobody_runs_half_of_one_release_and_half_of_the_next(self):
         site = {

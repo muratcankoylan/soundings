@@ -70,7 +70,7 @@ REFITTED = {
     '5951': ([-2.344, .776, 32.23], [-.14388, -.27329, -.08289, .94749]),
     '5952': ([-4.021, 1.059, 24.474], [-.14929, -.2474, -.07632, .9543]),
 }
-# 5871 shows a plate close to the lens, 5882a is a second scan of 5882. The other four look through under
+# 5871 shows a plate close to the lens, and FILM does not fit the scan of 5882a. The other four look through under
 # Eagle, past blurred parts of her, and show no ground that is not in other photographs as well.
 LEFT_OUT = '5871', '5882a', '5897', '5898', '5899', '5900'
 

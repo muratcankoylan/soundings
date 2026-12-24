@@ -367,7 +367,7 @@ The stones can tell you. If two photographs show the same stone, it lies where t
 
 Claude, an AI model, did that for me in December 2026 with the photographs of film magazine 40. Of the 125 taken at Tranquility Base, **118 now have a place and a direction**. They share 30,490 points. Eagle’s size is known from the drawings, and that sets the scale. Then it built the ground, the stones and Eagle at the places it had found. You can walk around on the result, and I call it our Moon. Claude also wrote the program for the walk outside, for the landing and for the green light.
 
-So what is the gold in 5930? It’s the foot of Eagle’s south leg, **16.7 metres** from the camera. The picture ends two degrees to the right of it. The next frame was taken about six seconds later and 14 centimetres away. The photographer had only turned, 34.5 degrees to the right. I once hung those two prints 7.87 metres apart.
+So what is the gold in 5930? It’s the foot of Eagle’s south leg, **16.7 metres** from the camera. The picture ends two degrees to the right of it. The next frame was taken 14 centimetres away, by our estimate about seven seconds later. The photographer had only turned, 34.5 degrees to the right. I once hung those two prints 7.87 metres apart.
 
 And 5941, the photograph that DINOv2 put first? It comes from the same spot too, a little over a minute later and turned 5.6 degrees to the left. That makes three photographs from one place. The search ranked one of the other two first and the other 725th. It compared what they show. Where they were taken never entered the score.
 
@@ -391,9 +391,9 @@ The big photograph in *Shadow* is frame 5903, with Buzz Aldrin in it and the pho
 
 Nobody is there. The museum never draws a member of the crew. You meet them in their photographs, on the tapes and in their footprints. **422 boot prints** lie where a photograph shows one, and each appears when somebody came by. About 2,600 more fill the way in between, and those are made up.
 
-How can you tell the two apart? Press **P**. The crew’s own photographs unroll flat over the ground they show, and everything else goes dark. The dark part is ours.
+How can you tell the two apart? Press **P**, or touch “Real ground”. The crew’s own photographs unroll flat over the ground they show, and everything else goes dark. The dark part is ours.
 
-You can turn the mission clock, too. The hatch was open for 152 minutes. The museum has tape for 67 of them, and somebody speaks for about 17. The rest is silent, apart from your own breath. Turn the clock further and it runs through the years to this very minute. The Sun stands over Tranquility Base as it stands there now. Your boots leave no prints then, because nobody has been back.
+You can turn the mission clock, too. The hatch was open for 152 minutes. The museum has tape for 67 of them, and somebody speaks for about 17. The rest is silent, apart from your own breath. Turn the clock further and it runs through the years to this very minute. The Sun stands where it stands there now, and for two weeks of every month that’s below the horizon. Your boots leave no prints then, because nobody has been back.
 
 ### What I got wrong outside
 
@@ -411,7 +411,7 @@ On the [map of Tranquility Base](https://muratcankoylan.github.io/soundings/tran
 
 The last console in *The Descent* plays the 1202 alarm. Keep walking towards it and you stand at Eagle’s left window, 102 hours, 42 minutes and 57 seconds after launch. The first voice is Houston, answering the last of the alarms. For 222 seconds you hear HR1.15 without a break. The minute from my first experiment is in there. This time “Contact light” comes with a view.
 
-How did Eagle come down between the words? The recordings of its flight data are lost. But the crew read their height out loud, 18 times in the last 160 seconds, and the archive has the tape. A smooth curve through those numbers fills the seconds in between. It passes within seven feet of every height but the first two. Aldrin calls 750 feet and then, 4.4 seconds later, 700. At the speed he gives, they would have lost nearly 100 feet. His heights and his speeds don’t fit each other there. Our curve goes between them, at 786 and 690.
+How did Eagle come down between the words? The recordings of its flight data are lost. But the crew read their height out loud, 18 times in the last 160 seconds, and the archive has the tape. A smooth curve through those numbers fills the seconds in between. It passes within seven feet of every height but the first two. Aldrin calls 750 feet and then, 4.4 seconds later, 700. At the speed he gives, they would have lost nearly 100 feet. His heights and his speeds don’t fit each other there. Our curve keeps his speeds and misses both heights. It passes at 786 and 690.
 
 Remember “Watch your shadow out there”? It turned up beside 5930, hours too early. Here it has its own second. Go to 102:44:04 and look for a small grey dot beside the scale on the glass, between 20 and 30. Then keep your eye on it while Eagle comes down.
 
@@ -421,7 +421,7 @@ Listen to that line again. NASA printed “Watch your shadow out there”. On th
 
 ### Taking the stick
 
-At almost any second you can press **E** and fly Eagle yourself. The tape stops at once, because its voices belong to the crew’s landing. From then on it’s yours. The rules follow the program Armstrong used. You lean the ship to change its speed over the ground. Each click changes the descent by one foot a second. Take over at 400 feet, touch nothing, and you hit the ground 40 seconds later, still going 55 kilometres an hour across it.
+At almost any second you can press **E**, or touch “Fly it yourself”, and take the stick. The tape stops at once, because its voices belong to the crew’s landing. From then on it’s yours. The rules follow the program Armstrong used. You lean the ship to change its speed over the ground. Each click changes the descent by one foot a second. Take over at 400 feet, touch nothing, and you hit the ground 40 seconds later, still going 55 kilometres an hour across it.
 
 What do we know of the real landing? The heights and the words are on the tape. The last 2.4 metres across the ground are in a photograph, because one of Eagle’s probes left a furrow in the soil as it slid. The rest of the way, the cabin and the dust are reconstructed.
 
