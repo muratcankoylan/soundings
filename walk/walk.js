@@ -453,7 +453,7 @@ async function main(){
   // One photograph in Shadow is also a door. See outside.js.
   const beyond={T,camera,scene,renderer,picture,wings,room,record,read,el,
     running:()=>running,reduced:()=>state.reduced,keycap,
-    inside:()=>!annex.active&&wings.name()==='Shadow',
+    inside:()=>!annex.active&&wings.name()==='Shadow',heard:()=>!!friend?.heard,
     // Nobody is listening to anything, and every picture has arrived.
     calm:()=>arrived&&beyond.inside()&&!sounding(),
     allowed:()=>running&&beyond.inside()&&!friend?.asking&&!escort?.moving&&!annex.replay&&!el('dry').checked,

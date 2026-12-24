@@ -149,8 +149,9 @@ export function wayOut(kit){
       }
       if(ahead&&kit.running())fly(real)
       moon?.step(dt,real);flown||=!!moon?.riding
-      // Nobody talks over the photograph while it opens. Whoever comes home looks away from it, into the room.
-      const free=!moon||moon.active||moon.open<.1||camera.matrixWorld.elements[10]<0
+      // Nobody writes over the photograph while it opens for the first time. But what can be heard can be read,
+      // and whoever comes home looks away from it, into the room.
+      const free=!moon||moon.active||moon.open<.1||moon.trips>0||!!kit.heard?.()||camera.matrixWorld.elements[10]<0
       if(free!==words){words=free;document.body.classList.toggle('opening',!words)}
     },
     live(dt,real=dt){moon?.live(dt,real)},

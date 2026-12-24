@@ -195,6 +195,9 @@ test('the last dot means that the print is before them, and before the right wal
       if(Math.abs(dx)<=2.5)assert.match(word,level===5?/^It hangs on this wall\. Touch it/:Math.abs(off)>2.2?/Turn round\.$/:off<0?/Look right\.$/:/Look left\.$/,at)
     }
   }
+  // It lights up as soon as the print comes into view.
+  const u=play();await u.run(1);await u.game.begin(1);await u.run(4);Object.assign(u.me,{x:bag[4],yaw:Math.PI});await u.run(2);assert.ok(u.last('meter')[1].level<5)
+  u.me.yaw=0;await u.run(.25);assert.equal(u.last('meter')[1].level,5)
   // They look at the other wall and touch something there. Then nothing comes to their mind.
   const w=play();await w.run(1);await w.game.begin(1);await w.run(9);Object.assign(w.me,{x:bag[4]+1.5,z:3.6,yaw:Math.PI});await w.run(1)
   w.friend.touch({index:1300,distance:3});await w.run(.3);assert.ok(w.said('.near')&&!w.said('.not'))
@@ -307,6 +310,24 @@ test('after a find the words on the buttons mean what they say, on the wall and 
       assert.equal(v.game().id,next,words+(wall?' on the wall':' in the panel'));assert.equal(v.game().phase,next?'hunt':'idle')
       assert.ok(!v.said.some(t=>/^prints for/.test(t)))
     }
+})
+
+test('“another one” is heard as well between the find and the question',async()=>{
+  for(const words of ['another one','next'])for(const wall of [true,false])for(const phase of ['rising','landing']){
+    const v=gallery();await v.run(1);v.friend.hear('a riddle');await v.run(2)
+    v.kit.hunt.touch({index:row(riddles[0]),distance:3});for(let i=0;i<40&&v.game().phase!==phase;i++)await v.run(.1)
+    assert.equal(v.game().phase,phase)
+    if(wall)assert.ok(v.wish.seek(words));else v.friend.hear(words)
+    await v.run(2);assert.equal(v.game().id,2,words+' '+phase);assert.equal(v.game().phase,'hunt');assert.ok(!v.said.some(t=>/^prints for/.test(t)))
+  }
+})
+
+test('whoever asks for another piece while the light leads is not led to the old one',async()=>{
+  for(const [first,x] of [[7,47],[1,20],[3,44]]){
+    const v=play();await v.run(1);await v.game.begin(first);await v.run(2);Object.assign(v.me,{x,z:3.6});await v.run(1)
+    v.game.about('lead me');await v.run(3);assert.ok(v.game.snapshot().led);assert.ok(Math.abs(v.friend.at.x-x)>2.6,`${first} ${v.friend.at.x-x}`)
+    await v.game.begin();await v.run(6);assert.ok(Math.abs(v.friend.at.x-x)<2.6,`${first} ${v.friend.at.x-x}`)
+  }
 })
 
 test('“another one” brings another piece in the middle of a search, and any other word goes to the photographs',async()=>{

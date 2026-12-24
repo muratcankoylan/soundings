@@ -180,7 +180,8 @@ export function scene(kit){
         else if(friend.walk.said.has('shadow.learn')&&!offered&&!friend.speaking&&time>1.5)offer()
       }
     },
-    busy:()=>!!kit.hunt?.sent,
+    // What it says about the big photograph has to wait while that one opens.
+    busy:()=>!!kit.hunt?.sent||kit.outside?.open>.1,
     idle({ahead}){
       const lines=seen.size>2?['shadow.count']:[]
       if(ahead==='screen'||ahead==='projector')lines.push('shadow.film')

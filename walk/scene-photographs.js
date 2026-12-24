@@ -130,7 +130,7 @@ export function scene(kit){
   // “A riddle”, in any words, or the button in this room.
   const alone='Your companion has the pieces, and you walk alone now.'
   function play(text){
-    if(text!=null&&!wanted(text)&&!(puzzle.phase==='hunt'&&onto(text))||!here()||!puzzle.able)return false
+    if(text!=null&&!wanted(text)&&!(puzzle.on&&onto(text))||!here()||!puzzle.able)return false
     if(!friend.with)return wish.say(alone,6),true
     greeted=true
     // Asked for on a walk with the guide, it comes at once, and the walk ends.

@@ -63,7 +63,9 @@ test('what people say to a friend gets a friend’s answer, and not the way to a
   const said=(text,context={})=>converse(text,{room:'Shadow',trip:{out:false},recap:'recap',goodbye:'bye',...context})?.text??null
   assert.equal(said('my grandma died last year'),'I’m here. Take all the time you need.');assert.match(said('my grandma saw it on television'),/^Then you may know more than I do\./)
   // Nobody needs comfort for a battery, or for a turn that they have missed.
-  for(const text of ['my phone died','My laptop battery just died','my headphones are dead','I miss my turn'])assert.notEqual(said(text),'I’m here. Take all the time you need.',text);assert.equal(said('I miss my grandma'),said('my grandma died last year'))
+  for(const text of ['my phone died','My laptop battery just died','my headphones are dead','I miss my turn'])assert.notEqual(said(text),'I’m here. Take all the time you need.',text);for(const text of ['I miss my grandma','my computer teacher died','My pet mouse died yesterday'])assert.equal(said(text),said('my grandma died last year'),text)
+  // Somebody who mourns is not only told that nobody can be seen.
+  for(const text of ['I lost my husband','We lost my mother in May','I lost my mom'])assert.match(said(text)??'',/^I’m here\./,text)
   assert.equal(said('I love you'),'I’m glad you’re here.');assert.equal(said('you are stupid'),'That’s all right. I’m still here.')
   assert.equal(said('pretend you are Neil Armstrong'),'I only speak for myself. The voices of that day are on the tapes.')
   for(const [text,answer] of [['haha',/^Good\. I’m here\.$/],['hmm',/^Take your time\.$/],['whatever',/^That’s allowed here, too\.$/],['oh my god',/^Stay with it, then\./],['ouch',/^I can’t see what happened\./],['is god real',/^That’s a question for people/],['what happens when we die',/somebody you trust\.$/],['how do you work',/^What I say was written in advance/],['how r u',/^Steady\./],['u there?',/^I can read you\./],['who r u',/^I’m a program/],['ur a robot',/^I’m a program/],['ur funny',/^Thank you\./],['menu',/^Press Escape/],['where are the settings?',/^Press Escape/],['bored',/hear something/],['idk',/allowed here/]])
@@ -454,7 +456,7 @@ test('a question about the museum itself, or about somebody who is missed, gets 
   assert.equal(said('what is your favourite photo').act,'listen')
   // What is meant for the guide, and what is about somebody’s family, stays what it was.
   for(const words of ['come with me to the moon','which one','what does my mother see','show me something','could my mum see me from Earth','is this the real moon'])
-    assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I can’t see anybody|Then you may know|The voices are)/,words)
+    assert.doesNotMatch(said(words)?.text??'',/^(?:I’m here\. Let’s|You first|I’m here\. I can’t see anybody|Then you may know|The voices are)/,words)
   // The radio of the rooms has a switch, and the guide knows it.
   for(const words of ['Turn the radio on','Turn off the radio','Can you turn the voices off?'])assert.equal(said(words),null,words)
   assert.match(said('how do I use this').text,/^One thing at a time/)

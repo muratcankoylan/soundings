@@ -110,19 +110,22 @@ export const level=(heat,here)=>here?5:1+[.42,.68,.88].filter(v=>heat>=v).length
 export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{},reduced=()=>false,view=()=>.5}){
   const {asked}=vault
   let phase='idle',now=null,row=-1,twins=new Set(),heatAt=null,along=null,spot=null,time=0
-  let heat=0,ago=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null,fresh=false,met=false,folded=false
+  let heat=0,ago=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null,fresh=false,met=false,folded=false,lamp=false
   const to=next=>{phase=next;time=0}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.riddle')
   // After a find the easiest one that is left, and after all 24 the one behind it.
   const onward=()=>store.next([now.id],store.count<riddles.length?0:now.id)
-  // Metres along the room, and whether the print hangs in what they see. 'view' is half of that, as an angle.
+  // Metres along the room, and whether they face the place where the print hangs, high or low. 'view' is half of what they see, as an angle.
   function place(me){
     const far=spot.point.x-me.x,off=aside(me,spot.point.x,spot.point.z)
     return {far:Math.abs(far),here:Math.abs(far)<=REACH&&Math.abs(off)<view(),x:far,
       turn:Math.abs(off)>2.2?'Turn round.':off<0?'Look right.':'Look left.'}
   }
   function clear(){
-    ++ticket;focus(null);on=lit=-1;dwell=0;helped=told=0;led=false
+    ++ticket;focus(null);on=lit=-1;dwell=0;helped=told=0
+    // The light may be on its way to the last print, and has nothing to do there any more.
+    if(led)friend.come()
+    led=false
     if(mine())friend.dismiss()
     const own=shown&&wish.current===shown
     shown=null
@@ -297,9 +300,10 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
           if(i>=0&&i===on)dwell+=step
           if(dwell>LOOK&&on>=0&&judge(on,false))return
         }
-        if((ago+=dt)>.7){
+        // A print that comes into view lights the last dot at once.
+        if((ago+=dt)>.7||p.here&&!lamp&&ago>.1){
           const way=heat-was
-          was=heat;ago=0
+          was=heat;ago=0;lamp=p.here
           slip().meter({level:level(heat,p.here),word:p.here?'It hangs on this wall. Touch it when you see it.':p.far<=REACH?'Very near. '+p.turn:way>.012?'Warmer':way<-.012?'Colder':me.still>1.2?'Walk, and watch the dots.':null})
         }
         if(best==null||heat>best+WARMER){best=heat;since=0}

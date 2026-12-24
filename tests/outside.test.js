@@ -231,10 +231,12 @@ test('an old page that meets new scripts is asked for once more, and never twice
   assert.equal(open('new','old','reload'),'open');assert.equal(open('new','old'),'open');assert.equal(open('',undefined,'navigate'),'open')
 })
 test('nobody writes over the photograph while it opens, and whoever comes home out of it reads at once',()=>{
-  const free=new Function('moon','camera','return '+/const free=([^\n]+)/.exec(read('outside.js'))[1]),looks=yaw=>({matrixWorld:{elements:[0,0,0,0,0,0,0,0,0,0,Math.cos(yaw)]}})
+  const free=new Function('moon','camera','kit','return '+/const free=([^\n]+)/.exec(read('outside.js'))[1]),looks=yaw=>({matrixWorld:{elements:[0,0,0,0,0,0,0,0,0,0,Math.cos(yaw)]}})
   // It hangs at the end of the room where a yaw of 0 looks.
-  assert.equal(free({active:false,open:1},looks(.5)),false);assert.equal(free({active:false,open:1},looks(Math.PI-.5)),true)
-  assert.equal(free({active:true,open:1},looks(0)),true);assert.equal(free({active:false,open:0},looks(0)),true);assert.equal(free(null,looks(0)),true)
+  assert.equal(free({active:false,open:1},looks(.5),{}),false);assert.equal(free({active:false,open:1},looks(Math.PI-.5),{}),true)
+  assert.equal(free({active:true,open:1},looks(0),{}),true);assert.equal(free({active:false,open:0},looks(0),{}),true);assert.equal(free(null,looks(0),{}),true)
+  // Whatever is heard can be read, and on the second visit nothing is hidden any more.
+  assert.equal(free({active:false,open:1,trips:0},looks(0),{heard:()=>true}),true);assert.equal(free({active:false,open:1,trips:0},looks(0),{heard:()=>false}),false);assert.equal(free({active:false,open:1,trips:1},looks(0),{}),true)
 })
 test('one click on the pause page throws nothing away, and the button says first what would go',()=>{
   const from=code.indexOf("  el('fresh').onclick="),to=code.indexOf('  pause.onchange',from);assert.ok(from>0&&to>from)

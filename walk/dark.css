@@ -627,15 +627,28 @@ body:has(#slip:not([hidden],.away)) #invite{display:none}
 /* While the photograph hangs in the middle, nobody writes across it. */
 @media(min-width:701px),(min-aspect-ratio:1/1){body:has(#slip.found) #friend{left:auto;max-width:calc(46vw - 16vh)}}
 /* In a low window the piece has the left side, and the companion speaks at the top right, as beside the guide. */
-@media(max-width:999px) and (max-height:560px){body:not(.escorted):has(#slip:not([hidden])) #friend{left:auto;bottom:auto;top:max(76px,env(safe-area-inset-top));max-width:min(430px,60vw)}}
+@media(max-width:999px) and (max-height:560px) and (min-aspect-ratio:1/1){body:not(.escorted):has(#slip:not([hidden])) #friend{left:auto;bottom:auto;top:max(76px,env(safe-area-inset-top));max-width:min(430px,60vw)}}
 /* The line about walking stands beside the piece then, and not across its words. */
-@media(max-height:560px){body:has(#slip:not([hidden],.large)) #walkhelp{left:calc(max(3vw,env(safe-area-inset-left)) + 164px);transform:none;max-width:33vw;text-align:left}}
-/* With the guide's panel open the companion writes on the right, so in a small window the piece stays on the left. In a low one only the piece and the dots have room above the panel. */
+@media(max-height:560px) and (min-aspect-ratio:1/1){body:has(#slip:not([hidden],.large)) #walkhelp{left:calc(max(3vw,env(safe-area-inset-left)) + 164px);transform:none;max-width:33vw;text-align:left}}
+/* With the guide's panel open the companion writes on the right, so in a small window the piece stays on the left. In a low one only the piece and the dots have room above the panel, and the print that was found speaks for itself. In Shadow there are no dots, and the words stay: they say where the door is. */
 @media(max-width:999px),(max-height:560px){.escorted #slip:not(.large){left:max(3vw,env(safe-area-inset-left));right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px)}}
+/* What a recording says stands there too. The piece moves down below it, and a small window has no room for both. */
+@media(max-width:999px) and (min-height:561px){.escorted #slip:not(.large){top:calc(max(12px,env(safe-area-inset-top)) + 56px + var(--aloud,0px))}}
+@media(max-height:560px),(max-width:420px) and (max-height:700px){.escorted:has(:is(#dispatch,#caption):not([hidden])) #slip.away{display:none}}
 @media(max-height:560px){
   .escorted #slip:not(.large) canvas{width:min(100%,100px*var(--shape,1))}
-  .escorted #slip:not(.large,.found,.empty) :is(#slip-words,#slip-way){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .escorted #slip:not(.large,.found,.empty,.away) :is(#slip-words,#slip-way){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .escorted:has(#slip.found:not([hidden])) #named{display:none}
 }
-@media(max-height:400px){.escorted:has(#friend-ask:not([hidden])) #named{display:none}}
-@media(max-width:420px) and (max-height:700px){.escorted #slip:not(.large,.found,.empty) #slip-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-height:400px){
+  .escorted:has(#friend-ask:not([hidden])) #named{display:none}
+  .escorted #slip.away:not([hidden],.large){--wide:min(80px,60px*var(--shape,1));display:flex;gap:9px;width:calc(var(--wide) + 104px)}
+  .escorted #slip.away:not(.large) #slip-picture{flex:none;width:var(--wide)}
+  .escorted #slip.away:not(.large) canvas{width:100%}
+  .escorted #slip.away:not(.large) #slip-words{margin:0!important}
+}
+/* A small telephone, or one on its side, under the bars of its browser: the word under the dots comes first. */
+@media(max-height:355px),(max-width:420px) and (max-height:600px){#slip:not(.large,.found,.empty,.away) #slip-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-height:355px){.escorted #slip:not(.large) canvas{width:min(100%,58px*var(--shape,1))}}
+@media(max-width:420px) and (max-height:700px){.escorted #slip:not(.large,.found,.empty,.away) #slip-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(prefers-reduced-motion:reduce){#slip-dots i{transition:none}}
