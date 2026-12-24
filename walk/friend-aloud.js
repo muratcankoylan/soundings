@@ -103,8 +103,9 @@ export function createVoice({read,context,output,recordings,wanted,hushed=()=>nu
     return node.buffer.duration
   }
   return {begin,stop,fetch,
-    // Somebody says whether they want to hear it. Whoever asks for it gets another try.
-    choose(on){if(on){if(lost||refused){clips.clear();book=null}lost=false;refused=0}choose(on)},
+    // Somebody says whether they want to hear it. Whoever asks for it gets another try, and
+    // the table at once: without it the next answer to something typed would only be written.
+    choose(on){if(on){if(lost||refused){clips.clear();book=null}lost=false;refused=0}choose(on);if(on&&willing())open()},
     // Every frame. True when a tape has just taken the floor.
     update(at){
       const ctx=context()

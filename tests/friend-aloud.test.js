@@ -133,6 +133,10 @@ test('whoever would rather read, or has a bad line, only reads',async()=>{
   shut=false;again.voice.choose(true);again.voice.room('Shadow');await again.tick(.5)
   said=null;await again.tick(.6,()=>{said??=again.voice.begin(hello)})
   assert.ok(said>1&&again.played.length===1)
+  // Whoever came with the voice switched off hears the first answer after switching it on: the table comes with the switch.
+  let wants=false
+  const mind=room({wanted:()=>wants});mind.voice.room('Shadow');await mind.tick(.2);assert.equal(mind.voice.seconds(hello),0)
+  wants=true;mind.voice.choose(true);await mind.settle();assert.ok(mind.voice.seconds(hello)>1);assert.deepEqual(mind.asked,[])
   // A file that is late does not keep the words back for long, and those of an answer hardly at all.
   for(const [keen,most] of [[true,.95],[false,1.7]]){
     const slow=room({slow:3})
@@ -274,7 +278,7 @@ test('an answer does not wait for the end of a sentence, and a tape leaves the w
 test('somebody who may be in trouble, or confides something, gets the answer in writing',async()=>{
   const {friend,played,run}=company()
   await run(1)
-  for(const words of ['my father is in hospital','my mum is dying','I miss my dad','my grandma has cancer','my dog died','I feel lonely','I am all alone'])assert.equal(friend.hear(words),'I’m here. Take all the time you need.',words)
+  for(const words of ['my father is in hospital','my mum is dying','I miss my dad','my grandma has cancer','my dog died','I feel lonely','I am all alone','my father is gone','my mum has covid','I have cancer','my brother killed himself','we are in mourning'])assert.equal(friend.hear(words),'I’m here. Take all the time you need.',words)
   for(const words of ['I am lost','help me','I feel lost','I’m scared','this is frightening','I am very ill',
     'My father watched the landing with me','he was so quiet that night','he passed it on to me']){
     assert.ok(friend.hear(words),words);await run(7);assert.equal(played.length,0,words)

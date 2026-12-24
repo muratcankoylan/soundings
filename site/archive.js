@@ -92,7 +92,13 @@ async function bring(run) {
 }
 
 async function radio(request, id, options) {
-  if (request === 'media' && lies(id)) return fetch('./radio/' + id + '.mp3', options)
+  if (request === 'media' && lies(id)) {
+    const cut = fetch('./radio/' + id + '.mp3', options)
+    // The index follows behind it. The next tape may be one that has to be looked up, and the one in the
+    // projector's light has only a few seconds to come.
+    cut.then(() => index(id.split('-')[3])).catch(() => {})
+    return cut
+  }
   const cache = options?.cache
   const [sources, rows] = await Promise.all([
     request === 'rights' ? index('sources', cache) : null,

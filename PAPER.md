@@ -80,9 +80,9 @@ The guide waits until you ask. I wanted somebody who walks along, sees what you�
 
 Most of its work is deciding not to speak. You have to stand still for four seconds, with no tape playing, before it offers a remark about what you’re looking at. Then it waits at least 24 seconds before the next one.
 
-Its 382 lines were written in advance, with an AI’s help. [Next to each one](https://github.com/muratcankoylan/soundings/blob/main/docs/companion.md) stands its source, or a mark that it claims nothing about the archive. Its small talk and its short remarks about the exhibits aren’t on that list, and they have no sources yet. For 20 of the lines the evidence is thin. When it says one of those, its lamp trembles.
+Its 383 lines were written in advance, with an AI’s help. [Next to each one](https://github.com/muratcankoylan/soundings/blob/main/docs/companion.md) stands its source, or a mark that it claims nothing about the archive. Its small talk and its short remarks about the exhibits aren’t on that list, and they have no sources yet. For 20 of the lines the evidence is thin. When it says one of those, its lamp trembles.
 
-You can hear it. A computer read most of these sentences before you came, so its voice needs no microphone and no server. The browser finds each recording by the words of the sentence. Change one letter, and the line is only written until somebody records it again. Nobody’s words of 1969 are spoken anew. When a sentence quotes more than a single word, you read it in silence. And while a tape is playing, the green light waits.
+You can hear it. A computer read most of these sentences before you came, so its voice needs no microphone and no server. The browser finds each recording by the words of the sentence. Change one letter, and the line is only written until somebody records it again. Nobody’s words of 1969 are spoken anew. When a sentence quotes more than a single word of theirs, you read it in silence. And while a tape is playing, the green light waits.
 
 You can nod or shake your head to answer it. Ask whether it was on the Moon and it says, “No. I only know the pictures and the voices, like most people.” Walk out there and it stays on Earth. You can call it, but in July 1969 light took 1.3 seconds for the way, and its answer takes as long again.
 

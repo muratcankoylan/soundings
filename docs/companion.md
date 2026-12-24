@@ -84,7 +84,7 @@ The friend must stay silent while a recording speaks. `me.busy` is true while an
 
 ## Its voice
 
-A computer reads the companion’s sentences. They were recorded in advance, each of them in a small file of its own in [museum/companion](../museum/companion). Nothing is sent anywhere, and no model runs in the browser. The model is [Phonon](https://huggingface.co/gradium/phonon-31m-en) by Gradium, and the voice is the one that its makers call Everly.
+A computer reads the companion’s sentences. They were recorded in advance, each of them in a small file of its own in [museum/companion](../museum/companion). Nothing is sent anywhere, and no model runs in the browser. The model is [Phonon](https://huggingface.co/gradium/phonon-31m-en) by Gradium, and the voice is the one that its makers call Everly. Both are free to use under the Apache License 2.0.
 
 **Some sentences are only written.** [texts.mjs](../companion/texts.mjs) says which, and gives the reason. A sentence that quotes words of 1969, or what a machine made of them, is never read aloud. It may only name a single word, such as “battle”. The crew and Mission Control are heard on their own tapes and nowhere else. The voice also keeps quiet about anything that a visitor confided. When somebody types that they or their people are ill, sad, lost or frightened, the answer is only written, whatever it is. The [live voice](voice-guide.md) keeps to the rule about 1969 too. On the Moon the answers come by radio, as writing. The plates of the dials, and a question that names two tapes, are only written as well. A sentence with a number of your own in it, such as the metres you have walked, is only written too.
 
