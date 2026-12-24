@@ -4,7 +4,7 @@ import {createFriend} from '../walk/friend.js'
 import {tidy,since,personal,tripMemory} from '../walk/friend-trip.js'
 import {lines} from '../walk/friend-lines.js'
 import outside,{rules,replies,notice} from '../walk/lines-outside.js'
-import {reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
+import {quoted,reviewed,question,keepsakes,recall} from '../walk/friend-voice.js'
 import {hours,kept,today,twilight} from '../walk/moon/hours.js'
 import {print,HATCH,STEP,INSIDE,LIFTOFF,LANDING,GRAVITY,time} from '../walk/moon/frame.js'
 import {sky} from '../walk/moon/ephemeris.js'
@@ -32,8 +32,8 @@ test('each line for the Moon has its moment, and no moment is without a line',()
   const ids=Object.keys(outside.lines).filter(id=>id.startsWith('outside.'))
   assert.deepEqual(rules.map(r=>r.id).sort(),ids.filter(id=>id!=='outside.alone').sort())
   for(const r of rules)assert.ok(['first','now','place','you','next','here'].includes(r.kind),r.id)
-  // The same sentences go to the voice service. Nothing private is among them.
-  for(const id of ids)assert.equal(reviewed(id)?.text,outside.lines[id].text)
+  // The same sentences go to the voice service. Nothing private is among them, and no words of 1969.
+  for(const id of ids)assert.equal(reviewed(id)?.text,quoted(outside.lines[id].text)?undefined:outside.lines[id].text)
   for(const id of ids)assert.equal(lines[id],outside.lines[id])
   const said=replies()
   for(const t of minutes)assert.ok(said(call(t)).text)

@@ -2,7 +2,7 @@ import {gesture,pressed} from './asking.js'
 import {landmarks} from './guide-map.js'
 import {intent,rooms} from './guide-intent.js'
 import {lines} from './friend-lines.js'
-import {converse,leaning,overheard,recounts,repeats,reply,tales,tidy,unwell} from './friend-talk.js'
+import {converse,leaning,overheard,recounts,repeats,reply,tales,tender,tidy,unwell} from './friend-talk.js'
 import {personal} from './friend-trip.js'
 import {sharedWalk} from './friend-walk.js'
 import {replies} from './lines-outside.js'
@@ -21,7 +21,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,calm=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false,tale=-1,part=0
-  let replying=false,aloud=false,latest=null,missed=null,half=null,shown=false,uttered=-99
+  let replying=false,aloud=false,soft=false,latest=null,missed=null,half=null,shown=false,uttered=-99,closed=null
   const acts=new Map(),answered=replies(walk.said)
 
   // Rooms add their own behaviour. A scene is a small object, see scene-*.js.
@@ -43,8 +43,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     // One sentence after the other. Only an answer cuts in.
     const queued=!!voice?.playing&&!replying&&voice.left+.35>after
     if(queued)after=voice.left+.35
-    line={id,text:entry.text,until:clock+after+Math.max(hold??0,reading(entry.text)),from:clock+after,shown:false,sure:certain!==false,keen:replying,behind,valid,queued}
-    if(!live())voice?.fetch([entry.text],true)
+    line={id,text:entry.text,until:clock+after+Math.max(hold??0,reading(entry.text)),from:clock+after,shown:false,sure:certain!==false,keen:replying,soft,behind,valid,queued}
+    if(!live()&&!soft)voice?.fetch([entry.text],true)
     latest={text:entry.text,at:clock+after}
     nextAt=Math.max(nextAt,line.until+16)
     record('friend',id??'line')
@@ -63,7 +63,10 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     asking={id,text,yes,no,words,unsure,silence,seconds,until:clock+seconds,choices,how,due:false}
     // Its buttons and its time begin with its words. Nobody can answer what they have
     // neither heard nor read yet.
-    asking.due=!!text&&say({id,text},{sure,hold:seconds})&&!!voice&&!live()
+    // Some questions take no nod for an answer and ask again at once. It has been read out, so now it only stands there.
+    const again=!!text&&closed?.at===clock&&closed.id===id&&closed.text===text
+    asking.due=!!text&&say({id,text},{sure,hold:seconds})&&!!voice&&!live()&&!again
+    if(again&&line?.text===text)line.again=true
     if(!asking.due)put()
     record('friend-ask',id)
     return true
@@ -73,6 +76,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   function finish(){
     if(!asking)return null
     const job=asking
+    closed={id:job.id,text:job.text,at:clock}
     asking=null;head.clear();question(null)
     if(half)nod(half=null)
     if(line?.id===job.id)drop()
@@ -94,13 +98,13 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
   const recap=()=>walk.recap(room??'Shadow',{keepsake:!live()})
   // Typed and transcribed sentences arrive here before the command grammar.
   function hear(text,spoken=false){
-    replying=true;aloud=spoken
+    replying=true;aloud=spoken;soft=tender(text)
     try{
       const said=understand(text)
       // The museum does what it was told and says so in the panel. Nobody reads on meanwhile.
       if(said==null)cut()
       return said
-    }finally{replying=aloud=false}
+    }finally{replying=aloud=soft=false}
   }
   // The voice stops. Its words stay until they are read, now also by a screen reader.
   function cut(){
@@ -140,7 +144,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(listening&&!/\?\s*$/.test(text)){
       const more=reply(text)==='yes'
       if(more||recounts(text)||/\S\s+\S+\s+\S/.test(text)&&!intent(text)&&!converse(text,context())){
-        tale=clock+TALE
+        // What somebody confides is answered in writing.
+        tale=clock+TALE;soft=true
         return tell({text:tales[more?1:part++%2]})
       }
     }
@@ -161,7 +166,8 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     if(said.act==='write'||said.act==='aloud')voice?.choose(said.act==='aloud')
     // An answer that can be heard comes from where its lamp is. Any other is only read, in
     // the panel, and so is the one to somebody who wants quiet.
-    const audible=said.act!=='hush'&&!live()&&!!voice&&(said.act==='aloud'||!!voice.seconds(said.text))
+    if(said.act==='story')soft=true
+    const audible=said.act!=='hush'&&!soft&&!live()&&!!voice&&(said.act==='aloud'||!!voice.seconds(said.text))
     if(said.act==='listen'&&!asking)ask({id:'host.listen',text:audible?said.text:null,choices:null,seconds:40,
       words:heard=>intent(heard)||/\?\s*$/.test(heard)?false:{text:tales[0]}})
     if(said.act==='story'){tale=clock+TALE;part=0}
@@ -312,7 +318,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
         // A recorded sentence begins together with its words. While a tape can still be
         // heard, both of them wait a little, as anybody would.
         const late=voice?.able&&line.behind?.()
-        const seconds=live()||!voice?0:late?clock-line.from<4?null:0:voice.begin(line.text,line.keen)
+        const seconds=live()||!voice||line.soft||line.again?0:late?clock-line.from<4?null:0:voice.begin(line.text,line.keen)
         if(seconds!==null){
           if(!seconds)voice?.stop(.2)
           line.shown=true;line.heard=seconds>0

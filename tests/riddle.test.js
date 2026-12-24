@@ -1,4 +1,4 @@
-// The game with the corner of a photograph: whether the light really leads there, and
+// The game with the piece of a photograph: whether the light really leads there, and
 // whether the game gives way to everything else that a visitor may begin.
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
@@ -9,6 +9,9 @@ import {alike,finds,hunt,level,links,wanted,warmth} from '../walk/riddle.js'
 import {lines} from '../walk/friend-lines.js'
 import {createFriend} from '../walk/friend.js'
 import {carried,address} from '../walk/outside.js'
+import {scene as photographs} from '../walk/scene-photographs.js'
+import {scene as inShadow} from '../walk/scene-shadow.js'
+import * as T from 'three'
 
 const raw=readFileSync(new URL('../site/words.bin',import.meta.url)),buffer=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length)
 const book=lexicon(buffer),people=new Set(wordTableHeader(buffer).people)
@@ -16,7 +19,7 @@ const book=lexicon(buffer),people=new Set(wordTableHeader(buffer).people)
 const mounts=JSON.parse(readFileSync(new URL('../site/projection.json',import.meta.url))),frames=mounts.map(m=>m[0])
 const along=mounts.slice(0,1360).map(m=>m[4]),row=r=>frames.indexOf(r.frame)
 
-test('24 corners, each on one print, with a line and a source, and none of a person',()=>{
+test('24 pieces, each on one print, with a line and a source, and none of a person',()=>{
   assert.equal(riddles.length,24)
   assert.deepEqual(riddles.map(r=>r.id),Array.from({length:24},(_,i)=>i+1))
   assert.equal(new Set(riddles.map(r=>r.frame)).size,24)
@@ -47,7 +50,7 @@ test('lookalikes are counted in both directions',()=>{
   assert.equal(alike({near,weight},0,1),200/255);assert.equal(alike({near,weight},0,3),0)
 })
 
-test('the warmest place of every corner is before its print',()=>{
+test('the warmest place of every piece is before its print',()=>{
   for(const r of riddles){
     const heat=warmth(book,row(r),along)
     let best=0,at=0
@@ -86,7 +89,7 @@ test('whoever follows the light arrives, and with a light that knows nothing the
     if(Math.abs(end.at-along[row(r)])<3&&end.metres<=90)there++
     else console.log('# missed',r.id,'from',from)
     sum+=end.metres
-    // The same visitor and the light of another corner.
+    // The same visitor and the light of another piece.
     const other=follow(warmth(book,row(riddles[(r.id+8)%24]),along),from)
     if(Math.abs(other.at-along[row(r)])<3&&other.metres<=90)lost++
   }
@@ -96,7 +99,7 @@ test('whoever follows the light arrives, and with a light that knows nothing the
   assert.ok(lost<all/3,lost+' of '+all)
 })
 
-test('a number in a link brings one corner, and nothing else',()=>{
+test('a number in a link brings one piece, and nothing else',()=>{
   assert.deepEqual(carried('#find=7'),{find:'7'})
   for(const r of riddles)assert.equal(riddle(carried('#find='+r.id).find),r)
   assert.deepEqual(carried('#find=7.'),{find:'7'})
@@ -127,8 +130,8 @@ test('what was found is kept as numbers, and the next one is always new',()=>{
 })
 
 // The game with a room that has places and no pictures.
-function play({pick=()=>null,scan=async()=>({}),noes=0,display=()=>({hung:{}})}={}){
-  const kept={'soundings.riddles':JSON.stringify({found:[],no:noes})},log=[],me={x:20,z:3.6,yaw:0,pitch:0}
+function play({pick=()=>null,scan=async()=>({}),noes=0,had=[],reduced=false,display=()=>({hung:{}})}={}){
+  const kept={'soundings.riddles':JSON.stringify({found:had,no:noes})},log=[],me={x:20,z:3.6,yaw:0,pitch:0}
   const point=i=>({point:{x:mounts[i][4],y:mounts[i][5],z:mounts[i][6]},normal:{x:0,y:0,z:mounts[i][6]<3.6?1:-1}})
   const asked={rows:frames.map(frame=>({frame})),frames,book,mark(){},display,at:i=>point(i).point,async load(){return book}}
   const wish={current:null,hand:v=>log.push(['hand',v]),dismiss(){wish.current=null;log.push(['dismiss'])},present(heard,seats){wish.current={heard,seats};log.push(['present',...seats]);return true}}
@@ -136,14 +139,14 @@ function play({pick=()=>null,scan=async()=>({}),noes=0,display=()=>({hung:{}})}=
   let game
   const friend=createFriend({walker,where:()=>'The Photographs',running:()=>true})
   const slip=Object.fromEntries(['wait','show','meter','shake','found','land','say','close'].map(k=>[k,(...a)=>log.push([k,...a])]))
-  game=hunt({friend,wish,vault:{asked,point},walker,store:finds({getItem:k=>kept[k],setItem(k,v){kept[k]=v}}),slip:()=>slip,look:()=>pick(me),scan,focus:h=>log.push(['focus',h?.index??-1])})
+  game=hunt({friend,wish,vault:{asked,point},walker,store:finds({getItem:k=>kept[k],setItem(k,v){kept[k]=v}}),slip:()=>slip,look:()=>pick(me),scan,focus:h=>log.push(['focus',h?.index??-1]),reduced:()=>reduced})
   friend.add({rooms:['The Photographs'],leave(){game.stop()},doubt:()=>game.doubt(),touch:h=>game.touch(h),busy:()=>game.on,update(dt,at){if(game.on)game.update(dt,at)}})
   return {game,friend,wish,log,me,kept,said:id=>friend.walk.said.has('photographs.riddle'+id),last:k=>log.filter(e=>e[0]===k).at(-1),
     async run(seconds){for(let t=0;t<seconds;t+=1/30){friend.update(1/30,me);if(Math.round(t*30)%6===0)await null}}}
 }
 const first=row(riddles[0]),bag=mounts[first]
 
-test('a corner is found by looking at its print, and the next one follows',async()=>{
+test('a piece is found by looking at its print, and the next one follows',async()=>{
   let seen=-1
   const v=play({pick:()=>seen<0?null:{index:seen,distance:2}})
   await v.run(1);await v.game.begin()
@@ -182,7 +185,7 @@ test('a touch answers for the print under it, and never says wrong',async()=>{
   for(const [id,line] of Object.entries(lines))if(/^photographs\.riddle/.test(id))assert.doesNotMatch(line.text,/\b(?:wrong|failed|lost|too slow)\b/i,id)
 })
 
-test('a neighbour on the film counts, and the print of the corner comes all the same',async()=>{
+test('a neighbour on the film counts, and the print of the piece comes all the same',async()=>{
   const v=play()
   await v.run(1);await v.game.begin(3);await v.run(8)
   v.friend.touch({index:row({frame:'S69-39959'}),distance:3});await v.run(.5)
@@ -212,7 +215,7 @@ test('it ends cleanly, whatever ends it',async()=>{
   await v.run(1);const began=v.game.begin();await v.run(.5);v.game.stop();done({});assert.equal(await began,false);assert.equal(v.game.on,false)
 })
 
-test('a photograph that does not come gives way to another corner, and without any the companion says so',async()=>{
+test('a photograph that does not come gives way to another piece, and without any the companion says so',async()=>{
   let asked=0
   const v=play({scan:async()=>{if(++asked<2)throw Error('HTTP 503');return {}}})
   await v.run(1);await v.game.begin();assert.equal(v.game.snapshot().id,2)
@@ -220,11 +223,158 @@ test('a photograph that does not come gives way to another corner, and without a
   await w.run(1);await w.game.begin();await w.run(.2);assert.equal(w.game.on,false);assert.ok(w.said('.slow'))
 })
 
-test('a corner from a link is in the hand before the room is',async()=>{
+test('whoever asks for another piece gets another one, and after all 24 they come round one by one',async()=>{
+  const v=play()
+  await v.run(1);await v.game.begin();assert.equal(v.game.snapshot().id,1)
+  for(const id of [2,3,4]){await v.game.begin();assert.equal(v.game.snapshot().id,id)}
+  const w=play({had:riddles.slice(1).map(r=>r.id)}),seen=[],asks=[]
+  await w.run(1);await w.game.begin()
+  for(let n=0;n<4;n++){
+    const {id,row}=w.game.snapshot();seen.push(id)
+    w.friend.touch({index:row,distance:3});for(let k=0;k<30&&w.game.phase!=='asked';k++)await w.run(1)
+    asks.push(w.friend.asking.id);w.friend.answer(true);await w.run(.2)
+  }
+  assert.deepEqual(seen,[1,2,3,4])
+  assert.deepEqual(asks,['photographs.riddle.all',...Array(3).fill('photographs.riddle.again')],'all 24 are found once')
+})
+
+test('whoever wants no motion is sent to the dots, because their lamp never trembles',async()=>{
+  const v=play({reduced:true})
+  await v.run(1);await v.game.begin();await v.run(3)
+  assert.ok(v.said('.dots'));assert.ok(!v.said('.light'));assert.doesNotMatch(lines['photographs.riddle.dots'].text,/light|calm/)
+})
+
+test('the offer to lead comes again when the light has waited in vain',async()=>{
+  const v=play()
+  await v.run(1);await v.game.begin(3);await v.run(100);v.friend.answer(true);assert.ok(v.game.snapshot().led)
+  await v.run(151);assert.ok(!v.game.snapshot().led);await v.run(95)
+  assert.equal(v.friend.asking?.id,'photographs.riddle.lead')
+})
+
+// The scene of the room itself, on a page that has every element and shows none.
+function gallery({alone=false,hash='',scan}={}){
+  const pen=new Proxy({},{get:()=>()=>{},set:()=>true}),nodes=new Map()
+  const marks=()=>{const on=new Set();return {add:(...k)=>k.forEach(c=>on.add(c)),remove:(...k)=>k.forEach(c=>on.delete(c)),contains:k=>on.has(k),toggle(k,v=!on.has(k)){on[v?'add':'delete'](k)}}}
+  const node=()=>({hidden:true,checked:false,textContent:'',children:[],style:{setProperty(){}},classList:marks(),
+    setAttribute(){},focus(){},getContext:()=>pen,querySelector:()=>node(),getBoundingClientRect:()=>({left:0,top:0,width:9,height:9})})
+  const el=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)}
+  globalThis.document??={body:node()};globalThis.createImageBitmap??=async()=>({width:900,height:900});globalThis.cancelAnimationFrame??=()=>{};globalThis.requestAnimationFrame??=()=>1;globalThis.matchMedia??=()=>({matches:false})
+  const me={x:20,z:3.6,yaw:0,pitch:0},walker={pose:()=>me,passable:()=>true},said=[],escort={active:false,moving:false,halts:0,halt(){escort.halts++;escort.moving=false}}
+  const asked={rows:frames.map(frame=>({frame,src:frame,sha:'x'})),frames,book,out:false,parted:false,at:()=>null,mark(){},display:()=>({hung:{}}),async load(){return book}}
+  const wish={current:null,typing:false,out:false,hand(){},greet(){},dismiss(){wish.current=null},present(heard){wish.current={heard};return true},say:text=>said.push(text),async take({text}){said.push('prints for '+text);return true}}
+  const vault={asked,focus(){},pick:()=>null,point:i=>({point:{x:mounts[i][4],y:mounts[i][5],z:mounts[i][6]},normal:{x:0,y:0,z:1}})}
+  const with_={alone},lit=[],friend=createFriend({walker,where:()=>'The Photographs',running:()=>true,enabled:()=>!with_.alone,record:(k,id)=>{if(k==='friend')lit.push(id)}})
+  const kit={T,friend,wish,walker,camera:new T.PerspectiveCamera(),wings:{vault,name:()=>'The Photographs'},annex:{active:false},record(){},read:scan??(async()=>new ArrayBuffer(8)),
+    sounding:()=>false,reduced:()=>false,storage:null,links:{stats:{},stop(){}},escort,el}
+  globalThis.location={hash,href:'http://x/'};friend.add(photographs(kit))
+  return {friend,wish,kit,with:with_,lines:lit,me,escort,said,el,game:()=>friend.snapshot().scene.riddle,async run(s){for(let t=0;t<s;t+=1/30){friend.update(1/30,me);if(Math.round(t*30)%6===0)await new Promise(setImmediate)}}}
+}
+test('“stop” ends the game and sends no prints, wherever it is typed',async()=>{
+  const v=gallery()
+  for(const end of [()=>v.friend.hear('stop'),()=>v.wish.seek('I give up'),()=>v.friend.putAway()]){
+    await v.run(1);assert.equal(v.friend.hear('a riddle'),lines['photographs.riddle.get'].text);await v.run(2);assert.equal(v.game().phase,'hunt')
+    end();assert.equal(v.game().phase,'idle');assert.ok(v.el('slip').hidden)
+  }
+  // Without a piece in the hand it stays what it was.
+  assert.equal(v.wish.seek('stop'),false);assert.notEqual(v.friend.hear('stop'),lines['photographs.riddle.done'].text)
+})
+
+test('after a find the words on the buttons mean what they say, on the wall and in the panel',async()=>{
+  for(const [words,next] of [['another one',2],['next',2],['Another one, please',2],['one more',2],['yes',2],['enough',null],['no more',null],['no thanks',null],['stop the game',null]])
+    for(const wall of [true,false]){
+      const v=gallery()
+      await v.run(1);v.friend.hear('a riddle');await v.run(2);assert.equal(v.game().id,1)
+      v.kit.hunt.touch({index:row(riddles[0]),distance:3});for(let i=0;i<40&&!v.friend.asking;i++)await v.run(.5)
+      assert.equal(v.friend.asking.id,'photographs.riddle.again')
+      if(wall)assert.ok(v.wish.seek(words));else v.friend.hear(words)
+      await v.run(1)
+      assert.equal(v.game().id,next,words+(wall?' on the wall':' in the panel'));assert.equal(v.game().phase,next?'hunt':'idle')
+      assert.ok(!v.said.some(t=>/^prints for/.test(t)))
+    }
+})
+
+test('“a hint”, “lead me” and “is it this one?” are about the game, and it goes on',async()=>{
+  for(const wall of [true,false]){
+    const v=gallery(),type=words=>{const at=v.lines.length,said=wall?v.wish.seek(words):v.friend.hear(words);assert.ok(said,words);return v.lines.slice(at).at(-1)}
+    await v.run(1);v.friend.hear('a riddle');await v.run(2)
+    for(const words of ['give me a hint','a clue please','am I close?','warmer?','where is it?','I can’t find it','how far is it?','is it this one?'])
+      assert.match(type(words),/^photographs\.riddle\.(?:in|out|low|level|high)$/,words)
+    assert.equal(v.game().phase,'hunt')
+    // At the right wall it says how high.
+    v.me.x=along[row(riddles[0])];assert.match(type('hint'),/\.(?:low|level|high)$/)
+    // They look at another print and ask about that one.
+    v.me.x=20;v.kit.wings.vault.pick=()=>({index:1300,distance:2});await v.run(.5);assert.equal(type('is it this one?'),'photographs.riddle.not')
+    v.kit.wings.vault.pick=()=>null;await v.run(1)
+    assert.equal(type('lead me there'),'photographs.way');assert.ok(v.game().led)
+    // The offer to lead is open: “show me” takes it.
+    const w=gallery();await w.run(1);w.friend.hear('a riddle');for(let i=0;i<300&&!w.friend.asking;i++)await w.run(.5)
+    assert.equal(w.friend.asking.id,'photographs.riddle.lead');if(wall)w.wish.seek('show me');else w.friend.hear('show me')
+    assert.ok(w.game().led);assert.equal(w.friend.asking,null)
+  }
+  // Without a game the prints get the word, as always.
+  const v=gallery();await v.run(1);assert.equal(v.wish.seek('hint'),false);assert.equal(v.wish.seek('stop'),false)
+})
+
+test('a piece from a link is not lost on somebody who walked alone or asked for quiet',async()=>{
+  const v=gallery({alone:true,hash:'#find=7'})
+  await v.run(3);assert.equal(v.game().phase,'idle')
+  v.with.alone=false;await v.run(2);assert.equal(v.game().id,7);assert.equal(v.game().phase,'hunt')
+  // Once it has been in their hand it does not come again by itself.
+  v.kit.hunt.stop();v.with.alone=true;await v.run(1);v.with.alone=false;await v.run(2);assert.equal(v.game().phase,'idle')
+  // Asked to be quiet in Shadow, the companion still has it when somebody asks for a riddle.
+  const w=gallery();await w.kit.hunt.bring(12);w.friend.hush();await w.run(1);w.kit.hunt.stop()
+  assert.equal(w.friend.hear('a riddle'),lines['photographs.riddle.get'].text);await w.run(2);assert.equal(w.game().id,12)
+  // Its picture comes late, when they have left Shadow: it waits there, and is no paper in another room.
+  let come;const u=play({scan:()=>new Promise(go=>{come=go})})
+  await u.run(1);const brought=u.game.bring(9);await u.run(.2);u.game.fold();come({});await brought
+  assert.equal(u.last('show'),undefined);u.game.unfold();assert.equal(u.last('show')[2].id,9)
+  // And if it does not come at all, nobody gets another one without a word.
+  let asked=0;const t=play({scan:async()=>{if(++asked<3)throw Error('HTTP 503');return {}}})
+  await t.run(1);await t.game.bring(9);await t.game.begin(t.game.sent);assert.equal(t.game.snapshot().id,1);assert.ok(t.said('.other'))
+  await t.run(3);assert.ok(!t.said('.light'));await t.run(4);assert.ok(t.said('.light'),'the light comes after that')
+  const s=play({scan:async()=>{if(++asked%2)throw Error('HTTP 503');return {}}});await s.run(1);await s.game.begin();assert.ok(!s.said('.other'),'nobody sent this one')
+})
+
+test('before the large piece the cross makes it small, and only then it ends the game',async()=>{
+  const v=gallery()
+  await v.run(1);v.friend.hear('a riddle');await v.run(2)
+  v.el('slip-picture').onclick();assert.ok(v.el('slip').classList.contains('large'))
+  v.el('slip-shut').onclick();assert.ok(!v.el('slip').classList.contains('large'));assert.equal(v.game().phase,'hunt')
+  v.el('slip-shut').onclick();assert.equal(v.game().phase,'idle')
+})
+
+test('a riddle is promised only where one comes',async()=>{
+  const v=gallery()
+  await v.run(1);v.escort.active=v.escort.moving=true
+  assert.equal(v.friend.hear('a riddle'),lines['photographs.riddle.get'].text);await v.run(2)
+  assert.equal(v.escort.halts,1,'the walk with the guide ends');assert.equal(v.game().phase,'hunt')
+  const w=gallery({alone:true});await w.run(1)
+  assert.match(w.friend.hear('a riddle'),/you walk alone now/);assert.equal(w.game().phase,'idle')
+})
+
+test('in Shadow the light goes ahead with the piece, and after anything in between once more',()=>{
+  const pen=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:20}):()=>({addColorStop(){}}),set:()=>true})
+  globalThis.document??={};document.createElement??=()=>({getContext:()=>pen});globalThis.location={hash:'#find=9',href:'http://x/'}
+  try{
+    const me={x:1.2,z:4.1,yaw:0,pitch:0},leads=[],said=[];let sent=0
+    const friend=createFriend({walker:{pose:()=>me,passable:()=>true},where:()=>'Shadow',running:()=>true,record:(k,id)=>{if(k==='friend')said.push(id)}})
+    const hunt={get sent(){return sent},async bring(id){sent=id},lead(){leads.push(friend.clock);friend.go({x:4,z:3.6},{seconds:150})},fold(){},unfold(){}}
+    const outside={ready:true,open:0,trips:0,airing:false,story:{trips:0,prints:0,matched:[],hours:[],labels:[],calls:0,pictures:0,done:[],best:{}},snapshot:()=>({state:'ready'})}
+    friend.add(inShadow({T,scene:new T.Group(),friend,audio:{},ctx:{},read:async()=>new ArrayBuffer(0),record(){},outside,hunt,escort:{moving:false},room:{objects:{look:{near:false,found:false}}},wings:{},camera:new T.PerspectiveCamera(),running:()=>true}))
+    const run=s=>{for(let t=0;t<s;t+=.05)friend.update(.05,me)}
+    run(140);assert.equal(leads.length,1);assert.deepEqual(said,['photographs.riddle.sent'],'and says nothing of another door meanwhile')
+    run(30);assert.equal(leads.length,2,'whoever stood still for long is led again')
+    sent=0;run(400);assert.equal(leads.length,2)
+  }finally{delete globalThis.location}
+})
+
+test('a piece from a link is in the hand before the room is',async()=>{
   const v=play()
   await v.run(1);await v.game.bring(9);assert.equal(v.game.on,false);assert.equal(v.last('show')[2].id,9);assert.ok(v.last('show')[3].away)
   await v.game.begin(v.game.sent);assert.equal(v.game.snapshot().id,9);assert.equal(v.game.sent,null)
   const w=play();assert.equal(await w.game.bring(77),false);assert.equal(w.game.sent,null)
+  // Put away, it needs no light on the way any more.
+  const u=play();await u.run(1);await u.game.bring(9);u.friend.go({x:40,z:3.6},{seconds:150});u.game.drop();await u.run(4);assert.ok(u.friend.at.x<23,'the light is back '+u.friend.at.x)
 })
 
 test('the lamp never blinks more than three times a second, and stands still for whoever wants that',async()=>{
@@ -242,6 +392,6 @@ const built='_site/museum/plates.json'
 test('the prints of the installed museum hang where this test believes',{skip:!existsSync(built)&&'not built'},()=>{
   const {rows}=JSON.parse(readFileSync(built))
   assert.deepEqual(rows.map(r=>r.frame),frames)
-  // The room cuts the corner from this scan, so it has to be large enough for a small paper.
+  // The room cuts the piece from this scan, so it has to be large enough for a small paper.
   for(const r of riddles){const {w,h}=rows[row(r)];assert.ok(Math.min(r.box[2]*w,r.box[3]*h)>110,r.frame)}
 })

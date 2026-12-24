@@ -14,7 +14,6 @@ h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing
 #arriving::-moz-progress-bar{background:#e8c283}
 #arriving:indeterminate::-moz-progress-bar{background:none}
 #meanwhile{display:block;font:16px/1.5 system-ui,sans-serif;color:#c3b496}
-#status:has(#recovery:not([hidden])) :is(#arriving,#meanwhile,#sorted){display:none}
 #status:has(#recovery:not([hidden])){z-index:6}
 /* The photographs of the archive, while the first room comes in: see cloud.js. The words stand below them. */
 #cloud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -27,6 +26,15 @@ h2{font:400 48px/1.06 "Iowan Old Style",Baskerville,Georgia,serif;letter-spacing
 #sorted{display:none;font:14px/1.5 system-ui,sans-serif;color:#a99b80;margin-top:10px}
 #cloud.on+#status #sorted{display:block}
 #cloud:not(.seen)+#status #sorted{visibility:hidden}
+/* On a telephone held sideways fewer words, so that something is seen of the photographs. */
+@media(max-height:430px){
+  #cloud.on+#status>span{padding-top:56px}
+  #cloud.on+#status #meanwhile{font-size:14px}
+  #cloud.on+#status #meanwhile span{display:none}
+  #cloud.on+#status #sorted{margin-top:4px}
+}
+/* Only the message, when there is one. This weighs as much as the lines above, so it has to come after them. */
+#status:has(#recovery:not([hidden])) :is(#arriving,#meanwhile,#sorted){display:none}
 #recovery{display:flex;justify-content:center;gap:24px;margin-top:12px;pointer-events:auto}
 #recovery a{color:inherit;display:inline-block;padding:12px 0;font:16px/1.4 system-ui,sans-serif;text-underline-offset:4px}
 dialog{width:min(88vw,510px);max-height:86dvh;overflow:auto;padding:26px;background:#191715;color:#f9efe3;border:1px solid #72644f}
@@ -570,7 +578,7 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
   .escorted #aloud{left:22px;top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
 }
 
-/* A torn corner of a photograph in the visitor's hand: see slip.js. It lies where neither the companion
+/* A torn piece of a photograph in the visitor's hand: see slip.js. It lies where neither the companion
    nor a recording writes, in a small window at the top and otherwise at the bottom. */
 #invite:not([hidden])~#seek{top:calc(max(96px,12vh) + 48px)}
 #slip{position:fixed;z-index:2;left:max(3vw,env(safe-area-inset-left));bottom:calc(var(--clear) + 10px);width:200px;color:#fff7e9;text-shadow:0 1px 2px #000,0 0 14px #000;pointer-events:none}
@@ -614,6 +622,11 @@ body:has(#slip:not([hidden],.away)) #invite{display:none}
   #slip-words{font-size:14px}#slip :is(#slip-next,#slip-send){font-size:15px}#slip-heat{font-size:15px}#slip-dots{gap:5px}#slip-dots i{width:10px;height:10px}
   .escorted #slip:not(.large){width:110px}
 }
+@media(max-width:999px) and (min-aspect-ratio:1/1){body:not(.escorted):has(#slip:not([hidden],.away,.found)) #friend{left:auto;max-width:calc(100vw - 210px)}}
 /* While the photograph hangs in the middle, nobody writes across it. */
 @media(min-width:701px),(min-aspect-ratio:1/1){body:has(#slip.found) #friend{left:auto;max-width:calc(46vw - 16vh)}}
+/* In a low window the piece has the left side, and the companion speaks at the top right, as beside the guide. */
+@media(max-width:999px) and (max-height:560px){body:not(.escorted):has(#slip:not([hidden])) #friend{left:auto;bottom:auto;top:max(76px,env(safe-area-inset-top));max-width:min(430px,60vw)}}
+/* The line about walking stands beside the piece then, and not across its words. */
+@media(max-height:560px){body:has(#slip:not([hidden],.large)) #walkhelp{left:calc(max(3vw,env(safe-area-inset-left)) + 164px);transform:none;max-width:calc(97vw - max(3vw,env(safe-area-inset-left)) - 164px);text-align:left}}
 @media(prefers-reduced-motion:reduce){#slip-dots i{transition:none}}

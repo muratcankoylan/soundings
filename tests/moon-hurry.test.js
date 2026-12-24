@@ -50,7 +50,7 @@ parentPort.on('message',data=>globalThis.onmessage({data}))`)))
     log.most=Math.max(log.most,++log.now)
     const hand={postMessage(name){log.asked.push(name);left=breaks(name);thread.postMessage(name)},terminate(){log.now--;thread.terminate()}}
     // What is still on its way when it has fallen over comes too late.
-    thread.on('message',data=>{if(left<0)return;if(left--<=0){left=-1;hand.onerror({})}else hand.onmessage({data})})
+    thread.on('message',data=>{if(left>0){left--;hand.onmessage({data})}else if(left===0){left=-1;hand.onerror({})}})
     return hand
   }
   return log

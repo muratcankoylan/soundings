@@ -1,6 +1,6 @@
 # Walk with the guide
 
-[Someone walks the museum with you](../docs/companion.md) and writes beside a small green lamp. With voice, that same companion speaks. Press **G** in the full museum to type a request. That path runs in the browser. To talk, choose a setup below.
+[Someone walks the museum with you](../docs/companion.md) beside a small green lamp, and a recorded voice reads its sentences. With the live voice, that same companion listens and answers. Press **G** in the full museum to type a request. That path runs in the browser. To talk, choose a setup below.
 
 | Goal | What you need |
 | --- | --- |

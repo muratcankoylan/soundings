@@ -647,7 +647,7 @@ export function guide({walker,wish,wings,camera,scene,annex,room,running,enter,r
     }
     return name
   }
-  return {get active(){return floor.active},end:ui.end,show,
+  return {get active(){return floor.active},end:ui.end,halt:()=>tour.stop(),show,
     before(dt){if(floor.active)tour.before(dt);else route.update(dt)},
     // The guide owns the visitor's attention only while it is really using it.
     get holding(){return floor.recording||floor.talking||tour.travelling},

@@ -1,4 +1,4 @@
-// The torn corner in the visitor's hand: a small paper at the edge of the picture, five dots
+// The torn piece in the visitor's hand: a small paper at the edge of the picture, five dots
 // under it that say warmer or colder, and at the end the way back onto its photograph.
 const EDGE=.055,SIZE=560
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
@@ -32,10 +32,12 @@ export function createSlip(el,{T,camera,reduced=()=>false,close:shut=()=>{},send
   let inner=[0,0,1,1],from=null,mesh=null,box=null,t=0,ago=9,last='',frame=0,before=0
   const p=new T.Vector3()
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text}
-  const large=on=>{paper.classList.toggle('large',on);open.setAttribute('aria-expanded',String(on));open.setAttribute('aria-label',on?'Make the piece small again':'Enlarge the piece')}
+  const large=on=>{paper.classList.toggle('large',on);open.setAttribute('aria-expanded',String(on));open.setAttribute('aria-label',on?'Make the piece small again':'Enlarge the piece');el('slip-shut').setAttribute('aria-label',on?'Make the piece small again':'Stop looking')}
   function flat(){cancelAnimationFrame(frame);frame=0;mesh=null;canvas.style.transform=canvas.style.opacity='';paper.classList.remove('flying')}
   open.onclick=()=>{large(!paper.classList.contains('large'));room()}
-  el('slip-shut').onclick=()=>{shut();room()}
+  // Before a large picture a cross and Escape close the picture, and not the game.
+  el('slip-shut').onclick=()=>{if(paper.classList.contains('large'))large(false);else shut();room()}
+  globalThis.addEventListener?.('keydown',e=>{if(e.code==='Escape'&&paper.classList.contains('large')&&!el('pause').open){e.preventDefault();e.stopImmediatePropagation();large(false)}},true)
   share.onclick=()=>{send();room()}
   onward.onclick=()=>{more();room()}
   const after=on=>{share.hidden=onward.hidden=!on}

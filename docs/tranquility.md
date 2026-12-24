@@ -204,22 +204,23 @@ The kit:
 ## How fast it opens
 
 The Moon is built in some hundred small steps. While nobody waits for it, the room is drawn once
-after each of them, and whoever looks round feels nothing. From the moment that somebody presses the
+after each of them, and keeps moving for whoever looks round. From the moment that somebody presses the
 button, stands before the closed photograph or has come by a link, several steps share one picture:
 they go on for as long as the last picture took, at most a quarter of a second. `next()` in the kit
 of a part does both, so a part calls it after each piece of work and need not know who waits.
 
 On a computer without a graphics card, in a window of 640 by 360, it was 62 seconds from the button
-to the Moon and is 23. With all drawing left out, which is as near as that computer comes to a
-good card, it was 6.8 seconds and is 4. No real card has been measured. The browser keeps the times
+to the Moon and is 23. With all drawing left out it was 6.8 seconds and is 4 at the lowest quality,
+and about 9 and 6.5 at the middle one, which a small graphics chip gets. The high one, for larger
+cards, was not measured, and neither was any real card. The browser keeps the times
 of a visit: `performance.getEntriesByType('mark')` has `moon/pressed`, `moon/scripts`, `moon/land`,
 `moon/soil`, `moon/built`, `moon/programs` and `moon/ready`.
 
 `walk/pace.js` lowers the number of pixels when most pictures of two seconds take too long. It does
 not judge while the Moon is built or the far rooms go to the card, unless a picture takes twice as
-long as that. After twenty quick seconds it tries one step back up, while the visitor stands still,
+long as that. Scripts that are still on their way do not count as building. After twenty quick seconds it tries one step back up, while the visitor stands still,
 and takes it back after two seconds if that was too much. The next try waits four times as long.
-A phone tries twice in a visit.
+A phone tries twice in the rooms and twice on the Moon.
 
 ## Joined to the museum
 

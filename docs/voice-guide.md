@@ -14,7 +14,7 @@ This document records the original design and its proposed evaluations. For the 
 
 ## The companion speaks
 
-Added 22 December 2026. The design below describes a guide you call for. The museum now has [a companion](companion.md) who walks with you from the start, without a key or a microphone. Voice gives that companion a voice. These rules replace the ones further down where they differ.
+Added 22 December 2026. The design below describes a guide you call for. The museum now has [a companion](companion.md) who walks with you from the start, without a key or a microphone. Its sentences are recorded. The live voice lets it listen and answer. These rules replace the ones further down where they differ.
 
 | In the original design | Now |
 | --- | --- |

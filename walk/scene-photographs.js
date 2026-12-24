@@ -4,9 +4,9 @@ import {createRoute} from './guide-route.js'
 import {tidy,reply} from './friend-talk.js'
 import {lines} from './friend-lines.js'
 import {SURE} from './words.js'
-import {hunt,finds,wanted} from './riddle.js'
+import {hunt,finds,wanted,another} from './riddle.js'
 import {createSlip} from './slip.js'
-import {address} from './outside.js'
+import {address,carried} from './outside.js'
 
 // The room says which print it put first and the visitor decides. Ask for the
 // man no title names and the room answers with an empty frame, see roll.js.
@@ -90,10 +90,10 @@ export function scene(kit){
   let pending=0,promised=0,spoken=false,cued=false,held=0,told=false,asking=false,side=1,shown=null,own=[],hung=0,shownAt=0,shows=0,offered=false
   const here=()=>!kit.annex.active&&wings.name()===WALL
   const to=next=>{phase=next;time=0}
-  // The corner of a photograph: see riddle.js. Shadow asks for it when a link has brought one.
+  // The piece of a photograph: see riddle.js. Shadow asks for it when a link has brought one.
   let slip=null,ray=null
   const paper=()=>slip??=createSlip(kit.el,{T:kit.T,camera,reduced:kit.reduced,close:()=>puzzle.drop(),send,more:()=>puzzle.more()})
-  const puzzle=kit.hunt=hunt({friend,wish,vault:wings.vault,walker,store:finds(kit.storage),slip:paper,look,scan,ahead,lead:walk,record(type,id){kit.record(type,id);tally()},focus:hit=>wings.vault.focus(hit)})
+  const puzzle=kit.hunt=hunt({friend,wish,vault:wings.vault,walker,store:finds(kit.storage),slip:paper,look,scan,ahead,lead:walk,record(type,id){kit.record(type,id);tally()},focus:hit=>wings.vault.focus(hit),reduced:()=>!!kit.reduced?.()})
   function look(){
     ray??=new kit.T.Raycaster()
     camera.updateMatrixWorld();ray.setFromCamera({x:0,y:0},camera)
@@ -116,7 +116,7 @@ export function scene(kit){
   // The pause page says how many were found, and forgets them.
   function tally(){
     const n=puzzle.store.count
-    kit.el('hunted').hidden=!n;kit.el('hunts').textContent='You have found '+n+' of 24 photographs by their corners.'
+    kit.el('hunted').hidden=!n;kit.el('hunts').textContent='You have found '+n+' of 24 photographs by their pieces.'
   }
   kit.el('rehunt').onclick=()=>{puzzle.store.forget();tally()}
   tally()
@@ -126,15 +126,18 @@ export function scene(kit){
   const flat=(p,me)=>p?Math.hypot(p.x-me.x,p.z-me.z):Infinity
 
   // “A riddle”, in any words, or the button in this room.
+  const alone='Your companion has the pieces, and you walk alone now.'
   function play(text){
     if(text!=null&&!wanted(text)||!here()||!puzzle.able)return false
-    if(!friend.with)return wish.say('Your companion has the corners, and you walk alone now.',6),true
+    if(!friend.with)return wish.say(alone,6),true
     greeted=true
+    // Asked for on a walk with the guide, it comes at once, and the walk ends.
+    if(kit.escort?.moving)kit.escort.halt()
     if(mine())friend.dismiss()
     if(asked.parted)friend.come()
     if(wish.current||asked.out)wish.dismiss()
     answer=null;offer=-1;wish.hand(false);document.body.classList.remove('framed')
-    to('idle');void puzzle.begin()
+    to('idle');void puzzle.begin(puzzle.sent??0)
     return true
   }
   function take(word){greeted=true;void wish.take({text:word});return ''}
@@ -353,9 +356,11 @@ export function scene(kit){
   }
   // With the guide closed, typed and spoken sentences reach the room this way.
   wish.seek=text=>{
+    const line=puzzle.about(text)
+    if(line){friend.say(line);return true}
     if(play(text))return true
-    const said=mine()&&friend.asking.id!=='photographs.word'&&verdict(text)
-    if(said){friend.answer(said==='yes','words');return true}
+    const id=mine()&&friend.asking.id,said=/riddle\.(?:again|all)$/.test(id)?another(text):id&&id!=='photographs.word'&&verdict(text)
+    if(said==='yes'||said==='no'){friend.answer(said==='yes','words');return true}
     if(answer&&asked.out&&chosen.test(tidy(text))){wish.say(lines['photographs.how'].text,8.4);return true}
     if(intent(text,{})!=='seek_collins'||!here())return false
     seek();friend.say('photographs.empty',{hold:5.4})
@@ -378,13 +383,15 @@ export function scene(kit){
     spoken=true;friend.walk.said.add('photographs.empty')
     return lines['photographs.empty'].text
   }
-  friend.putAway=()=>wish.out&&(wish.dismiss(),true)
+  friend.putAway=()=>{puzzle.stop();return wish.out&&(wish.dismiss(),true)}
 
   return {rooms:[WALL],
     enter(again){
       back=again
       if(!kit.el('alone').checked)wish.greet()
-      if(puzzle.sent){greeted=true;to('idle');return void puzzle.begin(puzzle.sent)}
+      // Whoever walked alone through Shadow gets the piece from their link here, once they have company.
+      const gift=puzzle.sent??(!puzzle.met&&!kit.outside?.letter&&!kit.outside?.ahead&&Number(carried(globalThis.location?.hash).find))
+      if(gift){greeted=true;to('idle');return void puzzle.begin(gift)}
       // The empty frame may be here already, for somebody who had asked for quiet.
       if(!asked.parted)to('idle')
     },
@@ -397,11 +404,11 @@ export function scene(kit){
       to('idle')
     },
     doubt:()=>phase==='roll'&&asked.roll?.unsure?1:phase==='fits'&&asked.lone>=0?1:puzzle.doubt(),
-    hint:()=>lines[puzzle.on?'photographs.riddle.hint':'photographs.hint'].text,
+    hint:()=>lines[!puzzle.on?'photographs.hint':kit.reduced?.()?'photographs.riddle.dots':'photographs.riddle.hint'].text,
     // Nobody makes a remark about a bay while somebody searches in it.
     busy:()=>puzzle.on,
     touch:ray=>puzzle.touch(puzzle.on?wings.vault.pick(ray):null),
-    hear:text=>play(text)?'photographs.riddle.get':null,
+    hear:text=>puzzle.about(text)??(!play(text)?null:puzzle.on?'photographs.riddle.get':{text:alone}),
     otherwise(text){
       const s=tidy(text)
       // Only about the prints that came for a word. The guide explains its own.
@@ -435,7 +442,7 @@ export function scene(kit){
         return
       }
       if(phase==='roll')return film(dt,me)
-      // A word, the empty frame or a walk with the guide comes first. Then the corner is put away.
+      // A word, the empty frame or a walk with the guide comes first. Then the piece is put away.
       if(puzzle.on&&(kit.escort?.moving||asked.parted||wish.current&&!puzzle.own))puzzle.stop()
       door.hidden=puzzle.on||!puzzle.able||!asked.book||asked.out||wish.typing||!!friend.asking&&friend.asking.id!=='photographs.word'||!!kit.escort?.active
       if(puzzle.on)return puzzle.update(dt,me)

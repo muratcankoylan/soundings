@@ -91,8 +91,8 @@ test('whoever wants no motion sees none: light only',()=>{
 })
 
 // The worker, with a sheet of paper that only counts.
-function room({still=false,cost=0,size=[1200,800]}={}){
-  let clock=0,next=null;const said=[],ink={drawn:0,cleared:0},pen=new Proxy({},{get:(o,k)=>k==='drawImage'?()=>{ink.drawn++}:k==='getImageData'?()=>{clock+=cost}:k in o?o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
+function room({still=false,cost=0,first=cost,size=[1200,800]}={}){
+  let clock=0,next=null;const said=[],ink={drawn:0,first},pen=new Proxy({},{get:(o,k)=>k==='drawImage'?()=>{ink.drawn++}:k==='getImageData'?()=>{clock+=ink.first??cost;delete ink.first}:k in o?o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
   const stage={width:0,height:0,getContext:(kind,how)=>{assert.equal(kind,'2d');assert.ok(how.willReadFrequently);return pen}},self={requestAnimationFrame:f=>{next=f}}
   new Function('self','postMessage','close','performance','createImageBitmap',source())(self,m=>said.push(m),()=>said.push('closed'),{now:()=>clock},async()=>({height:37*48+192}))
   const tell=(...a)=>self.onmessage({data:a})
@@ -110,6 +110,15 @@ test('it takes half of one processor at most, and fewer pixels where a picture t
   assert.ok(quick.run(3000)>140);slow.run(60);const wide=slow.stage.width;assert.ok(slow.run(3000)<=3000/75);assert.ok(slow.stage.width<wide*.65)
   // Where even the clock comes late, all hands are full.
   const busy=room({cost:14});await busy.start();await busy.tell('share',.5);assert.ok(busy.run(6000,55)<65)
+  const drowned=room({cost:90});await drowned.start();await drowned.tell('share',.5);drowned.run(4000,150);assert.ok(drowned.run(20000,150)<=24)
+  // But a telephone that saves its battery comes every 33 ms, and is in no hurry at all.
+  const saving=room({cost:5});await saving.start();await saving.tell('share',.5);saving.run(1000,33.3);assert.ok(saving.run(3000,33.3)>70)
+  // The first picture unpacks the sheet as well. The others do not wait for that.
+  const heavy=room({cost:5,first:900});await heavy.start();await heavy.tell('share',.5);heavy.run(20);assert.ok(heavy.run(1000)>40)
+})
+test('where a picture takes long the room is still seen soon',async()=>{
+  const page=room({cost:60}),c=camera([1.25,1.64,4.11],[-1.62,1.998,-6.88],1.5);await page.start();await page.tell('share',1);page.run(3000);await page.tell('ready');await page.tell('leave',seen(c))
+  page.run(1500);assert.ok(page.said.includes('gone'))
 })
 test('behind a sentence that has to be read the photographs grow dark and rest',async()=>{
   const page=room();await page.start();page.run(500);await page.tell('quiet');page.run(1500);const {drawn}=page.ink;page.run(1500);assert.equal(page.ink.drawn,drawn)
@@ -117,6 +126,8 @@ test('behind a sentence that has to be read the photographs grow dark and rest',
 test('a sheet that is not ours is refused, and the page stays as it was',async()=>{
   const page=room();await page.tell('start',{stage:page.stage,size:[9,9],numbers:new ArrayBuffer(40),sheet:new ArrayBuffer(1)});assert.deepEqual(page.said,['no','closed'])
   const css=file('walk/dark.css').toString();assert.match(css,/#cloud\.on\+#status>span\{[^}]*background:linear/);assert.match(css,/#sorted\{display:none/)
+  // Under a sentence that says what went wrong nobody reads about photographs. Both lines weigh the same.
+  assert.ok(css.indexOf('#status:has(#recovery:not([hidden])) :is(#arriving,#meanwhile,#sorted){display:none}')>css.indexOf('#cloud.on+#status #sorted{display:block}'))
   // The words are below the photographs in the page, and so above them on the screen.
   const html=file('walk/index.html').toString();assert.match(html,/<canvas id="cloud" aria-hidden="true"><\/canvas>\n<div id="status">/)
   assert.match(css,/#cloud\{[^}]*pointer-events:none/)

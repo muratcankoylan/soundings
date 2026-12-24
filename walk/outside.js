@@ -16,7 +16,7 @@ const frame=id=>String(id).replace(/^record-photo-/,'')
 // The plan of the place, a page of its own, sends one of the crew's photographs or a
 // view that somebody chose on it. There somebody also lays out a whole walk for somebody
 // else, with a few words at each place: see moon/tour.js. And 'ride=eagle' leads straight to
-// Eagle's window, for the last minutes of the landing: see moon/ride.js. 'find=7' is a corner of a photograph,
+// Eagle's window, for the last minutes of the landing: see moon/ride.js. 'find=7' is a piece of a photograph,
 // which the visitor looks for in The Photographs: see riddles.js.
 const PARTS={walk:/^[\w-]{6,9000}$/,eagle:/^[\w-]{11,40}$/,photo:/^[\w-]{20}(?:[\w-]{2})?$/,frame:/^as11-40-5[89]\d\da?$/,tour:/^1[\w-]{8,8000}$/,ride:/^eagle$/,find:/^(?:[1-9]|1\d|2[0-4])$/,from:/^plan$/}
 export function carried(hash){
@@ -32,10 +32,11 @@ export function carried(hash){
 // The page of the public museum names all its scripts: see name_by_content in site/build.py. Some browsers
 // never ask again for a script that was refused once, and the Moon has eighty of them. So they are fetched
 // first, which can be tried again, and the browser finds them in its own store when they have to run.
-const scripts=()=>{
-  try{return Object.entries(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).filter(([name])=>name.startsWith('./moon/')).map(([,file])=>file)}catch{return []}
+// Whatever else the rooms need only later comes the same way: the easel, the drying line, the music.
+const scripts=names=>{
+  try{return Object.entries(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).filter(([name])=>names.some(n=>name.startsWith('./'+n))).map(([,file])=>file)}catch{return []}
 }
-const bring=()=>Promise.all(scripts().map(async file=>(await fetch(file)).arrayBuffer())).catch(()=>{})
+export const bring=(names=['moon/'])=>Promise.all(scripts(names).map(async file=>(await fetch(file)).arrayBuffer())).catch(()=>{})
 // Whatever stands behind the question mark is the sender's own: how the Moon is drawn on
 // their computer, or the number that another site gave them.
 export const address=parts=>new URL('#'+Object.entries(parts).filter(([,v])=>v).map(([k,v])=>k+'='+v).join('&'),location.href.split(/[?#]/)[0]).href
@@ -87,7 +88,7 @@ export function wayOut(kit){
   const lost=()=>state==='failed'||idle===Infinity
   // Somebody has pressed the button, came with a link, or stands before the closed photograph. As long as
   // that is so, the Moon is built as fast as it goes, and the room moves less smoothly: see breath() there.
-  let pressed=false,site
+  let pressed=false,building=false,site
   const hurry=()=>pressed||!!(card||chosen||letters||ahead)||stood>2
   function load(){
     if(state!=='cold'||idle>0)return coming
@@ -97,7 +98,7 @@ export function wayOut(kit){
     // The sums of an earlier try are kept.
     site=sums(navigator.hardwareConcurrency,site)
     return coming=bring().then(()=>import('./moon/index.js')).catch(error=>{state='cold';idle=++tries<4?8*tries:Infinity;throw error})
-      .then(async m=>{performance.mark('moon/scripts');await spell();return m.openMoon({...kit,site,hurry,device:own,quality,tape,flat,guest,landed,card,from,tour,mark})}).then(m=>{moon=m;state='ready';site=null;performance.mark('moon/ready');record('outside/ready','as11-40-5903')})
+      .then(async m=>{building=true;performance.mark('moon/scripts');await spell();return m.openMoon({...kit,site,hurry,device:own,quality,tape,flat,guest,landed,card,from,tour,mark})}).then(m=>{moon=m;state='ready';site=null;performance.mark('moon/ready');record('outside/ready','as11-40-5903')})
       .catch(error=>{
         if(state==='loading'){state='failed';site=null}
         failure=String(error?.message||error)
@@ -212,7 +213,9 @@ export function wayOut(kit){
     get place(){return moon?.active?moon.place:null},
     // The photograph shows the visitor's own walk, as television would have.
     get airing(){return !!moon?.airing},
-    get ready(){return state==='ready'},get loading(){return state==='loading'},get trips(){return moon?.trips??0},
+    get ready(){return state==='ready'},
+    // Whether it is being built. Scripts that are on their way, on a slow line for minutes, keep no computer busy.
+    get loading(){return state==='loading'&&building},get trips(){return moon?.trips??0},
     get active(){return !!moon?.active},get open(){return moon?.open??0},
     get name(){return moon?.active?'Tranquility Base':''},
     snapshot:()=>({state,failure,open:0,blend:0,active:false,...moon?.snapshot()})

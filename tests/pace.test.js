@@ -51,6 +51,10 @@ test('a larger picture waits until the visitor stands still, and a phone tries i
   // With less motion a smaller one waits as well, and is not judged before it is there.
   let moving=true;const calm=pace({slow:21,may:()=>!moving}),cost=(t,p)=>8+30*p.scale**2;assert.deepEqual(run(calm,cost,30),[]);moving=false;run(calm,cost,40,{from:30});assert.ok(calm.scale<1)
 })
+test('with less motion a weak card is helped in Eagle too, where the view never rests',()=>{
+  const may=new Function('still','state','outside','return '+/const may=(.+?),tries=/.exec(readFileSync(new URL('../walk/walk.js',import.meta.url),'utf8'))[1]),ask=(still,reduced,riding)=>[true,false].map(may(still,{reduced},{riding}))
+  assert.deepEqual([ask(0,false,''),ask(1,false,''),ask(0,true,''),ask(1,true,''),ask(0,true,'fall')],[[false,true],[true,true],[false,false],[true,true],[false,true]])
+})
 test('the museum tells it when something else is going on, and on the Moon the rooms count for nothing',()=>{
   const code=readFileSync(new URL('../walk/walk.js',import.meta.url),'utf8'),a=code.indexOf('  function watch(real){'),b=code.indexOf('\n  }\n',a)+4;assert.ok(a>0&&b>a)
   assert.ok(code.indexOf('\n    watch(real)\n')<code.indexOf('afar.frame('),'before the frame is counted')

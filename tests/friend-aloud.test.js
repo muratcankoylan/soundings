@@ -8,6 +8,7 @@ import {createFloor} from '../walk/guide-floor.js'
 import {lines} from '../walk/friend-lines.js'
 import {unwell} from '../walk/friend-talk.js'
 import {sharedWalk} from '../walk/friend-walk.js'
+import {walkOff,blankLabel} from '../walk/scene-investigations.js'
 import {quoted,spoken,texts} from '../companion/texts.mjs'
 
 const folder=new URL('../museum/companion/',import.meta.url),sha=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -148,7 +149,7 @@ test('whoever would rather read, or has a bad line, only reads',async()=>{
 
 function company(options){
   const here=room(options),pose={x:0,z:0,yaw:0,pitch:0},shown=[],open=[]
-  const friend=createFriend({walker:{pose:()=>pose,passable:()=>true},where:()=>'Shadow',running:()=>true,voice:here.voice,walk:sharedWalk(),
+  const friend=createFriend({walker:{pose:()=>pose,passable:()=>true},where:options?.where??(()=>'Shadow'),running:()=>true,voice:here.voice,walk:sharedWalk(),
     show:(text,sure,heard=false)=>shown.push([here.ctx.currentTime,text,heard]),question:job=>open.push([here.ctx.currentTime,job]),live:options?.live,hearing:options?.hearing,body:{prints(){},reveal(){},wave(){},gesture(){},update(){},lit:1}})
   async function run(seconds){
     for(let t=0;t<seconds-1e-9;t+=.05){
@@ -214,6 +215,38 @@ test('nobody can answer a question before it has been asked, and then there is t
   assert.ok(quiet.open.at(-1)[1]);quiet.friend.answer(true);assert.equal(answers.at(-1),'yes')
 })
 
+test('a question that takes no nod for an answer stays where it is, and is read out once',async()=>{
+  const text=lines['descent.ask']?.text??'The machine wrote nothing here. What do you hear?'
+  for(const level of [0,.03]){
+    const c=company(),{friend,shown,open,played,run}=c;let nods=0
+    // As the sleeve in The Descent asks it.
+    const put=()=>friend.ask({id:'descent.ask',text,seconds:80,yes(){nods++;put();return null}})
+    await run(1);put();await run(book.clips[text][1]+2);assert.equal(played.length,1)
+    c.tape(level);await run(1);const from=shown.length,at=c.ctx.currentTime
+    friend.answer(true,'head');await run(.1)
+    assert.equal(nods,1);assert.equal(shown.at(-1)[1],text);assert.ok(open.at(-1)[1],'its buttons are there again')
+    await run(6)
+    assert.equal(played.length,1,'and nobody reads it out again');assert.ok(shown.slice(from).filter(s=>s[1]===text).length<=2)
+    assert.ok(friend.asking&&c.ctx.currentTime>at)
+    // Asked again later, it is heard again.
+    c.tape(0);friend.dismiss();await run(20);put();await run(1);assert.equal(played.length,2)
+  }
+})
+
+test('a welcome is said to its end, however soon somebody stands where it called them',async()=>{
+  const stage={free:true,reveal:0,open(){},show(){},settle(){},close(){},clip:()=>({}),say(){},label(){},print(){}}
+  for(const [make,pose,first,then] of [
+    [friend=>walkOff({stage,friend}),{x:-13,z:18,yaw:Math.PI},'edge.come','edge.gold'],
+    [friend=>blankLabel({stage,friend}),{x:13,z:20,yaw:Math.PI},'ear.come','ear.offer']]){
+    const c=company({where:()=>'Beyond the photograph'}),it=make(c.friend);Object.assign(c.pose,pose)
+    c.friend.add({rooms:['Beyond the photograph'],enter(){it.enter(c.pose)},update:(dt,me)=>it.update(dt,me),leave(){it.lapse()}})
+    await c.run(9)
+    assert.equal(c.played.length,2,first);assert.ok(c.played.every(n=>n.cut==null),first+' is broken off')
+    assert.equal(c.friend.asking?.id,then)
+    const [asked]=c.shown.find(s=>s[1]===lines[then].text);assert.ok(asked>=c.played[0].end)
+  }
+})
+
 test('the words are written again when a tape or the live voice cuts the sentence off',async()=>{
   let live=false
   const {friend,shown,played,tape,run}=company({live:()=>live})
@@ -236,6 +269,20 @@ test('an answer does not wait for the end of a sentence, and a tape leaves the w
   tape(0);friend.say('shadow.battle',{behind:()=>true});await run(3)
   assert.doesNotMatch(shown.at(-1)[1],/battle/,'a line about a recording comes after it')
   await run(1.3);assert.match(shown.at(-1)[1],/battle/);assert.equal(shown.at(-1)[2],false,'nor does it wait for ever')
+})
+
+test('somebody who may be in trouble, or confides something, gets the answer in writing',async()=>{
+  const {friend,played,run}=company()
+  await run(1)
+  for(const words of ['my father is in hospital','my mum is dying','I miss my dad','my grandma has cancer','my dog died','I feel lonely','I am all alone'])assert.equal(friend.hear(words),'I’m here. Take all the time you need.',words)
+  for(const words of ['I am lost','help me','I feel lost','I’m scared','this is frightening','I am very ill',
+    'My father watched the landing with me','he was so quiet that night','he passed it on to me']){
+    assert.ok(friend.hear(words),words);await run(7);assert.equal(played.length,0,words)
+  }
+  // Everybody else still hears it, and “I’ll” is not “ill”.
+  await run(200)
+  for(const words of ['thank you','hello','what do you think?','I’ll remember this'])friend.hear(words),await run(9)
+  assert.ok(played.length>=2,played.length+'')
 })
 
 test('with the panel of the guide open, the radio of the room is quiet while the companion is heard',()=>{

@@ -106,7 +106,7 @@ export function panel({tour,floor,route,annex,running,enter,reduced,scene,camera
   const service=pilotAvailable()
   open.hidden=false;mic.hidden=!service
   if(service?.shared){
-    write(el('voice-invite'),'Your code lets your companion speak for up to five minutes. It is an AI.')
+    write(el('voice-invite'),'Your code lets you talk with your companion for up to five minutes. It is an AI.')
     access.placeholder='Invitation code'
     access.setAttribute('aria-label','Invitation code')
   }

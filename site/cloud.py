@@ -2,8 +2,9 @@
 
 cloud.avif has every photograph of the contact sheet once more, very small, in the order of plates.json, which
 is the order of the walls. Below them two stand a little larger: frame 5903, because at the end of the opening it
-flies onto its own place on the wall, and frame 5930, which leads the flight on the home page. cloud.bin tells where each of them hangs and which ones look like it.
-walk/cloud.js and site/projection.js read both. This needs Pillow, and _site for the photographs. The build only checks what was made.
+flies onto its own place on the wall, and frame 5930, which leads the flight on the home page. cloud.bin tells where
+each of them hangs and which ones look like it. walk/cloud.js and site/projection.js read both. This needs Pillow and
+the installation pack, as the build does. The build only checks what was made.
 """
 from hashlib import sha256
 from io import BytesIO
@@ -57,15 +58,20 @@ def sheet(contact, rows, atlas, large):
 
 
 if __name__ == '__main__':
-    museum = SITE.parent / '_site/museum'
-    plates, contact = json.loads((museum / 'plates.json').read_bytes()), (museum / 'contact.jpg').read_bytes()
+    # Straight from the pack and the plan. A site that was built earlier may still show another gallery.
+    from installation import apply, gallery_plan, records
+    museum = records()
+    parts = json.loads(museum.pop('calibration.json'))
+    parts['scans'] = json.loads(museum.pop('scans.json'))
+    apply(museum, parts, gallery_plan())
+    plates, contact = json.loads(museum['plates.json']), museum['contact.jpg']
     if sha256(contact).hexdigest() != plates['atlas']:
         raise ValueError('Another contact sheet')
     files = {row['frame']: row['src'] for row in plates['rows']}
     points = json.loads((SITE / 'projection.json').read_bytes())
     made = {'cloud.bin': table(points, plates['rows']),
             'cloud.avif': sheet(contact, plates['rows'], plates['atlas'],
-                                [(museum / 'media' / files[frame]).read_bytes() for frame in LEAD])}
+                                [museum['media/' + files[frame]] for frame in LEAD])}
     check(made['cloud.avif'], made['cloud.bin'], points, plates)
     for name, body in made.items():
         (SITE / name).write_bytes(body)

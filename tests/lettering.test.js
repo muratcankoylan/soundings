@@ -70,5 +70,6 @@ test('a long line stands on two of about the same length, and a word is never cu
   assert.deepEqual(halves('Two men',48),{size:48,lines:['Two men']})
   const {size,lines}=halves('Taken by a visitor at 110:43:00 mission time, in this museum’s reconstruction.',48)
   assert.deepEqual(lines,['Taken by a visitor at 110:43:00 mission','time, in this museum’s reconstruction.']);assert.ok(size>40&&size<41)
+  assert.deepEqual(halves('Written by a visitor, signed “A teacher and her class of thirty”',48).lines,['Written by a visitor, signed','“A teacher and her class of thirty”'])
   const one=halves('x'.repeat(80),48);assert.equal(one.lines.length,1);assert.ok(80*WIDE*one.size<=SIGN.room+1e-6)
 })

@@ -4,17 +4,15 @@ import {readFileSync} from 'node:fs'
 import {landmarks} from '../walk/guide-map.js'
 import {lines} from '../walk/friend-lines.js'
 import {asides,tales} from '../walk/friend-talk.js'
+import {quoted} from '../walk/friend-voice.js'
 
-// The museum promises that nobody's words were spoken anew. So a computer's voice never
-// says a sentence of 1969, nor what a machine made of one. One word may be named, as in
-// “battle”. What a visitor may say or press is no quotation.
-const requests=new Set(['play Columbia','again','take me to Shadow','take me to The Descent','take me to the Moon','play the alarm','Show captions','Reduce motion','Background music','a riddle','read to me'])
-const quotes=text=>[...text.matchAll(/“([^”]*)”/g)].map(m=>m[1].replace(/[.,?!]+$/,''))
-export const quoted=text=>quotes(text).some(q=>!requests.has(q)&&/\S\s+\S/.test(q))
+// Neither this voice nor the live one says a sentence of 1969: see friend-voice.js.
+export {quoted}
 
-// Somebody is hurt, lost or in distress, or asks what only people should answer. A voice
-// that nobody is behind does not say these.
-const needy=new Set(['harm','trust','flash','motion','well','lost','ouch','sad','deep'].map(k=>asides[k].text))
+// Somebody is hurt, lost or in distress, confides something, or asks what only people should
+// answer. A voice that nobody is behind does not say these. friend.js keeps it quiet, too,
+// whenever a visitor's own words sound like that.
+const needy=new Set([...['harm','trust','flash','motion','well','lost','ouch','sad','deep','memory'].map(k=>asides[k].text),tales[1]])
 
 // Why a sentence stays writing, or null for one that is spoken.
 export function silent({id,text,private:own}){

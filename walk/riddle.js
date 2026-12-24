@@ -1,8 +1,8 @@
 import {riddles,riddle} from './riddles.js'
-import {tidy} from './friend-talk.js'
+import {tidy,reply} from './friend-talk.js'
 import {lines} from './friend-lines.js'
 
-// A corner of one photograph, and a light that grows calm as the visitor comes near it.
+// A piece of one photograph, and a light that grows calm as the visitor comes near it.
 // How warm a place is follows from the lookalikes that words.py found, and from how far
 // it is along the room.
 const K=8,FAR=9,REACH=2.5,BAY=2.4,BAYS=19,STEP=.25
@@ -72,8 +72,12 @@ export function finds(storage,key='soundings.riddles'){
   const keep=()=>{try{storage?.setItem(key,JSON.stringify({found,no}))}catch{}}
   return {
     has:id=>found.includes(id),add(id){if(!found.includes(id)){found.push(id);keep()}},
-    // The first one that is still open. After the last one everything begins again.
-    next(skip=[]){return (riddles.find(r=>!found.includes(r.id)&&!skip.includes(r.id))??riddles.find(r=>!skip.includes(r.id)))?.id??null},
+    // The first one that is still open, or the first one after 'from' for somebody who wants another.
+    // Once all are found they come round again, one after the other.
+    next(skip=[],from=0){
+      const list=[...riddles.slice(from),...riddles.slice(0,from)].filter(r=>!skip.includes(r.id))
+      return (list.find(r=>!found.includes(r.id))??list[0])?.id??null
+    },
     refuse(){no++;keep()},forget(){found=[];no=0;keep()},
     get count(){return found.length},get noes(){return no}
   }
@@ -81,8 +85,16 @@ export function finds(storage,key='soundings.riddles'){
 
 // “A riddle”, “let’s play a game” and “find the photograph”. Asking to see one is a wish for the guide.
 const manners=/^(?:(?:please|now|ok|can you|could you|would you|i want|i would like|id like|give me|show me|ask me|tell me|lets|let us|shall we|do you have|play|solve|do|have|to|with me) )*/
-const names=/^(?:(?:(?:a|an|the|another|one more|the next|a new|your) )?(?:riddle|puzzle|game|torn corner)s?(?: (?:please|again|now))?|find (?:a|the|another)(?: rest of (?:a|the))? (?:photograph|photo|picture))$/
+const names=/^(?:(?:(?:a|an|the|another|one more|the next|a new|your) )?(?:riddle|puzzle|game|torn corner|(?:torn )?piece)s?(?: (?:please|again|now))?|find (?:a|the|another)(?: rest of (?:a|the))? (?:photograph|photo|picture))$/
 export const wanted=text=>names.test(tidy(text).replace(manners,''))
+
+// In the middle of a game these are about the game. The prints would take “stop” and “a hint” for words of their own.
+const over=/^(?:please )?(?:(?:stop|quit|end|cancel|finish|enough|no more)(?: (?:it|this|that|now|please|playing|looking|searching|(?:the |this )?(?:game|riddle|puzzle)))*|(?:i )?give up)$/
+const follow=/^(?:(?:please|can you|could you) )?(?:(?:lead|show|take|guide|bring) me(?: there| to it| the way)?|lead the way)(?: please)?$/
+const clue=/^(?:(?:please|can i have|can you|could you|i need|i want|give me|tell me|get me|show me|a|an|another|some|one more|the) )*(?:hints?|clues?|tips?)(?: (?:please|for me))*$|^(?:am i |is it |are we |getting |how )?(?:warm|warmer|cold|colder|close|closer|near|far)(?: (?:am i|is it|now|here|yet))*$|^(?:(?:but )?where is it|i cant find it)$/
+const guess=/^(?:i think |maybe |perhaps )*(?:(?:is it|is this|is that|its|it is|this is|that is|thats)(?: it| this| that| the)?(?: one| print| photograph| photo| picture)?|(?:this|that) one|(?:i |ive |i have )?(?:found|got) it|(?:here|there) it is)$/
+// What somebody says to “Shall we go on?” The words on the buttons count too.
+export const another=text=>{const s=tidy(text);return wanted(text)||/^(?:next|again|another|more|one more|go on)(?: one)?(?: please)?$/.test(s)?'yes':over.test(s)?'no':reply(text)}
 
 // How near a print is that somebody looks at, for how long they do, and what counts as warmer.
 const HAND=3.4,LOOK=1.1,WARMER=.03
@@ -90,12 +102,14 @@ export const level=(heat,here)=>here?5:1+Math.min(3,Math.floor(heat*4.2))
 
 // The game itself. It knows nothing of the scene graph or of the page: 'slip()' is the paper
 // in the visitor's hand, 'look' says which print they look at, and 'scan' brings a photograph.
-export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{}}){
+export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{},reduced=()=>false}){
   const {asked}=vault
   let phase='idle',now=null,row=-1,twins=new Set(),heatAt=null,along=null,spot=null,time=0
-  let heat=0,ago=0,mark=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null
+  let heat=0,ago=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null,fresh=false,met=false,folded=false
   const to=next=>{phase=next;time=0}
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.riddle')
+  // After a find the easiest one that is left, and after all 24 the one behind it.
+  const onward=()=>store.next([now.id],store.count<riddles.length?0:now.id)
   const side=()=>spot.point.z<3.6?-1:1
   // Metres along the room, whether they face its wall, and how high it hangs.
   function place(me){
@@ -118,7 +132,7 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
   }
   const photograph=r=>Promise.race([scan(asked.rows[asked.frames.indexOf(r.frame)]),new Promise((_,no)=>setTimeout(()=>no(Error('Too slow')),8000))])
   // A photograph that does not come within eight seconds gives way to another riddle.
-  async function fetch(id,mineOnly){
+  async function bringOne(id,mineOnly){
     const own=++ticket
     for(const next of [id,...mineOnly?[]:[0,0]]){
       const r=riddle(next||store.next(skipped))
@@ -129,6 +143,9 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     return own===ticket?{}:null
   }
   async function begin(id=0){
+    // Whoever asks for another one with a piece in their hand does not want the same.
+    const given=id===sent||!met?id:0;met=true
+    if(!id&&now)id=phase==='hunt'?store.next([now.id],now.id):onward()
     const gift=seen?.r.id===id?seen:null
     clear();sent=seen=null
     friend.wake();to('fetching')
@@ -136,25 +153,23 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     slip().wait()
     if(!asked.book)await asked.load()
     if(phase!=='fetching')return false
-    const got=gift??await fetch(id)
+    const got=gift??await bringOne(id)
     if(!got||phase!=='fetching')return false
     if(!got.r||!asked.book){stop();friend.say('photographs.riddle.slow');return false}
     now=got.r;row=asked.frames.indexOf(now.frame)
     twins=new Set(now.also.map(f=>asked.frames.indexOf(f)))
     along??=asked.rows.slice(0,1360).map((_,i)=>vault.point(i).point.x)
     heatAt=warmth(asked.book,row,along);spot=vault.point(row)
-    heat=mark=best=was=null;since=beat=ago=lost=0
+    heat=best=was=null;since=beat=ago=lost=0
     slip().show(got.picture,now,{found:store.count,all:riddles.length})
     record('riddle',now.id)
     to('hunt')
+    // The one that somebody sent them has not come. This is said before anything about the light.
+    if(given&&now.id!==given){friend.say('photographs.riddle.other');time=-4}
     return true
   }
   function height(){const y=spot.point.y;return y<1.2?'low':y>2.3?'high':'level'}
-  function help(me){
-    const p=place(me)
-    if(p.far<4)return friend.say('photographs.riddle.'+height(),{hold:6})
-    return friend.say(p.x>0?'photographs.riddle.in':'photographs.riddle.out',{hold:6})
-  }
+  function nudge(me){const p=place(me);return 'photographs.riddle.'+(p.far<4?height():p.x>0?'in':'out')}
   function guide(){
     led=true
     const n=spot.normal,at={x:spot.point.x+n.x*.95,z:spot.point.z+n.z*.95},off={x:spot.point.x+n.x*.7+n.z*.5,z:spot.point.z+n.z*.7-n.x*.5}
@@ -163,44 +178,46 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
       if(d<3.3)return walker.passable([me.x,me.z],[off.x,off.z])?off:at
       const s={x:me.x+x*3.3/d,z:me.z+z*3.3/d}
       return ahead(me,x,z)??s
-    },{seconds:150})
+    },{seconds:150,done(){led=false;since=0}})
     return 'photographs.way'
   }
   // What the visitor points at or keeps looking at.
   function judge(i,touched){
     if(i===row||twins.has(i)){found(i);return true}
     if(!touched||i<0||i>=1360)return false
-    const like=alike(asked.book,row,i)
     slip().shake()
     friend.unsay('photographs.riddle.alike','photographs.riddle.not','photographs.riddle.near')
-    if(!friend.asking)friend.say(like>0?'photographs.riddle.alike':heatAt(along[i])>.9?'photographs.riddle.near':'photographs.riddle.not')
+    if(!friend.asking)friend.say(other(i))
     return true
   }
+  const other=i=>'photographs.riddle.'+(alike(asked.book,row,i)>0?'alike':heatAt(along[i])>.9?'near':'not')
   function found(i){
     if(phase!=='hunt')return
     if(mine())friend.dismiss()
     focus(null)
-    const first=!store.has(now.id)
+    fresh=!store.has(now.id)
     store.add(now.id)
     record('riddle-found',now.id)
-    friend.unsay(...['light','in','out','low','high','level','alike','not','near'].map(k=>'photographs.riddle.'+k),'photographs.way')
+    friend.unsay(...['light','dots','in','out','low','high','level','alike','not','near'].map(k=>'photographs.riddle.'+k),'photographs.way')
     friend.come()
-    slip().found({found:store.count,all:riddles.length,first})
+    slip().found({found:store.count,all:riddles.length})
     if(i!==row)friend.say('photographs.riddle.twin',{hold:4})
     if(wish.present('You found it',[row],['Found'])){shown=wish.current;asked.mark(row);wish.hand(true)}
     to('rising')
   }
   function next(){
-    const all=store.count>=riddles.length
+    const all=fresh&&store.count>=riddles.length
     friend.ask({id:all?'photographs.riddle.all':'photographs.riddle.again',text:lines[all?'photographs.riddle.all':'photographs.riddle.again'].text,
       choices:['another one','enough'],seconds:40,how:'',
-      yes:()=>{void begin(store.next([now.id]));return ''},no:()=>{stop();return 'photographs.riddle.done'},
-      words:text=>{if(!wanted(text)&&!/^(?:next|again|another|go on)$/.test(tidy(text)))return false;void begin(store.next([now.id]));return ''},
+      yes:()=>{void begin(onward());return ''},no:()=>{stop();return 'photographs.riddle.done'},
+      words:text=>{if(another(text)!=='yes')return false;void begin(onward());return ''},
       silence:()=>{stop();return null}})
     to('asked')
   }
   return {
     begin,stop,store,get able(){return !!vault.point},
+    // The lamp stands still for whoever wants no motion, so only the dots can tell them.
+    get hint(){return 'photographs.riddle.'+(reduced()?'dots':'light')},
     get on(){return phase!=='idle'},get phase(){return phase},
     // The prints that hang before the visitor are the ones of this game.
     get own(){return !!shown&&wish.current===shown},
@@ -213,16 +230,29 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     async bring(id){
       const r=riddle(id)
       if(!r||sent)return false
-      sent=r.id
-      const got=await fetch(r.id,true)
-      if(got?.r&&sent===r.id&&phase==='idle'){seen=got;slip().show(got.picture,r,{found:store.count,all:riddles.length,away:true})}
+      sent=r.id;met=true
+      const got=await bringOne(r.id,true)
+      if(got?.r&&sent===r.id&&phase==='idle'){seen=got;if(!folded)slip().show(got.picture,r,{found:store.count,all:riddles.length,away:true})}
       return true
     },
     // Whoever has seen enough need not wait for the question.
-    more(){if(phase==='landing'||phase==='asked')void begin(store.next([now.id]))},
-    get sent(){return sent},drop(){if(phase==='idle'){sent=seen=null;slip().close()}else stop()},
-    fold(){if(phase==='idle'&&seen)slip().close()},
-    unfold(){if(phase==='idle'&&seen)slip().show(seen.picture,seen.r,{found:store.count,all:riddles.length,away:true})},
+    more(){if(phase==='landing'||phase==='asked')void begin(onward())},
+    get sent(){return sent},drop(){if(phase==='idle'){if(sent)friend.come();sent=seen=null;slip().close()}else stop()},
+    // Whether the piece from a link, or any other, has been in their hand.
+    get met(){return met},
+    // Outside Shadow the piece from a link waits with the companion, also when it comes late.
+    fold(){folded=true;if(phase==='idle'&&seen)slip().close()},
+    unfold(){folded=false;if(phase==='idle'&&seen)slip().show(seen.picture,seen.r,{found:store.count,all:riddles.length,away:true})},
+    // What somebody typed or said that is about this game, or null.
+    about(text){
+      if(phase==='idle')return null
+      const s=tidy(text)
+      if(over.test(s)){stop();return 'photographs.riddle.done'}
+      if(phase!=='hunt')return null
+      if(follow.test(s)){if(mine())friend.dismiss();return guide()}
+      if(guess.test(s)&&on>=0&&on!==row&&!twins.has(on))return other(on)
+      return clue.test(s)||guess.test(s)?nudge(walker.pose()):null
+    },
     link:()=>now?.id??0,
     // Calm where it is warm, and far away more restless than over any answer, so that nobody has to
     // look twice. In every other phase the lamp isn't looking for anything.
@@ -239,7 +269,7 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
         const raw=heatAt(me.x),p=place(me)
         heat=heat==null?raw:heat+(raw-heat)*(1-Math.exp(-dt/.35))
         was??=heat
-        if(!told&&time>1){told=1;friend.say('photographs.riddle.light',{hold:6})}
+        if(!told&&time>1){told=1;friend.say(this.hint,{hold:6})}
         // Six times a second is enough for a look, and it need not hold up a picture.
         if((beat-=dt)<=0){
           const step=.16-beat,hit=look()
@@ -265,7 +295,7 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
         if(!busy&&!led&&since>90){
           helped=since=0
           friend.ask({id:'photographs.riddle.lead',text:lines['photographs.riddle.lead'].text,seconds:20,yes:guide,no:()=>'photographs.riddle.on'})
-        }else if(!busy&&!led&&since>45&&!helped){helped=1;help(me)}
+        }else if(!busy&&!led&&since>45&&!helped){helped=1;friend.say(nudge(me),{hold:6})}
         if(led&&p.far<1.6&&!busy&&told<2){told=2;friend.say('photographs.riddle.'+height(),{hold:6})}
       }else if(phase==='rising'){
         const show=shown&&wish.current===shown?asked.display(row):null

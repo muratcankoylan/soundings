@@ -64,7 +64,7 @@ Separating those events fixed a problem in *The Descent*. On one walk the guide 
 
 ## When the companion speaks first
 
-The museum has [a companion](companion.md) that walks beside the visitor and writes short lines. With voice, the page asks the same companion to say them. It sends an id and never a sentence.
+The museum has [a companion](companion.md) that walks beside the visitor and says short lines in a recorded voice. With the live voice, the page asks that voice to say them. It sends an id and never a sentence. A line that quotes words of 1969 stays on the page, in writing.
 
 ```mermaid
 sequenceDiagram

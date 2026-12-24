@@ -28,7 +28,8 @@ export function halves(text,size){
   const most=SIGN.room/.602,words=text.split(' ');let lines=[text],long=text.length
   if(long*size>most)for(let i=1;i<words.length;i++){
     const pair=[words.slice(0,i).join(' '),words.slice(i).join(' ')],n=Math.max(pair[0].length,pair[1].length)
-    if(n<long){long=n;lines=pair}
+    // No single letter stands alone at the end of a line.
+    if(n<long&&!/(?:^| )[“‘(«„]?.$/u.test(pair[0])){long=n;lines=pair}
   }
   return {size:Math.min(size,most/long),lines}
 }

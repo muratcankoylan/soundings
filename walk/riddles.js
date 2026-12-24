@@ -1,9 +1,9 @@
-// The 24 corners, from the plain ones to the hard ones. Each is one clear thing on one
+// The 24 pieces, from the plain ones to the hard ones. Each is one clear thing on one
 // print: left, top, width and height as shares of the whole scan. Every one was looked at
 // beside its print and beside the prints that look like it. 'also' names the neighbours on
 // the film that show the same thing just as well, so whoever finds one of those has found it.
 // The number stands in links that people send to each other. It never changes its picture.
-// No corner shows a person, and none gives away what another room asks about 5903 or 5931.
+// No piece shows a person, and none gives away what another room asks about 5903 or 5931.
 const list=[
   [1,'AS11-40-5850',[.13,.60,.26,.26]],
   [2,'AS11-44-6547',[.32,.35,.28,.24],['AS11-44-6548','AS11-44-6549']],
@@ -16,7 +16,7 @@ const list=[
   [9,'AS11-40-5962',[.33,.30,.28,.26],['AS11-40-5961']],
   [10,'AS11-36-5313',[.21,.22,.48,.48],['AS11-36-5312']],
   [11,'AS11-42-6305',[.08,.30,.36,.28],['AS11-42-6303','AS11-42-6304']],
-  [12,'USN-A11-SPLASH',[.28,.03,.30,.40]],
+  [12,'USN-A11-SPLASH',[.565,.02,.24,.34]],
   [13,'AS11-44-6541',[.56,.25,.34,.33],['AS11-44-6542','AS11-44-6543']],
   [14,'AS11-40-5924',[.36,.20,.28,.20],['AS11-40-5923']],
   [15,'AS11-36-5293',[.62,.66,.32,.30]],

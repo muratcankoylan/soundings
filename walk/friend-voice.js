@@ -11,13 +11,20 @@ export const cues=Object.freeze({
   request:'the crew’s 1202 call',reply:'Houston’s reply',earth:'the Earth call',echo:'its possible relay',
   step:'the words at the first step',columbia:'the line from Columbia'
 })
+// The museum promises that nobody's words were spoken anew. So a computer's voice never
+// says a sentence of 1969, nor what a machine made of one. One word may be named, as in
+// “battle”. What a visitor may say or press is no quotation.
+const requests=new Set(['play Columbia','again','take me to Shadow','take me to The Descent','take me to the Moon','play the alarm','Show captions','Reduce motion','Background music','a riddle','read to me'])
+const quotes=text=>[...text.matchAll(/“([^”]*)”/g)].map(m=>m[1].replace(/[.,?!]+$/,''))
+export const quoted=text=>quotes(text).some(q=>!requests.has(q)&&/\S\s+\S/.test(q))
 // A companion line, or one fact from a landmark that it can point out. A line
-// about an earlier visit is no line here: the page writes it and sends nothing.
+// about an earlier visit is no line here, and none that quotes: the page writes it
+// and sends nothing.
 export function reviewed(id){
-  if(isLine(id))return lines[id].private?null:lines[id]
+  if(isLine(id))return lines[id].private||quoted(lines[id].text)?null:lines[id]
   const [,place,n]=typeof id==='string'&&fact.exec(id)||[]
   const text=place&&Object.hasOwn(landmarks,place)?landmarks[place].facts[n]:null
-  return text?{text,source:'guide-map.js'}:null
+  return text&&!quoted(text)?{text,source:'guide-map.js'}:null
 }
 // Whether what the voice said was the line it was given. A sourced line is said
 // word for word, so half of its longer words will do for a transcript. Small

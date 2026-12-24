@@ -82,7 +82,7 @@ export function scene(kit){
   }
   function finish(){
     ++ticket;player.halt();at=pending=null;fetching=false
-    friend.hold(null);friend.come()
+    friend.hold(null);friend.come();led=-Infinity
     to('idle')
   }
   // Stand beside the visitor, or closer to the lamp when unsure. A body near
@@ -92,15 +92,15 @@ export function scene(kit){
   const sent=()=>greeting(kit.outside?.letter)
   // What it says about the easel now. 'waits' is true while somebody has only heard that the picture is coming.
   let waits=false
-  // A corner of a photograph that came with the link: see riddle.js. An easel comes before it.
+  // A piece of a photograph that came with the link: see riddle.js. An easel comes before it.
   const piece=()=>!kit.outside?.letter&&!kit.outside?.ahead&&Number(carried(globalThis.location?.hash).find)||0
-  let leading=false
+  let led=-Infinity
   const news=()=>{const id=sent();return id&&(kit.outside.letter.state==='failed'?null:kit.easel?.()?id:id+'.soon')}
 
   return {rooms:['Shadow'],
     enter(again){
       if(opened){
-        kit.hunt?.unfold()
+        if(kit.hunt?.sent)return kit.hunt.unfold(),void(led=-Infinity)
         if(again&&!way.fresh&&!way.invite('door.again',{after:1.2}))friend.say('shadow.back',{after:1.2})
         return
       }
@@ -113,7 +113,7 @@ export function scene(kit){
     },
     leave(){
       portrait.leave();way.leave();if(phase!=='idle')finish()
-      if(leading&&kit.hunt?.sent){kit.hunt.fold();kit.hunt.lead()}
+      if(kit.hunt?.sent){kit.hunt.fold();kit.hunt.lead()}
     },
     // The house rule, spoken by the room: be still when unsure.
     doubt:()=>phase==='steps'&&!agree?1:0,
@@ -128,14 +128,15 @@ export function scene(kit){
       if(phase==='waiting'){
         // The easel has a sign of its own, and on a telephone the two would soon cover each other.
         if(time>1.4&&time-dt<=1.4){const id=news();waits=/soon$/.test(id);friend.wave(7);friend.say(id??(kit.hunt?.sent?'photographs.riddle.sent':'shadow.come'),{hold:id?8:15})}
-        if(!leading&&time>4&&kit.hunt?.sent){leading=true;kit.hunt.lead()}
         if(time>17)friend.hold(null)
         if(!lit&&time>46)return to('idle')
       }
       if(phase==='idle'||phase==='waiting'){
         if(way.fresh){portrait.leave();if(phase==='waiting')finish()}
         if(friend.walk.metres>1)portrait.update(dt,me)
-        way.update(dt,me,portrait.busy)
+        // The light goes ahead with a piece from a link, and once more after anything that came between.
+        if(kit.hunt?.sent&&time>4&&!portrait.busy&&!friend.asking&&friend.clock-led>150){led=friend.clock;kit.hunt.lead()}
+        way.update(dt,me,portrait.busy||!!kit.hunt?.sent)
         if(!lit||me.still<.18||kit.escort?.moving||friend.asking||seen.size>3&&time<20)return
         side=me.x>lamp.x+.1?-1:1
         friend.hold({exhibits:true,radio:true})
@@ -177,6 +178,7 @@ export function scene(kit){
         else if(friend.walk.said.has('shadow.learn')&&!offered&&!friend.speaking&&time>1.5)offer()
       }
     },
+    busy:()=>!!kit.hunt?.sent,
     idle({ahead}){
       const lines=seen.size>2?['shadow.count']:[]
       if(ahead==='screen'||ahead==='projector')lines.push('shadow.film')

@@ -26,7 +26,7 @@ import {NOD,asking,nodding} from './asking.js'
 import {body} from './body.js'
 import {pace} from './pace.js'
 import {developer} from './develop.js'
-import {wayOut,carried} from './outside.js'
+import {wayOut,carried,bring} from './outside.js'
 import {stepIn} from './stepin.js'
 import {moonButton} from './moon-button.js'
 import {touches} from './touch.js'
@@ -41,7 +41,7 @@ const el=id=>document.getElementById(id)
 const canvas=el('room'),entry=el('status'),pause=el('pause')
 const mark=performance.now(),arriving=arrivals(el)
 if(carried(location.hash).photo)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The view you chose is waiting inside, on an easel.':'Somebody took a photograph on the Moon and sent it to you. It is waiting inside, on an easel.'
-else el('meanwhile').append(' '+meanwhile())
+else el('meanwhile').append(Object.assign(document.createElement('span'),{textContent:' '+meanwhile()}))
 if(carried(location.hash).tour)el('meanwhile').textContent=carried(location.hash).from==='plan'?'The walk is waiting inside, on an easel.':'Somebody made a walk on the Moon for you. It is waiting inside, on an easel.'
 if(carried(location.hash).find)el('meanwhile').textContent='Somebody sent you a piece of a photograph. The rest of it hangs inside. Your companion knows in which room.'
 if(carried(location.hash).ride)el('meanwhile').textContent='Eagle’s window is waiting for you, for the last minutes of the landing. Put your headphones on if you have them. You will hear the crew.'
@@ -140,9 +140,9 @@ async function main(){
   // The Moon has a pace of its own, on top of what the rooms have settled for.
   // Its picture has the grain of a film, so it may go below the screen's pixels.
   // Another size costs a picture. Larger ones wait until the visitor stands still, and with less motion
-  // smaller ones too. A phone gets warm, so it tries only twice.
+  // smaller ones too, but not in Eagle, where the view never rests. A phone gets warm, so it tries only twice.
   const {drawn:plain,memory:gigabytes,coarse}=device(renderer),picture=developer(renderer,{lean:plain})
-  const may=up=>still>.6||!up&&!state.reduced,tries=coarse?2:Infinity
+  const may=up=>still>.6||!up&&(!state.reduced||!!outside.riding),tries=coarse?2:Infinity
   const speed=pace({spare:true,may,tries}),afar=pace({slow:21,may,tries}),grain=.7
   let still=0,stood={},hectic=0
   function watch(real){
@@ -275,7 +275,9 @@ async function main(){
     choose,hushed,wanted:()=>hear.checked,taken:()=>questions.busy||!!escort?.recording})
   let introduced=0
   // What everybody hears first is fetched when the first picture is complete, and takes nothing from it.
-  complete.then(()=>aloud.room('Shadow'),()=>{})
+  // The name of the room is called location in here.
+  const sent=!!carried(window.location.hash).find
+  complete.then(()=>aloud.room('Shadow',sent?['photographs.riddle.sent']:[]),()=>{})
   known.then(()=>{
     for(const s of document.querySelectorAll('.wasd'))s.textContent=['KeyW','KeyA','KeyS','KeyD'].map(keycap).join(' ')
     for(const s of document.querySelectorAll('[data-key]'))s.textContent=keycap(s.dataset.key)
@@ -529,7 +531,7 @@ async function main(){
   // Its sheet stays blank until the picture is there. What hangs meanwhile is an empty
   // mount, and that is black.
   const whole=id=>beyond.photo(id).then(t=>t.source.picture.ready.then(()=>t))
-  const posted=outside.letter?import('./letter.js').then(async m=>{
+  const posted=outside.letter?bring(['letter.js','moon/frame.js','moon/tour.js','moon/walks.js']).then(()=>import('./letter.js')).then(async m=>{
     const easel=m.createLetter({T,outside,photo:whole,title:beyond.title,async cast(id){
       const {asked,drawContact}=wings.vault,i=asked.rows.findIndex(r=>r.id==='record-photo-'+id)
       if(i<0)return ''
@@ -541,12 +543,12 @@ async function main(){
   }).catch(()=>interrupted('The photograph from the link could not be shown.')):null
   // Its list, when the link brought a whole walk: see given.js.
   let gift=null
-  if(outside.letter?.tour!==undefined)import('./given.js').then(m=>{gift=m.createGiven({el,outside,ready:loaded,enter})}).catch(()=>{})
+  if(outside.letter?.tour!==undefined)bring(['given.js','moon/frame.js','moon/magazine.js','moon/poses.js','moon/postcard.js','moon/tour.js','moon/walks.js']).then(()=>import('./given.js')).then(m=>{gift=m.createGiven({el,outside,ready:loaded,enter})}).catch(()=>{})
   // The visitor's own pictures dry on a line in Shadow: see drying.js. It is put up when
   // there is something to hang on it.
   async function hang(){
     if(drying||!outside.prints.length)return
-    const early=!outside.trips,m=await import('./drying.js'),line=m.createDrying({T,outside,small:gigabytes<=4,reduced:()=>state.reduced})
+    const early=!outside.trips,m=await bring(['drying.js','moon/frame.js']).then(()=>import('./drying.js')),line=m.createDrying({T,outside,small:gigabytes<=4,reduced:()=>state.reduced})
     if(early)line.settle(outside.prints)
     line.update(0,camera.position)
     await picture.prime(line.group,camera,scene).catch(()=>{})
@@ -779,11 +781,14 @@ async function main(){
           // The idle deck shows the waveform of its real cut, with no playhead.
           state.signal??={clock:ctx,start:0,rate:first.sampleRate,pcm:first.getChannelData(0)}
         }).catch(error=>interrupted(/^Could not load/.test(error.message)?'The tapes did not arrive. Check your connection.':'This browser cannot decode the tape.'))
-      }catch{interrupted('Audio unavailable. You can continue walking.')}
+      }catch{
+        interrupted('Audio unavailable. You can continue walking.')
+        if(sent&&!friend)tell('Somebody sent you a piece of a photograph. Your companion has it, and needs a browser with sound.')
+      }
       // The pictures come first on a slow line, then the music.
       furnished().then(()=>{arrived=true})
       if(ctx)Promise.race([furnished(),new Promise(resolve=>setTimeout(resolve,8000))])
-        .then(()=>import('./music.js')).then(module=>{
+        .then(()=>bring(['music.js'])).then(()=>import('./music.js')).then(module=>{
         musicLevel=module.musicLevel
         score=module.createScore(ctx,message=>record('unavailable',message))
         musicSettings()
@@ -979,7 +984,7 @@ async function main(){
         Promise.resolve(wings.use(exact)).catch(()=>interrupted('The recording is unavailable.'))
       }
       if(running)bench.update(dt)
-      if(running)links.update(camera,here==='The Photographs'&&!guided&&!visits.active&&!visits.pending&&
+      if(running)links.update(camera,here==='The Photographs'&&!guided&&!friend?.claim.exhibits&&!visits.active&&!visits.pending&&
         !wings.vault.lifting&&!wings.vault.asked.moving&&!el('still').checked&&!el('dry').checked)
       if(running){
         wish.update(dt)
@@ -1009,7 +1014,7 @@ async function main(){
         entry.hidden=el('recovery').hidden
         el('cloud')?.flight?.leave(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.projectionMatrix.elements[0])
         setTimeout(()=>{if(!document.hidden)enter()})
-        if(el('alone').checked&&carried(location.hash).find)tell('Somebody sent you a piece of a photograph. Your companion has it. The pause page can call it back.')
+        if(sent&&el('alone').checked)tell('Somebody sent you a piece of a photograph. Your companion has it. The pause page can call it back.')
       }
     }
   }

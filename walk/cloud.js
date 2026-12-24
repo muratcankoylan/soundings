@@ -117,7 +117,7 @@ export function flight(all,{first=0,still=false}={}){
 // All of this runs in the worker, with the functions above.
 export function worker(){
   const pace=progress()
-  let pen,canvas,all,crowd,atlas,last=0,t=0,cost=0,drawn=0,scale=1,crowded=0,turned=0,spent=0,wide=1,high=1,said=false,dim=1,quiet=false,leave=null,fitting=null,turn
+  let pen,canvas,all,crowd,atlas,last=0,t=0,cost=0,drawn=0,scale=1,crowded=0,beat=34,turned=0,spent=0,wide=1,high=1,said=false,dim=1,quiet=false,leave=null,fitting=null,turn
   const pictures=self.requestAnimationFrame?.bind(self)??(f=>setTimeout(()=>f(performance.now()),16))
   function resize(w,h){
     const k=Math.min(1,Math.sqrt(1.1e6/(w*h)))*scale;wide=w;high=h
@@ -166,12 +166,14 @@ export function worker(){
   }
   function frame(now){
     pictures(frame)
-    // A quick processor draws every picture. A slow one has the museum to open, so it draws far fewer.
-    if(turned)crowded+=(Math.min(200,now-turned-spent)-crowded)*.1
+    // A quick machine draws every picture. A slow one has the museum to open, so it draws far fewer, and
+    // eight in a second at most where the browser itself comes too late to show them.
+    // A telephone that saves its battery shows 30 in a second, and that is not late.
+    if(turned){beat=Math.min(beat,Math.max(17,now-turned));crowded+=(Math.min(200,now-turned-spent)-crowded)*.1}
     turned=now;spent=0
-    if(now-last<Math.max(15,leave?cost*1.5:crowded>40?Math.min(200,cost*8):Math.max(cost*2,Math.min(120,cost*cost/2.5)))||quiet&&dim<.27)return
+    if(now-last<Math.max(15,leave?cost*1.5:crowded>beat*1.3?Math.max(120,Math.min(1000,cost*12)):Math.max(cost*2,Math.min(300,cost*cost/2.5)))||quiet&&dim<.27)return
     // The end is not missed when the first picture of the room holds up the graphics card.
-    const dt=last?Math.min(leave?.06:.4,(now-last)/1000):0;last=now;t+=dt
+    const dt=last?Math.min(leave?.1:.4,(now-last)/1000):0;last=now;t+=dt
     if(quiet)dim=Math.max(.25,dim-dt*2)
     const before=performance.now()
     // A canvas is empty when its size has changed, so that waits until something is drawn on it.
@@ -180,7 +182,8 @@ export function worker(){
     crowd.step(t,pace.step(dt));draw()
     // The browser only draws when somebody asks for a point.
     pen.getImageData(0,0,1,1)
-    const took=spent=performance.now()-before;cost=cost?cost*.8+took*.2:took;drawn++
+    // The first one unpacks the sheet too and can take a hundred times as long. It says nothing about the others.
+    const took=spent=performance.now()-before;cost=drawn>1?cost*.8+took*.2:drawn&&took;drawn++
     if(!said){said=true;postMessage('on')}
     if(drawn===8&&cost>14&&!leave){scale=Math.max(.55,Math.sqrt(12/cost));fitting??=[wide,high];cost*=scale**2}
     if(crowd.over&&t-crowd.leaving>(crowd.still?.36:1.2)){postMessage('gone');close()}

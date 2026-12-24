@@ -55,12 +55,24 @@ test('the scripts of the Moon are fetched before they run, and one that does not
     answer=async()=>{throw new TypeError('Failed to fetch')};const e=door();e.net=works;await e.run(5);assert.ok(e.out.ready)
   }finally{document.querySelector=querySelector;delete globalThis.fetch}
 })
+test('what the rooms need only later is fetched before it runs as well, with everything that it needs itself',()=>{
+  const needs=file=>[...read(file).matchAll(/(?:^|\n)(?:import|export)[^'\n]*from ?'(\.[^']+)'|\} from '(\.[^']+)'/g)].map(m=>new URL(m[1]??m[2],'http://x/'+file).pathname.slice(1))
+  const all=file=>{const seen=new Set(),todo=[file];while(todo.length){const f=todo.pop();if(seen.has(f)||!/\.js$/.test(f))continue;seen.add(f);try{todo.push(...needs(f))}catch{}}return seen}
+  const page=all('walk.js'),later=[...read('walk.js').matchAll(/bring\(\[([^\]]+)\]\)\)?\.then\(\(\)=>import\('\.\/([a-z]+\.js)'\)\)/g)]
+  assert.deepEqual(later.map(m=>m[2]),['letter.js','given.js','drying.js','music.js']);assert.equal(read('walk.js').match(/import\('/g).length,later.length)
+  for(const [,names,file] of later)assert.deepEqual(names.replace(/'/g,'').split(','),[...all(file)].filter(f=>!page.has(f)).sort((a,b)=>(a!==file)-(b!==file)||(a<b?-1:1)),file)
+})
 test('the Moon is asked to hurry from the moment that somebody presses the button, also when it is already being built',async()=>{
   const d=door();let kit,come;d.camera.position.z=0;d.net=()=>Promise.resolve({openMoon:k=>{kit=k;return new Promise(done=>{come=done})}})
   await d.run(5);assert.equal(d.out.loading,true);assert.equal(kit.hurry(),false);d.camera.position.z=-5.6;await d.run(1);assert.equal(kit.hurry(),false);await d.run(2);assert.equal(kit.hurry(),true,'who stands before it waits')
   d.camera.position.z=0;await d.run(.3);assert.equal(kit.hurry(),false);d.out.call(true);assert.equal(kit.hurry(),true);assert.equal(d.asked.length,1)
   // There is no worker here, so the page has to do the sums.
   assert.deepEqual(await kit.site,{list:[],left:['land','soil']});come(here);await d.run(.2);assert.ok(d.out.ready);assert.equal(d.out.loading,false)
+})
+test('scripts that are on their way do not count as building, however long they take',async()=>{
+  // pace.js forgives slow pictures for as long as the Moon is built. A line that hangs would keep help from a weak card.
+  const d=door();let come;d.net=()=>new Promise(done=>{come=done});await d.run(60);assert.equal(d.out.snapshot().state,'loading');assert.equal(d.out.loading,false)
+  let built;come({openMoon:()=>new Promise(done=>{built=done})});await d.run(.2);assert.equal(d.out.loading,true);built(here);await d.run(.2);assert.deepEqual([d.out.ready,d.out.loading],[true,false])
 })
 test('an error in the files themselves would only come back',async()=>{
   const d=door();d.net=()=>Promise.resolve({openMoon:async()=>{throw Error('no such thing')}});await d.run(60)

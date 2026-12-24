@@ -110,7 +110,7 @@ python gallery.py data/installation.zip data/vectors data/gallery.json --project
 
 ## 3. Compare results
 
-The film opens on the first three principal components of the 1,361 unit-length DINOv2 embeddings. They explain 28.6% of the variance. Each row of [the preview data](site/projection.json) holds the frame ID, three projected coordinates, three gallery coordinates in metres and the mount indices of the two closest photographs by cosine similarity in all 384 dimensions. The order follows the walls. The camera interpolates between the two sets of coordinates. Intermediate positions have no role in retrieval.
+The film opens on the first three principal components of the 1,361 unit-length DINOv2 embeddings. They explain 28.6% of the variance. Each row of [the preview data](site/projection.json) holds the frame ID, three projected coordinates, three gallery coordinates in metres and the mount indices of the two closest photographs by cosine similarity in all 384 dimensions. The order follows the walls. The camera interpolates between the two sets of coordinates. The museum opens with the same coordinates, packed by [cloud.py](site/cloud.py). Intermediate positions have no role in retrieval.
 
 ```sh
 python - <<'PY'
@@ -132,7 +132,7 @@ The `vectors` field hashes the array contents, excluding NumPy file headers. Flo
 
 The placement algorithm prioritises known geometric links within mission phases and keeps the eleven radio anchors fixed. A photograph’s title can retrieve an image. A printed line can rank recordings already associated with that photograph by subject. These scores cannot establish a shutter time. The experiment reuses the geometric matches and reviewed radio links supplied with the installation. It does not rediscover those matches from raw scans or transcribe the tapes. Its coverage counts describe what the comparison case can show. Measuring what visitors learn requires a separate test.
 
-The published site reads one reviewed plan for both the article and the museum. If you change it, compare the new rankings and counts first. Regenerate the matching projection in `site/projection.json`. Update the plan digest in [installation.py](site/installation.py), the expectations in [test_gallery.py](test_gallery.py) and [gallery.mjs](tests/gallery.mjs), and any examples affected by the change. Run `npm run pages` to check the rendered edition. The browser verifies the SHA-256 of the installed room, print, table and comparison records before using them.
+The published site reads one reviewed plan for both the article and the museum. If you change it, compare the new rankings and counts first. Regenerate the matching projection in `site/projection.json`. Run `python3 site/cloud.py` for the two files that open the museum, and put their new digests into [SHA256SUMS](site/SHA256SUMS). Update the plan digest in [installation.py](site/installation.py), the expectations in [test_gallery.py](test_gallery.py) and [gallery.mjs](tests/gallery.mjs), and any examples affected by the change. Run `npm run pages` to check the rendered edition. The browser verifies the SHA-256 of the installed room, print, table and comparison records before using them.
 
 ## 4. Rebuild the word table
 

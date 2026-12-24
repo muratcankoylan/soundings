@@ -226,7 +226,7 @@ The Earth exchange appears on printed page 311 of the [NASA air-to-ground transc
 
 ## Film and radio figures
 
-The [current film](docs/research-film.md) opens with DINOv2 embeddings. [research.vtt](site/research.vtt) captions its four radio excerpts. The [project page](https://muratcankoylan.github.io/soundings/) and [paper](https://muratcankoylan.github.io/soundings/paper/) animate the [projection coordinates](site/projection.json) using the gallery contact sheet before a reader requests the film.
+The [current film](docs/research-film.md) opens with DINOv2 embeddings. [research.vtt](site/research.vtt) captions its four radio excerpts. The [project page](https://muratcankoylan.github.io/soundings/) and [paper](https://muratcankoylan.github.io/soundings/paper/) animate the [projection coordinates](site/projection.json) before a reader requests the film, and the museum opens with them. [cloud.py](site/cloud.py) packs them for this, with a small copy of every photograph.
 
 The [original tour](docs/film.md) supplies the link preview at 27.50 seconds and the two [Figure 4](https://muratcankoylan.github.io/soundings/paper/#alignment) stills at 32.85 and 35.10 seconds. All three omit the letterbox bars. [dialogue.vtt](site/dialogue.vtt) captions that tour’s eight radio excerpts.
 

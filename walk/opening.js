@@ -19,10 +19,10 @@ export function opening(el,now=()=>performance.now()/1000,hear=(kind,f)=>globalT
   const line=el('opening'),bar=el('arriving')
   const first=line.textContent
   let start=now(),got=0,before=0,total=weight,shown=-1,told=0,slow=false,lean=false,over=false,shut=false
-  // While the host refuses files nothing comes, and that says nothing about the line: see
-  // site/patience.js. The guess begins anew with the next bytes, or it would speak of ten minutes.
   // The photographs that fly meanwhile, if this browser shows them: see cloud.js.
   const cloud=()=>el('cloud')?.flight
+  // While the host refuses files nothing comes, and that says nothing about the line: see
+  // site/patience.js. The guess begins anew with the next bytes, or it would speak of ten minutes.
   hear('busy',()=>{start=null;before=got;shown=-1;told=0;shut=true})
   return {
     take(bytes,url){

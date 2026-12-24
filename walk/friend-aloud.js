@@ -5,7 +5,7 @@ import {landmarks} from './guide-map.js'
 // museum opened: see companion/. A recording is found by the words themselves, so nobody
 // hears anything else than what is written there. What has no recording is only
 // written, and so is everything as long as a tape can be heard.
-export const table='9b056627d06d445f49e2b4b553fb0d7cb8443687e03404bad0ad424c863dfdfb'
+export const table='1ebbdc929938233c9eed8c4853e413ea2b3e25d10734c66ed159ecbc612ebe00'
 // The clips that a room needs first. The others are fetched shortly before they are said.
 const first={
   Shadow:['shadow.come','shadow.yours','shadow.mine','shadow.listen'],
@@ -120,7 +120,7 @@ export function createVoice({read,context,output,recordings,wanted,hushed=()=>nu
       stop(.2)
       return true
     },
-    room(name){fetch(written(first[name]??first.Investigations))},
+    room(name,more=[]){fetch(written([...more,...first[name]??first.Investigations]))},
     // What usually comes after a line stands behind it in the list.
     after(id){
       const word=String(id).split('.')[0],ids=Object.keys(lines),at=ids.indexOf(id)
