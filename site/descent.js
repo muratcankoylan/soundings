@@ -14,10 +14,10 @@ export const names = {A: 'Neil Armstrong', B: 'Buzz Aldrin', H: 'Houston', C: 'T
 // One picture for every height that was called out, for the contact light and for the stop of the engine, and more
 // between them, so that no two are farther apart than five seconds. survey/figures.mjs draws them on one sheet.
 export const SHEET = {wide: 640, high: 400, across: 6, fov: 50, yaw: .4, pitch: -.36}
+export const MARKS = [...calls.map(([t]) => t), CONTACT, STOP]
 export function seconds() {
-  const stops = [...calls.map(([t]) => t), CONTACT, STOP]
-  return stops.flatMap((t, i) => {
-    const gap = stops[i + 1] - t, parts = Math.ceil(gap / 5) || 1
+  return MARKS.flatMap((t, i) => {
+    const gap = MARKS[i + 1] - t, parts = Math.ceil(gap / 5) || 1
     return Array.from({length: parts}, (_, k) => t + (k && gap * k / parts))
   })
 }
@@ -116,6 +116,8 @@ if (figure) {
     plot.style.setProperty('--x', 100 * Math.max(0, Math.min(1, (t - FROM) / (UNTIL - FROM))) + '%')
     plot.style.setProperty('--y', y(Math.min(TOP, flight(t).height / FEET)) + '%')
     range.value = t
+    find('.earlier').setAttribute('aria-disabled', before() == null)
+    find('.later').setAttribute('aria-disabled', after() == null)
     find('.now').replaceChildren(...[now.clock, now.height, now.metres, now.kind, now.togo].filter(Boolean).map(text => {
       const span = document.createElement('span')
       span.textContent = text
@@ -130,17 +132,17 @@ if (figure) {
     find('.said span').textContent = '“' + now.text + '”'
   }
 
-  // From one height that was called out to the next.
-  function call(step) {
+  // From one height that was called out to the next, and on to the contact light and the stop of the engine.
+  const before = () => MARKS.findLast(at => at < t - .1), after = () => MARKS.find(at => at > t + .1)
+  function call(next) {
     stop()
-    const next = step > 0 ? calls.find(([at]) => at > t + .1) : calls.findLast(([at]) => at < t - .1)
-    if (!next) return
+    if (next == null) return
     touched = true
-    show(next[0])
+    show(next)
     told.textContent = range.getAttribute('aria-valuetext')
   }
-  find('.earlier').onclick = () => call(-1)
-  find('.later').onclick = () => call(1)
+  find('.earlier').onclick = () => call(before())
+  find('.later').onclick = () => call(after())
 
   // The tape itself, from the marker on, or from the start for whoever has not moved it.
   const hear = find('.hear')

@@ -10,7 +10,7 @@ import {createRequire} from 'node:module'
 import {createHash} from 'node:crypto'
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs'
 import {extname, join, resolve} from 'node:path'
-import {calls} from '../walk/moon/landing.js'
+import {calls, CONTACT, STOP} from '../walk/moon/landing.js'
 import {FROM, STILL, clock} from '../site/descent.js'
 
 const {chromium} = createRequire(import.meta.url)('playwright')
@@ -131,6 +131,16 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
   await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
   ok(near(await second(page), STILL, .6), 'the marker starts at ' + clock(await second(page)))
   ok(await text(page, '#descent .said') === 'Buzz Aldrin “30 feet, 2½ down. Faint shadow.”', 'the window says ' + await text(page, '#descent .said'))
+  // “Next” goes on past the last height, to the ground, and says when there is nothing more.
+  const ends = () => page.$$eval('#descent .earlier, #descent .later', l => l.map(b => b.getAttribute('aria-disabled')).join())
+  await page.click('#descent .later')
+  ok(near(await second(page), CONTACT, .6) && /contact light/i.test(await text(page, '#descent .said')), 'the first “Next” leads to ' + await text(page, '#descent .said'))
+  ok(await ends() === 'false,false', 'a way on looks closed at the contact light')
+  await page.click('#descent .later')
+  ok(near(await second(page), STOP, .6) && /On the ground/.test(await text(page, '#descent .now')) && await ends() === 'false,true', '“Next” ends at ' + await text(page, '#descent .now'))
+  // Playwright does not press a button that says it is at its end. A person does.
+  await page.click('#descent .later', {force: true})
+  ok(near(await second(page), STOP, .6), 'there is something after the end: ' + clock(await second(page)))
   const [i, feet] = [6, calls[6][1]]
   const dot = await page.locator('#descent .plot i').nth(i).boundingBox(), aim = [dot.x + dot.width / 2, dot.y + dot.height / 2]
   if (touch) await page.touchscreen.tap(...aim); else await page.mouse.click(...aim)
@@ -153,8 +163,8 @@ for (const [name, width, height, touch] of [['a small phone', 320, 640, true], [
     return [...places]
   })
   ok(places.length === 1, 'the buttons jump while the marker moves: ' + places)
-  for (let n = 0; n < 9; n++) await page.click('#descent .earlier')
-  ok(near(await second(page), calls[0][0], .6), '“Previous” ends at ' + clock(await second(page)))
+  for (let n = 0; n < 9; n++) await page.click('#descent .earlier', {force: true})
+  ok(near(await second(page), calls[0][0], .6) && await ends() === 'true,false', '“Previous” ends at ' + clock(await second(page)))
   await page.focus('#descent input')
   await page.keyboard.press('ArrowRight')
   ok(near(await second(page), Math.round(calls[0][0]) + 1, 1), 'the arrow key leads to ' + clock(await second(page)))

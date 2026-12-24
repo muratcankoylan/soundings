@@ -228,6 +228,7 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
 .steer{display:flex;justify-content:center;gap:1.75rem;border-block:1px solid var(--rule);margin-top:.8rem}
 .steer button{min-height:44px;color:var(--teal)}
 .steer button:hover{text-decoration:underline}
+.steer button[aria-disabled=true]{opacity:.45;cursor:default;text-decoration:none}
 .steer .hear{min-width:5.5em;font-weight:600;color:var(--rust)}
 .fault{text-align:center}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
