@@ -276,8 +276,11 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
  #descent .said{position:static;width:auto;min-height:5.95em;padding:.6rem .8rem .8rem}
 }
 @media(forced-colors:active){
- .knob,.plot i,.kinds span::before{forced-color-adjust:none}
+ .knob,.plot i,.kinds span::before,#bins i,.key span::before,.columns i,.pair-grid i,.print-pair .reading::before,.split li::before{forced-color-adjust:none}
+ #bins button[aria-pressed=false],.print-controls button[aria-pressed=false],.frame-controls button[aria-pressed=false],.band-controls button[aria-pressed=false]{border-color:Canvas}
  .pulled input:focus-visible~.knob::after{outline-color:Highlight}
+ .ruler::-webkit-slider-thumb{background:CanvasText}
+ .ruler::-moz-range-thumb{background:CanvasText}
 }
 @media(max-width:32rem){.now{min-height:calc(4.8em + .2rem)}}
 @media(max-width:22.2rem){.now{min-height:calc(6.4em + .3rem)}}
@@ -285,4 +288,6 @@ input[type=checkbox]{accent-color:var(--colour);width:19px;height:19px;margin:0;
  #crossing,#descent{break-inside:avoid;print-color-adjust:exact}
  .steer,.pulled input{display:none}
  .event b{background:#fff}
+ #descent[data-still] canvas{display:none!important}
+ #descent[data-still] .window img{display:block!important}
 }

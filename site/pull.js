@@ -2,7 +2,7 @@
 // work as well. Without this file both figures stand still, and nothing is missing from them.
 export function pull(box, {min = 0, max = 100, step = 1, value, label}, show) {
   const range = document.createElement('input'), knob = document.createElement('span')
-  Object.assign(range, {type: 'range', min, max, step, value})
+  Object.assign(range, {type: 'range', autocomplete: 'off', min, max, step, value})
   range.setAttribute('aria-label', label)
   knob.className = 'knob'
   box.append(range, knob)

@@ -52,7 +52,8 @@ window.crossing=(id,wide,high)=>{
 }
 let seat=null
 window.landing=(t,{wide,high,across,fov,yaw,pitch},i,rows)=>{
-  if(!seat){seat=createSeat({T,renderer,world,camera,quality:'high'});seat.begin()}
+  // Begun anew for every picture, or the shadow keeps the outline that Eagle had some pictures ago: see pose() in approach.js.
+  seat??=createSeat({T,renderer,world,camera,quality:'high'});seat.begin()
   if(!i){sheet.width=across*wide;sheet.height=rows*high}
   const f=course(t),after=t-STOP,within=(v,a,b)=>Math.min(b,Math.max(a,v))
   renderer.setSize(2*wide,2*high,false);world.time(t)

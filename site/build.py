@@ -263,10 +263,12 @@ def validate(assets):
             pages[name] = Page()
             pages[name].feed(data.decode())
     check_exhibits(assets, pages['paper/index.html'])
-    # The museum and the map read these from their own address: walk/outside.js, and recall() in site/plan.js.
+    # What the museum and the map read behind the #, joined with &: PARTS in walk/outside.js, and recall() in site/plan.js.
     moments = {
-        'museum/index.html': r'(?:photo=[\w-]{20}|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|ride=eagle)(?:&from=plan)?',
-        'tranquility/index.html': r'at=(?:109|110|111):[0-5]\d:[0-5]\d',
+        'museum/index.html': r'photo=[\w-]{20}(?:[\w-]{2})?|frame=as11-40-5[89]\d\da?|tour=1[\w-]{8,8000}|'
+                             r'walk=[\w-]{6,9000}|eagle=[\w-]{11,40}|ride=eagle|from=plan',
+        'tranquility/index.html': r'at=(?:109|110|111):[0-5]\d:[0-5]\d|tour=1[\w-]{8,8000}|photo=as11-40-5[89]\d\da?|'
+                                  r'(?:spot|beside|thing|land)=[\w.,-]+|ground=real|laid=flat',
     }
 
     def arrives(path, fragment):
@@ -276,15 +278,15 @@ def validate(assets):
         if path not in assets:
             return False
         return (not fragment or path not in pages or fragment in pages[path].ids
-                or path in moments and re.fullmatch(moments[path], fragment) is not None)
+                or path in moments and all(re.fullmatch(moments[path], part) for part in fragment.split('&')))
 
     # Catch broken citations before releasing a renamed page, section or figure.
-    address = re.compile(r'https://muratcankoylan\.github\.io/soundings/([^\s<>()\[\]"\'`]*)')
+    address = re.compile(r'https://muratcankoylan\.github\.io/soundings/([^\s<>()\[\]"\'`“”‘’|—–…]*)')
     for doc in [*ROOT.glob('*.md'), *ROOT.glob('docs/*.md'), *(ROOT/f'{d}/README.md' for d in ('demo', 'guide-server', 'survey')),
                 ROOT/'museum/CREDITS.md']:
         for link in address.findall(doc.read_text(encoding='utf-8')):
-            path, _, fragment = link.rstrip('.,;:!?*').partition('#')
-            if not arrives(path, fragment):
+            path, _, fragment = link.replace('&amp;', '&').rstrip('.,;:!?*').partition('#')
+            if not arrives(path.partition('?')[0], fragment):
                 raise ValueError(f'{doc.name} cites {link[:120]}, which is not on the site')
     for name, data in assets.items():
         if not data or b'127.0.0.1' in data or b'localhost:' in data or re.search(rb'/(Users|home|private)/', data):

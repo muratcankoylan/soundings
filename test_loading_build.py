@@ -79,9 +79,13 @@ class Loading(unittest.TestCase):
             def cite(link):
                 (Path(folder)/'README.md').write_text(f'See [this](https://muratcankoylan.github.io/soundings/{link}).')
                 validate(site)
-            for link in ('', 'cases.json', 'paper/', 'paper/#signal', 'museum/#frame=as11-40-5903&from=plan', 'tranquility/#at=109:24:15'):
+            for link in ('', 'cases.json', 'paper/', 'paper/#signal', 'museum/#frame=as11-40-5903&from=plan', 'tranquility/#at=109:24:15',
+                         # As the museum and the map write them, as HTML wants them, and in a sentence.
+                         'tranquility/#at=109:43:16&photo=as11-40-5874&ground=real', 'tranquility/#at=109:43:16&spot=10,-5.25,90',
+                         'museum/?moon=low#ride=eagle&eagle=AAAAAAAAAAAA', 'museum/#frame=as11-40-5903&amp;from=plan', 'paper/”, not “paper'):
                 cite(link)
-            for link in ('papr', 'papr/', 'paper#signal', 'paper/#nope', 'museum/#frame=as11-40-9999', 'tranquility/#at=999:99:99'):
+            for link in ('papr', 'papr/', 'papr/?moon=low', 'paper#signal', 'paper/#nope', 'museum/#frame=as11-40-9999', 'tranquility/#at=999:99:99',
+                         'tranquility/#at=109:43:16&foto=as11-40-5874', 'papr/”, not “paper'):
                 with self.assertRaises(ValueError, msg=link):
                     cite(link)
 

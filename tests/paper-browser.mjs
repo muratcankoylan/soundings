@@ -264,22 +264,37 @@ await visit('a tape that takes its time', {viewport: {width: 390, height: 844}, 
 
 await visit('a tape that does not come', {viewport: {width: 1280, height: 800}}, async page => {
   await page.context().unroute('**/paper/tape.json*')
-  await page.context().route('**/paper/tape.json*', r => r.fulfill({json: Object.fromEntries(Object.entries(list).map(([id, cut]) => [id, [...cut.slice(0, 3), 'f'.repeat(64), 0]]))}))
-  await page.context().route('**/docs/descent.webp', r => r.fulfill({status: 404}))
+  let refuse, slow = true
+  await page.context().route('**/paper/tape.json*', async r => {
+    if (!slow) return r.fulfill({json: Object.fromEntries(Object.entries(list).map(([id, cut]) => [id, [...cut.slice(0, 3), 'f'.repeat(64), 0]]))})
+    await new Promise(done => setTimeout(done, 700))
+    return r.fulfill({status: 500})
+  })
+  const late = new Promise(done => { refuse = done })
+  await page.context().route('**/docs/descent.webp', async r => { await late; return r.fulfill({status: 404}) })
   page.removeAllListeners('console')
   await middle(page, '#descent .plot')
-  await page.waitForTimeout(400)
-  ok(await text(page, '#descent .fault') === 'The other pictures did not come. This one is from 102:45:20.' && await page.isVisible('#descent .window img'), 'nobody is told that the window keeps its one picture: ' + await text(page, '#descent .fault'))
   // A browser without Web Audio.
   await page.evaluate(() => { window.kept = [window.AudioContext, window.webkitAudioContext]; window.AudioContext = window.webkitAudioContext = undefined })
   await page.click('#descent .hear')
   await page.waitForTimeout(600)
-  ok(/tape did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'without Web Audio the button says ' + await text(page, '#descent .hear'))
+  ok(/^The tape did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'without Web Audio the button says ' + await text(page, '#descent .hear'))
+  refuse()
+  await page.waitForTimeout(400)
+  ok(/^The other pictures did not come\. This one is from 102:45:20\. The tape did not come\./.test(await text(page, '#descent .fault')) && await page.isVisible('#descent .window img'), 'neither pictures nor tape, but the reader is told: ' + await text(page, '#descent .fault'))
   await page.evaluate(() => { [window.AudioContext, window.webkitAudioContext] = window.kept })
-  await page.click('#descent .hear')
-  await page.waitForFunction(() => document.querySelector('#descent .hear').textContent !== 'Hear it', null, {timeout: 3000}).catch(() => {})
-  await page.waitForFunction(() => document.querySelector('#descent .fault').textContent, null, {timeout: 8000})
-  ok(/did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', 'a wrong tape is not refused in words: ' + await text(page, '#descent .fault'))
+  const refused = async what => {
+    await page.click('#descent .hear')
+    await page.waitForFunction(() => /tape did not come/.test(document.querySelector('#descent .fault').textContent), null, {timeout: 8000}).catch(() => {})
+    ok(/tape did not come/.test(await text(page, '#descent .fault')) && await text(page, '#descent .hear') === 'Hear it', what + ' is not told in words: ' + await text(page, '#descent .fault'))
+    ok(!await text(page, '#descent .unseen'), `after ${what} a screen reader still hears “${await text(page, '#descent .unseen')}”`)
+  }
+  await refused('a list of cuts that fails')
+  slow = false
+  await page.evaluate(() => { AudioContext.prototype.resume = () => Promise.reject(Error('No sound card')) })
+  await refused('a player that does not wake up')
+  await page.evaluate(() => { delete AudioContext.prototype.resume })
+  await refused('a wrong tape')
   const [button, fault] = await page.evaluate(() => ['.hear', '.fault'].map(e => document.querySelector('#descent ' + e).getBoundingClientRect().bottom))
   ok(fault > button && fault < button + 60, 'the answer does not stand under the button')
 })
@@ -299,10 +314,50 @@ for (const [width, height] of [[360, 780], [390, 844]]) await visit('large lette
   ok(await free(page) <= 0, `the page is ${await free(page)} points too wide`)
 })
 
+await visit('the tables on a phone of 360', {viewport: {width: 360, height: 780}, isMobile: true, hasTouch: true}, async page => {
+  await page.click('#descent summary')
+  const torn = await page.$$eval('td.number, #descent td', cells => cells.flatMap(cell => {
+    const nodes = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT), words = []
+    for (let node; node = nodes.nextNode();) for (const {index, 0: word} of node.data.matchAll(/[^\s—–-]+/g)) {
+      const range = new Range()
+      range.setStart(node, index)
+      range.setEnd(node, index + word.length)
+      if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) words.push(word)
+    }
+    return words
+  }))
+  ok(!torn.length, `${torn.length} numbers and words break in the middle: ${torn.slice(0, 6).join(', ')}`)
+  ok(await free(page) <= 0, 'the page is wider than the window')
+})
+
+await visit('back from another page', {viewport: {width: 1280, height: 800}}, async page => {
+  for (const what of ['#crossing input', '#descent input']) {
+    await middle(page, what)
+    await page.focus(what)
+    await page.keyboard.press('End')
+  }
+  await page.goto(home + 'credits/')
+  await page.goBack()
+  await page.waitForTimeout(300)
+  const across = await page.$eval('#crossing input', e => +e.value)
+  ok(await part(page) === across, `figure 9 has its line at ${await part(page)} and its slider at ${across}`)
+  ok(near(await second(page), await shown(page), 1), `figure 10 has its slider at ${clock(await second(page))} and its clock at ${clock(await shown(page))}`)
+})
+
 await visit('in high contrast', {viewport: {width: 1280, height: 800}, forcedColors: 'active'}, async page => {
   await middle(page, '#descent .plot')
   const [ground, ...drawn] = await page.evaluate(() => [['html'], ['#crossing .pair:not([hidden]) .knob'], ['#descent .knob'], ['#descent .plot i'], ['#descent .kinds span', '::before']].map(([what, part]) => getComputedStyle(document.querySelector(what), part).backgroundColor))
   ok(drawn.every(c => c !== ground && c !== 'rgba(0, 0, 0, 0)'), `the lines to pull or the dots have the colour of the page, ${ground}: ${drawn}`)
+  const lost = await page.evaluate(([ground, marks]) => marks.filter(([what, part]) => {
+    const {backgroundColor: colour, backgroundImage: picture} = getComputedStyle(document.querySelector(what), part)
+    return picture === 'none' && [ground, 'rgba(0, 0, 0, 0)'].includes(colour)
+  }).map(([what]) => what), [ground, [['#bins i'], ['.key span', '::before'], ['.columns i'], ['.pair-grid i'], ['.print-pair .reading', '::before'], ['.split li', '::before']]])
+  ok(!lost.length, 'drawn in the colour of the page: ' + lost)
+  const alike = await page.$$eval('.print-controls, .frame-controls, .band-controls, #bins', groups => groups.filter(group => {
+    const line = pressed => getComputedStyle(group.querySelector(`button[aria-pressed=${pressed}]`)).borderBottomColor
+    return line(true) === line(false)
+  }).map(group => group.id || group.className))
+  ok(!alike.length, 'no line tells which button is chosen: ' + alike)
 })
 
 await visit('without a script', {viewport: {width: 1280, height: 800}, javaScriptEnabled: false}, async page => {
@@ -318,6 +373,9 @@ await visit('without a script', {viewport: {width: 1280, height: 800}, javaScrip
 await visit('on paper', {viewport: {width: 800, height: 1100}}, async page => {
   await middle(page, '#descent .plot')
   await page.waitForFunction(() => !document.querySelector('#descent canvas').hidden, null, {timeout: 8000})
+  await page.emulateMedia({media: 'print'})
+  ok(await page.isVisible('#descent .window img') && !await page.isVisible('#descent canvas'), 'the moment that the figure begins with is not printed from the larger picture')
+  await page.emulateMedia({media: 'screen'})
   await page.focus('#descent input')
   await page.keyboard.press('Home')
   await page.emulateMedia({media: 'print'})

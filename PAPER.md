@@ -393,7 +393,7 @@ Nobody is there. The museum never draws a member of the crew. You meet them in t
 
 How can you tell the two apart? Press **P**, or touch “Real ground”. The crew’s own photographs unroll flat over the ground they show, and everything else goes dark. The dark part is ours.
 
-You can turn the mission clock, too. The hatch was open for 152 minutes. The museum has tape for 67 of them, and somebody speaks for about 17. The rest is silent, apart from your own breath. Turn the clock further and it runs through the years to this very minute. The Sun stands where it stands there now, and for two weeks of every month that’s below the horizon. Your boots leave no prints then, because nobody has been back.
+You can turn the mission clock, too. The hatch was open for 152 minutes. The museum has tape for 67 of them, and somebody speaks for about 17. The rest is silent, apart from your own breath. Turn the clock further and it runs through the years to this very minute. Your boots leave no prints then, because nobody has been back. The Sun stands where it stands over the real Tranquility Base, and for two weeks of every month that’s below the horizon.
 
 ### What I got wrong outside
 

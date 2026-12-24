@@ -97,7 +97,8 @@ if (figure) {
   const find = name => figure.querySelector(name), plot = find('.plot'), still = find('.window img'), canvas = find('canvas')
   const context = canvas.getContext('2d'), shots = seconds(), fault = find('.fault'), told = find('.unseen')
   const range = pull(plot, {min: FROM, max: UNTIL, value: STILL, label: 'Mission time'}, at => { stop(); touched = true; show(at) })
-  let t = STILL, touched = false, drawn = -1, line = '', sheet = null, lack = ''
+  let t = STILL, touched = false, drawn = -1, line = '', sheet = null, lack = '', silence = ''
+  const tell = () => { fault.textContent = [lack, silence].filter(Boolean).join(' ') }
 
   // The sheet weighs as much as a few photographs. It comes when somebody is near. A fetch is what patience.js repeats
   // when a host refuses it.
@@ -110,7 +111,8 @@ if (figure) {
       sheet = await createImageBitmap(await answer.blob())
       show(t)
     } catch {
-      fault.textContent = lack = 'The other pictures did not come. This one is from ' + clock(STILL) + '.'
+      lack = 'The other pictures did not come. This one is from ' + clock(STILL) + '.'
+      tell()
     }
   }, {rootMargin: '600px'}).observe(figure)
 
@@ -121,6 +123,8 @@ if (figure) {
       const {wide, high, across} = SHEET
       context.drawImage(sheet, near % across * wide, Math.floor(near / across) * high, wide, high, 0, 0, canvas.width, canvas.height)
       drawn = near
+      // The larger picture is for paper. It belongs to one moment only.
+      figure.toggleAttribute('data-still', shots[near] === STILL)
       still.hidden = true
       canvas.hidden = false
     }
@@ -166,6 +170,7 @@ if (figure) {
     running = null
     set?.reel?.halt()
     hear.textContent = 'Hear it'
+    told.textContent = ''
     // Now the slider tells where the marker stands, and no longer where the last sentence began.
     show(t)
   }
@@ -176,18 +181,17 @@ if (figure) {
     for (const other of document.querySelectorAll('audio, video')) other.pause()
     const mine = running = {frame: 0}
     hear.textContent = 'Stop'
-    fault.textContent = lack
-    told.textContent = ''
+    silence = told.textContent = ''
+    tell()
     mine.slow = setTimeout(() => {
       hear.textContent = 'Loading …'
       told.textContent = 'The tape is loading.'
     }, 400)
     try {
-      // Asked for at the click itself, or an iPhone stays silent.
       set ??= {context: new (globalThis.AudioContext ?? globalThis.webkitAudioContext)()}
-      void set.context.resume()
-      // Whoever presses again meanwhile waits for the same list, or a second reel would play on unheeded.
-      if (!set.reel) await (set.coming ??= open().catch(error => { set.coming = null; throw error }))
+      // The player is woken at the click itself, or an iPhone stays silent. Whoever presses again meanwhile waits for
+      // the same list, or a second reel would play on unheeded.
+      await Promise.all([set.context.resume(), set.reel ?? (set.coming ??= open().catch(error => { set.coming = null; throw error }))])
       if (running !== mine) return
       if (!await set.reel.play(set.stretch, touched && t < END - 1 ? begin(t) : 0) || running !== mine) return
       clearTimeout(mine.slow)
@@ -206,7 +210,8 @@ if (figure) {
     } catch (error) {
       if (running !== mine) return
       stop()
-      fault.textContent = 'The tape did not come. The words are here all the same.'
+      silence = 'The tape did not come. The words are here all the same.'
+      tell()
       console.warn('Soundings: no tape.', error)
     }
   }
