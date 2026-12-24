@@ -36,7 +36,7 @@ export function door(kit){
     // Company that was only asked back later has nothing to welcome.
     if(friend.clock-trip.at>8)return
     home=0;friend.wave(3);wait(14,me=>far(me)>5)
-    const line=notice(trip.news,{said,from:trip.from,rooms:friend.walk.visited})
+    const line=notice(trip.news,{said,through:outside.through&&trip.from==='The Photographs',rooms:friend.walk.visited})
     if(line)friend.say(line,{after:1.6,hold:6})
     // Only boots that were on the ground bring something in.
     else if(trip.walked&&!said.has('shadow.dust'))friend.say('shadow.dust',{after:1.6,hold:6})

@@ -17,7 +17,7 @@ const witnesses=[
   {code:'HR1.11',met:369845.6,desk:'Network controller',doubt:'shadow.battle'},
   {code:'HR1.27',met:369847,desk:'CCATS TM',doubt:'shadow.panel'}
 ]
-const doors={descent:[[-1.9,-1.2],[-.2,-3.4],[0,-7.4]]}
+const doors={descent:[[-1.9,-1.2],[-.2,-3.4],[0,-7.4]],photographs:[8,3.6]}
 // Beside the easel with a photograph that came as a link: see letter.js.
 const easel={x:-1.95,z:-.25}
 export const inLight=({x,z})=>z<-.95&&z>-3.2&&Math.abs(x-lamp.x)<Math.min(1.12,.12+.44*(lamp.z-z))
@@ -123,6 +123,7 @@ export function scene(kit){
       const on=phase==='steps'||phase==='listen'
       shown+=((on?1:0)-shown)*(1-Math.exp(-dt/.16))
       words.visible=shown>.01;words.material.opacity=shown
+      kit.hunt?.door?.(me,...doors.photographs)
       if(waits&&kit.outside.trips)waits=false
       if(waits&&kit.easel?.()&&!friend.speaking&&!friend.asking&&!kit.escort?.moving&&friend.say('shadow.there',{hold:8})){waits=false;friend.wave(5)}
       if(phase==='waiting'){
@@ -132,7 +133,8 @@ export function scene(kit){
         if(!lit&&time>46)return to('idle')
       }
       if(phase==='idle'||phase==='waiting'){
-        if(way.fresh){portrait.leave();if(phase==='waiting')finish()}
+        // Whoever has just come home starts anew, and the light goes ahead with their piece again.
+        if(way.fresh){portrait.leave();finish()}
         if(friend.walk.metres>1)portrait.update(dt,me)
         // The light goes ahead with a piece from a link, and once more after anything that came between.
         if(kit.hunt?.sent&&time>4&&!portrait.busy&&!friend.asking&&friend.clock-led>150){led=friend.clock;kit.hunt.lead()}
@@ -192,7 +194,8 @@ export function scene(kit){
   function offer(){
     offered=true
     friend.ask({id:'shadow.next',text:'Shall we go and hear it happen? I’ll walk ahead with the light.',
-      yes(){finish();friend.lead(doors.descent);return 'shadow.lead'},no:()=>'shadow.free',words:null})
+      // It has just promised this way, so a piece from a link waits.
+      yes(){finish();led=friend.clock;friend.lead(doors.descent);return 'shadow.lead'},no:()=>'shadow.free',words:null})
   }
 }
 

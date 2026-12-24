@@ -71,6 +71,16 @@ test('what a worker does not bring is asked for again with the next try, and not
   // Where no worker can be had at all, everything is left for the page.
   assert.deepEqual(await sums(8),{list:[],left:['land','soil']})
 })
+test('a worker that says nothing for half a minute is given up, and one that is only slow is not',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});const hands=[],ended=[],calm=()=>new Promise(setImmediate);let made
+  await staffed({Worker:function(){const hand={postMessage(name){hand.name=name},terminate(){ended.push(hand.name)}};hands.push(hand);return hand}},async()=>{
+    void sums(8).then(all=>{made=all});await calm();assert.deepEqual(hands.map(h=>h.name),['land','soil'])
+    for(let i=0;i<3;i++){t.mock.timers.tick(20_000);hands[0].onmessage({data:['piece '+i,1]})}
+    assert.deepEqual(ended,['soil']);await calm();assert.equal(made,undefined)
+    hands[0].onmessage({data:null});await calm();assert.deepEqual([made.list.length,made.left,ended],[3,['soil'],['soil','land']])
+    t.mock.timers.tick(90_000);assert.equal(ended.length,2)
+  })
+})
 test('a worker that fails is replaced by the page, and the Moon still opens on the same ground',async()=>{
   const walk=new URL('../walk',import.meta.url).pathname,c=crew(name=>name==='land'?2:Infinity),site=await staffed(c,()=>sums(8))
   assert.deepEqual(site.left,['land'])

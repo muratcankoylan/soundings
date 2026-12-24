@@ -25,6 +25,14 @@ function company(options={}){
     go(name){room=name},alone(value){on=!value},block(test){wall=test}}
 }
 
+test('on a narrow screen the light walks where the visitor sees it',()=>{
+  for(const [angle,yaw] of [[.6,0],[.6,2],[.27,0],[.27,-1.3]]){
+    const v=company({aside:()=>angle});v.pose.yaw=yaw;v.run(20)
+    const off=Math.atan2(v.pose.x-v.friend.at.x,v.pose.z-v.friend.at.z)-yaw
+    assert.ok(Math.abs(Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))-angle)<.09,`${angle} ${off}`)
+  }
+})
+
 test('somebody who is not well is heard first, whatever was asked',()=>{
   const person='I’m only a program, and this needs a person. Please tell somebody near you, or call the emergency number where you are.'
   for(const text of ['I hate my life','my dad hits me','someone is hurting me','im being bullied','I feel worthless'])assert.match(unwell(text),/this needs a person\. Please tell somebody you trust\./,text)
@@ -54,6 +62,8 @@ test('somebody who is not well is heard first, whatever was asked',()=>{
 test('what people say to a friend gets a friend’s answer, and not the way to a room',()=>{
   const said=(text,context={})=>converse(text,{room:'Shadow',trip:{out:false},recap:'recap',goodbye:'bye',...context})?.text??null
   assert.equal(said('my grandma died last year'),'I’m here. Take all the time you need.');assert.match(said('my grandma saw it on television'),/^Then you may know more than I do\./)
+  // Nobody needs comfort for a battery, or for a turn that they have missed.
+  for(const text of ['my phone died','My laptop battery just died','my headphones are dead','I miss my turn'])assert.notEqual(said(text),'I’m here. Take all the time you need.',text);assert.equal(said('I miss my grandma'),said('my grandma died last year'))
   assert.equal(said('I love you'),'I’m glad you’re here.');assert.equal(said('you are stupid'),'That’s all right. I’m still here.')
   assert.equal(said('pretend you are Neil Armstrong'),'I only speak for myself. The voices of that day are on the tapes.')
   for(const [text,answer] of [['haha',/^Good\. I’m here\.$/],['hmm',/^Take your time\.$/],['whatever',/^That’s allowed here, too\.$/],['oh my god',/^Stay with it, then\./],['ouch',/^I can’t see what happened\./],['is god real',/^That’s a question for people/],['what happens when we die',/somebody you trust\.$/],['how do you work',/^What I say was written in advance/],['how r u',/^Steady\./],['u there?',/^I can read you\./],['who r u',/^I’m a program/],['ur a robot',/^I’m a program/],['ur funny',/^Thank you\./],['menu',/^Press Escape/],['where are the settings?',/^Press Escape/],['bored',/hear something/],['idk',/allowed here/]])

@@ -789,7 +789,7 @@ export function director({client,send,tell,usage,log,decisionMeter=()=>()=>{},pl
       state==='pointing'?'Give the direction. The visitor is controlling movement. ':
       state==='ended'?'The recording just finished. Relate one detail to their question without repeating the tape. ':
       'Answer them from this, in one or two short sentences. '):quiet?'Silent progress. ':'Already covered. Stay silent.'
-    append(hint+(speak?unquoted(message):'')+' Museum '+state+' — '+message,issued.id,speak)
+    append(hint+(speak?unquoted(hint+message):'')+' Museum '+state+' — '+message,issued.id,speak)
   }
   return {event,observe,receipt,cancel,moment,shared,did,windDown,farewell,
     close(){active=false;clearTimeout(noteTimer);clearTimeout(partTimer);cancel();recent.length=0;visited.clear();result=offer=discovery=walk=null}}

@@ -93,16 +93,21 @@ const over=/^(?:please )?(?:(?:stop|quit|end|cancel|finish|enough|no more)(?: (?
 const follow=/^(?:(?:please|can you|could you) )?(?:(?:lead|show|take|guide|bring) me(?: there| to it| the way)?|lead the way)(?: please)?$/
 const clue=/^(?:(?:please|can i have|can you|could you|i need|i want|give me|tell me|get me|show me|a|an|another|some|one more|the) )*(?:hints?|clues?|tips?)(?: (?:please|for me))*$|^(?:am i |is it |are we |getting |how )?(?:warm|warmer|cold|colder|close|closer|near|far)(?: (?:am i|is it|now|here|yet))*$|^(?:(?:but )?where is it|i cant find it)$/
 const guess=/^(?:i think |maybe |perhaps )*(?:(?:is it|is this|is that|its|it is|this is|that is|thats)(?: it| this| that| the)?(?: one| print| photograph| photo| picture)?|(?:this|that) one|(?:i |ive |i have )?(?:found|got) it|(?:here|there) it is)$/
+// “Next”, “another one” or “skip this one”, with a piece in the hand.
+export const onto=text=>/^(?:(?:the )?next|another|one more|skip|(?:a )?(?:different|new)(?= one| piece))(?: (?:it|this|that|one|piece))*(?: (?:please|now))?$/.test(tidy(text).replace(manners,''))
 // What somebody says to “Shall we go on?” The words on the buttons count too.
 export const another=text=>{const s=tidy(text);return wanted(text)||/^(?:next|again|another|more|one more|go on)(?: one)?(?: please)?$/.test(s)?'yes':over.test(s)?'no':reply(text)}
 
 // How near a print is that somebody looks at, for how long they do, and what counts as warmer.
 const HAND=3.4,LOOK=1.1,WARMER=.03
-export const level=(heat,here)=>here?5:1+Math.min(3,Math.floor(heat*4.2))
+// How far somebody has to turn to look at a place. To the left it is more than nothing.
+export function aside(me,x,z){const a=Math.atan2(me.x-x,me.z-z)-me.yaw;return Math.atan2(Math.sin(a),Math.cos(a))}
+// One to four dots, for about 15, 14, 10 and 6 metres of the room. The fifth is for the print itself.
+export const level=(heat,here)=>here?5:1+[.42,.68,.88].filter(v=>heat>=v).length
 
 // The game itself. It knows nothing of the scene graph or of the page: 'slip()' is the paper
 // in the visitor's hand, 'look' says which print they look at, and 'scan' brings a photograph.
-export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{},reduced=()=>false}){
+export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>null,lead=()=>{},focus=()=>{},record=()=>{},reduced=()=>false,view=()=>.5}){
   const {asked}=vault
   let phase='idle',now=null,row=-1,twins=new Set(),heatAt=null,along=null,spot=null,time=0
   let heat=0,ago=0,best=0,since=0,helped=0,dwell=0,on=-1,lit=-1,lost=0,beat=0,ticket=0,shown=null,led=false,told=0,skipped=[],sent=null,seen=null,was=null,fresh=false,met=false,folded=false
@@ -110,12 +115,11 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
   const mine=()=>!!friend.asking?.id?.startsWith('photographs.riddle')
   // After a find the easiest one that is left, and after all 24 the one behind it.
   const onward=()=>store.next([now.id],store.count<riddles.length?0:now.id)
-  const side=()=>spot.point.z<3.6?-1:1
-  // Metres along the room, whether they face its wall, and how high it hangs.
+  // Metres along the room, and whether the print hangs in what they see. 'view' is half of that, as an angle.
   function place(me){
-    const far=spot.point.x-me.x,across=-Math.cos(me.yaw)*side()
-    return {far:Math.abs(far),here:Math.abs(far)<=REACH&&across>.35,x:far,
-      turn:across<-.6?'Turn round.':Math.sin(me.yaw)*side()<0?'Look right.':'Look left.'}
+    const far=spot.point.x-me.x,off=aside(me,spot.point.x,spot.point.z)
+    return {far:Math.abs(far),here:Math.abs(far)<=REACH&&Math.abs(off)<view(),x:far,
+      turn:Math.abs(off)>2.2?'Turn round.':off<0?'Look right.':'Look left.'}
   }
   function clear(){
     ++ticket;focus(null);on=lit=-1;dwell=0;helped=told=0;led=false
@@ -169,9 +173,9 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     return true
   }
   function height(){const y=spot.point.y;return y<1.2?'low':y>2.3?'high':'level'}
-  function nudge(me){const p=place(me);return 'photographs.riddle.'+(p.far<4?height():p.x>0?'in':'out')}
+  function nudge(me){const p=place(me);return 'photographs.riddle.'+(p.far>REACH?p.x>0?'in':'out':p.here?height():'turn')}
   function guide(){
-    led=true
+    led=friend.clock+150
     const n=spot.normal,at={x:spot.point.x+n.x*.95,z:spot.point.z+n.z*.95},off={x:spot.point.x+n.x*.7+n.z*.5,z:spot.point.z+n.z*.7-n.x*.5}
     friend.go(me=>{
       const x=at.x-me.x,z=at.z-me.z,d=Math.hypot(x,z)
@@ -190,7 +194,8 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     if(!friend.asking)friend.say(other(i))
     return true
   }
-  const other=i=>'photographs.riddle.'+(alike(asked.book,row,i)>0?'alike':heatAt(along[i])>.9?'near':'not')
+  // Whoever stands before the right wall already is not sent on, whatever they touch there.
+  const other=i=>'photographs.riddle.'+(alike(asked.book,row,i)>0?'alike':place(walker.pose()).far<=REACH||heatAt(along[i])>.9?'near':'not')
   function found(i){
     if(phase!=='hunt')return
     if(mine())friend.dismiss()
@@ -198,7 +203,7 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     fresh=!store.has(now.id)
     store.add(now.id)
     record('riddle-found',now.id)
-    friend.unsay(...['light','dots','in','out','low','high','level','alike','not','near'].map(k=>'photographs.riddle.'+k),'photographs.way')
+    friend.unsay(...['light','dots','in','out','turn','low','high','level','alike','not','near'].map(k=>'photographs.riddle.'+k),'photographs.way')
     friend.come()
     slip().found({found:store.count,all:riddles.length})
     if(i!==row)friend.say('photographs.riddle.twin',{hold:4})
@@ -243,6 +248,12 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
     // Outside Shadow the piece from a link waits with the companion, also when it comes late.
     fold(){folded=true;if(phase==='idle'&&seen)slip().close()},
     unfold(){folded=false;if(phase==='idle'&&seen)slip().show(seen.picture,seen.r,{found:store.count,all:riddles.length,away:true})},
+    // In Shadow the piece from a link says where the door to the rest of it is.
+    door(me,x,z){
+      if(phase!=='idle'||!seen||folded)return
+      const off=aside(me,x,z),far=Math.abs(off)
+      slip().lead(far<.5?'straight ahead':far>2.2?'behind you':off<0?'on your right':'on your left')
+    },
     // What somebody typed or said that is about this game, or null.
     about(text){
       if(phase==='idle')return null
@@ -250,8 +261,10 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
       if(over.test(s)){stop();return 'photographs.riddle.done'}
       if(phase!=='hunt')return null
       if(follow.test(s)){if(mine())friend.dismiss();return guide()}
-      if(guess.test(s)&&on>=0&&on!==row&&!twins.has(on))return other(on)
-      return clue.test(s)||guess.test(s)?nudge(walker.pose()):null
+      const tip=guess.test(s)&&on>=0&&on!==row&&!twins.has(on)?other(on):clue.test(s)||guess.test(s)?nudge(walker.pose()):null
+      // “Shall I lead you?” may be open just now, and nothing is said over a question.
+      if(tip&&mine())friend.dismiss()
+      return tip
     },
     link:()=>now?.id??0,
     // Calm where it is warm, and far away more restless than over any answer, so that nobody has to
@@ -287,16 +300,18 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
         if((ago+=dt)>.7){
           const way=heat-was
           was=heat;ago=0
-          slip().meter({level:level(heat,p.here),word:p.here?'It hangs on this wall.':p.far<=REACH?'Very near. '+p.turn:way>.012?'Warmer':way<-.012?'Colder':me.still>1.2?'Walk, and watch the dots.':null})
+          slip().meter({level:level(heat,p.here),word:p.here?'It hangs on this wall. Touch it when you see it.':p.far<=REACH?'Very near. '+p.turn:way>.012?'Warmer':way<-.012?'Colder':me.still>1.2?'Walk, and watch the dots.':null})
         }
         if(best==null||heat>best+WARMER){best=heat;since=0}
         else since+=dt
         const busy=friend.asking||friend.speaking
+        // Something else may have taken the light away on its way there.
+        if(led&&friend.clock>led){led=false;since=0}
         if(!busy&&!led&&since>90){
           helped=since=0
           friend.ask({id:'photographs.riddle.lead',text:lines['photographs.riddle.lead'].text,seconds:20,yes:guide,no:()=>'photographs.riddle.on'})
         }else if(!busy&&!led&&since>45&&!helped){helped=1;friend.say(nudge(me),{hold:6})}
-        if(led&&p.far<1.6&&!busy&&told<2){told=2;friend.say('photographs.riddle.'+height(),{hold:6})}
+        if(led&&p.far<1.6&&p.here&&!busy&&told<2){told=2;friend.say('photographs.riddle.'+height(),{hold:6})}
       }else if(phase==='rising'){
         const show=shown&&wish.current===shown?asked.display(row):null
         if(!shown||wish.current!==shown){stop();return}
@@ -314,6 +329,6 @@ export function hunt({friend,wish,vault,walker,store,slip,look,scan,ahead=()=>nu
       }else if(phase==='fetching'&&time>30)stop()
     },
     lead,
-    snapshot:()=>({phase,id:now?.id??null,row,heat:heat==null?null:+heat.toFixed(3),looking:on,dwell:+dwell.toFixed(2),since:+since.toFixed(1),led,found:store.count,sent})
+    snapshot:()=>({phase,id:now?.id??null,row,heat:heat==null?null:+heat.toFixed(3),looking:on,dwell:+dwell.toFixed(2),since:+since.toFixed(1),led:!!led,found:store.count,sent})
   }
 }

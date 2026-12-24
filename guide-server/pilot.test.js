@@ -1235,6 +1235,8 @@ test('crossing a doorway is silent until the route reaches its destination',asyn
   const reply=f.side.of('session.commentary.append')
   assert.equal(reply.length,1)
   assert.match(reply[0].content,/Two rails/)
+  // The facts of this room quote the alarm, and nobody’s words are spoken anew.
+  assert.match(reply[0].content,/Leave out what the crew or Mission Control said/)
 })
 
 test('Live can miss a handover while describing the doors. Yield once and bind a late delegation',async t=>{

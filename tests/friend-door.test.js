@@ -33,7 +33,7 @@ function shadow({ready=true,guest=false,story=empty,busy=()=>false,...options}={
     get said(){return spoken.map(([,id])=>id)},get times(){return spoken.map(([t])=>t)},
     go(name){room=name},alone(v){alone=v},occupy(v){occupied=v},stand(x,z,yaw=0){Object.assign(me,{x,z,yaw})},
     run(seconds,dt=.05){for(let t=0;t<seconds-1e-9;t+=dt)friend.update(dt,me)},
-    out(){friend.suspend(true)},
+    out(through=false){outside.through=through;friend.suspend(true)},
     // Home again, walking out of the photograph with their back to it.
     home(more={}){++outside.trips;outside.open=1;Object.assign(outside.story,{trips:outside.trips},more);Object.assign(me,{x:4.4,z:-6,yaw:Math.PI});friend.suspend(false)}}
 }
@@ -275,8 +275,10 @@ test('somebody who only flew Eagle has no dust on their boots, and was not out t
 
 test('somebody who stood in a print and took no step has been there, and the next outing does not wipe it out',()=>{
   const v=shadow(),trip=v.friend.walk.trip,id='as11-40-5862'
-  v.run(2);v.go('The Photographs');v.run(1);v.out();v.home({matched:[id]});v.go('Shadow');v.outside.open=0;v.stand(-3,2);v.run(9)
+  v.run(2);v.go('The Photographs');v.run(1);v.out(true);v.home({matched:[id]});v.go('Shadow');v.outside.open=0;v.stand(-3,2);v.run(9)
   assert.deepEqual(v.said,['after.through']);assert.equal(trip.walked,false)
+  // Whoever pressed the button there walked into no print.
+  const w=shadow();w.run(2);w.go('The Photographs');w.run(1);w.out();w.home({prints:30,today:{steps:30}});w.go('Shadow');w.outside.open=0;w.stand(-3,2);w.run(9);assert.deepEqual(w.said,['after.steps'])
   assert.equal(trip.been,true);assert.ok(trip.untold('photographs'));assert.match(v.friend.walk.recap('Shadow'),/You also went out to the Moon, without me/)
   // There were no footprints yet. So nobody has smoothed them out.
   v.run(60);v.out();v.home({prints:30,today:{steps:30}});v.run(9)

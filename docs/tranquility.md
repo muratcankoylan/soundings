@@ -216,11 +216,12 @@ cards, was not measured, and neither was any real card. The browser keeps the ti
 of a visit: `performance.getEntriesByType('mark')` has `moon/pressed`, `moon/scripts`, `moon/land`,
 `moon/soil`, `moon/built`, `moon/programs` and `moon/ready`.
 
-`walk/pace.js` lowers the number of pixels when most pictures of two seconds take too long. It does
-not judge while the Moon is built or the far rooms go to the card, unless a picture takes twice as
-long as that. Scripts that are still on their way do not count as building. After twenty quick seconds it tries one step back up, while the visitor stands still,
-and takes it back after two seconds if that was too much. The next try waits four times as long.
-A phone tries twice in the rooms and twice on the Moon.
+`walk/pace.js` lowers the number of pixels when most pictures take too long for two seconds, and for
+the next two as well. It does not judge while the Moon is built or the far rooms go to the card, unless
+a picture takes twice as long as that. Scripts that are still on their way do not count as building.
+After twenty quick seconds it tries one step back up, while the visitor stands still, and takes it back
+after two seconds if that was too much. The next try waits four times as long. A phone tries twice in
+the rooms and twice on the Moon.
 
 ## Joined to the museum
 

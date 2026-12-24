@@ -5,7 +5,7 @@ import {landmarks} from './guide-map.js'
 // museum opened: see companion/. A recording is found by the words themselves, so nobody
 // hears anything else than what is written there. What has no recording is only
 // written, and so is everything as long as a tape can be heard.
-export const table='1ebbdc929938233c9eed8c4853e413ea2b3e25d10734c66ed159ecbc612ebe00'
+export const table='84536454d4ab5f3c06cade3ff09de37df81e10902cf46dcc84b518f01541505f'
 // The clips that a room needs first. The others are fetched shortly before they are said.
 const first={
   Shadow:['shadow.come','shadow.yours','shadow.mine','shadow.listen'],

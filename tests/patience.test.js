@@ -156,9 +156,9 @@ async function lesson(host,visitors=30){
     const all=(name,n)=>Promise.all(Array.from({length:n},async(_,k)=>{if((await world.fetch(name+k)).status!==200)seat.lost++}))
     later(async()=>{
       // The browser fetches the scripts by itself, all at once. Whatever it was refused, the page asks for again.
-      const first=await Promise.all(Array.from({length:139},async(_,k)=>(await ask('script'+k)).status===200))
-      if(first.includes(false)){hear.error({target:part('LINK',{rel:'modulepreload',href:'script'})});await all('script',139)}
-      await all('picture',136);seat.at=now/1000
+      const first=await Promise.all(Array.from({length:144},async(_,k)=>(await ask('script'+k)).status===200))
+      if(first.includes(false)){hear.error({target:part('LINK',{rel:'modulepreload',href:'script'})});await all('script',144)}
+      await all('picture',138);seat.at=now/1000
     },1e4*i/visitors)
     return seat
   })

@@ -276,7 +276,8 @@ body.escorted:not(.outside,.asking) #dispatch:not([hidden])+#caption{max-width:m
 #guide-radio small{font:11px Menlo,monospace;color:#a5e6d1;white-space:nowrap}
 #guide-radio button[aria-pressed=true],#radio-menu[aria-expanded=true]{color:#a5e6d1}
 #trace-notice{color:#f6d7a7}
-.escorted #named{bottom:max(210px,27vh)}
+/* Directly above the guide's panel, however high that is, and below what the companion says. */
+.escorted #named{bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--call,178px) + 12px)}
 @media(min-width:1000px){.escorted #named{left:auto;right:3vw;bottom:max(3.4vh,env(safe-area-inset-bottom));transform:none;width:min(50vw,max(60vh,420px))}}
 
 /* The companion speaks from the side its lamp is on. No box, one line. */
@@ -337,7 +338,7 @@ body:has(#companion:not([hidden])) #walkhelp{display:none}
 @media(min-width:1130px){body:has(#dispatch:not([hidden])) #friend:not(.left){--clear:0px}}
 /* Above the guide until there is room beside it. In a low window, such as a phone
    on its side, the top is the only free place. */
-@media(max-width:999px){.escorted #friend{bottom:max(230px,34vh)}}
+@media(max-width:999px){.escorted #friend{bottom:max(230px,34vh,calc(max(18px,env(safe-area-inset-bottom)) + var(--call,178px) + var(--title,0px) + 24px))}}
 @media(max-width:999px){.escorted:has(#guide-radio:not([hidden])) #friend{bottom:400px}.escorted:has(#consent:not([hidden])) #friend{display:none}}
 /* Below the sign of the passage and the caption of a tape, right of the radio card. */
 @media(max-width:999px) and (max-height:560px){
@@ -628,5 +629,13 @@ body:has(#slip:not([hidden],.away)) #invite{display:none}
 /* In a low window the piece has the left side, and the companion speaks at the top right, as beside the guide. */
 @media(max-width:999px) and (max-height:560px){body:not(.escorted):has(#slip:not([hidden])) #friend{left:auto;bottom:auto;top:max(76px,env(safe-area-inset-top));max-width:min(430px,60vw)}}
 /* The line about walking stands beside the piece then, and not across its words. */
-@media(max-height:560px){body:has(#slip:not([hidden],.large)) #walkhelp{left:calc(max(3vw,env(safe-area-inset-left)) + 164px);transform:none;max-width:calc(97vw - max(3vw,env(safe-area-inset-left)) - 164px);text-align:left}}
+@media(max-height:560px){body:has(#slip:not([hidden],.large)) #walkhelp{left:calc(max(3vw,env(safe-area-inset-left)) + 164px);transform:none;max-width:33vw;text-align:left}}
+/* With the guide's panel open the companion writes on the right, so in a small window the piece stays on the left. In a low one only the piece and the dots have room above the panel. */
+@media(max-width:999px),(max-height:560px){.escorted #slip:not(.large){left:max(3vw,env(safe-area-inset-left));right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px)}}
+@media(max-height:560px){
+  .escorted #slip:not(.large) canvas{width:min(100%,100px*var(--shape,1))}
+  .escorted #slip:not(.large,.found,.empty) :is(#slip-words,#slip-way){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:400px){.escorted:has(#friend-ask:not([hidden])) #named{display:none}}
+@media(max-width:420px) and (max-height:700px){.escorted #slip:not(.large,.found,.empty) #slip-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(prefers-reduced-motion:reduce){#slip-dots i{transition:none}}

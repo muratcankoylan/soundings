@@ -25,8 +25,8 @@ test('every sentence of the companion has a recording, or a reason why it stays 
 test('nobody’s words are spoken anew',()=>{
   for(const text of Object.keys(book.clips))assert.ok(!quoted(text),text)
   assert.ok(quoted(lines['descent.close']?.text??'')===false)
-  for(const text of ['It says “Got the shadow” here.','The page has “Go on that alarm”.'])assert.ok(quoted(text),text)
-  for(const text of ['Here the machine wrote “battle”.','Say “play Columbia”.','“Reduce motion” is on that page.'])assert.ok(!quoted(text),text)
+  for(const text of ['It says “Got the shadow” here.','The page has “Go on that alarm”.','It wrote “shadow” four times and “battle” six.'])assert.ok(quoted(text),text)
+  for(const text of ['Here the machine wrote “battle”.','Say “play Columbia”.','“Reduce motion” is on that page.','Press “Pause”, and choose “Show captions”.'])assert.ok(!quoted(text),text)
   for(const {text,silent} of all)if(/confided/.test(silent??''))assert.ok(!(text in book.clips))
   // Somebody who needs a person does not hear a machine.
   for(const words of ['I want to die','I hate my life','my chest hurts','this makes me dizzy'])assert.ok(unwell(words)&&!(unwell(words) in book.clips),words)

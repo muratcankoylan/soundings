@@ -99,7 +99,7 @@ A visit opens with a short list of ids. It holds up to ten places, up to fourtee
 
 ### The last minute
 
-At 50 seconds the server asks the voice to open nothing new. At 35 seconds it asks for one goodbye. It waits for a recording to end and for a sentence to finish. The page lights up both sets of footprints. When the time is up the page releases the microphone and leaves the route, the prints, the subject and the written companion as they were.
+At 50 seconds the server asks the voice to open nothing new. At 35 seconds it asks for one goodbye. It waits for a recording to end and for a sentence to finish. The page lights up both sets of footprints. When the time is up the page releases the microphone and leaves the route, the prints, the subject and the companion with its recorded voice as they were.
 
 These paths are covered by [event tests](../guide-server/friend.test.js) and [page tests](../tests/friend-voice.test.js) with a stand-in for the model. They were written without access to a paid session. How the hello, the pauses and the goodbye sound has not been heard by anyone yet.
 

@@ -12,11 +12,11 @@ export const cues=Object.freeze({
   step:'the words at the first step',columbia:'the line from Columbia'
 })
 // The museum promises that nobody's words were spoken anew. So a computer's voice never
-// says a sentence of 1969, nor what a machine made of one. One word may be named, as in
+// says a sentence of 1969, nor what a machine made of one. A single word may be named, as in
 // “battle”. What a visitor may say or press is no quotation.
-const requests=new Set(['play Columbia','again','take me to Shadow','take me to The Descent','take me to the Moon','play the alarm','Show captions','Reduce motion','Background music','a riddle','read to me'])
+const requests=new Set(['Pause','play Columbia','again','take me to Shadow','take me to The Descent','take me to the Moon','play the alarm','Show captions','Reduce motion','Background music','a riddle','read to me'])
 const quotes=text=>[...text.matchAll(/“([^”]*)”/g)].map(m=>m[1].replace(/[.,?!]+$/,''))
-export const quoted=text=>quotes(text).some(q=>!requests.has(q)&&/\S\s+\S/.test(q))
+export const quoted=text=>{const all=quotes(text).filter(q=>!requests.has(q));return all.length>1||/\S\s+\S/.test(all[0]??'')}
 // A companion line, or one fact from a landmark that it can point out. A line
 // about an earlier visit is no line here, and none that quotes: the page writes it
 // and sends nothing.

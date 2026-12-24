@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {PerspectiveCamera,Matrix4,Vector3} from 'three'
-import {unpack,order,progress,flight,source,DOOR,FIRST} from '../walk/cloud.js'
+import {unpack,order,progress,flight,rhythm,source,DOOR,FIRST} from '../walk/cloud.js'
 import {table} from '../site/projection.js'
 
 const file=name=>readFileSync(new URL('../'+name,import.meta.url)),bin=file('site/cloud.bin')
@@ -115,6 +115,12 @@ test('it takes half of one processor at most, and fewer pixels where a picture t
   const saving=room({cost:5});await saving.start();await saving.tell('share',.5);saving.run(1000,33.3);assert.ok(saving.run(3000,33.3)>70)
   // The first picture unpacks the sheet as well. The others do not wait for that.
   const heavy=room({cost:5,first:900});await heavy.start();await heavy.tell('share',.5);heavy.run(20);assert.ok(heavy.run(1000)>40)
+})
+test('one early picture does not make a slow screen a late one',()=>{
+  const says=(...gaps)=>{const late=rhythm();return gaps.flat().map(gap=>late(gap,5)).slice(-60).filter(Boolean).length},steady=(n,ms)=>Array(n).fill(ms)
+  for(const ms of [16.7,20,33.3])assert.equal(says(steady(200,ms)),0,ms+' ms');assert.equal(says(8,steady(200,33.3)),0);assert.equal(says(16.7,16.7,16.7,steady(200,33.3)),0)
+  // A quick screen that shows every third picture only is late, and so is a slow one that misses every second.
+  assert.equal(says(steady(30,16.7),steady(200,50)),60);assert.equal(says(steady(30,33.3),steady(200,66.7)),60)
 })
 test('where a picture takes long the room is still seen soon',async()=>{
   const page=room({cost:60}),c=camera([1.25,1.64,4.11],[-1.62,1.998,-6.88],1.5);await page.start();await page.tell('share',1);page.run(3000);await page.tell('ready');await page.tell('leave',seen(c))

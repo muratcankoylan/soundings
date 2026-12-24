@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import re
 import sys
 import unittest
 from unittest.mock import patch
@@ -12,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
     from build import ask_again, name_by_content, validate
     from cloud import check, table
-    from installation import CHECKSUMS, entry, lean_scans, module, pack_light, preload
+    from installation import CHECKSUMS, entry, lean_scans, module, pack_light, preload, together
 
 
 class Loading(unittest.TestCase):
@@ -155,6 +156,20 @@ class Loading(unittest.TestCase):
         self.assertEqual(build()[1], page)
         later = names(build(**{'museum/a.js': b"export * from '../vendor/three.js'\nexport const more=1\n"})[1])
         self.assertEqual([path for path in table if table[path] != later[path]], ['./a.js'])
+
+    def test_the_page_and_its_script_know_that_they_belong_together(self):
+        walk = module('walk.js', (ROOT/'walk/walk.js').read_text(encoding='utf-8'), {})
+        page = entry((ROOT/'walk/index.html').read_text(encoding='utf-8'))
+        def marks(page, walk=walk):
+            data = {'index.html': page.encode(), 'walk.js': walk.encode()}
+            together(data)
+            return (re.search(r'<html lang="en" data-page="(\w{8})">', data['index.html'].decode())[1],
+                    re.search(r"const PAGE='(\w{8})'", data['walk.js'].decode())[1])
+        first = marks(page)
+        self.assertEqual(first[0], first[1])
+        # A new script alone fits the old page. A page that has changed asks for its own.
+        self.assertEqual(marks(page, walk+'\n'), first)
+        self.assertNotEqual(marks(page.replace('id="hear"', 'id="heard"'))[0], first[0])
 
     def test_every_scan_ships_as_avif_under_its_own_digest(self):
         names = [name.removeprefix('room/') for name in CHECKSUMS if name.startswith('room/') and name.endswith('.avif')]

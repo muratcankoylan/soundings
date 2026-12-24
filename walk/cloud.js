@@ -114,10 +114,24 @@ export function flight(all,{first=0,still=false}={}){
     step(t,p){for(let i=0;i<n;i++)gone<0?place(i,t,p):depart(i,t)}}
 }
 
+// Whether the browser comes too late to show the pictures. A telephone that saves its battery shows 30
+// in a second, and that is not late. There a single early one proves nothing, but four in a row do.
+export function rhythm(){
+  let beat=34,early=0,wait=0
+  // 'gap' is the time from one picture to the next, and 'own' what of it was drawing.
+  return (gap,own=0)=>{
+    const step=Math.max(17,gap)
+    early=step<beat*.8?early+1:0
+    if(!early||early>3)beat=Math.min(beat,step)
+    wait+=(Math.min(200,gap-own)-wait)*.1
+    return wait>beat*1.3
+  }
+}
+
 // All of this runs in the worker, with the functions above.
 export function worker(){
-  const pace=progress()
-  let pen,canvas,all,crowd,atlas,last=0,t=0,cost=0,drawn=0,scale=1,crowded=0,beat=34,turned=0,spent=0,wide=1,high=1,said=false,dim=1,quiet=false,leave=null,fitting=null,turn
+  const pace=progress(),late=rhythm()
+  let pen,canvas,all,crowd,atlas,last=0,t=0,cost=0,drawn=0,scale=1,crowded=false,turned=0,spent=0,wide=1,high=1,said=false,dim=1,quiet=false,leave=null,fitting=null,turn
   const pictures=self.requestAnimationFrame?.bind(self)??(f=>setTimeout(()=>f(performance.now()),16))
   function resize(w,h){
     const k=Math.min(1,Math.sqrt(1.1e6/(w*h)))*scale;wide=w;high=h
@@ -168,10 +182,9 @@ export function worker(){
     pictures(frame)
     // A quick machine draws every picture. A slow one has the museum to open, so it draws far fewer, and
     // eight in a second at most where the browser itself comes too late to show them.
-    // A telephone that saves its battery shows 30 in a second, and that is not late.
-    if(turned){beat=Math.min(beat,Math.max(17,now-turned));crowded+=(Math.min(200,now-turned-spent)-crowded)*.1}
+    if(turned)crowded=late(now-turned,spent)
     turned=now;spent=0
-    if(now-last<Math.max(15,leave?cost*1.5:crowded>beat*1.3?Math.max(120,Math.min(1000,cost*12)):Math.max(cost*2,Math.min(300,cost*cost/2.5)))||quiet&&dim<.27)return
+    if(now-last<Math.max(15,leave?cost*1.5:crowded?Math.max(120,Math.min(1000,cost*12)):Math.max(cost*2,Math.min(300,cost*cost/2.5)))||quiet&&dim<.27)return
     // The end is not missed when the first picture of the room holds up the graphics card.
     const dt=last?Math.min(leave?.1:.4,(now-last)/1000):0;last=now;t+=dt
     if(quiet)dim=Math.max(.25,dim-dt*2)
@@ -205,7 +218,7 @@ export const FIRST=15
 
 // A worker cannot be fetched from this page before the page is there. So it gets its own text.
 export const source=()=>`const CELL=${CELL},ACROSS=${ACROSS},LARGE=${LARGE},DOOR=${JSON.stringify(DOOR)},FIRST=${FIRST}
-${[unpack,order,progress,flight,worker].join('\n')}\nworker()`
+${[unpack,order,progress,flight,rhythm,worker].join('\n')}\nworker()`
 
 function begin(){
   const el=id=>document.getElementById(id),canvas=el('cloud')

@@ -34,7 +34,7 @@ const PATIENCE=8000
 // this height above level. Whoever lets go in the doorway itself goes on for ONWARD metres,
 // or the way home would stand in front of her.
 const SLOW=.25,RISE=.17,ONWARD=1.7
-const soon=work=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),PATIENCE);work.then(done,fail).finally(()=>clearTimeout(late))})
+const soon=(work,limit=PATIENCE)=>new Promise((done,fail)=>{const late=setTimeout(()=>fail(Error('Not in time')),limit);work.then(done,fail).finally(()=>clearTimeout(late))})
 
 // Some of the great names are also on small chips: in thin laptops, or a part of the processor.
 const small=/\b(?:mx ?\d{3}|gt ?\d{3,4}|9[1-4]0mx?|[78][1-4]0m|nvs|quadro k\d{3,4}m?)\b|arc\(tm\) (?:graphics|1[34]0[tv])|vega \d+ graphics/i
@@ -177,11 +177,11 @@ export async function openMoon(kit){
   // Where the visitor is just now, they read it.
   const tell=(title,line)=>{active?scenes.words.say({title,line},3):kit.tell?.(line)}
   // To the left window of Eagle, on the way down. Loaded when somebody asks for it.
-  async function board(){
+  async function board(limit){
     if(ride?.on||!kit.running())return false
     const was=active,turn=scenes.turns
     try{
-      const m=await soon(boarding??=import('./ride.js'))
+      const m=await soon(boarding??=import('./ride.js'),limit)
       seat??=m.createSeat({T,renderer,world,camera:eye,quality,reduced:kit.reduced})
       ride??=m.createRide({view:seat,words:scenes.words,names:scenes.names,radio:()=>scenes.radio,ear:()=>scenes.helmet,height:world.ground.height,
         stones:(x,z,r)=>world.stones.within(x,z,r,.5),record,captions:()=>kit.el('notes').checked,coarse:!!kit.device?.coarse,keycap:kit.keycap,landed:r=>scenes.eagle(r),out:ashore})
@@ -258,7 +258,9 @@ export async function openMoon(kit){
   // one was taken. The way back is always the same.
   // 'called' is somebody who pressed the button for it, in whichever room. They come out of the
   // middle of the photograph, and look at Eagle at once.
+  let through=false
   function goOut(place=null,flown=null,bare=false,called=false){
+    through=false
     const {x,y,z}=called?{x:PRINT.x,y:EYE,z:PRINT.z-.05}:camera.position,[mx,my,mz]=flown!==null?[ASHORE[0],world.ground.height(...ASHORE)+EYE,ASHORE[1]]:place?[place.p.x,world.ground.height(place.p.x,place.p.z)+EYE,place.p.z]:apply(door.enter,[x,y,z])
     kit.out()
     broadcast.clear();world.time(scenes.clock)
@@ -461,8 +463,9 @@ export async function openMoon(kit){
     async into(id){
       const place=!active&&await soon(scenes.views.bring(id)).catch(()=>void tell('Photograph','This photograph is still on its way. Walk on against it once more.'))
       if(!place||active||!kit.running())return false
-      goOut(place);return true
+      goOut(place);through=true;return true
     },
+    get through(){return through},
     // Out through the photograph from any room, for whoever pressed the button for it.
     out(){if(active||!kit.running())return false;goOut(null,null,false,true);return true},
     // Down with Eagle, from wherever the visitor stands.

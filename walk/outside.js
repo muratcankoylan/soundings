@@ -129,7 +129,8 @@ export function wayOut(kit){
     if(moon?.active||moon?.riding||lost()&&(again-=real)<-20)return void (ahead=0)
     if(!moon||opening||(again-=real)>0)return
     opening=true
-    Promise.resolve(moon.board()).catch(()=>false).then(gone=>{opening=false;again=5;ahead=gone||moon.active?0:ahead-1})
+    // There is nothing else to do for whoever came for this, and a slow computer needs its time.
+    Promise.resolve(moon.board(30_000)).catch(()=>false).then(gone=>{opening=false;again=5;ahead=gone||moon.active?0:ahead-1})
   }
   // The first picture of a walk, before the Moon is there. 'broken' when it leads nowhere.
   function first(){
@@ -148,8 +149,8 @@ export function wayOut(kit){
       }
       if(ahead&&kit.running())fly(real)
       moon?.step(dt,real);flown||=!!moon?.riding
-      // Nobody talks over the photograph while it opens.
-      const free=!moon||moon.active||moon.open<.1
+      // Nobody talks over the photograph while it opens. Whoever comes home looks away from it, into the room.
+      const free=!moon||moon.active||moon.open<.1||camera.matrixWorld.elements[10]<0
       if(free!==words){words=free;document.body.classList.toggle('opening',!words)}
     },
     live(dt,real=dt){moon?.live(dt,real)},
@@ -171,6 +172,8 @@ export function wayOut(kit){
     // Loads the Moon for whoever asks for it with their feet, or with a button: 'now'.
     call(now){if(now){idle=0;if(!pressed)performance.mark('moon/pressed');pressed=true}return load()},
     wake(id){if(/^as11-40-5(8[5-9]|9)/.test(frame(id)))load()},
+    // Whether they last went out through a print, and not by the button or the large photograph.
+    get through(){return !!moon?.through},
     home(){moon?.home()},rest(){moon?.rest()},forget(){moon?.forget()},
     guest:!!guest,
     // A photograph came with the link: null, 'waiting', 'ready' or 'failed'.

@@ -26,7 +26,7 @@ Added 22 December 2026. The design below describes a guide you call for. The mus
 | Captions in the control panel. | The companion’s words appear beside its lamp, marked AI. What it understood of yours appears faintly in the panel. |
 | Past visits and typed history stay in the browser. | They still do. During one visit the browser also sends a capped list of ids for what the two of you have seen, and which action a typed request became. |
 | Visitor text stays between Live, the server and Astra. | While the companion waits for an answer, the server returns the visitor’s words to their own page. The room decides what counts as an answer. |
-| The connection ends at the limit. | It says one goodbye first. The walk, the prints and the written companion stay. |
+| The connection ends at the limit. | It says one goodbye first. The walk, the prints and the companion with its recorded voice stay. |
 | The guide leads the way. | In the museum it still does. On the Moon you walk alone, and it has only words. |
 | The voice is as near as the lamp. | On the Moon it comes by radio, 2.6 seconds after it could have been heard at home. |
 

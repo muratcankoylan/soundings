@@ -115,6 +115,14 @@ def module(name, source, parts):
     return source
 
 
+def together(data):
+    """Write into the page and into its script that they belong together. The end of walk.js looks at it."""
+    page = data['index.html'].decode()
+    mark = sha256(page.encode()).hexdigest()[:8]
+    data['index.html'] = change(page, '<html lang="en">', f'<html lang="en" data-page="{mark}">').encode()
+    data['walk.js'] = change(data['walk.js'].decode(), "const PAGE=''", f"const PAGE='{mark}'").encode()
+
+
 def pack_light(body):
     """Each row as its difference from the row above, for archive.js to restore."""
     row = 4096
@@ -201,6 +209,7 @@ def install(result, vendor, plan):
         elif key == 'dark.css':
             source += '\n#pause-title{font-size:26px}\n'
         data[key] = source.encode()
+    together(data)
     # Notes in the museum lead to the sheets of the second edition. The walls have been hung anew since then.
     sheets = 'illustrations/index.html'
     data[sheets] = change(data[sheets].decode(), '<body>', '<body><style>.today{max-width:820px;margin:0 auto;padding:18px 65px 0;'

@@ -218,7 +218,23 @@ test('a link that is opened in the window of a running museum is followed, and R
   turned();link.hash='#tour';turned();assert.deepEqual(did,[]);link.hash='#photo='+'A'.repeat(20);turned();assert.deepEqual(did,['keep','reload'])
   const retry=new Function('event','location',/id="recovery"[^>]*onclick="([^"]+)"/.exec(read('index.html'))?.[1]??'')
   const press=(href,hash)=>{const did=[];retry({target:{getAttribute:()=>href},preventDefault(){did.push('stay')}},{hash,reload(){did.push('reload')}});return did.join()}
-  assert.equal(press('./','#photo=x'),'stay,reload');assert.equal(press('./',''),'');assert.equal(press('../#tour','#photo=x'),'')
+  assert.equal(press('./','#photo=x'),'stay,reload');assert.equal(press('./',''),'stay,reload');assert.equal(press('../#tour','#photo=x'),'')
+})
+test('an old page that meets new scripts is asked for once more, and never twice',()=>{
+  const from=code.indexOf("const PAGE=''"),to=code.indexOf('main().catch(',from);assert.ok(from>0&&to>from)
+  const open=(script,page,type)=>{
+    const did=[],run=new Function('performance','document','location','main',code.slice(from,to).replace("PAGE=''",`PAGE='${script}'`)+'main()')
+    run({getEntriesByType:()=>type?[{type}]:[]},{documentElement:{dataset:{page}}},{reload(){did.push('again')}},()=>did.push('open'));return did.join()
+  }
+  assert.equal(open('new','new','navigate'),'open');assert.equal(open('new','old','navigate'),'again');assert.equal(open('new',undefined,'back_forward'),'again')
+  // Whoever has asked already gets what there is. So does somebody whose browser cannot tell.
+  assert.equal(open('new','old','reload'),'open');assert.equal(open('new','old'),'open');assert.equal(open('',undefined,'navigate'),'open')
+})
+test('nobody writes over the photograph while it opens, and whoever comes home out of it reads at once',()=>{
+  const free=new Function('moon','camera','return '+/const free=([^\n]+)/.exec(read('outside.js'))[1]),looks=yaw=>({matrixWorld:{elements:[0,0,0,0,0,0,0,0,0,0,Math.cos(yaw)]}})
+  // It hangs at the end of the room where a yaw of 0 looks.
+  assert.equal(free({active:false,open:1},looks(.5)),false);assert.equal(free({active:false,open:1},looks(Math.PI-.5)),true)
+  assert.equal(free({active:true,open:1},looks(0)),true);assert.equal(free({active:false,open:0},looks(0)),true);assert.equal(free(null,looks(0)),true)
 })
 test('one click on the pause page throws nothing away, and the button says first what would go',()=>{
   const from=code.indexOf("  el('fresh').onclick="),to=code.indexOf('  pause.onchange',from);assert.ok(from>0&&to>from)

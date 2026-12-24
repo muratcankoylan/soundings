@@ -295,6 +295,7 @@ async function main(){
   // Other words stand above the note of the radio and its caption, however high the two are.
   new ResizeObserver(([{contentRect:{height}}])=>document.body.style.setProperty('--aloud',(height&&height+16)+'px')).observe(el('aloud'))
   new ResizeObserver(([{contentRect:{height}}])=>document.body.style.setProperty('--line',(height&&height+34)+'px')).observe(el('walkhelp'))
+  new ResizeObserver(([{contentRect:{height}}])=>document.body.style.setProperty('--title',height+'px')).observe(el('named'))
   function captions(){
     if(caption)lately={text:caption,at:ctx?.currentTime??0}
     // The words, and in small letters below them where they are from.
@@ -731,7 +732,9 @@ async function main(){
         picture.lamp=companion.light
         friend=createFriend({walker,body:companion,record,running:()=>running,
           where:()=>annex.name||wings.name(),scene:()=>escort?.scene()??{},
-          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,reduced:()=>state.reduced,touch:()=>fingers.matches,
+          enabled:()=>!el('alone').checked,talkative:()=>!el('unmarked').checked,
+          // Three quarters of the way from the middle of the picture to its edge. On an upright phone the light would else walk outside of it.
+          aside:()=>Math.min(.6,Math.atan(.74*Math.tan(camera.fov*Math.PI/360)*camera.aspect)),reduced:()=>state.reduced,touch:()=>fingers.matches,
           moving:()=>!!escort?.moving,live:()=>escort?.connected?escort.talking?'speaking':escort.owes?'owing':'listening':false,
           speak:id=>!!escort?.speak(id),voice:aloud,
           // The recording that is playing, or the one that just ended.
@@ -1014,7 +1017,7 @@ async function main(){
         entry.hidden=el('recovery').hidden
         el('cloud')?.flight?.leave(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.projectionMatrix.elements[0])
         setTimeout(()=>{if(!document.hidden)enter()})
-        if(sent&&el('alone').checked)tell('Somebody sent you a piece of a photograph. Your companion has it. The pause page can call it back.')
+        if(sent&&el('alone').checked)tell('Somebody sent you a piece of a photograph. Your companion has it. Untick “Walk alone” on the pause page, and you get it.')
       }
     }
   }
@@ -1029,7 +1032,11 @@ async function main(){
   window.house=Object.freeze({snapshot})
   requestAnimationFrame(paint)
 }
-main().catch(e=>{
+// For ten minutes after a release a browser may still open the old page out of its own store, and these new scripts
+// would miss a part of it. The build writes into both that they belong together. Loaded once more, the page is the new one.
+const PAGE='',came=performance.getEntriesByType('navigation')[0]?.type
+if(PAGE&&document.documentElement.dataset.page!==PAGE&&came&&came!=='reload')location.reload()
+else main().catch(e=>{
   arriving.failed()
   entry.hidden=false
   el('opening').textContent=stage==='graphics'

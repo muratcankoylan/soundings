@@ -2,8 +2,8 @@
 
 A small open model reads every sentence of companion/texts.mjs aloud. A speech
 recogniser writes down what it hears, and whatever it did not understand is read
-again, up to five times. The take that was understood best is kept. Both run on an
-ordinary computer. Nothing is sent anywhere, and no model
+again, until there are five takes at most. The take that was understood best is kept.
+Both run on an ordinary computer. Nothing is sent anywhere, and no model
 reaches the browser: the museum plays the finished recordings in museum/companion/.
 
 Usage: python companion/record.py PHONON_DIR WHISPER_DIR WORK_DIR [--voice Everly]

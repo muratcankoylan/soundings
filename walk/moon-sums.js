@@ -3,17 +3,21 @@
 // them, and each has about as much to do. On two cores one works after the other, and leaves a
 // core to the room.
 const groups=['land','soil']
+// A worker that has said nothing for so long says nothing any more: its script hangs on a dead line, or the
+// system has put it away. A healthy one on a quick computer is silent for a second and a half at most.
+const SILENCE=30_000
 const work=name=>new Promise(done=>{
-  const list=[];let worker
-  const end=all=>{worker?.terminate();done(all)}
+  const list=[];let worker,late
+  const end=all=>{clearTimeout(late);worker?.terminate();done(all)}
+  const listen=()=>{clearTimeout(late);late=setTimeout(end,SILENCE,null)}
   try{
     worker=new Worker(new URL('./moon/worker.js',import.meta.url),{type:'module'})
     worker.onmessage=({data})=>{
-      if(data)return void list.push(data)
+      if(data){list.push(data);return listen()}
       performance.mark('moon/'+name);end(list)
     }
     worker.onerror=event=>{event.preventDefault?.();end(null)}
-    worker.postMessage(name)
+    worker.postMessage(name);listen()
   }catch{end(null)}
 })
 // Resolves to the pieces, and to the names of the groups that no worker has made. moon/index.js

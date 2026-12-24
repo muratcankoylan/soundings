@@ -211,7 +211,7 @@ test('one thing is noticed after an outing, the rarest first, and only what was 
   const full={hours:['landed','step','before'],matched:['as11-40-5862','as11-40-5863'],calls:2,pictures:3,
     today:{leap:2.6,steps:200,early:40,done:['land','wish','crater','quake'],stone:{metres:41,home:8.4}}}
   const said=new Set(),told=[]
-  for(let i=0;i<20;i++){const l=notice(news(full),{said,rooms:[],from:'The Photographs'});if(!l)break;said.add(l.id);told.push(l.id)}
+  for(let i=0;i<20;i++){const l=notice(news(full),{said,rooms:[],through:true});if(!l)break;said.add(l.id);told.push(l.id)}
   assert.deepEqual(told,['after.flown','after.wish','after.hatch','after.through','after.crater','after.stood','after.quake','after.stone','after.last','after.step','after.leap','after.call','after.pictures'])
   const only=(story,o)=>notice(news(story),o)
   assert.match(only({today:{stone:{metres:41.4,home:8.4}}}).text,/flew 41 metres.*after about 8\./)
@@ -221,7 +221,7 @@ test('one thing is noticed after an outing, the rarest first, and only what was 
   assert.match(only({matched:['as11-40-5862','as11-40-5863','as11-40-5866']}).text,/where 3 of our photographs/)
   assert.equal(only({matched:['as11-40-5862']}).text,lines['after.stood'].text)
   // Whoever walked into one print stood in that one anyway.
-  assert.equal(only({matched:['as11-40-5862']},{from:'The Photographs'}).id,'after.through')
+  assert.equal(only({matched:['as11-40-5862']},{through:true}).id,'after.through')
   assert.match(only({hours:['landed'],today:{early:30}}).text,/footprints.*opened the hatch/)
   assert.equal(only({hours:['landed']}).text,lines['after.hatch'].text)
   assert.equal(only({hours:['step']},{rooms:['The First Step']}),null)

@@ -4,7 +4,7 @@ import {createRoute} from './guide-route.js'
 import {tidy,reply} from './friend-talk.js'
 import {lines} from './friend-lines.js'
 import {SURE} from './words.js'
-import {hunt,finds,wanted,another} from './riddle.js'
+import {hunt,finds,wanted,another,onto} from './riddle.js'
 import {createSlip} from './slip.js'
 import {address,carried} from './outside.js'
 
@@ -93,7 +93,9 @@ export function scene(kit){
   // The piece of a photograph: see riddle.js. Shadow asks for it when a link has brought one.
   let slip=null,ray=null
   const paper=()=>slip??=createSlip(kit.el,{T:kit.T,camera,reduced:kit.reduced,close:()=>puzzle.drop(),send,more:()=>puzzle.more()})
-  const puzzle=kit.hunt=hunt({friend,wish,vault:wings.vault,walker,store:finds(kit.storage),slip:paper,look,scan,ahead,lead:walk,record(type,id){kit.record(type,id);tally()},focus:hit=>wings.vault.focus(hit),reduced:()=>!!kit.reduced?.()})
+  const puzzle=kit.hunt=hunt({friend,wish,vault:wings.vault,walker,store:finds(kit.storage),slip:paper,look,scan,ahead,lead:walk,record(type,id){kit.record(type,id);tally()},focus:hit=>wings.vault.focus(hit),reduced:()=>!!kit.reduced?.(),
+    // An upright phone shows less than 20 degrees to each side.
+    view:()=>Math.min(.5,Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect))})
   function look(){
     ray??=new kit.T.Raycaster()
     camera.updateMatrixWorld();ray.setFromCamera({x:0,y:0},camera)
@@ -128,7 +130,7 @@ export function scene(kit){
   // “A riddle”, in any words, or the button in this room.
   const alone='Your companion has the pieces, and you walk alone now.'
   function play(text){
-    if(text!=null&&!wanted(text)||!here()||!puzzle.able)return false
+    if(text!=null&&!wanted(text)&&!(puzzle.phase==='hunt'&&onto(text))||!here()||!puzzle.able)return false
     if(!friend.with)return wish.say(alone,6),true
     greeted=true
     // Asked for on a walk with the guide, it comes at once, and the walk ends.

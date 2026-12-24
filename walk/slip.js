@@ -71,11 +71,12 @@ export function createSlip(el,{T,camera,reduced=()=>false,close:shut=()=>{},send
       inner=tear(canvas,picture,riddle)
       paper.classList.remove('empty','gone','found');paper.classList.toggle('away',away)
       paper.style.setProperty('--shape',canvas.width/canvas.height)
-      set(words,away?'A piece of a photograph. The rest hangs in The Photographs.':'A detail of a photograph in this room')
+      set(words,away?'A piece of a photograph. The rest hangs in The Photographs.':'A piece of a photograph. The rest hangs in this room.')
       set(way,'');set(told,'');last='';ago=9
       for(const d of dots)d.className=''
       paper.hidden=false;after(false)
     },
+    lead(where){if(paper.classList.contains('away'))set(words,'The rest hangs in The Photographs, '+where+'.')},
     // The dots follow at once. The word waits a little, and a screen reader hears it at most every four seconds.
     meter({level,word}){
       dots.forEach((d,i)=>{const on=i<level?'on':'';if(d.className!==on)d.className=on})

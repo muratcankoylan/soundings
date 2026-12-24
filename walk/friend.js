@@ -10,14 +10,14 @@ import {replies} from './lines-outside.js'
 // Someone to walk with. This layer needs no key and no network. It decides
 // when a person would say something, and mostly decides not to. The guide
 // panel, the live voice and the rooms all share it.
-const angle=.60,ahead=1.95,near=1.45
+const ahead=1.95,near=1.45
 // How long somebody may think or type before a story counts as told.
 const TALE=180
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const reading=text=>Math.max(3.6,1.5+text.split(/\s+/).length*.38)
 
 export function createFriend({walker,where,running,busy=()=>false,moving=()=>false,scene=()=>({}),enabled=()=>true,talkative=()=>true,
-    reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},nod=()=>{},body=null,sound=()=>{},speak=()=>false,voice=null,walk=sharedWalk()}){
+    aside=()=>.6,reduced=()=>false,touch=()=>false,live=()=>false,hearing=()=>null,record=()=>{},show=()=>{},question=()=>{},nod=()=>{},body=null,sound=()=>{},speak=()=>false,voice=null,walk=sharedWalk()}){
   const head=gesture(),quiet=new Set(),told=new Map()
   let clock=0,room=null,entered=0,still=0,calm=0,last=null,at=null,side=1,checked=0,stand=null
   let line=null,asking=null,nextAt=0,doubt=0,strides=0,claim=null,was=true,sweep=0,muted=false,idles=0,suspended=false,tale=-1,part=0
@@ -230,7 +230,7 @@ export function createFriend({walker,where,running,busy=()=>false,moving=()=>fal
     }
     const reach=still>.8?near:ahead
     const spot=(s,k)=>{
-      const a=me.yaw-s*angle
+      const a=me.yaw-s*aside()
       return {x:me.x-Math.sin(a)*reach*k,z:me.z-Math.cos(a)*reach*k}
     }
     checked-=dt

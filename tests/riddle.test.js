@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import test from 'node:test'
 import {lexicon,wordTableHeader} from '../walk/words.js'
 import {riddles,riddle} from '../walk/riddles.js'
-import {alike,finds,hunt,level,links,wanted,warmth} from '../walk/riddle.js'
+import {alike,aside,finds,hunt,level,links,onto,wanted,warmth} from '../walk/riddle.js'
 import {lines} from '../walk/friend-lines.js'
 import {createFriend} from '../walk/friend.js'
 import {carried,address} from '../walk/outside.js'
@@ -138,7 +138,7 @@ function play({pick=()=>null,scan=async()=>({}),noes=0,had=[],reduced=false,disp
   const walker={pose:()=>me,passable:()=>true}
   let game
   const friend=createFriend({walker,where:()=>'The Photographs',running:()=>true})
-  const slip=Object.fromEntries(['wait','show','meter','shake','found','land','say','close'].map(k=>[k,(...a)=>log.push([k,...a])]))
+  const slip=Object.fromEntries(['wait','show','meter','shake','found','land','say','lead','close'].map(k=>[k,(...a)=>log.push([k,...a])]))
   game=hunt({friend,wish,vault:{asked,point},walker,store:finds({getItem:k=>kept[k],setItem(k,v){kept[k]=v}}),slip:()=>slip,look:()=>pick(me),scan,focus:h=>log.push(['focus',h?.index??-1]),reduced:()=>reduced})
   friend.add({rooms:['The Photographs'],leave(){game.stop()},doubt:()=>game.doubt(),touch:h=>game.touch(h),busy:()=>game.on,update(dt,at){if(game.on)game.update(dt,at)}})
   return {game,friend,wish,log,me,kept,said:id=>friend.walk.said.has('photographs.riddle'+id),last:k=>log.filter(e=>e[0]===k).at(-1),
@@ -183,6 +183,22 @@ test('a touch answers for the print under it, and never says wrong',async()=>{
   assert.equal(v.game.phase,'hunt')
   v.friend.touch({index:first,distance:3});assert.equal(v.game.phase,'rising')
   for(const [id,line] of Object.entries(lines))if(/^photographs\.riddle/.test(id))assert.doesNotMatch(line.text,/\b(?:wrong|failed|lost|too slow)\b/i,id)
+})
+
+test('the last dot means that the print is before them, and before the right wall nobody is sent on',async()=>{
+  for(const r of riddles.slice(0,3)){
+    const m=mounts[row(r)],wall=m[6]<3.6?0:Math.PI,v=play();await v.run(1);await v.game.begin(r.id);await v.run(4)
+    for(const dx of [-3.2,-2.4,-1.2,0,1.2,2.4,3.2])for(const turn of [-2.6,-1.3,-.45,0,.45,1.3,2.6]){
+      Object.assign(v.me,{x:m[4]+dx,yaw:wall+turn});await v.run(1.5)
+      const off=aside(v.me,m[4],m[6]),{level,word}=v.last('meter')[1],at=`${r.id} ${dx} ${turn} ${word}`
+      assert.equal(level===5,Math.abs(dx)<=2.5&&Math.abs(off)<.5,at)
+      if(Math.abs(dx)<=2.5)assert.match(word,level===5?/^It hangs on this wall\. Touch it/:Math.abs(off)>2.2?/Turn round\.$/:off<0?/Look right\.$/:/Look left\.$/,at)
+    }
+  }
+  // They look at the other wall and touch something there. Then nothing comes to their mind.
+  const w=play();await w.run(1);await w.game.begin(1);await w.run(9);Object.assign(w.me,{x:bag[4]+1.5,z:3.6,yaw:Math.PI});await w.run(1)
+  w.friend.touch({index:1300,distance:3});await w.run(.3);assert.ok(w.said('.near')&&!w.said('.not'))
+  await w.run(50);assert.ok(w.said('.turn'));for(const k of ['.low','.level','.high'])assert.ok(!w.said(k),k)
 })
 
 test('a neighbour on the film counts, and the print of the piece comes all the same',async()=>{
@@ -293,6 +309,16 @@ test('after a find the words on the buttons mean what they say, on the wall and 
     }
 })
 
+test('“another one” brings another piece in the middle of a search, and any other word goes to the photographs',async()=>{
+  for(const text of ['another one','next','The next one, please','one more','Skip it','skip this one please','a different one','a new piece','another'])assert.ok(onto(text),text)
+  for(const text of ['new','different','one','the next room','skip to the Moon','another photograph of the flag','what is next',''])assert.ok(!onto(text),text)
+  for(const wall of [true,false]){
+    const v=gallery();await v.run(1);v.friend.hear('a riddle');await v.run(2);assert.equal(v.game().id,1)
+    if(wall)assert.ok(v.wish.seek('another one'));else v.friend.hear('skip it')
+    await v.run(2);assert.equal(v.game().id,2);assert.equal(v.game().phase,'hunt');assert.ok(!v.said.some(t=>/^prints for/.test(t)))
+  }
+})
+
 test('“a hint”, “lead me” and “is it this one?” are about the game, and it goes on',async()=>{
   for(const wall of [true,false]){
     const v=gallery(),type=words=>{const at=v.lines.length,said=wall?v.wish.seek(words):v.friend.hear(words);assert.ok(said,words);return v.lines.slice(at).at(-1)}
@@ -310,6 +336,9 @@ test('“a hint”, “lead me” and “is it this one?” are about the game, 
     const w=gallery();await w.run(1);w.friend.hear('a riddle');for(let i=0;i<300&&!w.friend.asking;i++)await w.run(.5)
     assert.equal(w.friend.asking.id,'photographs.riddle.lead');if(wall)w.wish.seek('show me');else w.friend.hear('show me')
     assert.ok(w.game().led);assert.equal(w.friend.asking,null)
+    // A hint is not said over that offer, but in its place.
+    const u=gallery();await u.run(1);u.friend.hear('a riddle');for(let i=0;i<300&&!u.friend.asking;i++)await u.run(.5)
+    assert.ok(wall?u.wish.seek('a hint'):u.friend.hear('a hint'));assert.equal(u.friend.asking,null);assert.equal(u.game().phase,'hunt')
   }
   // Without a game the prints get the word, as always.
   const v=gallery();await v.run(1);assert.equal(v.wish.seek('hint'),false);assert.equal(v.wish.seek('stop'),false)
@@ -364,7 +393,9 @@ test('in Shadow the light goes ahead with the piece, and after anything in betwe
     const run=s=>{for(let t=0;t<s;t+=.05)friend.update(.05,me)}
     run(140);assert.equal(leads.length,1);assert.deepEqual(said,['photographs.riddle.sent'],'and says nothing of another door meanwhile')
     run(30);assert.equal(leads.length,2,'whoever stood still for long is led again')
-    sent=0;run(400);assert.equal(leads.length,2)
+    // Home from the Moon they are not left standing until that time is over.
+    outside.trips=1;run(9);assert.equal(leads.length,3)
+    sent=0;run(400);assert.equal(leads.length,3)
   }finally{delete globalThis.location}
 })
 
@@ -372,6 +403,10 @@ test('a piece from a link is in the hand before the room is',async()=>{
   const v=play()
   await v.run(1);await v.game.bring(9);assert.equal(v.game.on,false);assert.equal(v.last('show')[2].id,9);assert.ok(v.last('show')[3].away)
   await v.game.begin(v.game.sent);assert.equal(v.game.snapshot().id,9);assert.equal(v.game.sent,null)
+  // It says where the door is, for somebody who turns round on the spot where everybody arrives.
+  const s=play(),way=yaw=>{s.game.door({x:1.25,z:4.11,yaw},8,3.6);return s.last('lead')?.[1]}
+  await s.run(1);assert.equal(way(.26),undefined);await s.game.bring(9)
+  assert.deepEqual([.26,-1.4,Math.PI,Math.PI/2].map(way),['on your right','straight ahead','on your left','behind you'])
   const w=play();assert.equal(await w.game.bring(77),false);assert.equal(w.game.sent,null)
   // Put away, it needs no light on the way any more.
   const u=play();await u.run(1);await u.game.bring(9);u.friend.go({x:40,z:3.6},{seconds:150});u.game.drop();await u.run(4);assert.ok(u.friend.at.x<23,'the light is back '+u.friend.at.x)
@@ -386,6 +421,11 @@ test('the lamp never blinks more than three times a second, and stands still for
 
 test('five dots: the first is always lit, the last only before the right wall',()=>{
   assert.equal(level(0,false),1);assert.equal(level(1,false),4);assert.equal(level(.6,true),5)
+  // Each number of dots stands for a good piece of the room, for every photograph.
+  for(const r of riddles){
+    const heat=warmth(book,row(r),along),metres=[0,0,0,0,0];for(let x=9;x<53.5;x+=.1)metres[level(heat(x),false)]+=.1
+    assert.ok(metres[1]>4&&metres[2]>4&&metres[3]>2.5&&metres[4]>2&&metres[4]<12,r.frame+' '+metres.map(m=>m.toFixed(1)))
+  }
 })
 
 const built='_site/museum/plates.json'
