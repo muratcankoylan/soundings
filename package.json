@@ -1,6 +1,6 @@
 {
   "name": "soundings",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "An Apollo 11 museum and experiments in image retrieval and spatial listening",
   "type": "module",
   "license": "MIT",
