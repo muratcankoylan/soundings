@@ -162,11 +162,19 @@ def walk(page, base):
         move('a', 0, 0)
         move('w', 2, -12.417)
         move('d', 0, .84)
-        wait('s.bank.plays>0 && !!m.pinned')
-        descent = capture('02-descent', 'The Descent')
+        # A tape speaks in the doorway to whoever walks straight in. After some seventeen seconds the radio of the
+        # first room has begun, and the doorway does not talk over it. Then the sentence at the rail is the first.
+        wait('s.bank.plays>0')
+        capture('02-descent', 'The Descent')
         move('a', 0, 0)
-        move('s', 2, 3.6)
-        wait("s.location==='Shadow'")
+        # What was heard goes along with a visitor who turns round and looks where they walk.
+        drag(-quarter)
+        drag(-quarter)
+        move('w', 2, 3.6)
+        wait("s.location==='Shadow' && !!m.pinned")
+        tape = page.evaluate('window.house.snapshot().museum.pinned')
+        drag(quarter)
+        drag(quarter)
 
         drag(quarter)
         move('w', 0, 12)
@@ -210,7 +218,7 @@ def walk(page, base):
         move('a', 0, 11.8)
         wait("m.loc==='voice' && m.mode==='sound' && m.events.at(-2)?.key==='voice sound'")
         voice = capture('09-voice', 'The missing voice')
-        assert voice['pinned'] == descent['pinned'] and voice['pinned'] in voice['ids'], voice
+        assert voice['pinned'] == tape and voice['pinned'] in voice['ids'], voice
         move('d', 0, -8.75)
         wait("m.loc==='photo' && m.mode==='compare' && m.comparison==='IMAGE' && m.loaded?.every(Boolean)")
         photo = capture('10-comparison', 'Beyond the photograph')
