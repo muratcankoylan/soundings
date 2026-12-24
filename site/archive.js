@@ -2,6 +2,14 @@
 // Only the way a record is read changes on a static host.
 const packs = 'https://huggingface.co/datasets/MuratcanKoylan/soundings-apollo-11/resolve/756173e636b84eb1e636dfed7d574c68974b592f/radio/'
 const pages = new Map()
+// The cuts that lie on this site, by reel, desk and stretch of tape. The build writes them in: see shelf() in
+// installation.py. A cut weighs some fifteen kilobytes and the index of its stretch half a megabyte, so nobody
+// waits for that one to hear the first voice in a doorway.
+const here = {}
+const lies = id => {
+  const [, reel, desk, stretch, start] = id.split('-')
+  return here[[reel, desk, stretch].join('-')]?.split(' ').includes(start)
+}
 function index(name, cache) {
   const prior = pages.get(name)
   const refresh = cache === 'reload'
@@ -84,6 +92,7 @@ async function bring(run) {
 }
 
 async function radio(request, id, options) {
+  if (request === 'media' && lies(id)) return fetch('./radio/' + id + '.mp3', options)
   const cache = options?.cache
   const [sources, rows] = await Promise.all([
     request === 'rights' ? index('sources', cache) : null,

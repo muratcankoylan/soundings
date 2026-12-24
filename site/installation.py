@@ -123,6 +123,15 @@ def together(data):
     data['walk.js'] = change(data['walk.js'].decode(), "const PAGE=''", f"const PAGE='{mark}'").encode()
 
 
+def shelf(data):
+    """The cuts that lie on the site itself, so that archive.js need not look them up."""
+    here = {}
+    for name in sorted(data):
+        if cut := re.fullmatch(r'radio/radio-(\d-\d\d-\d+)-(\d+)\.mp3', name):
+            here.setdefault(cut[1], []).append(cut[2])
+    return {stretch: ' '.join(starts) for stretch, starts in here.items()}
+
+
 def pack_light(body):
     """Each row as its difference from the row above, for archive.js to restore."""
     row = 4096
@@ -220,6 +229,8 @@ def install(result, vendor, plan):
                           '<a href="../../paper/">Read the current edition</a> or go <a href="../">back to the museum</a>.</p>').encode()
     for name in ('archive.js', 'questions.js'):
         data[name] = (SITE/name).read_bytes()
+    data['archive.js'] = change(data['archive.js'].decode(), 'const here = {}',
+                                'const here = ' + json.dumps(shelf(data), separators=(',', ':'))).encode()
     data['words.bin'] = word_table(data)
     for name in ('light-DIRECT.bin', 'light-INDIRECT.bin'):
         data[name+'.pack'] = pack_light(data[name])

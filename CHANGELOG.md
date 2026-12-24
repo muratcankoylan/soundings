@@ -117,6 +117,7 @@
 - After a shortcut with Command on a Mac you no longer walk on by yourself, and one wild jump of the mouse no longer turns your head.
 - A screen reader hears the museum’s messages, the list on your cuff and what E would do. Words beside a thing wait while you look at it. Captions stay on once you have switched them on.
 - **After a release you get the whole new museum.** A browser keeps every file for ten minutes. If you came back within them, the new page would have run with the old scripts. Each script now has a name that changes with what is in it. An old page that meets new scripts asks for the new page by itself.
+- **A tape starts at once, on a slow line too.** The museum used to load a list of 370 KB before it played a tape of 15 KB that lies right next to it. On a line of 4 Mbit/s the first voice in the doorway of *The Descent* came too late, and the museum let it go. Now it asks for the tape itself, and you hear it after less than half a second.
 - **The museum opens even when its host is busy.** GitHub refuses files to an address that asks for too many at once, and a whole class at school can stand behind one address. The museum has about 140 scripts, and one refused script kept it shut. Now every page asks again by itself, later each time, and the museum opens a little later.
 - One failed frame no longer stops the museum. Neither does a link that somebody has broken or made far too long.
 - The Moon gets ready without stopping the room. Turning the clock over your own footprints costs less than a tenth of the work.

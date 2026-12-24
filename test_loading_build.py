@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 with patch.object(sys, 'path', [str(Path(__file__).resolve().parent/'site'), *sys.path]):
     from build import ask_again, name_by_content, validate
     from cloud import check, table
-    from installation import CHECKSUMS, entry, lean_scans, module, pack_light, preload, together
+    from installation import CHECKSUMS, entry, lean_scans, module, pack_light, preload, shelf, together
 
 
 class Loading(unittest.TestCase):
@@ -28,6 +28,13 @@ class Loading(unittest.TestCase):
         self.assertEqual(bytes(restored), light)
         # The same light must give the same file on every build.
         self.assertEqual(pack_light(light), pack_light(light))
+
+    def test_the_reader_is_told_which_cuts_lie_on_the_site(self):
+        names = ['radio/radio-1-15-369000-7982592.mp3', 'radio/radio-2-02-369000-512.mp3', 'radio/radio-1-15-369000-1024.mp3',
+                 'radio/369000.json', 'companion/radio-1-15-369000-0.mp3', 'radio/radio-1-15-369600-0.mp3.txt', 'voice/flight.mp3']
+        self.assertEqual(shelf(dict.fromkeys(names)), {'1-15-369000': '1024 7982592', '2-02-369000': '512'})
+        # The build fills this line of the reader. Without it every cut would wait for an index again.
+        self.assertEqual((ROOT/'site/archive.js').read_text(encoding='utf-8').count('const here = {}'), 1)
 
     def test_page_names_each_module_of_the_first_screen_once(self):
         data = {
