@@ -152,6 +152,10 @@ test('truncated ranges, short packs and failed responses cannot reach playback',
     await assert.rejects(archiveFetch('/loops/media/' + remote), error)
   }
 })
+test('a reader learns why a recording did not come, and does not ask twice where asking is no use', async t => {
+  const {archiveFetch} = await visit(t, url => url.startsWith('./') ? undefined : new Response(null, {status:429}))
+  await assert.rejects(archiveFetch('/loops/media/' + remote), {message:'Recording unavailable', status:429})
+})
 
 test('retry refreshes stale radio offsets and the byte range together', async t => {
   const ranges = []

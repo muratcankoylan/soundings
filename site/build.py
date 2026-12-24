@@ -149,9 +149,20 @@ def files():
     result['demo/index.html'] = result['demo/index.html'].replace(
         b'<small>Listening study \xc2\xb7 generated sound</small>',
         b'<a class="museum" href="../museum/">Enter museum \xe2\x86\x92</a>')
+    ask_again(result)
     name_by_content(result)
     validate(result)
     return result
+
+
+def ask_again(assets):
+    """Put patience.js into the head of every page, before the page asks for anything."""
+    code = (SITE/'patience.js').read_text(encoding='utf-8')
+    for page in [name for name in assets if name.endswith('.html')]:
+        html = assets[page].decode()
+        if html.count('</title>') != 1 or '</script' in code or re.search(r'<(script|link|img)\b(?![^>]*"data:)', html.split('</title>')[0]):
+            raise ValueError('Review the head of ' + page)
+        assets[page] = html.replace('</title>', f'</title><script>\n{code}</script>').encode()
 
 
 def name_by_content(assets):

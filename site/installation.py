@@ -69,13 +69,8 @@ def entry(source):
                     'The V shortcut and typed questions stay on this device.')
     source = change(source, '<a href="./">Retry</a>',
                     '<a href="./">Retry</a><a href="../#tour">Watch the film</a>')
-    return change(source, '<script type="module" src="./walk.js"></script>', '''<script type="module">
-import('./walk.js').catch(error => {
-  document.getElementById('opening').textContent = 'The museum software couldn’t load. Check your connection and try again.'
-  document.getElementById('recovery').hidden = false
-  console.error('Soundings failed to load its modules', error)
-})
-</script>''')
+    return change(source, '<script type="module" src="./walk.js"></script>', '<script type="module">\n' +
+                  (SITE/'start.js').read_text(encoding='utf-8') + "start(() => import('./walk.js'))\n</script>")
 
 
 def module(name, source, parts):

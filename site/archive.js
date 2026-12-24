@@ -58,7 +58,7 @@ async function bring(run) {
       headers:{Range:'bytes=' + start + '-' + (end - 1)},
       credentials:'omit', referrerPolicy:'no-referrer', signal, cache
     })
-    if (!result.ok) throw Error('Recording unavailable')
+    if (!result.ok) throw Object.assign(Error('Recording unavailable'), {status:result.status})
     // A mirror may ignore Range. The caller checks SHA-256 before decoding.
     const whole = result.status !== 206, data = new Uint8Array(end - start), reader = result.body.getReader()
     let at = whole ? 0 : start
