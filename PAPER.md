@@ -44,6 +44,8 @@ A small green light waits beside the projector. It walks with you, and when you 
 
 From here you can follow the radio into *The Descent*, listen to the first steps on the surface in *The First Step* or browse 1,361 prints in *The Photographs*. The fourth exit leads to *Investigations*, where you can test a connection you found in another room. There’s one more way out, and it isn’t a doorway. The photograph of the astronaut opens when you walk up to it.
 
+![Four views. Two rows of tape consoles lead to Earth at the end of a long hall. Round dials ring a drum, and one of them is red. On two walls of Investigations, 98 recordings lie in rows and two photographs join along a seam.](docs/rooms.jpg)
+
 ![Floor plan showing Shadow’s four exits, the photograph that opens onto Tranquility Base and how a selection moves through the museum](docs/museum.svg)
 
 Walk up to **5930** in *The Photographs*. A display case rises with the print on the left and a sequence of related pictures on the right. Walk away and the case sinks back into the floor.

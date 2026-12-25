@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The film of the museum has a page of its own.** In 73 seconds it walks through the photograph onto the Moon, comes down with Eagle and goes home. *Watch the film* on the home page leads there. The page says what you see, how the film was made and what is missing from it. [Watch the film](https://muratcankoylan.github.io/soundings/film/)
+- **The pictures show the museum as it looks today.** The README, the paper and the home page still had pictures of the rooms from before they were rebuilt. The gallery, the doorways, the search for *loneliness*, the guide and the joined frames 5930 and 5931 are taken again. A new picture shows *The Descent*, *The First Step* and two walls of *Investigations*.
 
 ## 0.6.0 · This photograph is a door
 

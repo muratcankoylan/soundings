@@ -18,6 +18,10 @@ A small green light is waiting by the projector when you arrive. Stand in the be
 
 When it isn’t sure, its light trembles. When it doesn’t know, it says so. Every line written for a room has a [source next to it](docs/companion.md). Its small talk and its short remarks about exhibits, which come from the [exhibit list](walk/guide-map.js), don’t name sources yet. It works without a microphone, a key or a network connection to any AI service. **Walk alone** on the pause page turns it off.
 
+[![Four views. Two rows of tape consoles lead to Earth at the end of a long hall. Round dials ring a drum, and one of them is red. On two walls of Investigations, 98 recordings lie in rows and two photographs join along a seam.](docs/rooms.jpg)](https://muratcankoylan.github.io/soundings/museum/)
+
+*The Descent, The First Step and two walls of Investigations.*
+
 Each room has one thing for the two of you to do.
 
 | Room | What you do |
@@ -154,7 +158,7 @@ The [research film](docs/research-film.md) follows a sliver of gold at the edge 
 
 [![Frames 5930 and 5931 aligned along a seam through the lunar module. Inspect the alignment.](docs/alignment.jpg)](https://muratcankoylan.github.io/soundings/paper/#alignment)
 
-At **00:35** in the research film, each point in the DINOv2 projection moves to its place in the gallery. The first three principal components explain 28.6% of the variance. The lines connecting neighbours use all 384 dimensions.
+The film shows the museum as it was before its rooms were rebuilt. At **00:35**, each point in the DINOv2 projection moves to its place in the gallery. The first three principal components explain 28.6% of the variance. The lines connecting neighbours use all 384 dimensions.
 
 [1080p MP4 · 83 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.mp4) · [720p screening package · 22 MB](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research-screening.zip) · [Subtitles](https://github.com/muratcankoylan/soundings/releases/download/v0.4.0/Soundings-Research.srt) · [Shot notes and credits](docs/research-film.md)
 

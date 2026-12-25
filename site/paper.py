@@ -12,6 +12,7 @@ ABOUT = ('How one minute of radio grew into a museum of Apollo 11, and how one o
          'Compare image searches, listen to two tapes and come down with Eagle.')
 FIGURES = {
     'museum.svg': ('01', 1080, 702, 'Floor plan', 'Turn around in Shadow to face the passage to Investigations. The dashed arrow leads through the big photograph onto the Moon.'),
+    'rooms.jpg': ('01a', 1600, 900, 'Three of the rooms', '<em>The Descent</em> and <em>The First Step</em> above, two walls of <em>Investigations</em> below.'),
     'doorways.jpg': ('01b', 1740, 972, 'Opposite walls of Shadow', 'Look for Earth above the entrance on the right, then again at the far end of the aisle.'),
     'access.svg': ('06', 1080, 240, 'First layout', 'How many overlapping pairs each choice reached before the gallery changed.'),
 }

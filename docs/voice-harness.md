@@ -6,9 +6,9 @@ In the opening room of Soundings, two doors lead to two good answers. On the lef
 
 Press **G** and type **Show me the first steps** to go right. From the same starting position, **Take me to The First Step** takes you left to the clocks. This note follows the spoken version of the first request.
 
-![Three photographs floating in the aisle during a voice test](first-steps.jpg)
+![Three photographs floating in the aisle, with the typed request and the guide’s answer below](first-steps.jpg)
 
-*From a browser test with Delta. NASA photographs AS11-40-5880, 5866 and 5878, from left to right.*
+*The same request, typed into the public museum. NASA photographs AS11-40-5880, 5866 and 5878, from left to right.*
 
 ## A question about a boot
 
