@@ -27,6 +27,13 @@ const lines=[
   ...Object.entries(topics).flatMap(([id,t])=>[...facts,...busy].map(f=>['tell '+id,told(id,f),t.source]))
 ]
 
+test('the companion credits the same creator in the museum and on the Moon',()=>{
+  const answer=told('labels',facts[0])
+  assert.match(answer,/^Muratcan Koylan created Soundings\./)
+  assert.match(answer,/No historian has checked it yet/)
+  assert.equal(converse('Who created Soundings?')?.text,answer)
+})
+
 test('the hours of the radio are the hours of the clock outside',t=>{
   assert.deepEqual(Object.entries(hours).slice(0,-2).map(([id,h])=>[id,h.t]),[coming,...grounded].map(h=>[h.id,h.t]))
   // Then comes now. The clock counted some leap seconds that a calendar leaves out.
@@ -521,7 +528,7 @@ about_engine: is there a crater from the engine
 tell_capcom: what does CAPCOM mean | who was CAPCOM during the landing | what is capcom
 tell_track: what is HR1.15 | what is a channel
 tell_warning: did Aldrin say watch your shadow | who said watch your shadow out there
-tell_labels: who built this | who made this | who made this museum | who wrote these labels | did a historian check this | did an AI make this | has anybody checked these facts
+tell_labels: who built this | who made this | who made this museum | who created Soundings | who wrote these labels | did a historian check this | did an AI make this | did a language model make this | was this made by a language model | has anybody checked these facts
 where_neil: where is Neil Armstrong | where was Neil standing | show me Neil | Neil Armstrong | what is Neil doing | what is Neil Armstrong doing right now
 where_buzz: where is Buzz | where's Buzz Aldrin now | find Aldrin | what is Buzz doing
 lead_buzz: take me to Buzz | follow Buzz

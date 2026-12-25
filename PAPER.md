@@ -1,6 +1,6 @@
 # How I built a museum from the Apollo 11 archive
 
-*Soundings · Research article · Fifth edition · 24 December 2026*
+*Soundings · Muratcan Koylan · Research article · Fifth edition · 24 December 2026*
 
 [Soundings](https://muratcankoylan.github.io/soundings/museum/) is a virtual museum I built from the Apollo 11 archive. You can walk among 1,361 photographs, hear the crew talking to Houston and bring a print to a table to compare it with others. One of the photographs is a door. Keep walking towards it and you stand on the Moon, where its photographer stood.
 
@@ -150,9 +150,9 @@ Where did the original scores come from? I built a [table of 9,742 words](https:
 
 I combined the weaker of the two scores with a rule I wrote to check whether the title names the object. I fitted the weights by logistic regression on 1,056 word and photograph pairs. For a search like *footprint*, the title has to pass that check before a print can hold still on its own.
 
-How much trust does a steady photograph deserve? I [drew 36 words at random](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#how-often-is-the-room-right) and asked Claude, an AI model, to judge the pictures without seeing their scores. Of the 97 pairs that scored at least 0.90, Claude judged that 63 showed the requested thing. One mistake was easy to explain. *Engine* matched *Engineers*.
+How much trust does a steady photograph deserve? I [drew 36 words at random](https://github.com/muratcankoylan/soundings/blob/main/DATA.md#how-often-is-the-room-right) and used an AI model to judge whether each photograph showed the thing named by the word. I kept the scores hidden from the model. It marked 63 of the 97 pairs that scored at least 0.90 as matches. One mistake was easy to explain. *Engine* matched *Engineers*.
 
-I tightened the title rules and revised the word list. Now 64 pairs cleared the cutoff and 62 of those matched. That’s 32 fewer false matches and one fewer correct match by Claude’s count. I reused the same examples and the same AI judgments, so I still need a fresh test with human readers.
+I tightened the title rules and revised the word list. Now 64 pairs cleared the cutoff and 62 of those matched. By the model’s count, the change removed 32 false matches and one correct match. I reused the same examples and the same AI judgments, so I still need a fresh test with human readers.
 
 When you ask the guide to “show me the first steps”, I’ve made a different choice. I picked three groups of photographs in advance. The guide ranks the prints within each group and brings you a view of the ladder, an imprint and a boot. None of those exposures shows the instant Armstrong first stepped onto the Moon.
 
@@ -371,7 +371,7 @@ I’ve asked 5930 what it looks like, what its title means and what comes next o
 
 The stones can tell you. If two photographs show the same stone, it lies where two lines of sight cross. With enough of them you can work out both at once, where the stones lie and where the cameras were.
 
-Claude, an AI model, did that for me in December 2026 with the photographs of film magazine 40. Of the 125 taken at Tranquility Base, **118 now have a place and a direction**. They share 30,490 points. Eagle’s size is known from the drawings, and that sets the scale. Then it built the ground, the stones and Eagle at the places it had found. You can walk around on the result, and I call it our Moon. Claude also wrote the program for the walk outside, for the landing and for the green light.
+In December 2026 I used AI to help reconstruct Tranquility Base from the photographs on film magazine 40. Of the 125 photographs the crew took there, **118 now have a place and a direction**. They share 30,490 points. I used the dimensions of Eagle in NASA’s drawings to set the scale. With those measurements I could put the stones, the ground and Eagle back in place. I call the result our Moon. I also used AI to help write the code for the walk outside, the landing and the green light.
 
 So what is the gold in 5930? It’s the foot of Eagle’s south leg, **16.7 metres** from the camera. The picture ends two degrees to the right of it. The next frame was taken 14 centimetres away, by our estimate about seven seconds later. The photographer had only turned, 34.5 degrees to the right. I once hung those two prints 7.87 metres apart.
 
@@ -383,9 +383,9 @@ Once a camera has a place, a direction and a lens, the museum can draw what stoo
 
 ### How far can you trust the place?
 
-By Claude’s own estimate, half of the cameras are placed to within 15 centimetres on this map. For 5930 the estimate is 25 centimetres, and that may be too good. The small stones suggest that it was taken 30 to 40 centimetres farther south. The whole map may be 4 percent too large or too small. On it, the seismometer stands 28.3 metres from Eagle. Pictures from orbit give 28.5.
+The survey puts the estimated error in camera position at 15 centimetres or less for half the photographs. For 5930 the estimate is 25 centimetres, and that may be too good. The small stones suggest that it was taken 30 to 40 centimetres farther south. The whole map may be 4 percent too large or too small. On it, the seismometer stands 28.3 metres from Eagle. Pictures from orbit give 28.5.
 
-Other runs of Claude, with code of their own, then tried to prove the survey wrong. One camera looked two degrees past its true direction. The twelve pictures that begin with 5930 should have closed a full circle and missed it by 1.3 degrees. Two small craters turned out to be boot marks. All of that is repaired. No surveyor and no historian has checked the rest. Vladislav Pustynski and Eric Jones [measured 116 cameras of this walk](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11Photogrammetry.html) long before us, and the two lists haven’t been laid side by side yet. [The data and the programs](https://github.com/muratcankoylan/soundings/blob/main/survey/README.md) are open to anybody who wants to.
+I used separate runs of the same AI model to write new code to check the survey for errors. One camera looked two degrees past its true direction. The twelve pictures that begin with 5930 should have closed a full circle and missed it by 1.3 degrees. Two small craters turned out to be boot marks. All of that is repaired. No surveyor and no historian has checked the rest. Vladislav Pustynski and Eric Jones [measured 116 cameras of this walk](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11Photogrammetry.html) in 2014. I haven’t compared the two lists yet. [The data and the programs](https://github.com/muratcankoylan/soundings/blob/main/survey/README.md) are open to anybody who wants to.
 
 Seven photographs still have no place. Four of them are 5877 to 5880, the boot prints and the boot from your search for a footprint. They share points with each other, but with none of the 118. The moment when Buzz Aldrin made the best-known print is known to within four seconds. The place is known only to within 1.6 metres. So that print is missing from our Moon.
 

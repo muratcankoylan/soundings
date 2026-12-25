@@ -2,8 +2,8 @@
 
 The ground of Tranquility Base is not drawn by hand. These programs work it out from what the
 crew's photographs show, and write it into the museum. [How the site was
-measured](../docs/site-survey.md) says where the numbers come from and what to doubt. An AI model did
-all of it in December 2026, and no person has checked it.
+measured](../docs/site-survey.md) explains where the numbers come from and what to doubt.
+I used AI to carry out the survey in December 2026. No person has checked the results.
 
 | File | What it holds |
 | --- | --- |
