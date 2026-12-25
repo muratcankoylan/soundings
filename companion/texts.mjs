@@ -3,7 +3,7 @@
 import {readFileSync} from 'node:fs'
 import {landmarks} from '../walk/guide-map.js'
 import {lines} from '../walk/friend-lines.js'
-import {asides,tales} from '../walk/friend-talk.js'
+import {asides,creatorCredit,tales} from '../walk/friend-talk.js'
 import {quoted} from '../walk/friend-voice.js'
 
 // Neither this voice nor the live one says a sentence of 1969: see friend-voice.js.
@@ -17,6 +17,7 @@ const needy=new Set([...['harm','trust','flash','motion','well','lost','ouch','s
 // Why a sentence stays writing, or null for one that is spoken.
 export function silent({id,text,private:own}){
   if(needy.has(text)||/tell somebody near you/.test(text))return 'It is for somebody who needs a person.'
+  if(text===creatorCredit)return 'The creator credit appears in writing, as on the Credits page.'
   if(id==='host.alone')return 'It goes to somebody who wants quiet, in the panel.'
   if(own)return 'It repeats what a visitor confided.'
   if(quoted(text))return 'It quotes words of 1969, or what a machine made of them.'

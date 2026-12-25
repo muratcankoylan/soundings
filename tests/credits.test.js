@@ -25,7 +25,8 @@ test('it promises the words that the labels on the Moon really use',()=>{
 })
 test('what a teacher has to know first stands first, and every record has a list that a person can read',()=>{
   const lead=/<h1>[^]*?<p>([^]*?)<\/p>/.exec(page)[1]
-  for(const words of ['An AI model measured and built Tranquility Base','most of the labels','No historian has checked it yet.'])assert.ok(lead.includes(words),words)
+  assert.match(page,/<h2 id="who">Who made it<\/h2>[^]*?Muratcan Koylan created Soundings/)
+  for(const words of ['AI','Tranquility Base','most of the labels','No historian has checked it yet.'])assert.ok(lead.includes(words),words)
   assert.doesNotMatch(page,/href="[^"]+\.json"/)
   const lists=read('site/lists.py');for(const name of ['photographs','recordings','film'])assert.ok(page.includes(`href="./${name}.html"`)&&lists.includes(`'credits/${name}.html'`),name)
   assert.match(read('site/build.py'),/result\.update\(lists\(result\)\)/)

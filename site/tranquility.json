@@ -5,7 +5,7 @@
  "from": 392853,
  "to": 401953,
  "licence": "No licence has been chosen for this file yet. The program code of Soundings is under the MIT licence. NASA’s photographs, recordings and transcript, and the work of the other people named as sources, keep their own terms.",
- "made": "An AI model worked these numbers out in December 2026, from the sources that are named here. No person has checked them.",
+ "made": "Muratcan Koylan used AI to derive these estimates from the listed sources in December 2026. No person has checked them.",
  "slope": {"east": -0.075, "south": -0.003, "sure": 0.01, "text": "How much the ground rises for each metre to the east and to the south, near Eagle. Below zero it falls. Eagle leans with it."},
  "paths": {
   "armstrong": [

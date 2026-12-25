@@ -90,6 +90,7 @@ export const asides={
     text:'I only speak for myself. The voices of that day are on the tapes.'},
   rude:{ask:/\b(?:fuck\w*|(?:bull)?shit\w*|bitch\w*|ass(?:hole)?|bastard|idiots?|morons?|stupid|dumb|loser|sucks?|screw you|(?:go to|the) hell|piss off|hate|crap|(?:youre|you are|this is|its) (?:(?:a|an|so|really|very|such a) )*(?:bad|useless|annoying|ugly|terrible|awful|horrible|trash|garbage|the worst|lame)|whore|slut|dickhead|wanker|cunt|retard\w*|jerk|who cares|nobody (?:asked|cares))\b/}
 }
+export const creatorCredit='Muratcan Koylan created Soundings. He used AI to reconstruct Tranquility Base and draft most of its labels. No historian has checked it yet.'
 // Whoever has been asked to tell something is heard to the end. The friend says the
 // one and then the other of these, and claims nothing about what it was told.
 export const tales=['Then let’s stay with that for a while.','I’m here. Go on, if you like.']
@@ -190,8 +191,8 @@ const manual=[
     'Yes. It asks for no money and no account. For the photographs themselves, look at NASA’s rules before you publish one.'],
   [/^(?!how (?:do|can) (?:i|we) use\b)(?:(?:can|could|may|how (?:do|can)|where can|am i allowed to|i want to) )(?:i |we )?(?:use|download|save|copy|print|publish) (?:(?:the|these|those|this|that|your|a|some|one of|any|it|copy of) )*(?:photo\w*|pictures?|images?|scans?|tapes?|recordings?|it|this|that)?(?: (?:for|in|on|at) (?:my |a |an |the )?(?:school|homework|class|report|essay|presentation|website|blog|book|video|project|youtube|poster|work))?(?: home)?$|^(?:are|is) (?:the|these|those|this|that|all the|your) (?:photo\w*|pictures?|images?|scans?|tapes?|recordings?) (?:(?:all|really) )?(?:free|public domain|in the public domain|copyright\w*|protected|licensed)(?: (?:to use|of copyright))?$|\bcopyrights?\b|\bpublic domain\b/,
     'Its label says which one it is. They come from NASA, so look at NASA’s rules before you publish one.'],
-  [/^who (?:made|built|created|designed|programmed|owns|runs|is behind)(?: all)? (?:(?:this|the|your) (?:museum|website|web ?site|site|web ?page|page|app|game|place|program|project)|this|all of this)$/,
-    'The Credits page lists them. An AI model built Tranquility Base and wrote most of its labels. The tapes and the photographs come from NASA.'],
+  [/^who (?:made|built|created|designed|programmed|owns|runs|is behind)(?: all)? (?:soundings|(?:this|the|your) (?:museum|website|web ?site|site|web ?page|page|app|game|place|program|project)|this|all of this)$/,
+    creatorCredit],
   // A teacher with a class.
   [/\b(?:class|children|pupils|students|people|visitors|of us)\b.*\b(?:at once|at the same time|together|each)\b/,
     'Yes. Every browser has a museum of its own, and nobody meets in here. With one big screen you can also walk together.'],

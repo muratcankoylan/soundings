@@ -53,7 +53,7 @@ Cases reach 246 verified pairs. Adding the next frame reaches 317. The first ima
 
 #### How often is the room right?
 
-[judged.json](site/judged.json) holds every answer used here, for 2,009 pairs of a word and a photograph. **Claude, an AI model, gave all of them by eye. No person has checked them.** The thing itself had to be visible. A picture counted as right when it was.
+[judged.json](site/judged.json) records the judgments for 2,009 word and photograph pairs. **I used an AI model to judge every pair. No person has checked the answers.** The model was asked to count a match only if the photograph showed the thing named by the word.
 
 | Test | Chance 0.9 or more | 0.75 to 0.9 | 0.25 to 0.5 | Below 0.25 |
 | --- | ---: | ---: | ---: | ---: |
@@ -62,9 +62,9 @@ Cases reach 246 verified pairs. Adding the next frame reaches 317. The first ima
 | The same pictures after the corrections below | 62 of 64 | 28 of 43 | 15 of 73 | 10 of 106 |
 | Every word the room can be sure of, up to four prints each | 373 of 377 | | | |
 
-The first two sets were judged blind, before Claude saw a score. The table of that day was right 25 times in 28 when it was sure about the first set. The random set exposed a fault. The first version took a mention for a sighting. *Base* brought every view titled *Tranquility Base*, and *engine* matched *Engineers*. For six words, such as *crescent earth*, both models were sure with no title behind them. The title rules were corrected, 50 words were marked as impossible to point at, and a print can now be sure only when its title names the thing. The third row scores those same pictures again, so it’s no longer a blind test. The last row covers 138 words. Claude knew the room was sure of those prints. Twelve of the 373 rest on the catalogue, because Claude couldn’t tell a telephoto lens, the far side or the landing site from the picture alone.
+I withheld the scores from the model for the first two sets. The table of that day was right 25 times in 28 when it was sure about the first set. The random set exposed a fault. The first version took a mention for a sighting. *Base* brought every view titled *Tranquility Base*, and *engine* matched *Engineers*. For six words, such as *crescent earth*, both models were sure with no title behind them. The title rules were corrected, 50 words were marked as impossible to point at, and a print can now be sure only when its title names the thing. The third row scores those same pictures again, so it’s no longer a blind test. The last row covers 138 words. For this test I told the model that the room had rated every match as a sure one. Twelve of the 373 matches rest on the catalogue alone. The model couldn’t identify a telephoto lens, the far side or the landing site from the picture alone.
 
-Five of the sure pictures marked wrong in the first three rows do show the thing at full size. Claude had judged them from thumbnails. The first answers stand.
+The model judged the photographs from thumbnails. At full size, five of the high-confidence matches marked wrong in the first three rows show the object. The table retains the original judgments.
 
 The middle of the scale promises too much. In the random test, prints given a chance between 0.75 and 0.9 were right 28 times in 43. The room also misses things. The word fitted ten of the 106 pictures it had placed below 0.25. And it can’t know better than its titles. Frame AS11-36-5362 is called *Clouds across Africa*, so the room is sure of it when you ask for Africa. The picture shows the Americas.
 
@@ -95,7 +95,7 @@ The seconds come from NASA’s transcript, the Mission Control tapes and the pho
 
 Then the place was rebuilt from these numbers, drawn from all 118 cameras, each at its own second, and laid over the photographs. Thirteen cameras stood a little askew and were moved, by 3 to 19 centimetres, ten of them together with the neighbours whose points they share. Their `source` says so. Now the horizon is right to 0.1 degrees in half of the photographs. Eagle’s outlines lie within 4 pixels of the scan in half of them, which is 3 centimetres at a distance of ten metres. Chance alone would give 19 pixels.
 
-**An AI model worked this out in December 2026. No person has checked it.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs that turn these numbers into the museum’s ground, and what they read off each photograph, are in [`survey/`](survey/README.md). This is how it compares with what others found:
+**I used AI to derive these measurements in December 2026. No person has checked them.** [How the photographs were measured](docs/site-survey.md) is written down step by step. The programs that turn these numbers into the museum’s ground, and what they read off each photograph, are in [`survey/`](survey/README.md). This is how it compares with what others found:
 
 | Distance | Here | Others |
 | --- | ---: | --- |

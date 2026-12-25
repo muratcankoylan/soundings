@@ -10,10 +10,10 @@ results are in one file, [`tranquility.json`](../site/tranquility.json), describ
 [DATA.md](../DATA.md) and drawn on the page
 [Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/).
 
-An AI model did this work in December 2026, and later runs with code of their own tried to
-prove it wrong. [What they found](#what-the-checks-found) stands below. No surveyor has gone
-over it yet. If you are one, the data, the tests and [the programs](../survey/README.md) that turn
-the data into the ground are all here.
+I used AI to measure the site in December 2026. In separate runs, I used the same model
+to write new code to [check the measurements](#what-the-checks-found). No surveyor has
+reviewed the results yet. The data, tests and [programs](../survey/README.md) are available
+for anyone who wants to check them.
 
 ## In short
 

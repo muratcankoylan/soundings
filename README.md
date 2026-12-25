@@ -1,5 +1,7 @@
 # Soundings
 
+*Created by Muratcan Koylan*
+
 [**Enter the museum**](https://muratcankoylan.github.io/soundings/museum/) · [**Walk on the Moon**](https://muratcankoylan.github.io/soundings/museum/#frame=as11-40-5903&from=plan) · [Watch the film](https://muratcankoylan.github.io/soundings/film/) · [Watch the one-minute experiment](https://muratcankoylan.github.io/soundings/#tour) · [Read the interactive paper](https://muratcankoylan.github.io/soundings/paper/) · [Build the museum](CONTRIBUTING.md#build-the-website)
 
 Soundings is a browser museum of Apollo 11. I wanted to know what you could learn by walking between two photographs, or by listening to the same few seconds of radio from different desks in Mission Control.
@@ -51,7 +53,7 @@ You weigh a sixth of what you weigh at home. Your boots leave prints, and the on
 | Jump | In Houston somebody asked for one jump at 111:24. Nobody passed it on. |
 | Come down with Eagle | Walk on at the last console of *The Descent*. You hear the tape as it was, until you take the stick and land it yourself. |
 
-Nobody from the crew is ever drawn. They are in the photographs, in the voices and in their footprints. Every object says what is photographed, what is measured and what is reconstructed. Claude, an AI model, measured the place in 118 of the crew’s photographs and built it in December 2026. No surveyor and no historian has checked it yet. [How the place was made](docs/tranquility.md) · [What is real in the whole museum, and who made it](https://muratcankoylan.github.io/soundings/credits/)
+In December 2026, I reconstructed Tranquility Base from 118 of the crew’s photographs. Each label tells you what the photographs show, what I could measure and what I had to reconstruct. I left the astronauts out of the reconstruction. You see them in the photographs, hear them on the tapes and follow their footprints across the ground. No surveyor or historian has reviewed the reconstruction yet. [How the place was made](docs/tranquility.md) · [What is real in the whole museum, and who made it](https://muratcankoylan.github.io/soundings/credits/)
 
 The same place is also a map: **[Tranquility Base, minute by minute](https://muratcankoylan.github.io/soundings/tranquility/)**. Turn the time and both men go their ways over it. Choose a photograph, or press on any spot, and walk into the museum there. You can also lay out a walk for somebody else: up to eight places, with a sentence of yours for each, all in one link. No account, and no server keeps your words. The map needs no fast computer, prints on one sheet, and all its numbers are in [one file](site/tranquility.json).
 
@@ -120,7 +122,7 @@ The **/** experiment uses a separate pair of models. CLIP scores the image and B
 
 The most confident matches settle close to you. If you disagree, look at a print and nod or shake your head. The nearby results change too. Your answers stay in this browser until you choose **Forget them** in the pause menu. Safari, and every browser on an iPhone, also forgets them after a week without a visit.
 
-How often is a sure print right? Claude, an AI model, looked at 377 of them. It agreed with **373**, twelve of those on the catalogue’s word alone. In the other four it couldn’t make the thing out. The room is less reliable when it’s only fairly sure. Prints it put between 75% and 90% were right 28 times out of 43. Ask for something from space that Apollo 11 never photographed, such as a rover, and the wrong prints come, because the models measure likeness and not presence. No person has checked these answers yet. [See every answer and both blind tests](DATA.md#what-the-photographs-make-of-a-word)
+How often is a sure print right? I used an AI model to check 377 high-confidence matches. It accepted **373**, including 12 on the strength of the catalogue alone. In the other four, it couldn’t make out the object. Among prints that scored between 75% and 90% in the random test, it accepted 28 of 43. Ask for something Apollo 11 never photographed, such as a lunar rover, and you still get results. The search measures resemblance. No person has checked these judgments yet. [See every answer and both blind tests](DATA.md#what-the-photographs-make-of-a-word)
 
 ## How the museum works
 
