@@ -122,7 +122,7 @@ def files():
         result['film/' + name] = (SITE/name).read_bytes()
     for name in ['demo/index.html', 'demo/plates.js', 'demo/room.js', 'demo/score.js',
                  'walk/programme.js', 'walk/body.js', 'walk/proximity.js',
-                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg',
+                 'docs/museum.svg', 'docs/access.svg', 'docs/cover.jpg', 'docs/doorways.jpg', 'docs/asking.jpg', 'docs/rooms.jpg',
                  'docs/frames.jpg', 'docs/alignment.jpg', 'docs/plan.jpg', 'docs/tranquility.jpg', 'docs/friend.jpg',
                  'docs/ours-5930.webp', 'docs/ours-5931.webp', 'docs/ours-5874.webp', 'docs/descent.webp',
                  'docs/window.webp', 'LICENSE']:
